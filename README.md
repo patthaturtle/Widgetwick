@@ -1,6 +1,19 @@
-# Widgetwick
+<p align="center">
+  <img src="docs/media/widgetwick_icon.png" alt="Widgetwick icon" width="96" />
+</p>
 
-**A living pixel-art desktop village widget with 6 handcrafted realms, real-time weather & daylight, interactive villagers, and gentle ambient life.**
+<h1 align="center">Widgetwick</h1>
+
+<p align="center">
+  <strong>A living pixel-art desktop village widget with 6 handcrafted realms, real-time weather &amp; daylight, interactive villagers, and gentle ambient life.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/patthaturtle/Widgetwick/releases/latest"><img src="https://img.shields.io/github/v/release/patthaturtle/Widgetwick?color=d4af7e&label=Download&style=for-the-badge" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(Hyprland)-4c7a52?style=for-the-badge" alt="Platforms" />
+  <img src="https://img.shields.io/badge/Qt%206-QML%20%2F%20C%2B%2B-41cd52?style=for-the-badge" alt="Qt 6" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-845e3c?style=for-the-badge" alt="MIT License" /></a>
+</p>
 
 <p align="center">
   <img src="docs/media/widgetwick_hero.gif" alt="Widgetwick living desktop village animation" width="720" />
