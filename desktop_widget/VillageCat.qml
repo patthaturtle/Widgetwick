@@ -94,13 +94,13 @@ Item {
         }
 
         SequentialAnimation on y {
-            running: root.isSleeping
+            running: root.simRunning && root.isSleeping
             loops: Animation.Infinite
             NumberAnimation { from: 0; to: -5; duration: 1800; easing.type: Easing.InOutQuad }
             NumberAnimation { from: -5; to: 0; duration: 1800; easing.type: Easing.InOutQuad }
         }
         SequentialAnimation on opacity {
-            running: root.isSleeping
+            running: root.simRunning && root.isSleeping
             loops: Animation.Infinite
             NumberAnimation { from: 0.3; to: 0.9; duration: 1800; easing.type: Easing.InOutQuad }
             NumberAnimation { from: 0.9; to: 0.3; duration: 1800; easing.type: Easing.InOutQuad }

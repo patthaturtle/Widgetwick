@@ -88,6 +88,7 @@ Window {
         anchors.fill: parent
         style: "card"
         s: Math.max(0.75, Math.min(1.5, widgetWindow.width / 640.0))
+        onIsWindowedChanged: Host.setExpandedOpen(isWindowed)
     }
 
     // Subtle top drag strip (move widget on desktop when unlocked)

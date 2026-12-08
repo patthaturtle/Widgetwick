@@ -266,7 +266,12 @@ def transform_village_widget(text: str) -> str:
     text = text.replace("FloatingWindow {", "Window {")
     text = text.replace(
         "implicitWidth: 1280\n        implicitHeight: 720",
-        "width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))\n        height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))",
+        "width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))\n"
+        "        height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))\n"
+        "        x: Screen.virtualX + Math.round((Screen.desktopAvailableWidth - width) * 0.5)\n"
+        "        y: Screen.virtualY + Math.round((Screen.desktopAvailableHeight - height) * 0.5)\n"
+        "        Shortcut { sequence: \"Escape\"; enabled: villageWindow.visible; onActivated: root.isWindowed = false }\n"
+        "        Shortcut { sequence: \"F11\"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }",
     )
 
     return text

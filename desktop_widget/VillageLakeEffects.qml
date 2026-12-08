@@ -547,6 +547,8 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        renderTarget: Canvas.FramebufferObject
+        renderStrategy: Canvas.Cooperative
 
         function drawPixelRing(ctx, cx, cy, rx, ry, color) {
             ctx.fillStyle = color;

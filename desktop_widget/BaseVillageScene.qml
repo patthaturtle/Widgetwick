@@ -46,15 +46,20 @@ Item {
     readonly property bool hasGroundSnow: isUnderground ? false : !!(weatherService && (weatherService.hasGroundSnow || weatherService.forceSnow))
     readonly property bool isCloudy: isUnderground ? false : !!(weatherService && weatherService.isCloudy)
 
-    // Unified camera & viewport scaling (pixel-consistent across all 5 villages)
+    // Unified camera & viewport scaling (pixel-consistent across all 6 villages)
+    // "All" view (overviewMode) is the maximum zoom-out: it cover-fits the 1536x864
+    // playable village so stretching the widget never exposes the bottom edge —
+    // stretching simply continues zooming cleanly into the village!
     property real cameraX: Config.getRealm(biomeId).defaultCamera.cx
     property real cameraY: Config.getRealm(biomeId).defaultCamera.cy
     property bool isPanning: false
+    readonly property real effectiveHeight: Math.max(1.0, height - bottomHudInset)
+    readonly property real coverWorldScale: Math.max(width / Config.WORLD_W, effectiveHeight / Config.WORLD_H)
     readonly property real sceneScale: overviewMode
-        ? Math.max(width / Config.WORLD_W, height / 1056.0)
-        : Math.max(width / Config.VIEW_W, height / 660.0)
+        ? coverWorldScale
+        : Math.max(coverWorldScale, Math.max(width / Config.VIEW_W, effectiveHeight / Config.VIEW_H))
     readonly property real maxCamX: Math.max(0.0, Config.WORLD_W - (sceneScale > 0 ? width / sceneScale : Config.VIEW_W))
-    readonly property real maxCamY: Math.max(0.0, Config.WORLD_H - (sceneScale > 0 ? height / sceneScale : Config.VIEW_H))
+    readonly property real maxCamY: Math.max(0.0, Config.WORLD_H - (sceneScale > 0 ? effectiveHeight / sceneScale : Config.VIEW_H))
     readonly property real mapBottomScreenY: worldContainer.y + Config.WORLD_H * root.sceneScale
     readonly property real lowerStripeHeight: Math.max(0.0, root.height - mapBottomScreenY)
 
@@ -205,7 +210,7 @@ Item {
             ? Math.round((root.width - Config.WORLD_W * root.sceneScale) * 0.5)
             : Math.round(-Math.min(root.cameraX, root.maxCamX) * root.sceneScale)
         y: root.overviewMode
-            ? Math.round(Math.min(0.0, (root.height - Config.WORLD_H * root.sceneScale) * 0.5))
+            ? 0
             : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)
         Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
 
@@ -364,7 +369,6 @@ Item {
         // 5. Unified Rain & Snow Precipitation (disabled automatically for underground realms)
         VillagePrecipitation {
             z: 1240
-            visible: !root.isUnderground
             simRunning: root.simRunning && !root.isUnderground
             isRaining: root.isRaining
             isSnowing: root.isSnowing

@@ -9,6 +9,14 @@ Window {
     property int posX: Math.max(0, Math.round(Number(Host.loadSetting("window/x", 80))))
     property int posY: Math.max(0, Math.round(Number(Host.loadSetting("window/y", 80))))
 
+    // Smooth placement overlay state (avoids Wayland async margin feedback oscillation & buffer thrashing!)
+    property bool placingMode: false
+    property string placingAction: "move" // "move" | "resize"
+    property int previewX: posX
+    property int previewY: posY
+    property int previewW: width
+    property int previewH: height
+
     width: Math.max(384, Math.round(Number(Host.loadSetting("window/width", 640))))
     height: Math.max(216, Math.round(Number(Host.loadSetting("window/height", 360))))
     minimumWidth: 384
@@ -42,24 +50,28 @@ Window {
         widgetWindow.posY = Math.max(0, Math.min(Math.max(0, availH - widgetWindow.height), widgetWindow.posY));
     }
 
-    Component.onCompleted: clampToDesktop()
-
-    onPosXChanged: saveGeomTimer.restart()
-    onPosYChanged: saveGeomTimer.restart()
-    onWidthChanged: saveGeomTimer.restart()
-    onHeightChanged: saveGeomTimer.restart()
-
-    Timer {
-        id: saveGeomTimer
-        interval: 400
-        repeat: false
-        onTriggered: {
-            Host.saveSetting("window/x", widgetWindow.posX);
-            Host.saveSetting("window/y", widgetWindow.posY);
-            Host.saveSetting("window/width", widgetWindow.width);
-            Host.saveSetting("window/height", widgetWindow.height);
-        }
+    function beginPlacement(action) {
+        widgetWindow.previewX = widgetWindow.posX;
+        widgetWindow.previewY = widgetWindow.posY;
+        widgetWindow.previewW = widgetWindow.width;
+        widgetWindow.previewH = widgetWindow.height;
+        widgetWindow.placingAction = action;
+        widgetWindow.placingMode = true;
     }
+
+    function commitPlacement() {
+        widgetWindow.placingMode = false;
+        widgetWindow.posX = widgetWindow.previewX;
+        widgetWindow.posY = widgetWindow.previewY;
+        widgetWindow.width = widgetWindow.previewW;
+        widgetWindow.height = widgetWindow.previewH;
+        Host.saveSetting("window/x", widgetWindow.posX);
+        Host.saveSetting("window/y", widgetWindow.posY);
+        Host.saveSetting("window/width", widgetWindow.width);
+        Host.saveSetting("window/height", widgetWindow.height);
+    }
+
+    Component.onCompleted: clampToDesktop()
 
     Connections {
         target: Host
@@ -77,8 +89,8 @@ Window {
             widgetWindow.visible = true;
         }
         function onOpenWeatherSettingsRequested() {
-            if (villageWidget.isWindowed) {
-                layerWinHost.weatherPopupOpen = true;
+            if (villageWidget.isWindowed && villageWidget._activeWinHost) {
+                villageWidget._activeWinHost.weatherPopupOpen = true;
             } else {
                 widgetWindow.visible = true;
                 villageWidget.cardViewportHost.weatherPopupOpen = true;
@@ -91,13 +103,12 @@ Window {
         anchors.fill: parent
         style: "card"
         s: Math.max(0.75, Math.min(1.5, widgetWindow.width / 640.0))
-        externalWindowHost: true
-        externalWinHost: layerWinHost
+        onIsWindowedChanged: Host.setExpandedOpen(isWindowed)
     }
 
-    // Native layer-shell top drag handle (updates LayerShell margins directly!)
+    // Subtle top drag handle — clicks into zero-jitter 60fps Placement Overlay
     Item {
-        visible: !Host.lockedPosition && !villageWidget.isWindowed
+        visible: !Host.lockedPosition && !villageWidget.isWindowed && !widgetWindow.placingMode
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(parent.width * 0.36, 180)
@@ -106,10 +117,10 @@ Window {
 
         Rectangle {
             anchors.centerIn: parent
-            width: 38
-            height: 3
+            width: 44
+            height: 4
             radius: 2
-            color: (dragArea.containsMouse || dragArea.pressed) ? "#c0f0d8b0" : "#45c8a878"
+            color: dragArea.containsMouse ? "#d0f0d8b0" : "#55c8a878"
             Behavior on color { ColorAnimation { duration: 140 } }
         }
 
@@ -118,28 +129,13 @@ Window {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.SizeAllCursor
-            property real pressLocalX: 0
-            property real pressLocalY: 0
-            onPressed: function(mouse) {
-                pressLocalX = mouse.x;
-                pressLocalY = mouse.y;
-            }
-            onPositionChanged: function(mouse) {
-                if (!pressed) return;
-                var dx = Math.round(mouse.x - pressLocalX);
-                var dy = Math.round(mouse.y - pressLocalY);
-                if (dx === 0 && dy === 0) return;
-                var maxX = Math.max(0, Screen.desktopAvailableWidth - widgetWindow.width);
-                var maxY = Math.max(0, Screen.desktopAvailableHeight - widgetWindow.height);
-                widgetWindow.posX = Math.max(0, Math.min(maxX, widgetWindow.posX + dx));
-                widgetWindow.posY = Math.max(0, Math.min(maxY, widgetWindow.posY + dy));
-            }
+            onPressed: widgetWindow.beginPlacement("move")
         }
     }
 
-    // Native layer-shell bottom-right resize grip
+    // Subtle bottom-right resize grip — clicks into zero-jitter 60fps Placement Overlay
     Item {
-        visible: !Host.lockedPosition && !villageWidget.isWindowed
+        visible: !Host.lockedPosition && !villageWidget.isWindowed && !widgetWindow.placingMode
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         width: 18
@@ -148,7 +144,7 @@ Window {
 
         Canvas {
             anchors.fill: parent
-            opacity: (resizeArea.containsMouse || resizeArea.pressed) ? 0.9 : 0.28
+            opacity: resizeArea.containsMouse ? 0.95 : 0.35
             Behavior on opacity { NumberAnimation { duration: 140 } }
             onPaint: {
                 var ctx = getContext("2d");
@@ -167,74 +163,206 @@ Window {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.SizeFDiagCursor
-            property real startX: 0
-            property real startY: 0
-            property int startW: 640
-            property int startH: 360
-            onPressed: function(mouse) {
-                startX = mouse.x;
-                startY = mouse.y;
-                startW = widgetWindow.width;
-                startH = widgetWindow.height;
-            }
-            onPositionChanged: function(mouse) {
-                if (!pressed) return;
-                var maxW = Math.max(384, Screen.desktopAvailableWidth - widgetWindow.posX);
-                var maxH = Math.max(216, Screen.desktopAvailableHeight - widgetWindow.posY);
-                widgetWindow.width = Math.max(384, Math.min(maxW, Math.round(startW + (mouse.x - startX))));
-                widgetWindow.height = Math.max(216, Math.min(maxH, Math.round(startH + (mouse.y - startY))));
-            }
+            onPressed: widgetWindow.beginPlacement("resize")
         }
     }
 
-    // Full-monitor LayerOverlay expanded workspace window for Hyprland / Sway / Wayland
+    // ── Zero-Jitter 60 FPS Full-Monitor Placement & Resize Overlay ──────────
+    // Fixed screen-space coordinates eliminate Wayland layer-shell margin feedback loops
+    // and EGL swapchain reallocation stutter during drag/resize.
     Window {
-        id: expandedLayerWin
-        visible: villageWidget.isWindowed
-        title: villageWidget.realmMeta.windowTitle
-        color: "#080c10"
+        id: placementOverlayWin
+        visible: widgetWindow.placingMode
+        color: "#22080a0c"
         flags: Qt.FramelessWindowHint
 
-        LayerShell.Window.scope: "widgetwick-fullscreen"
+        LayerShell.Window.scope: "widgetwick-placement"
         LayerShell.Window.layer: LayerShell.Window.LayerOverlay
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
                                  | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-        LayerShell.Window.exclusionZone: -1
+        LayerShell.Window.exclusionZone: 0
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
 
         Shortcut {
             sequence: "Escape"
-            enabled: villageWidget.isWindowed
-            onActivated: villageWidget.isWindowed = false
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.placingMode = false
+        }
+        Shortcut {
+            sequence: "Return"
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.commitPlacement()
+        }
+        Shortcut {
+            sequence: "Left"
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.previewX = Math.max(0, widgetWindow.previewX - 4)
+        }
+        Shortcut {
+            sequence: "Right"
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.previewX = Math.min(Math.max(0, placementOverlayWin.width - widgetWindow.previewW), widgetWindow.previewX + 4)
+        }
+        Shortcut {
+            sequence: "Up"
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.previewY = Math.max(0, widgetWindow.previewY - 4)
+        }
+        Shortcut {
+            sequence: "Down"
+            enabled: widgetWindow.placingMode
+            onActivated: widgetWindow.previewY = Math.min(Math.max(0, placementOverlayWin.height - widgetWindow.previewH), widgetWindow.previewY + 4)
         }
 
-        VillageViewportHost {
-            id: layerWinHost
+        // Click outside to commit placement
+        MouseArea {
             anchors.fill: parent
-            activeHost: villageWidget.isWindowed
-            isWindowHost: true
-            uiScale: 1.5
-            currentVillage: villageWidget.currentVillage
-            showRoofs: villageWidget.showRoofs
-            showMineInterior: villageWidget.showMineInterior
-            showBubbles: villageWidget.showBubbles
-            possessVagrant: villageWidget.possessVagrant
-            artPalette: villageWidget.artPalette
-            openRealmInAllView: villageWidget.openRealmInAllView
-            gamesService: villageWidget.gamesService
-            weatherService: villageWidget.weatherService
-            powerService: villageWidget.powerService
-            newsService: villageWidget.newsService
-            travelService: villageWidget.travelService
-            onToggleWindowedRequested: villageWidget.isWindowed = false
-            onToggleRoofsRequested: villageWidget.showRoofs = !villageWidget.showRoofs
-            onToggleMineInteriorRequested: villageWidget.showMineInterior = !villageWidget.showMineInterior
-            onToggleBubblesRequested: villageWidget.showBubbles = !villageWidget.showBubbles
-            onToggleArtPaletteRequested: villageWidget.toggleArtPalette()
-            onTogglePossessRequested: villageWidget.setPossessVagrant(!villageWidget.possessVagrant)
-            onReloadWidgetRequested: villageWidget.reloadVillage()
-            onHardReloadWidgetRequested: villageWidget.hardReloadWidget()
-            onSwitchVillageRequested: function(target, openAll) { villageWidget.switchVillage(target, openAll); }
+            onClicked: widgetWindow.commitPlacement()
+        }
+
+        // Crisp 60fps draggable/resizable golden preview frame
+        Rectangle {
+            id: ghostFrame
+            x: widgetWindow.previewX
+            y: widgetWindow.previewY
+            width: widgetWindow.previewW
+            height: widgetWindow.previewH
+            radius: 14
+            color: "#381c140e"
+            border.width: 2
+            border.color: "#f0d4af7e"
+
+            // Drag whole frame smoothly in fixed screen coordinates!
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.SizeAllCursor
+                property real grabOffX: 0
+                property real grabOffY: 0
+                onPressed: function(mouse) {
+                    grabOffX = mouse.x;
+                    grabOffY = mouse.y;
+                }
+                onPositionChanged: function(mouse) {
+                    if (!pressed) return;
+                    var nx = Math.round(ghostFrame.x + mouse.x - grabOffX);
+                    var ny = Math.round(ghostFrame.y + mouse.y - grabOffY);
+                    var maxX = Math.max(0, placementOverlayWin.width - ghostFrame.width);
+                    var maxY = Math.max(0, placementOverlayWin.height - ghostFrame.height);
+                    widgetWindow.previewX = Math.max(0, Math.min(maxX, nx));
+                    widgetWindow.previewY = Math.max(0, Math.min(maxY, ny));
+                }
+            }
+
+            // Center instructions + Apply / Cancel buttons
+            Column {
+                anchors.centerIn: parent
+                spacing: 8
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: widgetWindow.previewW + " × " + widgetWindow.previewH + "  ·  (" + widgetWindow.previewX + ", " + widgetWindow.previewY + ")"
+                    color: "#fff4e0"
+                    font.pixelSize: 14
+                    font.bold: true
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Drag box to move · Drag corner to resize"
+                    color: "#d8c4a6"
+                    font.pixelSize: 11
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 8
+
+                    Rectangle {
+                        width: 78; height: 28; radius: 7
+                        color: doneHov.containsMouse ? "#c0387c4c" : "#a0285a38"
+                        border.width: 1; border.color: "#c888e8a2"
+                        Text { anchors.centerIn: parent; text: "✓ Place"; color: "#f6fff8"; font.pixelSize: 11; font.bold: true }
+                        MouseArea {
+                            id: doneHov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetWindow.commitPlacement()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 54; height: 28; radius: 7
+                        color: ratioHov.containsMouse ? "#905a4630" : "#7036281c"
+                        border.width: 1; border.color: "#90d4af7e"
+                        Text { anchors.centerIn: parent; text: "16:9"; color: "#f8ecd8"; font.pixelSize: 11; font.bold: true }
+                        MouseArea {
+                            id: ratioHov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var maxH = Math.max(216, placementOverlayWin.height - widgetWindow.previewY);
+                                widgetWindow.previewH = Math.max(216, Math.min(maxH, Math.round(widgetWindow.previewW * 9.0 / 16.0)));
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 72; height: 28; radius: 7
+                        color: cancelHov.containsMouse ? "#90542824" : "#70381e1a"
+                        border.width: 1; border.color: "#90c88878"
+                        Text { anchors.centerIn: parent; text: "Cancel"; color: "#f2e2d8"; font.pixelSize: 11 }
+                        MouseArea {
+                            id: cancelHov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetWindow.placingMode = false
+                        }
+                    }
+                }
+            }
+
+            // Smooth corner resize handle (holds 16:9 smoothly with Shift, or free-resizes)
+            Rectangle {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 4
+                width: 24
+                height: 24
+                radius: 6
+                color: ghostResizeArea.containsMouse ? "#c8d4af7e" : "#80d4af7e"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "⤡"
+                    color: "#1a120c"
+                    font.pixelSize: 13
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: ghostResizeArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.SizeFDiagCursor
+                    property real startGlobalX: 0
+                    property real startGlobalY: 0
+                    property int startW: 640
+                    property int startH: 360
+                    onPressed: function(mouse) {
+                        var pt = mapToItem(null, mouse.x, mouse.y);
+                        startGlobalX = pt.x;
+                        startGlobalY = pt.y;
+                        startW = widgetWindow.previewW;
+                        startH = widgetWindow.previewH;
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (!pressed) return;
+                        var pt = mapToItem(null, mouse.x, mouse.y);
+                        var maxW = Math.max(384, placementOverlayWin.width - widgetWindow.previewX);
+                        var maxH = Math.max(216, placementOverlayWin.height - widgetWindow.previewY);
+                        var nw = Math.max(384, Math.min(maxW, Math.round(startW + (pt.x - startGlobalX))));
+                        var nh = (mouse.modifiers & Qt.ShiftModifier)
+                            ? Math.max(216, Math.min(maxH, Math.round(nw * 9.0 / 16.0)))
+                            : Math.max(216, Math.min(maxH, Math.round(startH + (pt.y - startGlobalY))));
+                        widgetWindow.previewW = nw;
+                        widgetWindow.previewH = nh;
+                    }
+                }
+            }
         }
     }
 }

@@ -21,6 +21,7 @@ class WidgetwickHost : public QObject, public QAbstractNativeEventFilter
     Q_PROPERTY(bool isWindows READ isWindows CONSTANT)
     Q_PROPERTY(bool isHyprland READ isHyprland CONSTANT)
     Q_PROPERTY(bool isLayerShell READ isLayerShell CONSTANT)
+    Q_PROPERTY(bool desktopOccluded READ desktopOccluded NOTIFY desktopOccludedChanged)
     Q_PROPERTY(bool pinnedToDesktop READ pinnedToDesktop WRITE setPinnedToDesktop NOTIFY pinnedToDesktopChanged)
     Q_PROPERTY(bool lockedPosition READ lockedPosition WRITE setLockedPosition NOTIFY lockedPositionChanged)
     Q_PROPERTY(bool launchAtStartup READ launchAtStartup WRITE setLaunchAtStartup NOTIFY launchAtStartupChanged)
@@ -52,6 +53,7 @@ public:
     }
     bool isHyprland() const { return m_isHyprland; }
     bool isLayerShell() const { return m_isLayerShell; }
+    bool desktopOccluded() const { return m_desktopOccluded; }
     bool pinnedToDesktop() const { return m_pinnedToDesktop; }
     void setPinnedToDesktop(bool pinned);
 
@@ -101,6 +103,7 @@ public:
 
     // Window helpers
     Q_INVOKABLE void applyDesktopPinning();
+    Q_INVOKABLE void setExpandedOpen(bool open);
     Q_INVOKABLE void resetWindowPosition();
     Q_INVOKABLE void quitApp();
 
@@ -109,6 +112,7 @@ public:
 
 signals:
     void isPluggedChanged();
+    void desktopOccludedChanged();
     void pinnedToDesktopChanged();
     void lockedPositionChanged();
     void launchAtStartupChanged();
@@ -127,6 +131,11 @@ private:
     QVariantList fallbackNews() const;
     void applyWindowFlagsNow();
     void applyHyprlandWindowState(bool applyGeometry);
+    void initHyprlandEventWatcher();
+    void updateHyprlandOcclusion();
+    void updateWindowsOcclusion();
+    void setDesktopOccluded(bool occluded);
+    QByteArray queryHyprlandSocket(const QByteArray &command) const;
     bool readStartupEnabled() const;
     bool isDirectoryWritable(const QString &dirPath) const;
     bool launchUpdateHelperAndQuit(const QString &archivePath);
@@ -137,6 +146,8 @@ private:
     bool m_usingPackedAssets = false;
     bool m_isHyprland = false;
     bool m_isLayerShell = false;
+    bool m_desktopOccluded = false;
+    bool m_expandedOpen = false;
     bool m_hyprlandInitialApplied = false;
     bool m_isPlugged = true;
     bool m_pinnedToDesktop = true;

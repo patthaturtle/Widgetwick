@@ -269,6 +269,10 @@ Item {
         color: "#080c10"
         width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))
         height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))
+        x: Screen.virtualX + Math.round((Screen.desktopAvailableWidth - width) * 0.5)
+        y: Screen.virtualY + Math.round((Screen.desktopAvailableHeight - height) * 0.5)
+        Shortcut { sequence: "Escape"; enabled: villageWindow.visible; onActivated: root.isWindowed = false }
+        Shortcut { sequence: "F11"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }
         onVisibleChanged: {
             if (root._stateLoaded && !root.externalWindowHost && !visible && root.isWindowed) root.isWindowed = false;
         }

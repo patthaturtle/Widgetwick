@@ -4,11 +4,12 @@ Item {
     id: root
 
     property bool isPlugged: Host.isPlugged
-    property bool running: true
-    property string statusLabel: running ? (isPlugged ? "AC Mode" : "Running") : "Stopped (Eco)"
+    property bool userRunning: true
+    readonly property bool running: userRunning && !Host.desktopOccluded
+    property string statusLabel: !userRunning ? "Stopped (Eco)" : (Host.desktopOccluded ? "Idle (Hidden)" : (isPlugged ? "AC Mode" : "Running"))
 
     function toggleRunning() {
-        root.running = !root.running;
+        root.userRunning = !root.userRunning;
     }
 
     Timer {

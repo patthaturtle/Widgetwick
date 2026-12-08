@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocalSocket>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QProcess>
@@ -29,7 +30,7 @@
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.0"
+#define WIDGETWICK_VERSION "1.0.3"
 #endif
 
 static const char *kGitHubLatestReleaseApi =
@@ -50,6 +51,20 @@ WidgetwickHost::WidgetwickHost(bool packedAssets, bool layerShell, QObject *pare
     m_launchAtStartup = readStartupEnabled();
     m_updateStatusText = QStringLiteral("Current version: v%1").arg(appVersion());
     refreshPowerStatus();
+
+    // Instant event-driven occlusion auto-sleep on Hyprland layer-shell (0% CPU when hidden behind windows!)
+    if (m_isHyprland && m_isLayerShell) {
+        initHyprlandEventWatcher();
+        QTimer::singleShot(1500, this, &WidgetwickHost::updateHyprlandOcclusion);
+    }
+
+#ifdef Q_OS_WIN
+    // Lightweight Win32 occlusion auto-sleep (0% CPU when covered by maximized apps or fullscreen games!)
+    auto *winOccTimer = new QTimer(this);
+    winOccTimer->setInterval(1500);
+    connect(winOccTimer, &QTimer::timeout, this, &WidgetwickHost::updateWindowsOcclusion);
+    winOccTimer->start();
+#endif
 
     // Silent background update check shortly after launch
     QTimer::singleShot(8000, this, &WidgetwickHost::checkForUpdates);
@@ -74,6 +89,11 @@ void WidgetwickHost::setPinnedToDesktop(bool pinned)
     m_settings.setValue("window/pinnedToDesktop", pinned);
     emit pinnedToDesktopChanged();
     applyWindowFlagsNow();
+    if (m_isHyprland && m_isLayerShell) {
+        updateHyprlandOcclusion();
+    } else {
+        updateWindowsOcclusion();
+    }
 }
 
 void WidgetwickHost::setLockedPosition(bool locked)
@@ -123,6 +143,9 @@ QVariant WidgetwickHost::loadSetting(const QString &key, const QVariant &default
 void WidgetwickHost::saveSetting(const QString &key, const QVariant &value)
 {
     m_settings.setValue(key, value);
+    if (m_isHyprland && m_isLayerShell && key.startsWith(QLatin1String("window/"))) {
+        QTimer::singleShot(120, this, &WidgetwickHost::updateHyprlandOcclusion);
+    }
 }
 
 void WidgetwickHost::searchWeatherCity(const QString &cityQuery)
@@ -736,6 +759,211 @@ void WidgetwickHost::samplePcHealth()
 void WidgetwickHost::applyDesktopPinning()
 {
     applyWindowFlagsNow();
+}
+
+void WidgetwickHost::setExpandedOpen(bool open)
+{
+    if (m_expandedOpen == open) return;
+    m_expandedOpen = open;
+    if (m_expandedOpen) {
+        setDesktopOccluded(false);
+    } else if (m_isHyprland && m_isLayerShell) {
+        updateHyprlandOcclusion();
+    } else {
+        updateWindowsOcclusion();
+    }
+}
+
+void WidgetwickHost::updateWindowsOcclusion()
+{
+#ifdef Q_OS_WIN
+    if (!m_pinnedToDesktop || m_expandedOpen || !m_mainWindow || !m_mainWindow->isVisible()) {
+        setDesktopOccluded(false);
+        return;
+    }
+
+    HWND myHwnd = reinterpret_cast<HWND>(m_mainWindow->winId());
+    if (!myHwnd) return;
+
+    HWND fg = GetForegroundWindow();
+    if (!fg || fg == myHwnd || !IsWindowVisible(fg) || IsIconic(fg)) {
+        setDesktopOccluded(false);
+        return;
+    }
+
+    // Never sleep when the user is interacting with the Windows Desktop or Taskbar
+    wchar_t cls[64] = {};
+    if (GetClassNameW(fg, cls, 64) > 0) {
+        if (wcscmp(cls, L"Progman") == 0 ||
+            wcscmp(cls, L"WorkerW") == 0 ||
+            wcscmp(cls, L"Shell_TrayWnd") == 0 ||
+            wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0) {
+            setDesktopOccluded(false);
+            return;
+        }
+    }
+
+    RECT myRect{}, fgRect{};
+    if (!GetWindowRect(myHwnd, &myRect) || !GetWindowRect(fg, &fgRect)) {
+        setDesktopOccluded(false);
+        return;
+    }
+
+    const long myW = myRect.right - myRect.left;
+    const long myH = myRect.bottom - myRect.top;
+    if (myW <= 0 || myH <= 0) {
+        setDesktopOccluded(false);
+        return;
+    }
+
+    const long ix0 = (myRect.left > fgRect.left) ? myRect.left : fgRect.left;
+    const long iy0 = (myRect.top > fgRect.top) ? myRect.top : fgRect.top;
+    const long ix1 = (myRect.right < fgRect.right) ? myRect.right : fgRect.right;
+    const long iy1 = (myRect.bottom < fgRect.bottom) ? myRect.bottom : fgRect.bottom;
+
+    bool occluded = false;
+    if (ix1 > ix0 && iy1 > iy0) {
+        const double overlap = double(ix1 - ix0) * double(iy1 - iy0);
+        const double myArea = double(myW) * double(myH);
+        if (overlap >= myArea * 0.65) {
+            occluded = true;
+        }
+    }
+    setDesktopOccluded(occluded);
+#endif
+}
+
+void WidgetwickHost::setDesktopOccluded(bool occluded)
+{
+    if (m_desktopOccluded == occluded) return;
+    m_desktopOccluded = occluded;
+    emit desktopOccludedChanged();
+}
+
+QByteArray WidgetwickHost::queryHyprlandSocket(const QByteArray &command) const
+{
+#ifdef Q_OS_LINUX
+    const QString xdg = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    const QString sig = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE");
+    if (xdg.isEmpty() || sig.isEmpty()) return {};
+
+    QLocalSocket sock;
+    sock.connectToServer(QStringLiteral("%1/hypr/%2/.socket.sock").arg(xdg, sig));
+    if (!sock.waitForConnected(200)) return {};
+    sock.write(command);
+    sock.flush();
+    QByteArray out;
+    while (sock.waitForReadyRead(250)) {
+        out.append(sock.readAll());
+    }
+    return out;
+#else
+    Q_UNUSED(command);
+    return {};
+#endif
+}
+
+void WidgetwickHost::initHyprlandEventWatcher()
+{
+#ifdef Q_OS_LINUX
+    const QString xdg = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    const QString sig = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE");
+    if (xdg.isEmpty() || sig.isEmpty()) return;
+
+    auto *sock = new QLocalSocket(this);
+    auto *debounce = new QTimer(this);
+    debounce->setSingleShot(true);
+    debounce->setInterval(80);
+    connect(debounce, &QTimer::timeout, this, &WidgetwickHost::updateHyprlandOcclusion);
+
+    connect(sock, &QLocalSocket::readyRead, this, [sock, debounce]() {
+        const QByteArray chunk = sock->readAll();
+        const QList<QByteArray> lines = chunk.split('\n');
+        for (const QByteArray &ln : lines) {
+            if (ln.startsWith("workspace>>") ||
+                ln.startsWith("workspacev2>>") ||
+                ln.startsWith("openwindow>>") ||
+                ln.startsWith("closewindow>>") ||
+                ln.startsWith("movewindow>>") ||
+                ln.startsWith("movewindowv2>>") ||
+                ln.startsWith("fullscreen>>") ||
+                ln.startsWith("changefloatingmode>>") ||
+                ln.startsWith("activewindow>>") ||
+                ln.startsWith("focusedmon>>")) {
+                debounce->start();
+                break;
+            }
+        }
+    });
+
+    sock->connectToServer(QStringLiteral("%1/hypr/%2/.socket2.sock").arg(xdg, sig));
+#endif
+}
+
+void WidgetwickHost::updateHyprlandOcclusion()
+{
+#ifdef Q_OS_LINUX
+    if (!m_isHyprland || !m_isLayerShell || !m_pinnedToDesktop || m_expandedOpen) {
+        setDesktopOccluded(false);
+        return;
+    }
+
+    const QByteArray wsRaw = queryHyprlandSocket("j/activeworkspace");
+    if (wsRaw.isEmpty()) return;
+    const QJsonObject ws = QJsonDocument::fromJson(wsRaw).object();
+    const int wsId = ws.value(QStringLiteral("id")).toInt(-1);
+    const int winCount = ws.value(QStringLiteral("windows")).toInt(0);
+    const bool hasFs = ws.value(QStringLiteral("hasfullscreen")).toBool(false);
+
+    if (winCount <= 0) {
+        setDesktopOccluded(false);
+        return;
+    }
+    if (hasFs) {
+        setDesktopOccluded(true);
+        return;
+    }
+
+    // Check whether any visible window on the active workspace covers >= 65% of the widget card
+    const QByteArray clRaw = queryHyprlandSocket("j/clients");
+    if (clRaw.isEmpty()) return;
+
+    const int wx = m_settings.value("window/x", 80).toInt();
+    const int wy = m_settings.value("window/y", 80).toInt();
+    const int ww = qMax(384, m_settings.value("window/width", 640).toInt());
+    const int wh = qMax(216, m_settings.value("window/height", 360).toInt());
+    const double widgetArea = double(ww) * double(wh);
+
+    const QJsonArray clients = QJsonDocument::fromJson(clRaw).array();
+    bool occluded = false;
+    for (const QJsonValue &val : clients) {
+        const QJsonObject c = val.toObject();
+        if (!c.value(QStringLiteral("mapped")).toBool() || c.value(QStringLiteral("hidden")).toBool()) continue;
+        if (c.value(QStringLiteral("workspace")).toObject().value(QStringLiteral("id")).toInt(-999) != wsId) continue;
+
+        const QJsonArray at = c.value(QStringLiteral("at")).toArray();
+        const QJsonArray sz = c.value(QStringLiteral("size")).toArray();
+        if (at.size() < 2 || sz.size() < 2) continue;
+
+        const int cx = at[0].toInt();
+        const int cy = at[1].toInt();
+        const int cw = sz[0].toInt();
+        const int ch = sz[1].toInt();
+
+        const int ix0 = qMax(wx, cx);
+        const int iy0 = qMax(wy, cy);
+        const int ix1 = qMin(wx + ww, cx + cw);
+        const int iy1 = qMin(wy + wh, cy + ch);
+        if (ix1 > ix0 && iy1 > iy0) {
+            const double overlap = double(ix1 - ix0) * double(iy1 - iy0);
+            if (overlap >= widgetArea * 0.65) {
+                occluded = true;
+                break;
+            }
+        }
+    }
+    setDesktopOccluded(occluded);
+#endif
 }
 
 void WidgetwickHost::resetWindowPosition()

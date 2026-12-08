@@ -19,7 +19,7 @@
 #include <QWindow>
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.1"
+#define WIDGETWICK_VERSION "1.0.3"
 #endif
 
 static bool detectWaylandLayerShellAvailable()
@@ -96,11 +96,12 @@ static QIcon loadAppIcon()
 
 int main(int argc, char *argv[])
 {
-    // Enable native wlr-layer-shell (Hyprland, Sway, Niri, Wayfire) automatically when layer-shell-qt is installed
+    // Detect native wlr-layer-shell (Hyprland, Sway, Niri, Wayfire) when layer-shell-qt is installed.
+    // Note: Do NOT set QT_WAYLAND_SHELL_INTEGRATION=layer-shell globally! On Qt 6.5+, LayerShellQt
+    // automatically attaches layer-shell per-window ONLY to windows with LayerShell.Window.*
+    // attached (widgetWindow & placementOverlayWin), letting the expanded Window behave as a
+    // normal Hyprland/Wayland xdg_toplevel window (respects tiling, top bar, gaps & workspaces!).
     const bool useLayerShell = detectWaylandLayerShellAvailable();
-    if (useLayerShell) {
-        qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell");
-    }
 
     QApplication app(argc, argv);
     app.setOrganizationName("Widgetwick");

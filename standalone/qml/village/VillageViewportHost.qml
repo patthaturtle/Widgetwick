@@ -50,22 +50,15 @@ Item {
     readonly property int pillFont: 9
     readonly property int hudMargin: 8
 
-    // Fullscreen bottom-stripe geometry: covers the lower extension stripe below y=864
-    // (leaving the decorative trees visible through semi-transparent controls).
-    readonly property real detectedStripeH: host.activeScene ? host.activeScene.lowerStripeHeight : 0
-    readonly property real fullscreenDockHeight: host.isWindowHost ? Math.max(54, host.detectedStripeH) : 0
-    readonly property bool dockTallTiles: host.isWindowHost && host.fullscreenDockHeight >= 64 && host.width >= 1220
+    // Clean, consistent fullscreen bottom dock geometry (never grows bloated or overlaps!)
+    readonly property real fullscreenDockHeight: host.isWindowHost ? (host.width >= 1500 ? 58 : 50) : 0
+    readonly property bool dockTallTiles: false
     readonly property int dockPadX: host.width >= 1500 ? 16 : 10
     readonly property int dockGap: host.width >= 1500 ? 8 : 5
-    readonly property int dockBtnH: host.dockTallTiles
-        ? Math.min(82, Math.max(48, Math.round(host.fullscreenDockHeight - 16)))
-        : Math.min(42, Math.max(32, Math.round(host.fullscreenDockHeight - 14)))
-    readonly property int dockOptionW: host.dockTallTiles
-        ? (host.width >= 1640 ? 54 : (host.width >= 1360 ? 46 : 42))
-        : (host.width >= 1160 ? 34 : 28)
-    readonly property int dockCamW: host.dockTallTiles
-        ? (host.width >= 1640 ? 50 : (host.width >= 1360 ? 44 : 40))
-        : (host.width >= 1160 ? 34 : 28)
+    readonly property int dockBtnH: host.width >= 1500 ? 34 : 30
+    readonly property int dockOptionW: host.width >= 1500 ? 34 : 30
+    readonly property int dockCamW: host.width >= 1500 ? 48 : 40
+    readonly property bool dockCompactRealmLabels: host.width < 1560
 
     readonly property int activeWeatherOffset: host.weatherService ? host.weatherService.forecastOffsetHours : 0
     readonly property string activeWeatherGlyph: host.weatherService ? host.weatherService.weatherGlyph : "⛅"
@@ -183,6 +176,31 @@ Item {
             }
         }
 
+        // Crisp hover tooltip above icon buttons in fullscreen dock
+        Rectangle {
+            visible: host.isWindowHost && optHov.containsMouse && optBtn.tileLabel.length > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 8
+            width: tipLbl.implicitWidth + 14
+            height: 20
+            radius: 6
+            color: "#ea140e0a"
+            border.width: 1
+            border.color: "#88c8a274"
+            z: 200
+
+            Text {
+                id: tipLbl
+                anchors.centerIn: parent
+                text: optBtn.tileLabel
+                color: "#fff2df"
+                font.family: Theme.font
+                font.pixelSize: 10
+                font.bold: true
+            }
+        }
+
         MouseArea {
             id: optHov
             anchors.fill: parent
@@ -221,7 +239,7 @@ Item {
                 } else {
                     item.panTo(cam.cameraX, cam.cameraY);
                 }
-            } else if (host.openRealmInAllView && item) {
+            } else if ((host.isWindowHost || host.openRealmInAllView) && item) {
                 item.overviewMode = true;
             }
             if (host.possessVagrant && item) Qt.callLater(function() { if (item) item.forceActiveFocus(); });
@@ -389,11 +407,25 @@ Item {
     // ── Responsive Center Positioning for Middle Group in Fullscreen Dock ──
     readonly property real midTotalW: optionsRow.width + host.dockGap + weatherBadge.width
     readonly property real midStartX: {
-        var minX = districtBar.x + districtBar.width + 8;
-        var maxX = realmBar.x - host.midTotalW - 8;
+        var minX = districtBar.x + districtBar.width + 10;
+        var maxX = realmBar.x - host.midTotalW - 10;
         var idealX = (host.width - host.midTotalW) * 0.5;
         if (maxX <= minX) return minX;
         return Math.max(minX, Math.min(maxX, idealX));
+    }
+
+    // Unified frosted pill container framing the center controls + weather badge in fullscreen
+    Rectangle {
+        visible: host.isWindowHost
+        x: host.midStartX - 6
+        y: fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5
+        width: host.midTotalW + 12
+        height: host.dockBtnH + 8
+        radius: 12
+        color: "#8816100b"
+        border.width: 1
+        border.color: "#50845e3c"
+        z: 103
     }
 
     // ── Unified Options Row (ALL Villages, EXACT Order!) ──
@@ -473,9 +505,10 @@ Item {
             onClicked: host.togglePossessRequested()
         }
 
-        // 8. Weather Forecast Button (opens 0h..+8h 1-hour increment forecast slider!)
+        // 8. Weather Forecast Button (compact card pill; in fullscreen the clickable Weather Badge replaces it cleanly!)
         OptionBtn {
             id: weatherOptionBtn
+            visible: !host.isWindowHost
             iconText: host.activeWeatherGlyph
             tileLabel: host.activeWeatherOffset > 0 ? ("+" + host.activeWeatherOffset + "h") : "Weather"
             badgeText: (!host.dockTallTiles && host.activeWeatherOffset > 0) ? ("+" + host.activeWeatherOffset) : ""
@@ -594,17 +627,17 @@ Item {
             ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
             : (host.height - height - host.hudMargin)
         z: 105
-        width: host.isWindowHost ? districtRow.implicitWidth : (districtRow.implicitWidth + 12)
-        height: host.isWindowHost ? host.dockBtnH : 18
-        radius: host.isWindowHost ? 0 : (height * 0.5)
-        color: host.isWindowHost ? "transparent" : "#55140e0a"
-        border.width: host.isWindowHost ? 0 : 1
-        border.color: "#28845e3c"
+        width: host.isWindowHost ? (districtRow.implicitWidth + 10) : (districtRow.implicitWidth + 12)
+        height: host.isWindowHost ? (host.dockBtnH + 8) : 18
+        radius: host.isWindowHost ? 12 : (height * 0.5)
+        color: host.isWindowHost ? "#8816100b" : "#55140e0a"
+        border.width: 1
+        border.color: host.isWindowHost ? "#50845e3c" : "#28845e3c"
 
         Row {
             id: districtRow
             anchors.centerIn: parent
-            spacing: host.isWindowHost ? (host.width >= 1500 ? 5 : 4) : 4
+            spacing: host.isWindowHost ? 3 : 4
 
             Repeater {
                 model: host.realmMeta.districts
@@ -620,14 +653,14 @@ Item {
                                 && Math.abs(host.activeScene.cameraY - targetCy) < 90))
                         : false
 
-                    width: host.isWindowHost ? host.dockCamW : (dLbl.implicitWidth + 8)
+                    width: host.isWindowHost ? (dLbl.implicitWidth + (host.width >= 1500 ? 14 : 10)) : (dLbl.implicitWidth + 8)
                     height: host.isWindowHost ? host.dockBtnH : 14
                     radius: host.isWindowHost ? 8 : (height * 0.5)
                     color: host.isWindowHost
-                        ? (isActive ? "#98845e3c" : (dHov.containsMouse ? "#842a1e16" : "#66140e0a"))
+                        ? (isActive ? "#98845e3c" : (dHov.containsMouse ? "#7034251a" : "transparent"))
                         : (isActive ? "#88845e3c" : (dHov.containsMouse ? "#40845e3c" : "transparent"))
-                    border.width: host.isWindowHost ? 1 : 0
-                    border.color: isActive ? "#c0e8c896" : (dHov.containsMouse ? "#80d4af7e" : "#48845e3c")
+                    border.width: host.isWindowHost && isActive ? 1 : 0
+                    border.color: "#c0e8c896"
 
                     Column {
                         anchors.centerIn: parent
@@ -677,37 +710,40 @@ Item {
             ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
             : (host.height - height - host.hudMargin)
         z: 105
-        width: host.isWindowHost ? realmRow.implicitWidth : (realmRow.implicitWidth + 12)
-        height: host.isWindowHost ? host.dockBtnH : 18
-        radius: host.isWindowHost ? 0 : (height * 0.5)
-        color: host.isWindowHost ? "transparent" : "#55140e0a"
-        border.width: host.isWindowHost ? 0 : 1
-        border.color: "#28845e3c"
+        width: host.isWindowHost ? (realmRow.implicitWidth + 10) : (realmRow.implicitWidth + 12)
+        height: host.isWindowHost ? (host.dockBtnH + 8) : 18
+        radius: host.isWindowHost ? 12 : (height * 0.5)
+        color: host.isWindowHost ? "#8816100b" : "#55140e0a"
+        border.width: 1
+        border.color: host.isWindowHost ? "#50845e3c" : "#28845e3c"
 
         Row {
             id: realmRow
             anchors.centerIn: parent
-            spacing: host.isWindowHost ? (host.width >= 1500 ? 5 : 4) : 4
+            spacing: host.isWindowHost ? 3 : 4
 
             Repeater {
                 model: Config.REALMS
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool isActive: host.currentVillage === modelData.id
+                    readonly property string shortLabel: modelData.id === "undercanopy" ? "Canopy"
+                        : (modelData.id === "duskhollow" ? "Dusk"
+                        : (modelData.id === "main" ? "Village" : modelData.label))
 
-                    width: rLbl.implicitWidth + (host.isWindowHost ? (host.dockTallTiles ? 18 : 12) : 8)
+                    width: rLbl.implicitWidth + (host.isWindowHost ? (host.width >= 1500 ? 14 : 10) : 8)
                     height: host.isWindowHost ? host.dockBtnH : 14
                     radius: host.isWindowHost ? 8 : (height * 0.5)
                     color: host.isWindowHost
-                        ? (isActive ? "#98845e3c" : (rHov.containsMouse ? "#842a1e16" : "#66140e0a"))
+                        ? (isActive ? "#98845e3c" : (rHov.containsMouse ? "#7034251a" : "transparent"))
                         : (isActive ? "#88845e3c" : (rHov.containsMouse ? "#40845e3c" : "transparent"))
-                    border.width: host.isWindowHost ? 1 : 0
-                    border.color: isActive ? "#c0e8c896" : (rHov.containsMouse ? "#80d4af7e" : "#48845e3c")
+                    border.width: host.isWindowHost && isActive ? 1 : 0
+                    border.color: "#c0e8c896"
 
                     Text {
                         id: rLbl
                         anchors.centerIn: parent
-                        text: modelData.label
+                        text: (host.isWindowHost && host.dockCompactRealmLabels) ? shortLabel : modelData.label
                         color: isActive ? "#fff2df" : "#cbb49c"
                         font.family: Theme.font
                         font.pixelSize: host.isWindowHost ? (host.width >= 1500 ? 11 : 10) : 8
@@ -751,7 +787,9 @@ Item {
 
         // Anchor right above the fullscreen bottom dock, or below the compact top bar in card mode
         x: {
-            var anchorCenter = optionsRow.x + weatherOptionBtn.x + weatherOptionBtn.width * 0.5;
+            var anchorCenter = host.isWindowHost
+                ? (weatherBadge.x + weatherBadge.width * 0.5)
+                : (optionsRow.x + weatherOptionBtn.x + weatherOptionBtn.width * 0.5);
             var desired = anchorCenter - width * 0.5;
             var pad = host.isWindowHost ? 12 : 8;
             return Math.max(pad, Math.min(host.width - width - pad, desired));

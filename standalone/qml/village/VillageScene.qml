@@ -1178,7 +1178,7 @@ BaseVillageScene {
                             opacity: 0
 
                             SequentialAnimation {
-                                running: roofSmokeLayer.visible
+                                running: root.simRunning && roofSmokeLayer.visible
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: puff.phaseOffset % 2400 }
                                 ParallelAnimation {
@@ -1272,6 +1272,10 @@ BaseVillageScene {
                 repeat: true
                 onTriggered: {
                     var wp = travelingMerchant.pathQueue[0];
+                    if (!wp || wp.x === undefined || wp.y === undefined) {
+                        travelingMerchant.pathQueue.shift();
+                        return;
+                    }
                     var dx = wp.x - travelingMerchant.curX;
                     var dy = wp.y - travelingMerchant.curY;
                     var dist = Math.hypot(dx, dy);

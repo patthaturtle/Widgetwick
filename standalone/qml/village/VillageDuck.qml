@@ -29,6 +29,17 @@ Item {
     height: 18
     z: Math.round(currentY)
 
+    property int bobStep: 0
+
+    // Lightweight stepped bob & ripple pulse (avoids forcing 60 FPS GPU repaints of the whole village!)
+    Timer {
+        id: bobTimer
+        interval: 260
+        running: root.simRunning
+        repeat: true
+        onTriggered: root.bobStep = (root.bobStep + 1) % 8
+    }
+
     // Soft gentle water ripple ellipse beneath duck
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -40,13 +51,7 @@ Item {
         color: "#20ffffff"
         border.width: 1
         border.color: "#35a0d8ef"
-
-        SequentialAnimation on scale {
-            running: root.simRunning
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.9; to: 1.15; duration: 1400; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 1.15; to: 0.9; duration: 1400; easing.type: Easing.InOutQuad }
-        }
+        scale: [0.92, 0.98, 1.06, 1.13, 1.15, 1.09, 1.01, 0.94][root.bobStep]
     }
 
     // 16x16 Pixel Sprite Frame from 48x64 Sheet
@@ -54,7 +59,9 @@ Item {
         id: spriteBox
         width: 16
         height: 16
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: root.isSwimming ? 0 : [0, -1, -1, 0, 1, 1, 0, 0][root.bobStep]
         clip: true
         scale: Config.VILLAGER_SCALE
 
@@ -67,14 +74,6 @@ Item {
             x: -root.currentFrame * 16
             // 4 rows * 16px
             y: -root.facingDirection * 16
-        }
-
-        // Gentle floating wave bobbing
-        SequentialAnimation on y {
-            running: root.simRunning && !root.isSwimming
-            loops: Animation.Infinite
-            NumberAnimation { from: -1; to: 1; duration: 1300; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1; to: -1; duration: 1300; easing.type: Easing.InOutSine }
         }
     }
 
@@ -96,13 +95,13 @@ Item {
         }
 
         SequentialAnimation on y {
-            running: root.isSleeping
+            running: root.simRunning && root.isSleeping
             loops: Animation.Infinite
             NumberAnimation { from: 0; to: -4; duration: 1700; easing.type: Easing.InOutQuad }
             NumberAnimation { from: -4; to: 0; duration: 1700; easing.type: Easing.InOutQuad }
         }
         SequentialAnimation on opacity {
-            running: root.isSleeping
+            running: root.simRunning && root.isSleeping
             loops: Animation.Infinite
             NumberAnimation { from: 0.3; to: 0.85; duration: 1700; easing.type: Easing.InOutQuad }
             NumberAnimation { from: 0.85; to: 0.3; duration: 1700; easing.type: Easing.InOutQuad }

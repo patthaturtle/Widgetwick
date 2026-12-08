@@ -74,7 +74,7 @@ Item {
     // Smooth ~28 FPS particle stepper — ONLY active when raining or snowing!
     Timer {
         interval: 36
-        running: root.visible
+        running: root.visible && root.simRunning && (root.isRaining || root.isSnowing)
         repeat: true
         onTriggered: {
             if (!root.initialized) root.initParticles();

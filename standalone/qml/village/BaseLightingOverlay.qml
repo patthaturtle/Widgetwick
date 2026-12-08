@@ -42,6 +42,7 @@ Item {
 
     width: 1536
     height: 864
+    visible: root.isUnderground || root.isCloudy || root.lightIntensity > 0.005 || (root.lightingState && root.lightingState.ambientAlpha > 0.005)
 
     property real animTime: 0.0
     property var litLampIds: ({})
