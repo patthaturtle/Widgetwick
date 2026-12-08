@@ -33,12 +33,16 @@ static QIcon loadAppIcon()
     return QIcon();
 }
 
+#ifndef WIDGETWICK_VERSION
+#define WIDGETWICK_VERSION "1.0.0"
+#endif
+
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     app.setOrganizationName("Widgetwick");
     app.setApplicationName("Widgetwick");
-    app.setApplicationVersion("1.0.0");
+    app.setApplicationVersion(QStringLiteral(WIDGETWICK_VERSION));
     app.setQuitOnLastWindowClosed(false);
     QQuickStyle::setStyle("Basic");
 

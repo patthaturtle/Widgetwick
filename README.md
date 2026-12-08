@@ -35,7 +35,7 @@ Switch between **6 unique living biomes** from the World Map — complete with i
   - Live free PC game deals board (via GamerPower).
   - Subtle tavern gossip & world headlines (with built-in offline fantasy fallbacks).
   - Eco / battery-aware pause toggle.
-- **Native Desktop Widget Integration:** Frameless draggable/resizable card, pin-to-desktop mode (stays behind normal windows), position lock, system tray controls, and **Start with Windows** option.
+- **Native Desktop Widget Integration:** Frameless draggable/resizable card, pin-to-desktop mode (stays behind normal windows), position lock, system tray controls, **Start with Windows** option, and a **one-click fullscreen self-updater** (Windows & Linux) that downloads and installs new GitHub Releases automatically.
 
 ---
 

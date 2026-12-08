@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Widgetwick VERSION 1.0.0 LANGUAGES CXX)
+project(Widgetwick VERSION 1.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,6 +25,10 @@ if(WIN32)
 else()
     add_executable(Widgetwick ${WIDGETWICK_SOURCES})
 endif()
+
+target_compile_definitions(Widgetwick PRIVATE
+    WIDGETWICK_VERSION="${PROJECT_VERSION}"
+)
 
 target_link_libraries(Widgetwick PRIVATE
     Qt6::Core

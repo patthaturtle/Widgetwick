@@ -1,8 +1,11 @@
 #pragma once
 
 #include <QAbstractNativeEventFilter>
+#include <QFile>
 #include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QObject>
+#include <QPointer>
 #include <QSettings>
 #include <QString>
 #include <QVariant>
@@ -13,6 +16,7 @@
 class WidgetwickHost : public QObject, public QAbstractNativeEventFilter
 {
     Q_OBJECT
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(bool isPlugged READ isPlugged NOTIFY isPluggedChanged)
     Q_PROPERTY(bool isWindows READ isWindows CONSTANT)
     Q_PROPERTY(bool pinnedToDesktop READ pinnedToDesktop WRITE setPinnedToDesktop NOTIFY pinnedToDesktopChanged)
@@ -23,8 +27,18 @@ class WidgetwickHost : public QObject, public QAbstractNativeEventFilter
     Q_PROPERTY(double weatherLongitude READ weatherLongitude NOTIFY weatherLocationChanged)
     Q_PROPERTY(bool usingPackedAssets READ usingPackedAssets CONSTANT)
 
+    // Self-updater state (GitHub Releases)
+    Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateInstalling READ updateInstalling NOTIFY updateStateChanged)
+    Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY updateStateChanged)
+    Q_PROPERTY(QString updateStatusText READ updateStatusText NOTIFY updateStateChanged)
+    Q_PROPERTY(int updateProgress READ updateProgress NOTIFY updateStateChanged)
+
 public:
     explicit WidgetwickHost(bool packedAssets = false, QObject *parent = nullptr);
+
+    QString appVersion() const;
 
     bool isPlugged() const { return m_isPlugged; }
     bool isWindows() const {
@@ -48,6 +62,13 @@ public:
     double weatherLongitude() const { return m_weatherLon; }
     bool usingPackedAssets() const { return m_usingPackedAssets; }
 
+    bool updateAvailable() const { return m_updateAvailable; }
+    bool updateChecking() const { return m_updateChecking; }
+    bool updateInstalling() const { return m_updateInstalling; }
+    QString latestVersion() const { return m_latestVersion; }
+    QString updateStatusText() const { return m_updateStatusText; }
+    int updateProgress() const { return m_updateProgress; }
+
     void registerMainWindow(QWindow *window);
 
     // Settings persistence
@@ -56,6 +77,11 @@ public:
 
     // Weather city lookup via Open-Meteo Geocoding API
     Q_INVOKABLE void searchWeatherCity(const QString &cityQuery);
+
+    // GitHub Releases self-updater (Windows & Linux)
+    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void installUpdate();
+    Q_INVOKABLE void openReleasePage();
 
     // Async HTTP GET (replaces curl subprocesses)
     Q_INVOKABLE void httpGet(const QString &requestId, const QString &url);
@@ -84,6 +110,7 @@ signals:
     void launchAtStartupChanged();
     void weatherLocationChanged();
     void weatherCitySearchFinished(bool ok, const QString &message);
+    void updateStateChanged();
     void httpFinished(const QString &requestId, bool ok, const QString &body);
     void newsReady(const QVariantList &items);
     void pcHealthReady(const QVariantMap &data);
@@ -95,6 +122,8 @@ private:
     QVariantList fallbackNews() const;
     void applyWindowFlagsNow();
     bool readStartupEnabled() const;
+    bool isDirectoryWritable(const QString &dirPath) const;
+    bool launchUpdateHelperAndQuit(const QString &archivePath);
 
     QNetworkAccessManager m_net;
     mutable QSettings m_settings;
@@ -108,6 +137,17 @@ private:
     QString m_weatherLocationName = QStringLiteral("Berlin");
     double m_weatherLat = 52.52;
     double m_weatherLon = 13.41;
+
+    // Self-updater state
+    bool m_updateAvailable = false;
+    bool m_updateChecking = false;
+    bool m_updateInstalling = false;
+    QString m_latestVersion;
+    QString m_updateDownloadUrl;
+    QString m_releasePageUrl = QStringLiteral("https://github.com/patthaturtle/Widgetwick/releases");
+    QString m_updateStatusText = QStringLiteral("Click Check to look for updates.");
+    int m_updateProgress = 0;
+    QPointer<QNetworkReply> m_updateReply;
 
     // CPU sampling state (non-blocking delta between polls)
     quint64 m_prevIdle = 0;

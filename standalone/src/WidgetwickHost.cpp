@@ -1,17 +1,23 @@
 #include "WidgetwickHost.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTextStream>
+#include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QVersionNumber>
 #include <QXmlStreamReader>
 #include <cmath>
 
@@ -21,6 +27,13 @@
 #endif
 #include <windows.h>
 #endif
+
+#ifndef WIDGETWICK_VERSION
+#define WIDGETWICK_VERSION "1.0.0"
+#endif
+
+static const char *kGitHubLatestReleaseApi =
+    "https://api.github.com/repos/patthaturtle/Widgetwick/releases/latest";
 
 WidgetwickHost::WidgetwickHost(bool packedAssets, QObject *parent)
     : QObject(parent)
@@ -33,7 +46,17 @@ WidgetwickHost::WidgetwickHost(bool packedAssets, QObject *parent)
     m_weatherLat = m_settings.value("weather/lat", 52.52).toDouble();
     m_weatherLon = m_settings.value("weather/lon", 13.41).toDouble();
     m_launchAtStartup = readStartupEnabled();
+    m_updateStatusText = QStringLiteral("Current version: v%1").arg(appVersion());
     refreshPowerStatus();
+
+    // Silent background update check shortly after launch
+    QTimer::singleShot(8000, this, &WidgetwickHost::checkForUpdates);
+}
+
+QString WidgetwickHost::appVersion() const
+{
+    const QString v = QCoreApplication::applicationVersion().trimmed();
+    return v.isEmpty() ? QStringLiteral(WIDGETWICK_VERSION) : v;
 }
 
 void WidgetwickHost::registerMainWindow(QWindow *window)
@@ -117,7 +140,7 @@ void WidgetwickHost::searchWeatherCity(const QString &cityQuery)
     url.setQuery(query);
 
     QNetworkRequest req{url};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 Widgetwick/1.0"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
     req.setTransferTimeout(8000);
 
     QNetworkReply *reply = m_net.get(req);
@@ -157,10 +180,302 @@ void WidgetwickHost::searchWeatherCity(const QString &cityQuery)
     });
 }
 
+void WidgetwickHost::checkForUpdates()
+{
+    if (m_updateChecking || m_updateInstalling) return;
+
+    m_updateChecking = true;
+    m_updateStatusText = QStringLiteral("Checking GitHub for updates...");
+    emit updateStateChanged();
+
+    QNetworkRequest req{QUrl(QString::fromLatin1(kGitHubLatestReleaseApi))};
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
+    req.setRawHeader("Accept", "application/vnd.github+json");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(10000);
+
+    QNetworkReply *reply = m_net.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        m_updateChecking = false;
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const QByteArray raw = ok ? reply->readAll() : QByteArray();
+        reply->deleteLater();
+
+        if (!ok || raw.isEmpty()) {
+            m_updateStatusText = QStringLiteral("Could not reach GitHub Releases.");
+            emit updateStateChanged();
+            return;
+        }
+
+        const QJsonObject obj = QJsonDocument::fromJson(raw).object();
+        QString tag = obj.value(QStringLiteral("tag_name")).toString().trimmed();
+        if (tag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
+            tag = tag.mid(1);
+        }
+        const QString htmlUrl = obj.value(QStringLiteral("html_url")).toString().trimmed();
+        if (!htmlUrl.isEmpty()) {
+            m_releasePageUrl = htmlUrl;
+        }
+
+        if (tag.isEmpty()) {
+            m_updateStatusText = QStringLiteral("No published releases found.");
+            emit updateStateChanged();
+            return;
+        }
+
+        m_latestVersion = tag;
+        const QVersionNumber currentVer = QVersionNumber::fromString(appVersion());
+        const QVersionNumber latestVer = QVersionNumber::fromString(tag);
+
+        if (latestVer > currentVer) {
+#ifdef Q_OS_WIN
+            const QString wantSuffix = QStringLiteral("-windows-x64.zip");
+#else
+            const QString wantSuffix = QStringLiteral("-linux-x64.tar.gz");
+#endif
+            QString downloadUrl;
+            const QJsonArray assets = obj.value(QStringLiteral("assets")).toArray();
+            for (const QJsonValue &val : assets) {
+                const QJsonObject asset = val.toObject();
+                const QString name = asset.value(QStringLiteral("name")).toString().toLower();
+                if (name.endsWith(wantSuffix)) {
+                    downloadUrl = asset.value(QStringLiteral("browser_download_url")).toString();
+                    break;
+                }
+            }
+
+            m_updateDownloadUrl = downloadUrl;
+            m_updateAvailable = true;
+            if (!downloadUrl.isEmpty()) {
+                m_updateStatusText = QStringLiteral("New version v%1 is ready to install!").arg(tag);
+            } else {
+                m_updateStatusText = QStringLiteral("v%1 is out (download from GitHub Releases).").arg(tag);
+            }
+        } else {
+            m_updateAvailable = false;
+            m_updateDownloadUrl.clear();
+            m_updateStatusText = QStringLiteral("You are up to date (v%1).").arg(appVersion());
+        }
+
+        emit updateStateChanged();
+    });
+}
+
+bool WidgetwickHost::isDirectoryWritable(const QString &dirPath) const
+{
+    const QString probePath = QDir(dirPath).filePath(
+        QStringLiteral(".widgetwick_write_test_%1").arg(QCoreApplication::applicationPid()));
+    QFile probe(probePath);
+    if (!probe.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    probe.close();
+    probe.remove();
+    return true;
+}
+
+void WidgetwickHost::installUpdate()
+{
+    if (m_updateInstalling || !m_updateAvailable) return;
+
+    if (m_updateDownloadUrl.isEmpty()) {
+        openReleasePage();
+        return;
+    }
+
+    const QString appDir = QCoreApplication::applicationDirPath();
+    if (!isDirectoryWritable(appDir)) {
+        m_updateStatusText = QStringLiteral("Install folder is read-only — opening GitHub Releases.");
+        emit updateStateChanged();
+        openReleasePage();
+        return;
+    }
+
+    const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+#ifdef Q_OS_WIN
+    const QString archiveName = QStringLiteral("Widgetwick-update-%1.zip").arg(m_latestVersion);
+#else
+    const QString archiveName = QStringLiteral("Widgetwick-update-%1.tar.gz").arg(m_latestVersion);
+#endif
+    const QString archivePath = QDir(tempDir).filePath(archiveName);
+
+    auto *outFile = new QFile(archivePath, this);
+    if (!outFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        outFile->deleteLater();
+        m_updateStatusText = QStringLiteral("Could not create temporary download file.");
+        emit updateStateChanged();
+        return;
+    }
+
+    m_updateInstalling = true;
+    m_updateProgress = 0;
+    m_updateStatusText = QStringLiteral("Downloading v%1...").arg(m_latestVersion);
+    emit updateStateChanged();
+
+    QNetworkRequest req{QUrl(m_updateDownloadUrl)};
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(60000);
+
+    QNetworkReply *reply = m_net.get(req);
+    m_updateReply = reply;
+
+    connect(reply, &QNetworkReply::readyRead, this, [reply, outFile]() {
+        if (outFile->isOpen()) {
+            outFile->write(reply->readAll());
+        }
+    });
+
+    connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 received, qint64 total) {
+        if (total > 0) {
+            const int pct = qBound(0, static_cast<int>((received * 100) / total), 100);
+            if (pct != m_updateProgress) {
+                m_updateProgress = pct;
+                m_updateStatusText = QStringLiteral("Downloading v%1 (%2%)...").arg(m_latestVersion).arg(pct);
+                emit updateStateChanged();
+            }
+        }
+    });
+
+    connect(reply, &QNetworkReply::finished, this, [this, reply, outFile, archivePath]() {
+        if (outFile->isOpen()) {
+            outFile->write(reply->readAll());
+            outFile->flush();
+            outFile->close();
+        }
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const QString errStr = reply->errorString();
+        reply->deleteLater();
+        outFile->deleteLater();
+
+        if (!ok || QFileInfo(archivePath).size() < 100 * 1024) {
+            QFile::remove(archivePath);
+            m_updateInstalling = false;
+            m_updateProgress = 0;
+            m_updateStatusText = ok
+                ? QStringLiteral("Downloaded update archive was incomplete.")
+                : QStringLiteral("Download failed: %1").arg(errStr);
+            emit updateStateChanged();
+            return;
+        }
+
+        m_updateProgress = 100;
+        m_updateStatusText = QStringLiteral("Extracting v%1 & restarting...").arg(m_latestVersion);
+        emit updateStateChanged();
+
+        if (!launchUpdateHelperAndQuit(archivePath)) {
+            m_updateInstalling = false;
+            m_updateStatusText = QStringLiteral("Could not launch updater — opening GitHub Releases.");
+            emit updateStateChanged();
+            openReleasePage();
+        }
+    });
+}
+
+bool WidgetwickHost::launchUpdateHelperAndQuit(const QString &archivePath)
+{
+    const qint64 pid = QCoreApplication::applicationPid();
+    const QString appDir = QCoreApplication::applicationDirPath();
+    const QString exePath = QCoreApplication::applicationFilePath();
+    const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString stagingDir = QDir(tempDir).filePath(QStringLiteral("Widgetwick_update_stage_%1").arg(pid));
+
+#ifdef Q_OS_WIN
+    auto psQuote = [](const QString &s) {
+        QString out = QDir::toNativeSeparators(s);
+        out.replace(QLatin1Char('\''), QStringLiteral("''"));
+        return QStringLiteral("'%1'").arg(out);
+    };
+
+    const QString scriptPath = QDir(tempDir).filePath(QStringLiteral("widgetwick_apply_update_%1.ps1").arg(pid));
+    QFile sf(scriptPath);
+    if (!sf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+        return false;
+    }
+
+    QTextStream ts(&sf);
+    ts << "$ErrorActionPreference = 'Stop'\n"
+       << "try { Wait-Process -Id " << pid << " -Timeout 25 -ErrorAction SilentlyContinue } catch {}\n"
+       << "Start-Sleep -Milliseconds 600\n"
+       << "$archive = " << psQuote(archivePath) << "\n"
+       << "$staging = " << psQuote(stagingDir) << "\n"
+       << "$appDir  = " << psQuote(appDir) << "\n"
+       << "$exePath = " << psQuote(exePath) << "\n"
+       << "if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }\n"
+       << "Expand-Archive -Path $archive -DestinationPath $staging -Force\n"
+       << "$src = Join-Path $staging 'Widgetwick'\n"
+       << "if (-not (Test-Path $src)) { $src = $staging }\n"
+       << "Copy-Item -Path (Join-Path $src '*') -Destination $appDir -Recurse -Force\n"
+       << "Remove-Item -Force $archive -ErrorAction SilentlyContinue\n"
+       << "Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue\n"
+       << "Start-Process -FilePath $exePath -WorkingDirectory $appDir\n"
+       << "Remove-Item -Force $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue\n";
+    sf.close();
+
+    const bool started = QProcess::startDetached(
+        QStringLiteral("powershell.exe"),
+        QStringList{
+            QStringLiteral("-NoProfile"),
+            QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
+            QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),
+            QStringLiteral("-File"), QDir::toNativeSeparators(scriptPath)
+        });
+    if (!started) return false;
+    QCoreApplication::quit();
+    return true;
+#else
+    auto shQuote = [](QString s) {
+        s.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+        return QStringLiteral("'%1'").arg(s);
+    };
+
+    const QString scriptPath = QDir(tempDir).filePath(QStringLiteral("widgetwick_apply_update_%1.sh").arg(pid));
+    QFile sf(scriptPath);
+    if (!sf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+        return false;
+    }
+
+    QTextStream ts(&sf);
+    ts << "#!/bin/sh\n"
+       << "set -e\n"
+       << "PID=" << pid << "\n"
+       << "i=0\n"
+       << "while kill -0 \"$PID\" 2>/dev/null && [ \"$i\" -lt 60 ]; do\n"
+       << "  sleep 0.25\n"
+       << "  i=$((i + 1))\n"
+       << "done\n"
+       << "ARCHIVE=" << shQuote(archivePath) << "\n"
+       << "STAGING=" << shQuote(stagingDir) << "\n"
+       << "APPDIR=" << shQuote(appDir) << "\n"
+       << "EXE=" << shQuote(exePath) << "\n"
+       << "rm -rf \"$STAGING\"\n"
+       << "mkdir -p \"$STAGING\"\n"
+       << "tar -xzf \"$ARCHIVE\" -C \"$STAGING\"\n"
+       << "SRC=\"$STAGING/Widgetwick\"\n"
+       << "[ -d \"$SRC\" ] || SRC=\"$STAGING\"\n"
+       << "cp -rf \"$SRC/.\" \"$APPDIR/\"\n"
+       << "chmod +x \"$EXE\"\n"
+       << "rm -rf \"$ARCHIVE\" \"$STAGING\"\n"
+       << "nohup \"$EXE\" >/dev/null 2>&1 &\n"
+       << "rm -f \"$0\"\n";
+    sf.close();
+
+    const bool started = QProcess::startDetached(QStringLiteral("/bin/sh"), QStringList{ scriptPath });
+    if (!started) return false;
+    QCoreApplication::quit();
+    return true;
+#endif
+}
+
+void WidgetwickHost::openReleasePage()
+{
+    QDesktopServices::openUrl(QUrl(m_releasePageUrl));
+}
+
 void WidgetwickHost::httpGet(const QString &requestId, const QString &url)
 {
     QNetworkRequest req{QUrl(url)};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 Widgetwick/1.0"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
     req.setTransferTimeout(8000);
 
     QNetworkReply *reply = m_net.get(req);
@@ -193,7 +508,7 @@ QVariantList WidgetwickHost::fallbackNews() const
 void WidgetwickHost::fetchNews()
 {
     QNetworkRequest req{QUrl(QStringLiteral("https://feeds.bbci.co.uk/news/world/rss.xml"))};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 Widgetwick/1.0"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
     req.setTransferTimeout(8000);
 
     QNetworkReply *reply = m_net.get(req);

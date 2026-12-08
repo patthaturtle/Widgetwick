@@ -23,6 +23,8 @@ Item {
     property string artPalette: "glade"
     property bool openRealmInAllView: false
     property bool weatherPopupOpen: false
+    property bool updatePopupOpen: false
+    readonly property var _host: typeof Host !== "undefined" ? Host : null
     property var gamesService: null
     property var weatherService: null
     property var powerService: null
@@ -73,6 +75,7 @@ Item {
         gamesModal.open = false;
         worldMapModal.open = false;
         host.weatherPopupOpen = false;
+        host.updatePopupOpen = false;
     }
 
     function reloadScene() {
@@ -376,7 +379,10 @@ Item {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
-            onClicked: if (host.weatherPopupOpen) host.weatherPopupOpen = false
+            onClicked: {
+                host.weatherPopupOpen = false;
+                host.updatePopupOpen = false;
+            }
         }
     }
 
@@ -495,6 +501,27 @@ Item {
             tileLabel: "Mines"
             isActive: host.showMineInterior
             onClicked: host.toggleMineInteriorRequested()
+        }
+
+        // 11. Self-Updater Button (Fullscreen Standalone Windows & Linux Only)
+        OptionBtn {
+            id: updateOptionBtn
+            visible: host.isWindowHost && !!host._host
+            iconText: (host._host && host._host.updateInstalling) ? "⏳" : "⬇"
+            tileLabel: (host._host && host._host.updateAvailable)
+                ? ("v" + host._host.latestVersion)
+                : "Update"
+            badgeText: (host._host && host._host.updateAvailable && !host.dockTallTiles) ? "!" : ""
+            isActive: host.updatePopupOpen || !!(host._host && (host._host.updateAvailable || host._host.updateInstalling))
+            activeFill: (host._host && host._host.updateAvailable) ? "#96285a38" : "#8c3c2c1c"
+            activeBorder: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#b8e4c288"
+            onClicked: {
+                host.weatherPopupOpen = false;
+                host.updatePopupOpen = !host.updatePopupOpen;
+                if (host.updatePopupOpen && host._host && !host._host.updateChecking && !host._host.updateInstalling && !host._host.updateAvailable) {
+                    host._host.checkForUpdates();
+                }
+            }
         }
     }
 
@@ -699,12 +726,15 @@ Item {
         }
     }
 
-    // ── Click-Outside Backdrop for Weather Forecast Popup ──
+    // ── Click-Outside Backdrop for Weather & Update Popups ──
     MouseArea {
-        visible: host.weatherPopupOpen
+        visible: host.weatherPopupOpen || host.updatePopupOpen
         anchors.fill: parent
         z: 145
-        onClicked: host.weatherPopupOpen = false
+        onClicked: {
+            host.weatherPopupOpen = false;
+            host.updatePopupOpen = false;
+        }
     }
 
     // ── Weather Forecast Slider Popup (Current Time to +8 Hours in 1-Hour Increments) ──
@@ -1008,6 +1038,224 @@ Item {
                     color: "#9c8874"
                     font.family: Theme.font
                     font.pixelSize: 8
+                }
+            }
+        }
+    }
+
+    // ── Fullscreen Update Popover (Windows & Linux Standalone Self-Updater) ──
+    Rectangle {
+        id: updatePopup
+        visible: host.isWindowHost && host.updatePopupOpen && !!host._host
+        z: 150
+        width: 340
+        height: updatePopupCol.implicitHeight + 22
+        radius: 11
+        color: "#ea140e0a"
+        border.width: 1
+        border.color: (host._host && host._host.updateAvailable) ? "#a888e8a2" : "#88845e3c"
+
+        x: {
+            var anchorCenter = optionsRow.x + updateOptionBtn.x + updateOptionBtn.width * 0.5;
+            var desired = anchorCenter - width * 0.5;
+            return Math.max(12, Math.min(host.width - width - 12, desired));
+        }
+        y: Math.max(12, fullscreenDockBackdrop.y - height - 8)
+
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: updatePopupCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 11
+            spacing: 9
+
+            Item {
+                width: parent.width
+                height: 22
+
+                Row {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "⬇ Widgetwick Updates"
+                        color: "#fff2df"
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: verLbl.implicitWidth + 10
+                        height: 16
+                        radius: 8
+                        color: "#44845e3c"
+                        border.width: 1
+                        border.color: "#70c8a274"
+                        Text {
+                            id: verLbl
+                            anchors.centerIn: parent
+                            text: host._host ? ("v" + host._host.appVersion) : ""
+                            color: "#e8cfa8"
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 20
+                    height: 20
+                    radius: 10
+                    color: upCloseHov.containsMouse ? "#55845e3c" : "#22845e3c"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✕"
+                        color: "#e6d2bc"
+                        font.pixelSize: 10
+                    }
+                    MouseArea {
+                        id: upCloseHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: host.updatePopupOpen = false
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: host._host ? host._host.updateStatusText : ""
+                color: (host._host && host._host.updateAvailable) ? "#a8f2b8" : "#d8c4ae"
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+
+            // Progress Bar while downloading
+            Rectangle {
+                visible: !!(host._host && host._host.updateInstalling)
+                width: parent.width
+                height: 8
+                radius: 4
+                color: "#381e1610"
+                border.width: 1
+                border.color: "#66845e3c"
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Math.max(8, parent.width * ((host._host ? host._host.updateProgress : 0) / 100.0))
+                    radius: 4
+                    color: "#6cd88a"
+                    Behavior on width { NumberAnimation { duration: 120 } }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                // Install & Restart button (when update is available)
+                Rectangle {
+                    visible: !!(host._host && host._host.updateAvailable)
+                    width: installLbl.implicitWidth + 18
+                    height: 26
+                    radius: 7
+                    color: (host._host && host._host.updateInstalling)
+                        ? "#55285a38"
+                        : (installHov.containsMouse ? "#b8367a4a" : "#96285a38")
+                    border.width: 1
+                    border.color: "#c888e8a2"
+
+                    Text {
+                        id: installLbl
+                        anchors.centerIn: parent
+                        text: (host._host && host._host.updateInstalling)
+                            ? ("Installing " + host._host.updateProgress + "%")
+                            : ("Update to v" + (host._host ? host._host.latestVersion : ""))
+                        color: "#f4fff6"
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: installHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !!(host._host && !host._host.updateInstalling)
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (host._host) host._host.installUpdate()
+                    }
+                }
+
+                // Check Again button
+                Rectangle {
+                    width: chkLbl.implicitWidth + 16
+                    height: 26
+                    radius: 7
+                    color: chkHov.containsMouse ? "#7838281c" : "#55241a12"
+                    border.width: 1
+                    border.color: "#78845e3c"
+                    opacity: (host._host && (host._host.updateChecking || host._host.updateInstalling)) ? 0.55 : 1.0
+
+                    Text {
+                        id: chkLbl
+                        anchors.centerIn: parent
+                        text: (host._host && host._host.updateChecking) ? "Checking..." : "Check Now"
+                        color: "#efe0ce"
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: chkHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !!(host._host && !host._host.updateChecking && !host._host.updateInstalling)
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (host._host) host._host.checkForUpdates()
+                    }
+                }
+
+                // GitHub Releases page button
+                Rectangle {
+                    width: ghLbl.implicitWidth + 14
+                    height: 26
+                    radius: 7
+                    color: ghHov.containsMouse ? "#7838281c" : "#40241a12"
+                    border.width: 1
+                    border.color: "#55845e3c"
+
+                    Text {
+                        id: ghLbl
+                        anchors.centerIn: parent
+                        text: "GitHub ↗"
+                        color: "#cbb49c"
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+
+                    MouseArea {
+                        id: ghHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (host._host) host._host.openReleasePage()
+                    }
                 }
             }
         }

@@ -34,7 +34,7 @@ DIRS_TO_COPY = [
 ]
 
 SKIP_DIR_NAMES = {"build", "build-win", "dist", "__pycache__", ".git"}
-SKIP_FILE_NAMES = {".last_realm", ".last_palette", ".village_state.json", ".DS_Store", "Thumbs.db"}
+SKIP_FILE_NAMES = {".last_realm", ".last_palette", ".village_state.json", ".DS_Store", "Thumbs.db", "release.yml"}
 SKIP_EXTS = {".pyc", ".pyo", ".rcc", ".zip", ".log", ".import", ".psd", ".aseprite", ".xcf"}
 
 
