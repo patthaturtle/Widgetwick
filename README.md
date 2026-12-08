@@ -2,6 +2,10 @@
 
 **A living pixel-art desktop village widget with 6 handcrafted realms, real-time weather & daylight, interactive villagers, and gentle ambient life.**
 
+<p align="center">
+  <img src="docs/media/widgetwick_hero.gif" alt="Widgetwick living desktop village animation" width="720" />
+</p>
+
 Widgetwick sits quietly pinned to your desktop (or expands into a full workspace window) as a cozy miniature world powered by **Qt 6 / QML**.
 
 ---
@@ -10,12 +14,14 @@ Widgetwick sits quietly pinned to your desktop (or expands into a full workspace
 
 Switch between **6 unique living biomes** from the World Map — complete with inter-realm travelers and distinct daily routines:
 
-1. **Widgetwick** — Classic cozy riverside hamlet with market gardens, tavern, smithy, bakery, farm livestock, ducks, cats, and weekend lantern festivals.
-2. **Rivenglen (Elven Realm)** — Luminous woodland sanctuary with starlit arches, swans, gentle ents, and silver-forges.
-3. **Under-Canopy** — Subterranean mushroom & clockwork settlement of Felynes, Goblins and Mycelin
-4. **Duskhollow** — Misty alpine timber village whose villagers shift into werewolves under the full moon and gather around signal braziers.
-5. **Kragdûr** — Dwarven mountain hold with subterranean mines, ore barges, minecarts, mountain goats, and lively Mead Hall feasts.
-6. **Vilewick** — Cheeky subterranean villain under-lair packed with caped minions, bouncing dungeon slimes, snapping flytraps, flapping grimoires, and mad-science coils.
+| Preview | Realm |
+| :---: | :--- |
+| <img src="docs/media/realm_widgetwick.png" alt="Widgetwick" width="320" /> | **1. Widgetwick**<br/>Classic cozy riverside hamlet with a cobblestone fountain square, market gardens, golden wheat field, smithy, bakery, watermill, farm livestock, ducks, cats, and weekend lantern festivals. |
+| <img src="docs/media/realm_imladris.png" alt="Imladris Glade" width="320" /> | **2. Imladris Glade (Elven Realm)**<br/>Luminous woodland sanctuary with cascading waterfalls, starlit council hall, archery range, silver-forges, white steeds, swans, and gentle wandering ents. |
+| <img src="docs/media/realm_undercanopy.png" alt="The Under-Canopy" width="320" /> | **3. The Under-Canopy**<br/>Woodland mushroom & clockwork settlement (Felynes, Goblins, and Mycelin) gathered around the **Scrapwick Boiler & Forge, which react live to your PC's CPU & RAM load**. |
+| <img src="docs/media/realm_duskhollow.png" alt="Duskhollow Village" width="320" /> | **4. Duskhollow Village**<br/>Misty alpine timber village with cobbled lanes, glowing signal braziers, and night-smithy — whose villagers shift into werewolves under the full moon. |
+| <img src="docs/media/realm_kragdur.png" alt="Kragdûr Mining Village" width="320" /> | **5. Kragdûr Mining Village**<br/>Dwarven mountain hold carved beneath a towering waterfall gate, featuring minecart rails, crystal caverns, cutaway subterranean mines, mountain goats, and lively Mead Hall feasts. |
+| <img src="docs/media/realm_vilewick.png" alt="Vilewick — The Under-Lair" width="320" /> | **6. Vilewick — The Under-Lair**<br/>Cheeky subterranean villain headquarters packed with caped minions, bubbling cauldron, summoning circle, skeleton labs, bouncing dungeon slimes, snapping flytraps, and mad-science coils. |
 
 ---
 

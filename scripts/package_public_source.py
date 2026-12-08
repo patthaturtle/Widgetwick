@@ -26,6 +26,7 @@ TOP_FILES = [
 
 DIRS_TO_COPY = [
     ".github",
+    "docs",
     "licenses",
     "scripts",
     "desktop_widget",
