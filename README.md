@@ -12,7 +12,7 @@ Switch between **6 unique living biomes** from the World Map — complete with i
 
 1. **Widgetwick** — Classic cozy riverside hamlet with market gardens, tavern, smithy, bakery, farm livestock, ducks, cats, and weekend lantern festivals.
 2. **Rivenglen (Elven Realm)** — Luminous woodland sanctuary with starlit arches, swans, gentle ents, and silver-forges.
-3. **Under-Canopy** — Subterranean mushroom & clockwork settlement (Felynes, Goblins, Mycelin) whose **Scrapwick Boiler & Forge react live to your PC's CPU & RAM load**.
+3. **Under-Canopy** — Subterranean mushroom & clockwork settlement of Felynes, Goblins and Mycelin
 4. **Duskhollow** — Misty alpine timber village whose villagers shift into werewolves under the full moon and gather around signal braziers.
 5. **Kragdûr** — Dwarven mountain hold with subterranean mines, ore barges, minecarts, mountain goats, and lively Mead Hall feasts.
 6. **Vilewick** — Cheeky subterranean villain under-lair packed with caped minions, bouncing dungeon slimes, snapping flytraps, flapping grimoires, and mad-science coils.
