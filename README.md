@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <em>A solo hobby project · Proudly built with human-assisted coding.</em>
+</p>
+
+<p align="center">
   <a href="https://github.com/patthaturtle/Widgetwick/releases/latest"><img src="https://img.shields.io/github/v/release/patthaturtle/Widgetwick?color=d4af7e&label=Download&style=for-the-badge" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(Hyprland)-4c7a52?style=for-the-badge" alt="Platforms" />
   <img src="https://img.shields.io/badge/Qt%206-QML%20%2F%20C%2B%2B-41cd52?style=for-the-badge" alt="Qt 6" />
@@ -118,3 +122,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the **"Shared Chassis + Signature Bio
   - Weather & geocoding data by **[Open-Meteo.com](https://open-meteo.com/)** (CC BY 4.0).
   - Free PC game giveaways via **[GamerPower](https://www.gamerpower.com/)**.
   - Incorporates licensed pixel art from **Super Retro World (Gif)**, **CraftPix.net**, and **OpenGameArt** inside the compiled `assets.rcc` release bundle (not for standalone extraction or redistribution).
+
+---
+
+## Support
+
+I can't possibly guess why, but if you want you can give me for a coffee ☕
+
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/chelonian) — **[ko-fi.com/chelonian](https://ko-fi.com/chelonian)**
