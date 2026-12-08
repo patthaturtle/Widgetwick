@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Widgetwick VERSION 1.0.1 LANGUAGES CXX)
+project(Widgetwick VERSION 1.0.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,12 +45,23 @@ if(WIN32)
 endif()
 
 # Always sync qml/ next to the built executable so QML-only edits are picked up immediately
-add_custom_target(Widgetwick_sync_qml ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/qml"
-        "$<TARGET_FILE_DIR:Widgetwick>/qml"
-    COMMENT "Syncing QML files to output directory"
-)
+if(WIN32)
+    add_custom_target(Widgetwick_sync_qml ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/qml"
+            "$<TARGET_FILE_DIR:Widgetwick>/qml"
+        COMMAND ${CMAKE_COMMAND} -E rm -f
+            "$<TARGET_FILE_DIR:Widgetwick>/qml/MainLayerShell.qml"
+        COMMENT "Syncing QML files to output directory"
+    )
+else()
+    add_custom_target(Widgetwick_sync_qml ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/qml"
+            "$<TARGET_FILE_DIR:Widgetwick>/qml"
+        COMMENT "Syncing QML files to output directory"
+    )
+endif()
 add_dependencies(Widgetwick_sync_qml Widgetwick)
 
 # Pack runtime PNG assets + 4 OGA runtime addons into a single compiled binary assets.rcc

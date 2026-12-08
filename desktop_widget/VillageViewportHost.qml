@@ -1040,6 +1040,70 @@ Item {
                     font.pixelSize: 8
                 }
             }
+
+            // Standalone Weather City Picker (works on Windows, Linux, and Hyprland Layer-Shell!)
+            Item {
+                visible: !!host._host && !host.realmMeta.isUnderground
+                width: parent.width
+                height: 24
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: citySetBtn.left
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    radius: 6
+                    color: "#441c140e"
+                    border.width: 1
+                    border.color: cityInput.activeFocus ? "#b8e4c288" : "#55845e3c"
+
+                    TextInput {
+                        id: cityInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 7
+                        anchors.rightMargin: 7
+                        verticalAlignment: TextInput.AlignVCenter
+                        text: host._host ? host._host.weatherLocationName : ""
+                        color: "#efe0ce"
+                        selectionColor: "#88845e3c"
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                        clip: true
+                        onAccepted: if (host._host && text.trim().length > 0) host._host.searchWeatherCity(text.trim())
+                    }
+                }
+
+                Rectangle {
+                    id: citySetBtn
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: citySetLbl.implicitWidth + 14
+                    height: 22
+                    radius: 6
+                    color: citySetHov.containsMouse ? "#884a3622" : "#55281c14"
+                    border.width: 1
+                    border.color: "#78845e3c"
+
+                    Text {
+                        id: citySetLbl
+                        anchors.centerIn: parent
+                        text: "Set City"
+                        color: "#efe0ce"
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: citySetHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (host._host && cityInput.text.trim().length > 0) host._host.searchWeatherCity(cityInput.text.trim())
+                    }
+                }
+            }
         }
     }
 

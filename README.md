@@ -47,10 +47,20 @@ Switch between **6 unique living biomes** from the World Map — complete with i
 3. Run **`Widgetwick.exe`**.
    > **SmartScreen Notice:** Widgetwick is a free, unsigned indie release, so Windows Defender SmartScreen may display *"Windows protected your PC"* on first launch. Click **More info → Run anyway** if you trust this build.
 4. Right-click the **Widgetwick icon in the system tray** to:
-   - Set your **Weather City** (e.g. `London`, `Tokyo`, `New York`),
+   - Set your **Weather City** (e.g. `London`, `Tokyo`, `New York`) — or type it directly inside the HUD Weather popup,
    - Toggle **Pin to Desktop** / **Lock Position & Size**,
    - Enable **Start with Windows**, or
    - **Reset Window Position** if you disconnect a monitor.
+
+### Linux (Hyprland, Sway, Wayland & X11)
+1. Download **`Widgetwick-vX.Y.Z-Linux-x64.tar.gz`** from [Releases](../../releases), extract it (e.g. `~/.local/share/Widgetwick/`), and run `./Widgetwick`.
+2. **True Wallpaper-Layer Pinning on Hyprland / Sway / Niri / Wayfire (Recommended):**
+   Install your distro's tiny `layer-shell-qt` package — Widgetwick automatically detects it on startup and pins directly onto the `wlr-layer-shell` **Bottom** layer behind all tiled and floating windows (with a full-monitor **Overlay** when expanded):
+   - **Arch Linux:** `sudo pacman -S layer-shell-qt`
+   - **Fedora:** `sudo dnf install layer-shell-qt`
+   - **Ubuntu / Debian:** `sudo apt install qml6-module-org-kde-layershell`
+   - *(Optional Hyprland autostart in `hyprland.conf`: `exec-once = ~/.local/share/Widgetwick/Widgetwick`)*
+   - *(Without `layer-shell-qt`, Widgetwick automatically uses Hyprland IPC (`hyprctl`) to float, position, and pin cleanly across workspaces.)*
 
 ### Controls
 - **Drag top handle / bottom-right corner:** Move & resize widget (when unlocked).

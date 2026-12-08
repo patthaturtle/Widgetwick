@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QInputDialog>
+#include <QLibraryInfo>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
@@ -16,6 +17,66 @@
 #include <QSystemTrayIcon>
 #include <QUrl>
 #include <QWindow>
+
+#ifndef WIDGETWICK_VERSION
+#define WIDGETWICK_VERSION "1.0.1"
+#endif
+
+static bool detectWaylandLayerShellAvailable()
+{
+#ifdef Q_OS_LINUX
+    if (qEnvironmentVariableIsSet("WIDGETWICK_NO_LAYERSHELL")) {
+        return false;
+    }
+    const QString platform = qEnvironmentVariable("QT_QPA_PLATFORM").trimmed().toLower();
+    if (platform == QLatin1String("offscreen") || platform == QLatin1String("xcb")) {
+        return false;
+    }
+    if (qEnvironmentVariable("WAYLAND_DISPLAY").trimmed().isEmpty()) {
+        return false;
+    }
+
+    QStringList pluginRoots = {
+        QLibraryInfo::path(QLibraryInfo::PluginsPath),
+        QStringLiteral("/usr/lib/qt6/plugins"),
+        QStringLiteral("/usr/lib64/qt6/plugins"),
+        QStringLiteral("/usr/lib/x86_64-linux-gnu/qt6/plugins")
+    };
+    const QString extraPlugins = qEnvironmentVariable("QT_PLUGIN_PATH");
+    if (!extraPlugins.isEmpty()) {
+        pluginRoots.append(extraPlugins.split(QLatin1Char(':'), Qt::SkipEmptyParts));
+    }
+
+    bool hasShellPlugin = false;
+    for (const QString &root : pluginRoots) {
+        if (QFileInfo::exists(root + QStringLiteral("/wayland-shell-integration/liblayer-shell.so"))) {
+            hasShellPlugin = true;
+            break;
+        }
+    }
+    if (!hasShellPlugin) {
+        return false;
+    }
+
+    QStringList qmlRoots = {
+        QLibraryInfo::path(QLibraryInfo::QmlImportsPath),
+        QStringLiteral("/usr/lib/qt6/qml"),
+        QStringLiteral("/usr/lib64/qt6/qml"),
+        QStringLiteral("/usr/lib/x86_64-linux-gnu/qt6/qml")
+    };
+    const QString extraQml = qEnvironmentVariable("QML2_IMPORT_PATH");
+    if (!extraQml.isEmpty()) {
+        qmlRoots.append(extraQml.split(QLatin1Char(':'), Qt::SkipEmptyParts));
+    }
+
+    for (const QString &root : qmlRoots) {
+        if (QFileInfo::exists(root + QStringLiteral("/org/kde/layershell/qmldir"))) {
+            return true;
+        }
+    }
+#endif
+    return false;
+}
 
 static QIcon loadAppIcon()
 {
@@ -33,15 +94,18 @@ static QIcon loadAppIcon()
     return QIcon();
 }
 
-#ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.0"
-#endif
-
 int main(int argc, char *argv[])
 {
+    // Enable native wlr-layer-shell (Hyprland, Sway, Niri, Wayfire) automatically when layer-shell-qt is installed
+    const bool useLayerShell = detectWaylandLayerShellAvailable();
+    if (useLayerShell) {
+        qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell");
+    }
+
     QApplication app(argc, argv);
     app.setOrganizationName("Widgetwick");
     app.setApplicationName("Widgetwick");
+    app.setDesktopFileName("widgetwick");
     app.setApplicationVersion(QStringLiteral(WIDGETWICK_VERSION));
     app.setQuitOnLastWindowClosed(false);
     QQuickStyle::setStyle("Basic");
@@ -71,7 +135,7 @@ int main(int argc, char *argv[])
         app.setWindowIcon(icon);
     }
 
-    WidgetwickHost host(packedAssets);
+    WidgetwickHost host(packedAssets, useLayerShell);
     app.installNativeEventFilter(&host);
 
     QQmlApplicationEngine engine;
@@ -85,7 +149,10 @@ int main(int argc, char *argv[])
         []() { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
 
-    engine.load(QUrl::fromLocalFile(appDir + "/qml/Main.qml"));
+    const QString mainQml = useLayerShell
+        ? (appDir + QStringLiteral("/qml/MainLayerShell.qml"))
+        : (appDir + QStringLiteral("/qml/Main.qml"));
+    engine.load(QUrl::fromLocalFile(mainQml));
     if (engine.rootObjects().isEmpty()) {
         return -1;
     }
@@ -94,7 +161,7 @@ int main(int argc, char *argv[])
         host.registerMainWindow(win);
     }
 
-    // System tray icon for desktop widget control (especially useful on Windows)
+    // System tray icon for desktop widget control (Windows, Hyprland Waybar/SNI, KDE, GNOME)
     QSystemTrayIcon *tray = nullptr;
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
         tray = new QSystemTrayIcon(icon, &app);
@@ -117,7 +184,11 @@ int main(int argc, char *argv[])
         QObject::connect(&host, &WidgetwickHost::weatherLocationChanged, weatherAct, [weatherAct, formatWeatherLabel]() {
             weatherAct->setText(formatWeatherLabel());
         });
-        QObject::connect(weatherAct, &QAction::triggered, &host, [&host]() {
+        QObject::connect(weatherAct, &QAction::triggered, &host, [&host, useLayerShell]() {
+            if (useLayerShell) {
+                emit host.openWeatherSettingsRequested();
+                return;
+            }
             bool ok = false;
             const QString city = QInputDialog::getText(
                 nullptr,

@@ -35,10 +35,12 @@
 static const char *kGitHubLatestReleaseApi =
     "https://api.github.com/repos/patthaturtle/Widgetwick/releases/latest";
 
-WidgetwickHost::WidgetwickHost(bool packedAssets, QObject *parent)
+WidgetwickHost::WidgetwickHost(bool packedAssets, bool layerShell, QObject *parent)
     : QObject(parent)
     , m_settings("Widgetwick", "Widgetwick")
     , m_usingPackedAssets(packedAssets)
+    , m_isHyprland(!qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE").isEmpty())
+    , m_isLayerShell(layerShell)
 {
     m_pinnedToDesktop = m_settings.value("window/pinnedToDesktop", true).toBool();
     m_lockedPosition = m_settings.value("window/lockedPosition", false).toBool();
@@ -765,6 +767,20 @@ void WidgetwickHost::applyWindowFlagsNow()
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 #else
+    if (m_isLayerShell) {
+        // LayerShellQt owns layer stacking (LayerBottom / LayerTop) directly via MainLayerShell.qml
+        return;
+    }
+    if (m_isHyprland) {
+        // On Hyprland without layer-shell-qt, keep standard frameless window and manage
+        // floating / exact placement / workspace pinning via Hyprland IPC (hyprctl)
+        const bool applyGeom = !m_hyprlandInitialApplied;
+        m_hyprlandInitialApplied = true;
+        QTimer::singleShot(applyGeom ? 350 : 60, this, [this, applyGeom]() {
+            applyHyprlandWindowState(applyGeom);
+        });
+        return;
+    }
     Qt::WindowFlags flags = Qt::FramelessWindowHint | Qt::Window;
     if (m_pinnedToDesktop) {
         flags |= Qt::WindowStaysOnBottomHint;
@@ -774,6 +790,64 @@ void WidgetwickHost::applyWindowFlagsNow()
         m_mainWindow->setFlags(flags);
         if (wasVisible) m_mainWindow->show();
     }
+#endif
+}
+
+void WidgetwickHost::applyHyprlandWindowState(bool applyGeometry)
+{
+#ifdef Q_OS_LINUX
+    if (!m_isHyprland || m_isLayerShell) return;
+
+    const qint64 myPid = QCoreApplication::applicationPid();
+    auto *proc = new QProcess(this);
+    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, proc, myPid, applyGeometry](int exitCode, QProcess::ExitStatus) {
+        const QByteArray raw = proc->readAllStandardOutput();
+        proc->deleteLater();
+        if (exitCode != 0 || raw.isEmpty()) return;
+
+        const QJsonArray clients = QJsonDocument::fromJson(raw).array();
+        QString addr;
+        bool isFloating = false;
+        bool isPinned = false;
+        for (const QJsonValue &val : clients) {
+            const QJsonObject c = val.toObject();
+            if (c.value(QStringLiteral("pid")).toVariant().toLongLong() == myPid &&
+                c.value(QStringLiteral("title")).toString() == QLatin1String("Widgetwick")) {
+                addr = c.value(QStringLiteral("address")).toString();
+                isFloating = c.value(QStringLiteral("floating")).toBool();
+                isPinned = c.value(QStringLiteral("pinned")).toBool();
+                break;
+            }
+        }
+        if (addr.isEmpty()) return;
+
+        const QString sel = QStringLiteral("address:%1").arg(addr);
+        QStringList cmds;
+        if (!isFloating) {
+            cmds << QStringLiteral("dispatch setfloating %1").arg(sel);
+        }
+        if (applyGeometry) {
+            const int wx = m_settings.value("window/x", 80).toInt();
+            const int wy = m_settings.value("window/y", 80).toInt();
+            const int ww = qMax(384, m_settings.value("window/width", 640).toInt());
+            const int wh = qMax(216, m_settings.value("window/height", 360).toInt());
+            cmds << QStringLiteral("dispatch resizewindowpixel exact %1 %2,%3").arg(ww).arg(wh).arg(sel);
+            cmds << QStringLiteral("dispatch movewindowpixel exact %1 %2,%3").arg(wx).arg(wy).arg(sel);
+        }
+        if (isPinned != m_pinnedToDesktop) {
+            cmds << QStringLiteral("dispatch pin %1").arg(sel);
+        }
+        if (m_pinnedToDesktop) {
+            cmds << QStringLiteral("dispatch alterzorder bottom,%1").arg(sel);
+        }
+        if (!cmds.isEmpty()) {
+            QProcess::startDetached(QStringLiteral("hyprctl"), QStringList{ QStringLiteral("--batch"), cmds.join(QLatin1String("; ")) });
+        }
+    });
+    proc->start(QStringLiteral("hyprctl"), QStringList{ QStringLiteral("clients"), QStringLiteral("-j") });
+#else
+    Q_UNUSED(applyGeometry);
 #endif
 }
 

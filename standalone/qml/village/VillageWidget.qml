@@ -24,6 +24,16 @@ Item {
     property string currentVillage: "main" // "main" | "elven" | "undercanopy" | "duskhollow" | "kragdur" | "vilewick"
     property bool openRealmInAllView: false
     property bool _stateLoaded: false
+    property bool externalWindowHost: false
+    property var externalWinHost: null
+    property alias cardViewportHost: cardHost
+    property alias gamesService: gamesSvc
+    property alias weatherService: weatherSvc
+    property alias powerService: powerSvc
+    property alias newsService: newsSvc
+    property alias travelService: travelSvc
+
+    readonly property var _activeWinHost: (root.externalWindowHost && root.externalWinHost) ? root.externalWinHost : winHost
 
     readonly property var realmMeta: Config.getRealm(root.currentVillage)
     function _claimDesktopKb() {}
@@ -37,7 +47,7 @@ Item {
         if (root.possessVagrant) {
             if (root.isWindowed) {
                 root._releaseDesktopKb();
-                Qt.callLater(function() { if (winHost.activeScene) winHost.activeScene.forceActiveFocus(); });
+                Qt.callLater(function() { if (root._activeWinHost && root._activeWinHost.activeScene) root._activeWinHost.activeScene.forceActiveFocus(); });
             } else {
                 root._claimDesktopKb();
                 Qt.callLater(function() { if (cardHost.activeScene) cardHost.activeScene.forceActiveFocus(); });
@@ -58,7 +68,7 @@ Item {
             root.possessVagrant = true;
             if (!root.isWindowed) root._claimDesktopKb();
             Qt.callLater(function() {
-                var sc = root.isWindowed ? winHost.activeScene : cardHost.activeScene;
+                var sc = root.isWindowed ? (root._activeWinHost ? root._activeWinHost.activeScene : null) : cardHost.activeScene;
                 if (sc) {
                     if (sc.overviewMode) sc.overviewMode = false;
                     sc.forceActiveFocus();
@@ -165,7 +175,7 @@ Item {
     // fullscreen vs widget mode, camera, weather forecast time, and all toggles.
     function reloadVillage() {
         root.saveStateNow();
-        var activeHost = root.isWindowed ? winHost : cardHost;
+        var activeHost = root.isWindowed ? root._activeWinHost : cardHost;
         if (activeHost) activeHost.reloadScene();
         if (weatherSvc && typeof weatherSvc.refreshWeather === "function") weatherSvc.refreshWeather();
         if (newsSvc && typeof newsSvc.refresh === "function") newsSvc.refresh();
@@ -180,7 +190,7 @@ Item {
         var wantAll = (openAll === undefined) ? root.isWindowed : (openAll === true);
         root.openRealmInAllView = wantAll;
         if (root.currentVillage === target) {
-            var activeSc = root.isWindowed ? winHost.activeScene : cardHost.activeScene;
+            var activeSc = root.isWindowed ? (root._activeWinHost ? root._activeWinHost.activeScene : null) : cardHost.activeScene;
             if (activeSc) {
                 if (wantAll) activeSc.overviewMode = true;
                 else {
@@ -191,7 +201,7 @@ Item {
             return;
         }
         cardHost.closeAllModals();
-        winHost.closeAllModals();
+        if (root._activeWinHost) root._activeWinHost.closeAllModals();
         root.currentVillage = target;
     }
 
@@ -254,19 +264,19 @@ Item {
     // ── 3. Togglable Expanded Workspace Window ──────────────────────────────
     Window {
         id: villageWindow
-        visible: root.isWindowed
+        visible: root.isWindowed && !root.externalWindowHost
         title: root.realmMeta.windowTitle
         color: "#080c10"
         width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))
         height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))
         onVisibleChanged: {
-            if (root._stateLoaded && !visible && root.isWindowed) root.isWindowed = false;
+            if (root._stateLoaded && !root.externalWindowHost && !visible && root.isWindowed) root.isWindowed = false;
         }
 
         VillageViewportHost {
             id: winHost
             anchors.fill: parent
-            activeHost: root.isWindowed
+            activeHost: root.isWindowed && !root.externalWindowHost
             isWindowHost: true
             uiScale: 1.5
             currentVillage: root.currentVillage
