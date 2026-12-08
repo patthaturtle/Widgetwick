@@ -1,0 +1,505 @@
+import QtQuick
+import Quickshell.Io
+import "VillageConfig.js" as Config
+import "UnderCanopyData.js" as UnderCanopyData
+import "UnderCanopyDepthData.js" as DepthData
+
+// Village 3 (The Under-Canopy) — Extends BaseVillageScene.
+// Zero duplicated camera, snow, depth-slice, dialogue, possession, or bubble plumbing.
+BaseVillageScene {
+    id: root
+
+    biomeId: "undercanopy"
+    dataModule: UnderCanopyData
+    depthData: DepthData
+    villagerRepeater: ucRepeater
+    dialogueDirector: ucDialogue
+
+    readonly property bool isNight: (currentHour >= 18 || currentHour < 6)
+    property var eveningAssignments: ({})
+    property int lastKettleBellHour: -1
+    property int lastSkiffHour: -1
+    property int lastLanternHour: -1
+    property bool nibbleLighting: false
+    property int nibbleLampIdx: 0
+    property var activeBoatFolk: null
+    property var activeDelivery: null
+
+    ambientButterflies: [
+        { x: 340, y: 356, rx: 28, ry: 14, speed: 0.72, phase: 0.3 },
+        { x: 768, y: 465, rx: 32, ry: 16, speed: 0.68, phase: 2.1 },
+        { x: 1120, y: 660, rx: 26, ry: 14, speed: 0.75, phase: 4.0 }
+    ]
+    ambientSongbirds: [
+        { x: 640, y: 310, col: 0, row: 0, hopRange: 12, phase: 0.9 },
+        { x: 1085, y: 310, col: 2, row: 1, hopRange: 14, phase: 2.7 }
+    ]
+
+    snowExtraEntitiesFn: function() {
+        var out = [];
+        var pets = [poogieBacon, poogieTruffle, boarBristle];
+        for (var i = 0; i < pets.length; i++) out.push({ key: "up_" + i, x: pets[i].currentX, y: pets[i].currentY, r: 4.8, step: 3.8 });
+        for (var j = 0; j < ucVisitorRepeater.count; j++) {
+            var vis = ucVisitorRepeater.itemAt(j);
+            if (vis && vis.visible) out.push({ key: "uv_" + j, x: vis.currentX, y: vis.currentY, r: 4.8, step: 3.8 });
+        }
+        return out;
+    }
+
+    onCustomPossessInteract: function(v) {
+        if (Math.hypot(v.currentX - 768, v.currentY - 458) < 76) {
+            root.ringKettleBell(true);
+            return true;
+        }
+        if (Math.hypot(v.currentX - 445, v.currentY - 582) < 76) {
+            root.showPcHealthReadout("Cog", "Scrapwick Forge · PC Health", 445, 582);
+            return true;
+        }
+        return false;
+    }
+
+    function assignEveningFeast() {
+        var asgn = {};
+        var seats = UnderCanopyData.PLAZA_SEATS || [];
+        asgn["pipmew"]   = { mode: "feast", spot: { x: 744, y: 462, dir: 2 } };
+        asgn["bento"]    = { mode: "feast", spot: { x: 794, y: 462, dir: 1 } };
+        asgn["skillet"]  = { mode: "feast", spot: { x: 768, y: 492, dir: 3 } };
+        asgn["clover_f"] = { mode: "feast", spot: { x: 768, y: 516, dir: 3 } };
+
+        var pool = [];
+        for (var i = 0; i < UnderCanopyData.VILLAGERS.length; i++) {
+            var v = UnderCanopyData.VILLAGERS[i];
+            if (!asgn[v.id] && !v.isLanternKeeper) pool.push(v);
+        }
+        for (var j = pool.length - 1; j > 0; j--) {
+            var r = Math.floor(Math.random() * (j + 1));
+            var tmp = pool[j]; pool[j] = pool[r]; pool[r] = tmp;
+        }
+        var p = 0;
+        for (var s = 0; s < seats.length && p < pool.length; s++) asgn[pool[p++].id] = { mode: "feast", spot: seats[s] };
+        while (p < pool.length) {
+            var hv = pool[p++];
+            asgn[hv.id] = { mode: "feast", spot: { x: hv.hall.x, y: hv.hall.y, dir: 0 } };
+        }
+        root.eveningAssignments = asgn;
+    }
+
+    function syncSleepingHouses() {
+        var homeLightMap = {
+            "in_elder": ["bramble", "pippin"], "in_apoth": ["glimmer", "puffkin"],
+            "in_chef": ["morel", "pipmew"],    "in_cloudcap": ["moss"],
+            "in_canteen1": ["bento", "miso"],  "in_canteen2": ["bento", "miso"],
+            "in_bell": ["clover_f", "nyx"],    "in_scout": ["barley"],
+            "in_lodge": ["nibble", "ginger"],  "in_forge": ["cog", "flint", "clank"],
+            "in_fizz": ["fizz"],               "in_bazaar": ["grumble", "sprocket"],
+            "in_skillet": ["skillet", "twig"]
+        };
+        var sleepingMap = {};
+        for (var lid in homeLightMap) {
+            var res = homeLightMap[lid];
+            var allAsleep = true;
+            for (var i = 0; i < res.length; i++) {
+                var uv = root.getVillagerItem(res[i]);
+                if (!uv || !uv.isSleeping) { allAsleep = false; break; }
+            }
+            if (allAsleep) sleepingMap[lid] = true;
+        }
+        ucLighting.sleepingHouseIds = sleepingMap;
+    }
+
+    Component.onCompleted: {
+        assignEveningFeast();
+        syncSleepingHouses();
+        if (root.simRunning) pcHealthProc.running = true;
+    }
+
+    onCurrentHourChanged: {
+        if (currentHour >= 19 && currentHour < 23) {
+            if (Object.keys(root.eveningAssignments).length === 0) assignEveningFeast();
+        } else if (Object.keys(root.eveningAssignments).length > 0) {
+            root.eveningAssignments = {};
+        }
+        syncSleepingHouses();
+    }
+
+    // Unified Dialogue & Passing Micro-Emote Director
+    VillageDialogueDirector {
+        id: ucDialogue
+        simRunning: root.simRunning
+        villagerRepeater: ucRepeater
+        dataModule: UnderCanopyData
+        weatherService: root.weatherService
+        bubbleItem: root.bubble
+        currentHour: root.currentHour
+        showBubbles: root.showBubbles
+    }
+
+    worldContent: [
+        // 1. Latrine & Interactive Landmarks (Great Kettle, Scrapwick PC-Health Boiler, Fairy Ring)
+        VillageLatrine {
+            style: "undercanopy"; doorX: 868; doorY: 136; villagerRepeater: ucRepeater; simRunning: root.simRunning
+            sendFn: function(v, dx, dy) { var p = UnderCanopyData.getPath({ x: v.currentX, y: v.currentY }, { x: dx, y: dy }); if (p && p.length > 0) v.navigateTo(p); }
+        },
+        MouseArea { x: 736; y: 428; width: 64; height: 60; z: 12; cursorShape: Qt.PointingHandCursor; onClicked: root.ringKettleBell(true) },
+        MouseArea { x: 400; y: 544; width: 92; height: 74; z: 12; cursorShape: Qt.PointingHandCursor; onClicked: root.showPcHealthReadout("Cog", "Scrapwick Forge · PC Health", 445, 582) },
+        MouseArea {
+            x: 444; y: 312; width: 64; height: 58; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: { ucEffects.burstSporePuff(476, 342, "#86f4f8"); root.bubble.show("Bioluminescent Fairy Ring", "Bramblecap Glade", "✨ Cool cyan spore-light shimmers across the mossy toadstool ring!", 476, 336); }
+        },
+
+        // 2. All 21 Villagers (7 Mycelin · 7 Felynes · 7 Goblins)
+        Repeater {
+            id: ucRepeater
+            model: UnderCanopyData.VILLAGERS
+            delegate: UnderCanopyVillager {
+                id: ucItem
+                required property var modelData
+                required property int index
+                villagerData: modelData
+                villagerIndex: index
+                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("undercanopy", modelData.id))
+                simRunning: root.simRunning && !isAway
+                currentHour: root.currentHour
+                currentMinute: root.currentMinute
+                eveningTarget: root.eveningAssignments[modelData.id] || null
+                isRaining: root.isRaining
+                isSnowing: root.isSnowing
+                spreadDestinationFn: root.spreadDestination
+                useExternalNameTag: true
+
+                onIsHoveredChanged: {
+                    if (isHovered) root.hoveredVillager = ucItem;
+                    else if (root.hoveredVillager === ucItem) root.hoveredVillager = null;
+                }
+                onVillagerClicked: function(data, sx, sy) {
+                    if (ucItem.isSleeping) {
+                        var msg = data.race === "mycelin" ? "z Z z... Curled up inside a warm leaf-quilted moss-nest."
+                            : (data.race === "felyne" ? "z Z z... Purring softly inside a plush plaid cat-basket." : "z Z z... Snoozing soundly in a stitched canvas hammock.");
+                        root.bubble.show(data.name, data.role + " · Resting", msg, sx, sy);
+                    } else if (data.id === "cog" || data.id === "sprocket" || data.id === "clank") {
+                        root.showPcHealthReadout(data.name, data.role + " · PC Health", sx, sy);
+                    } else {
+                        var thoughts = data.thoughts || ["Welcome to The Under-Canopy!"];
+                        root.bubble.show(data.name, data.role, thoughts[Math.floor(Math.random() * thoughts.length)], sx, sy);
+                    }
+                }
+                onForgeSparkFired: function(sx, sy) { ucEffects.burstForgeSparks(sx, sy, 10); }
+                onLuteNotePlayed: function(sx, sy) { ucEffects.emitLuteNotes(sx, sy, 2); }
+                onSporePuffFired: function(sx, sy, col) { ucEffects.burstSporePuff(sx, sy, col); }
+
+                Component.onCompleted: {
+                    var h = root.currentHour, m = root.currentMinute;
+                    if (modelData.isLanternKeeper && (h >= 18 || h < 6)) {
+                        var l0 = (UnderCanopyData.LANTERN_ROUTE && UnderCanopyData.LANTERN_ROUTE.length > 0) ? UnderCanopyData.LANTERN_ROUTE[0] : modelData.work;
+                        setLocation(l0.x, l0.y, l0.dir !== undefined ? l0.dir : 0);
+                        return;
+                    }
+                    var sleepingNow = (h >= 23 || h < 6 || (h === 6 && m < 30));
+                    if (sleepingNow) {
+                        var b = modelData.bed || modelData.home;
+                        setLocation(b.x, b.y, 0);
+                    } else if (h >= 7 && h < 20) {
+                        var d0 = (modelData.workSpots && modelData.workSpots.length > 0 && modelData.workSpots[0].dir !== undefined) ? modelData.workSpots[0].dir : 0;
+                        var w0 = modelData.work || (modelData.workSpots && modelData.workSpots.length > 0 ? modelData.workSpots[0] : modelData.home);
+                        var sw = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(w0.x, w0.y) : w0;
+                        setLocation(sw.x, sw.y, d0);
+                    } else if (h >= 20 && h < 23) {
+                        if (Object.keys(root.eveningAssignments).length === 0) root.assignEveningFeast();
+                        var ev = root.eveningAssignments[modelData.id];
+                        var es = (ev && ev.spot) ? ev.spot : (modelData.hall || modelData.home);
+                        var safeEv = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(es.x, es.y) : es;
+                        setLocation(safeEv.x, safeEv.y, es.dir !== undefined ? es.dir : 0);
+                    } else {
+                        var safeH = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(modelData.home.x, modelData.home.y) : modelData.home;
+                        setLocation(safeH.x, safeH.y, 0);
+                    }
+                }
+            }
+        },
+
+        // 3. Visiting Traders
+        Repeater {
+            id: ucVisitorRepeater
+            model: (root.travelService && root.travelService.version >= 0) ? root.travelService.visitorsFor("undercanopy") : []
+            delegate: VillageVisitor {
+                required property var modelData
+                tripData: modelData; travelService: root.travelService; simRunning: root.simRunning
+                originLabel: root.travelService ? root.travelService.realmLabel(modelData.origin) : "Neighboring Valley"
+                entryPoint: ({ x: 805, y: -8 }); pathFn: UnderCanopyData.getPath
+                onVisitorDeparted: function(trip) { if (root.travelService) root.travelService.completeTrip(trip.origin, trip.id); }
+                tradeSpots: [{ x: 805, y: 281, dir: 3 }, { x: 768, y: 392, dir: 0 }, { x: 718, y: 465, dir: 2 }, { x: 1085, y: 290, dir: 3 }, { x: 195, y: 790, dir: 3 }]
+                onVisitorClicked: function(trip, sx, sy) {
+                    var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
+                    var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                }
+                onVisitorTradeChatter: function(trip, sx, sy) {
+                    if (!root.bubble.active) {
+                        var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
+                        var line = (Math.random() < 0.5 && root.travelService) ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : trip.tradeLine;
+                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + line, sx, sy);
+                    }
+                }
+            }
+        },
+
+        // 4. Companion Critters & Carved Leaf-Skiff
+        VillageHorse {
+            horseName: "Mossy"; horseRole: "Dappled Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
+            minX: 240; maxX: 460; minY: 286; maxY: 322; currentX: 332; currentY: 304; facingDirection: 2; moveSpeed: 9.0; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "🐌 *Happy eyestalk wiggle* Hauling fresh dew-berries through Bramblecap Glade!", sx, sy - 6); }
+        },
+        VillageHorse {
+            horseName: "Pebble"; horseRole: "Garden Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
+            minX: 1120; maxX: 1320; minY: 642; maxY: 684; currentX: 1210; currentY: 662; facingDirection: 1; moveSpeed: 8.5; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐌 Gliding slowly along the cool mossy stones by the SE Berry Greenhouse.", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: poogieBacon; horseName: "Bacon-Puff"; horseRole: "Striped Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
+            minX: 920; maxX: 1180; minY: 296; maxY: 342; currentX: 1052; currentY: 318; facingDirection: 1; moveSpeed: 16.0; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "🐷 *Oink-oink!* Trotting proudly in red-and-cream striped pajamas outside Bento's Canteen!", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: poogieTruffle; horseName: "Truffle-Pop"; horseRole: "Plaza Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
+            minX: 878; maxX: 1060; minY: 454; maxY: 492; currentX: 952; currentY: 472; facingDirection: 2; moveSpeed: 15.0; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐷 *Snuffle!* Waiting hopefully by the Great Kettle Plaza for dropped mushroom fritters!", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: boarBristle; horseName: "Bristle"; horseRole: "Scruffy Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
+            minX: 256; maxX: 430; minY: 646; maxY: 686; currentX: 348; currentY: 664; facingDirection: 2; moveSpeed: 14.5; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 *Snort!* Patchwork saddlebags packed full of shiny copper rivets for Cog's Forge!", sx, sy - 6); }
+        },
+        VillageHorse {
+            horseName: "Snout"; horseRole: "Bazaar Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
+            minX: 240; maxX: 376; minY: 792; maxY: 826; currentX: 306; currentY: 806; facingDirection: 1; moveSpeed: 13.5; simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 Guarding Elder Grumble's favorite crate of polished brass buttons!", sx, sy - 6); }
+        },
+        VillageWildlife {
+            critterName: "Hoot-Mail"; critterKind: "Plump Delivery Owlet"; spriteSource: Config.assetUrl("felyne_owlet.png")
+            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0; simRunning: root.simRunning
+            onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "🦉 *Hoot!* Carrying cozy postcards between Meowstead, Widgetwick & Imladris!", sx, sy - 6); }
+        },
+        VillageWildlife {
+            critterName: "Glint"; critterKind: "Glitter-Winged Cave-Bat"; spriteSource: Config.assetUrl("goblin_bat.png")
+            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0; simRunning: root.simRunning
+            onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "🦇 *Squeak!* Swooping over Scrapwick Burrow with a shiny gold button!", sx, sy - 6); }
+        },
+        VillageSkiff {
+            id: leafSkiff; spriteSource: Config.assetUrl("undercanopy_leaf_skiff.png")
+            dockX: 1100; dockY: 606; currentX: 1100; currentY: 606; targetX: 1100; targetY: 606; moveSpeed: 21.0; simRunning: root.simRunning
+            waypoints: [{ x: 1175, y: 582, fishMs: 0 }, { x: 1270, y: 564, fishMs: 4200 }, { x: 1395, y: 548, fishMs: 4200 }, { x: 1245, y: 568, fishMs: 0 }, { x: 1100, y: 606, fishMs: 0 }]
+            onSkiffClicked: root.startLeafSkiffExcursion(false)
+            onExcursionFinished: {
+                if (root.activeBoatFolk) {
+                    root.activeBoatFolk.inBoat = false; root.activeBoatFolk.busyWithEvent = false;
+                    root.activeBoatFolk.setLocation(1070, 616, 0); root.activeBoatFolk.showEmote("heart", 2200);
+                    root.activeBoatFolk = null;
+                }
+            }
+        },
+
+        // 5. Under-Canopy Ambient Effects & Unified Bioluminescent Lighting Overlay
+        UnderCanopyEffects {
+            id: ucEffects
+            z: 15
+            simRunning: root.simRunning
+            isNight: root.isNight
+            isRaining: root.isRaining
+            isSnowing: root.isSnowing
+            onSkiffExcursionFinished: {
+                if (root.activeBoatFolk) {
+                    root.activeBoatFolk.inBoat = false; root.activeBoatFolk.busyWithEvent = false;
+                    root.activeBoatFolk.setLocation(1070, 616, 0); root.activeBoatFolk.showEmote("heart", 2200);
+                    root.activeBoatFolk = null;
+                }
+            }
+        },
+        UnderCanopyLightingOverlay {
+            id: ucLighting
+            z: 1230
+            simRunning: root.simRunning
+            showRoofs: root.showRoofs
+            isCloudy: root.isCloudy
+            isSnowing: root.isSnowing
+            currentHour: root.currentHour
+            currentMinute: root.currentMinute
+            readonly property var watchFolk: root.getVillagerItem("nibble")
+            watchActive: !!(watchFolk && watchFolk.isLanternWatch && !watchFolk.isSleeping)
+            watchX: watchFolk ? watchFolk.currentX : 768
+            watchY: watchFolk ? watchFolk.currentY : 465
+        }
+    ]
+
+    // ── Live PC Health Monitor (Cog, Sprocket & Clank react to real CPU / RAM / Temps!) ──
+    property int pcCpu: 0
+    property real pcRamUsedGb: 0.0
+    property real pcRamTotalGb: 0.0
+    property int pcRamPct: 0
+    property int pcCpuTemp: -1
+    property int pcGpuTemp: -1
+    property int pcNvmeTemp: -1
+    property real lastHotAlertMs: 0
+    readonly property bool pcIsWarm: (pcCpu >= 58 || pcCpuTemp >= 70 || pcGpuTemp >= 72)
+    readonly property bool pcIsHot: (pcCpu >= 84 || pcCpuTemp >= 80 || pcGpuTemp >= 80)
+
+    function formatPcHealthLine() {
+        var cpuStr = "CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" (" + root.pcCpuTemp + "°C)") : "");
+        var ramStr = "RAM " + root.pcRamUsedGb.toFixed(1) + "/" + root.pcRamTotalGb.toFixed(1) + " GB (" + root.pcRamPct + "%)";
+        var extra = (root.pcGpuTemp >= 0) ? (" · GPU " + root.pcGpuTemp + "°C") : ((root.pcNvmeTemp >= 0) ? (" · NVMe " + root.pcNvmeTemp + "°C") : "");
+        return "⚙️ " + cpuStr + " · " + ramStr + extra;
+    }
+
+    function showPcHealthReadout(speaker, role, sx, sy) {
+        if (!pcHealthProc.running) pcHealthProc.running = true;
+        var mood = root.pcIsHot ? "🔥 WHOA! Boiler's running red-hot—Clank, crank the waterwheel bellows!"
+            : (root.pcIsWarm ? "⚡ Gears are spinning briskly—solid workout down here in Scrapwick Forge!"
+                : "🔧 Boiler's purring cool and steady—not a loose brass rivet in sight!");
+        ucEffects.burstForgeSparks(sx, sy - 6, root.pcIsHot ? 18 : 10);
+        root.bubble.show(speaker, role, root.formatPcHealthLine() + "\n" + mood, sx, sy);
+    }
+
+    Process {
+        id: pcHealthProc
+        command: ["python3", "/home/turtyl/Village/desktop_widget/pc_health.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var d = JSON.parse(text);
+                    if (!d) return;
+                    root.pcCpu = d.cpu !== undefined ? d.cpu : root.pcCpu;
+                    root.pcRamUsedGb = d.ramUsedGb !== undefined ? d.ramUsedGb : root.pcRamUsedGb;
+                    root.pcRamTotalGb = d.ramTotalGb !== undefined ? d.ramTotalGb : root.pcRamTotalGb;
+                    root.pcRamPct = d.ramPct !== undefined ? d.ramPct : root.pcRamPct;
+                    root.pcCpuTemp = d.cpuTemp !== undefined ? d.cpuTemp : -1;
+                    root.pcGpuTemp = d.gpuTemp !== undefined ? d.gpuTemp : -1;
+                    root.pcNvmeTemp = d.nvmeTemp !== undefined ? d.nvmeTemp : -1;
+
+                    // Visual forge reaction when CPU/GPU load or temperatures rise!
+                    if (root.pcIsHot) {
+                        ucEffects.burstForgeSparks(445, 582, 16);
+                        ucEffects.burstSporePuff(445, 574, "#ff8c42");
+                        var nowMs = Date.now();
+                        if (!bubble.active && (nowMs - root.lastHotAlertMs) > 90000) {
+                            root.lastHotAlertMs = nowMs;
+                            var cog = root.getVillagerItem("cog");
+                            var cx = cog ? cog.currentX : 445;
+                            var cy = cog ? cog.currentY : 582;
+                            bubble.show("Cog", "Scrapwick Boiler Alert!", "🔥 WHOA! Boiler's running hot—CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + "! Pump the bellows!", cx, cy);
+                        }
+                    } else if (root.pcIsWarm) {
+                        ucEffects.burstForgeSparks(445, 582, 9);
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 5000 // Lightweight 5s sampler — ONLY runs while Under-Canopy is active!
+        running: root.simRunning
+        repeat: true
+        onTriggered: {
+            if (!pcHealthProc.running) pcHealthProc.running = true;
+        }
+    }
+
+    // ── Great Kettle Bell, Leaf-Skiff, Cross-Quarter Deliveries & Dusk Spore-Lantern Rounds ──
+    function ringKettleBell(showBubble) {
+        var seats = [{ x: 718, y: 465, dir: 2 }, { x: 818, y: 465, dir: 1 }, { x: 768, y: 404, dir: 0 }, { x: 768, y: 526, dir: 3 }, { x: 616, y: 382, dir: 2 }, { x: 912, y: 368, dir: 1 }];
+        var invited = 0;
+        for (var i = 0; i < ucRepeater.count && invited < seats.length; i++) {
+            var uv = ucRepeater.itemAt(i);
+            if (uv && !uv.isSleeping && !uv.isAway && !uv.inDialogue && !uv.isMoving && !uv.busyWithEvent && uv.carriedItemIndex < 0) {
+                var sp = seats[invited++];
+                uv.targetFacingDir = sp.dir; uv.showEmote("note", 1800);
+                uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, sp));
+            }
+        }
+        if (showBubble) root.bubble.show("The Great Kettle", "Communal 3-Race Hearth", "🍲 *Ding-ding!* Fresh chanterelle broth, grilled trout skewers & root-fritters—folk from all 3 quarters gather at the plaza!", 768, 440);
+    }
+
+    function startLeafSkiffExcursion(showBubble) {
+        if (leafSkiff.onExcursion) return;
+        var pool = ["barley", "twig", "miso", "puffkin", "nyx"];
+        for (var i = 0; i < pool.length; i++) {
+            var cand = root.getVillagerItem(pool[i]);
+            if (cand && !cand.isSleeping && !cand.isAway && !cand.inDialogue && !cand.busyWithEvent && cand.carriedItemIndex < 0) {
+                root.activeBoatFolk = cand; cand.busyWithEvent = true; cand.inBoat = true; break;
+            }
+        }
+        leafSkiff.startExcursion();
+    }
+
+    function dispatchCanopyDelivery() {
+        if (root.activeDelivery || root.currentHour < 7 || root.currentHour >= 21) return;
+        var routes = [
+            { who: "morel",   item: 3, dest: { x: 768, y: 404, dir: 0 } },
+            { who: "bento",   item: 5, dest: { x: 768, y: 404, dir: 0 } },
+            { who: "skillet", item: 0, dest: { x: 768, y: 522, dir: 3 } },
+            { who: "cog",     item: 4, dest: { x: 686, y: 562, dir: 0 } },
+            { who: "puffkin", item: 1, dest: { x: 592, y: 388, dir: 3 } },
+            { who: "barley",  item: 5, dest: { x: 928, y: 368, dir: 3 } }
+        ];
+        var pick = routes[Math.floor(Math.random() * routes.length)];
+        var uv = root.getVillagerItem(pick.who);
+        if (!uv || uv.isSleeping || uv.isAway || uv.inDialogue || uv.isMoving || uv.busyWithEvent || uv.inBoat) return;
+        uv.carriedItemIndex = pick.item; uv.busyWithEvent = true; uv.showEmote("spark", 1800);
+        uv.targetFacingDir = pick.dest.dir;
+        uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, pick.dest));
+        root.activeDelivery = { folk: uv, dest: pick.dest, startMs: Date.now() };
+        canopyDeliveryCheckTimer.restart();
+    }
+
+    Timer { interval: 40000; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 21; repeat: true; onTriggered: root.dispatchCanopyDelivery() }
+    Timer {
+        id: canopyDeliveryCheckTimer; interval: 1200; repeat: true; running: false
+        onTriggered: {
+            if (!root.activeDelivery) { stop(); return; }
+            var d = root.activeDelivery; var uv = d.folk;
+            if (!uv || (!uv.isMoving && Math.hypot(uv.currentX - d.dest.x, uv.currentY - d.dest.y) < 38) || (Date.now() - d.startMs) > 25000) {
+                if (uv) { uv.carriedItemIndex = -1; uv.busyWithEvent = false; uv.showEmote("heart", 2000); }
+                root.activeDelivery = null; stop();
+            }
+        }
+    }
+
+    Timer { interval: 55000; running: root.simRunning && root.currentHour >= 8 && root.currentHour < 19; repeat: true; onTriggered: if (!ucEffects.oreCartActive) ucEffects.triggerOreCartRun() }
+
+    function startNibbleLanternRounds() {
+        var nib = root.getVillagerItem("nibble");
+        if (!nib || nib.isAway || root.nibbleLighting) return;
+        root.nibbleLighting = true; root.nibbleLampIdx = 0;
+        ucLighting.resetDuskLamps();
+        nib.busyWithEvent = true; nib.showEmote("spark", 2000);
+        var route = UnderCanopyData.LANTERN_ROUTE || [];
+        if (route.length > 0) nib.navigateTo(UnderCanopyData.getPath({ x: nib.currentX, y: nib.currentY }, route[0]));
+        nibbleLanternTimer.restart();
+    }
+
+    Timer {
+        id: nibbleLanternTimer; interval: 2600; repeat: true; running: false
+        onTriggered: {
+            var nib = root.getVillagerItem("nibble");
+            var route = UnderCanopyData.LANTERN_ROUTE || [];
+            if (!nib || !root.nibbleLighting || route.length === 0) { ucLighting.lightAllLamps(); root.nibbleLighting = false; stop(); return; }
+            if (!nib.isMoving) {
+                ucLighting.lightNearestLamp(nib.currentX, nib.currentY, 160);
+                ucEffects.burstSporePuff(nib.currentX, nib.currentY - 8, "#8af8f8");
+                root.nibbleLampIdx += 1;
+                if (root.nibbleLampIdx >= route.length) { ucLighting.lightAllLamps(); nib.busyWithEvent = false; root.nibbleLighting = false; stop(); }
+                else nib.navigateTo(UnderCanopyData.getPath({ x: nib.currentX, y: nib.currentY }, route[root.nibbleLampIdx]));
+            }
+        }
+    }
+
+    Timer {
+        interval: 18000; running: root.simRunning; repeat: true
+        onTriggered: {
+            var h = root.currentHour;
+            if ((h === 12 || h === 19) && root.lastKettleBellHour !== h) { root.lastKettleBellHour = h; root.ringKettleBell(!root.bubble.active); }
+            if ((h === 14 || h === 16) && root.lastSkiffHour !== h && !ucEffects.skiffActive) { root.lastSkiffHour = h; root.startLeafSkiffExcursion(!root.bubble.active); }
+            if ((h === 17 || h === 18) && root.lastLanternHour !== h && !root.nibbleLighting) { root.lastLanternHour = h; root.startNibbleLanternRounds(); }
+            if (h >= 19 && ucLighting.progressiveDuskActive) ucLighting.lightAllLamps();
+        }
+    }
+}

@@ -1,0 +1,1745 @@
+"""Builds all Vilewick (Village #6 — The Under-Lair) character, creature & mishap spritesheets:
+Outputs (app/assets/):
+  - 9 Compact Kid/Goblin-Height Moonshire-Style Caped Minion walk sheets (48x80 = 3x4 of 16x20):
+    vile_<id>.png
+  - 2 Giant Elongated-Mouth Carnivorous Plant animation strips (252x36 = 7 frames of 36x36):
+    vile_plant_flytrap.png, vile_plant_snapmaw.png
+  - 1 Plant-Swallowing-Bramble slapstick mishap strip (176x40 = 4 frames of 44x40):
+    vile_plant_swallow.png
+  - 4 Bouncy Squash-and-Stretch Dungeon Slime strips (112x14 = 8 frames of 14x14):
+    vile_slime_lime.png, vile_slime_purple.png, vile_slime_cyan.png, vile_slime_amber.png
+  - 1 Mega-Slime + Trapped-Oozbert mishap strip (224x26 = 8 frames of 28x26):
+    vile_megaslime.png
+  - 1 Friendly Moat Tentacle animation strip (144x28 = 6 frames of 24x28):
+    vile_tentacle.png
+"""
+import math
+import os
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(ROOT, "app", "assets")
+
+OUTLINE = (18, 12, 26, 255)
+VOID_DARK = (10, 8, 16, 255)
+VOID_MID = (20, 14, 30, 255)
+
+
+def ramp4(rgb):
+    r, g, b = rgb
+    dd = (max(0, int(r * 0.36)), max(0, int(g * 0.36)), max(0, int(b * 0.46)), 255)
+    d = (max(0, int(r * 0.62)), max(0, int(g * 0.60)), max(0, int(b * 0.70)), 255)
+    m = (r, g, b, 255)
+    l = (min(255, int(r * 1.28 + 22)), min(255, int(g * 1.25 + 18)), min(255, int(b * 1.20 + 16)), 255)
+    return dd, d, m, l
+
+
+def add_1px_outline(im, out_col=OUTLINE):
+    px_in = im.load()
+    w, h = im.size
+    res = im.copy()
+    opx = res.load()
+    for yy in range(h):
+        for xx in range(w):
+            if px_in[xx, yy][3] == 0:
+                for nx, ny in ((xx - 1, yy), (xx + 1, yy), (xx, yy - 1), (xx, yy + 1)):
+                    if 0 <= nx < w and 0 <= ny < h and px_in[nx, ny][3] > 0:
+                        opx[xx, yy] = out_col
+                        break
+    return res
+
+
+def rect(px, x0, y0, x1, y1, col, flip=False, w=16, h=20):
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    for yy in range(y0, y1 + 1):
+        for xx in range(x0, x1 + 1):
+            tx = (w - 1 - xx) if flip else xx
+            if 1 <= tx <= w - 2 and 1 <= yy <= h - 2:
+                px[tx, yy] = col
+
+
+def pt(px, x, y, col, flip=False, w=16, h=20):
+    tx = (w - 1 - x) if flip else x
+    if 1 <= tx <= w - 2 and 1 <= y <= h - 2:
+        px[tx, y] = col
+
+
+VILLAGERS = [
+    # Core & Bureaucracy (4)
+    {"id": "malkor",   "cloak": (56, 54, 72),   "scarf": (196, 44, 62),  "eye": (255, 68, 68),   "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "gribble",  "cloak": (184, 138, 42), "scarf": (246, 222, 128),"eye": (255, 248, 124), "hood_style": "round",   "eye_style": "wide"},
+    {"id": "quill",    "cloak": (144, 114, 64), "scarf": (236, 214, 156),"eye": (255, 244, 186), "hood_style": "droop",   "eye_style": "calm"},
+    {"id": "pips",     "cloak": (188, 66, 94),  "scarf": (252, 174, 162),"eye": (255, 208, 188), "hood_style": "droop",   "eye_style": "wide"},
+    # Dense Plantation (3)
+    {"id": "bramble",  "cloak": (42, 144, 78),  "scarf": (146, 218, 78), "eye": (188, 255, 76),  "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "thistle",  "cloak": (84, 128, 48),  "scarf": (198, 232, 92), "eye": (224, 255, 108), "hood_style": "round",   "eye_style": "calm"},
+    {"id": "nettle",   "cloak": (36, 108, 66),  "scarf": (124, 212, 134),"eye": (152, 255, 146), "hood_style": "pointed", "eye_style": "scheme"},
+    # Dense Slime Farm (3)
+    {"id": "oozbert",  "cloak": (36, 144, 138), "scarf": (132, 242, 202),"eye": (136, 255, 204), "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "gloop",    "cloak": (48, 132, 168), "scarf": (138, 234, 248),"eye": (146, 248, 255), "hood_style": "round",   "eye_style": "wide"},
+    {"id": "squelch",  "cloak": (54, 162, 116), "scarf": (164, 250, 172),"eye": (176, 255, 178), "hood_style": "droop",   "eye_style": "calm"},
+    # Mad Alchemy Laboratory (2)
+    {"id": "zapp",     "cloak": (66, 98, 184),  "scarf": (134, 244, 255),"eye": (142, 252, 255), "hood_style": "pointed", "eye_style": "wide"},
+    {"id": "fizz",     "cloak": (104, 152, 48), "scarf": (214, 255, 96), "eye": (228, 255, 118), "hood_style": "round",   "eye_style": "wide"},
+    # Grand Summoning Chamber (3)
+    {"id": "malakor",  "cloak": (92, 34, 146),  "scarf": (226, 94, 255), "eye": (244, 116, 255), "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "vesperis", "cloak": (136, 42, 128), "scarf": (248, 146, 224),"eye": (255, 154, 236), "hood_style": "droop",   "eye_style": "calm"},
+    {"id": "cinder",   "cloak": (176, 64, 42),  "scarf": (255, 198, 84), "eye": (255, 224, 96),  "hood_style": "pointed", "eye_style": "scheme"},
+    # Forbidden Archives Library (2)
+    {"id": "tome",     "cloak": (86, 62, 118),  "scarf": (224, 196, 134),"eye": (246, 232, 158), "hood_style": "round",   "eye_style": "calm"},
+    {"id": "inkwell",  "cloak": (48, 56, 96),   "scarf": (148, 188, 242),"eye": (174, 224, 255), "hood_style": "droop",   "eye_style": "wide"},
+    # Evil War Room & Holding Cells (2)
+    {"id": "vorn",     "cloak": (134, 34, 44),  "scarf": (236, 184, 78), "eye": (255, 102, 82),  "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "latch",    "cloak": (78, 86, 104),  "scarf": (196, 206, 224),"eye": (232, 246, 255), "hood_style": "round",   "eye_style": "calm"},
+    # Trap Bay & Treasury Vault (3)
+    {"id": "clank",    "cloak": (192, 88, 38),  "scarf": (244, 188, 72), "eye": (255, 214, 64),  "hood_style": "round",   "eye_style": "wide"},
+    {"id": "sprocket", "cloak": (134, 76, 46),  "scarf": (224, 146, 68), "eye": (255, 172, 68),  "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "grimwald", "cloak": (82, 96, 122),  "scarf": (168, 196, 228),"eye": (186, 232, 255), "hood_style": "round",   "eye_style": "scheme"},
+    # Cauldron, Canteen, Cape Tailor, Lights & Watch (4)
+    {"id": "vexia",    "cloak": (124, 54, 174), "scarf": (228, 128, 255),"eye": (255, 96, 236),  "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "stitch",   "cloak": (166, 52, 128), "scarf": (248, 214, 98), "eye": (255, 232, 134), "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "nyx",      "cloak": (46, 74, 158),  "scarf": (108, 206, 246),"eye": (124, 248, 255), "hood_style": "droop",   "eye_style": "calm"},
+    {"id": "sable",    "cloak": (164, 40, 56),  "scarf": (236, 178, 138),"eye": (250, 252, 255), "hood_style": "pointed", "eye_style": "calm"},
+    {"id": "umbra",    "cloak": (96, 44, 108),  "scarf": (194, 132, 244),"eye": (214, 134, 255), "hood_style": "pointed", "eye_style": "scheme"},
+    # Kitchen Bakery, Apothecary, Brewery, Smithy & Relic Gallery (5 more -> 32 total!)
+    {"id": "crump",    "cloak": (162, 92, 46),  "scarf": (248, 224, 152),"eye": (255, 226, 118), "hood_style": "round",   "eye_style": "wide"},
+    {"id": "wisp",     "cloak": (58, 124, 128), "scarf": (168, 242, 232),"eye": (176, 255, 246), "hood_style": "droop",   "eye_style": "calm"},
+    {"id": "grit",     "cloak": (98, 116, 52),  "scarf": (228, 194, 96), "eye": (248, 232, 112), "hood_style": "round",   "eye_style": "scheme"},
+    {"id": "bellow",   "cloak": (76, 52, 48),   "scarf": (244, 124, 46), "eye": (255, 168, 64),  "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "skitter",  "cloak": (118, 44, 72),  "scarf": (154, 226, 176),"eye": (178, 255, 198), "hood_style": "droop",   "eye_style": "wide"},
+]
+
+
+def make_caped_minion_sheet(v):
+    """Generates a 48x80 (3x4 of 16x20) kid/goblin-height Moonshire-style caped minion sheet."""
+    out = Image.new("RGBA", (48, 80), (0, 0, 0, 0))
+    C_DD, C_D, C_M, C_L = ramp4(v["cloak"])
+    S_DD, S_D, S_M, S_L = ramp4(v["scarf"])
+    EYE = (*v["eye"], 255)
+    EYE_DIM = (
+        min(255, int(v["eye"][0] * 0.45)),
+        min(255, int(v["eye"][1] * 0.45)),
+        min(255, int(v["eye"][2] * 0.55)),
+        255,
+    )
+    TUNIC_D = (24, 18, 32, 255)
+    BOOT = (22, 16, 28, 255)
+    BOOT_L = (48, 38, 58, 255)
+    CLASP = (246, 212, 102, 255)
+
+    hstyle = v.get("hood_style", "pointed")
+    estyle = v.get("eye_style", "wide")
+
+    for row in range(4):
+        for col in range(3):
+            cell = Image.new("RGBA", (16, 20), (0, 0, 0, 0))
+            px = cell.load()
+            bob = 1 if col in (0, 2) else 0
+            flip = (row == 2)
+            y = 4 + bob
+
+            if row in (0, 3):
+                # Nimble little dark boots
+                if col == 0:
+                    rect(px, 5, 17, 6, 18, BOOT)
+                    pt(px, 5, 17, BOOT_L)
+                    rect(px, 9, 16, 10, 17, BOOT)
+                elif col == 2:
+                    rect(px, 5, 16, 6, 17, BOOT)
+                    rect(px, 9, 17, 10, 18, BOOT)
+                    pt(px, 9, 17, BOOT_L)
+                else:
+                    rect(px, 5, 17, 6, 18, BOOT)
+                    rect(px, 9, 17, 10, 18, BOOT)
+
+                if row == 0:
+                    rect(px, 6, y + 8, 9, 16, TUNIC_D)
+
+                # Wide draped Moonshire bell-cape
+                rect(px, 4, y + 7, 11, y + 8, C_M)
+                rect(px, 3, y + 8, 12, y + 10, C_M)
+                fl = -1 if col == 0 else 0
+                fr = 1 if col == 2 else 0
+                rect(px, 2 + fl, y + 10, 13 + fr, 16, C_M)
+                rect(px, 3, y + 8, 5, 15, C_L)
+                rect(px, 2 + fl, y + 11, 3 + fl, 16, C_L)
+                rect(px, 10, y + 8, 12, 16, C_D)
+                rect(px, 12 + fr, y + 10, 13 + fr, 16, C_DD)
+
+                if row == 0:
+                    rect(px, 7, y + 9, 8, 16, TUNIC_D)
+                    rect(px, 6, y + 9, 6, 16, C_D)
+                    rect(px, 9, y + 9, 9, 16, C_DD)
+                    rect(px, 4, y + 7, 11, y + 8, S_M)
+                    rect(px, 4, y + 7, 6, y + 8, S_L)
+                    rect(px, 10, y + 7, 11, y + 8, S_D)
+                    pt(px, 7, y + 8, CLASP)
+                    pt(px, 8, y + 8, CLASP)
+                    rect(px, 2 + fl, 16, 6, 16, S_M)
+                    rect(px, 9, 16, 13 + fr, 16, S_D)
+                else:
+                    rect(px, 4, y + 7, 11, y + 8, S_M)
+                    rect(px, 4, y + 7, 6, y + 8, S_L)
+                    rect(px, 5, y + 9, 6, 15, C_L)
+                    rect(px, 7, y + 9, 7, 16, C_D)
+                    rect(px, 9, y + 9, 10, 15, C_M)
+                    rect(px, 11, y + 9, 12, 16, C_D)
+                    rect(px, 2 + fl, 16, 13 + fr, 16, S_M)
+                    rect(px, 3 + fl, 16, 6, 16, S_L)
+                    rect(px, 10, 16, 13 + fr, 16, S_D)
+
+                if hstyle == "pointed":
+                    rect(px, 7, y, 8, y + 1, C_L)
+                    rect(px, 5, y + 1, 10, y + 2, C_M)
+                elif hstyle == "droop":
+                    rect(px, 5, y + 1, 10, y + 2, C_M)
+                    pt(px, 10, y + 2, C_D)
+                    pt(px, 11, y + 3, C_DD)
+                else:
+                    rect(px, 5, y + 1, 10, y + 2, C_L)
+
+                rect(px, 4, y + 2, 11, y + 7, C_M)
+                rect(px, 4, y + 2, 6, y + 6, C_L)
+                rect(px, 10, y + 3, 11, y + 7, C_D)
+                rect(px, 3, y + 4, 4, y + 6, C_L)
+                rect(px, 11, y + 4, 12, y + 6, C_D)
+
+                if row == 0:
+                    rect(px, 5, y + 3, 10, y + 6, VOID_DARK)
+                    rect(px, 5, y + 3, 10, y + 3, VOID_MID)
+                    if estyle == "scheme":
+                        pt(px, 6, y + 5, EYE); pt(px, 9, y + 5, EYE)
+                        pt(px, 5, y + 4, EYE_DIM); pt(px, 10, y + 4, EYE_DIM)
+                    elif estyle == "calm":
+                        pt(px, 6, y + 5, EYE); pt(px, 9, y + 5, EYE)
+                        pt(px, 6, y + 6, EYE_DIM); pt(px, 9, y + 6, EYE_DIM)
+                    else:
+                        pt(px, 6, y + 5, EYE); pt(px, 9, y + 5, EYE)
+                        pt(px, 6, y + 4, EYE_DIM); pt(px, 9, y + 4, EYE_DIM)
+                else:
+                    rect(px, 7, y + 2, 8, y + 7, C_D)
+                    rect(px, 5, y + 3, 6, y + 6, C_L)
+            else:
+                if col == 0:
+                    rect(px, 4, 17, 5, 18, BOOT, flip)
+                    rect(px, 8, 17, 10, 18, BOOT, flip)
+                elif col == 2:
+                    rect(px, 5, 17, 7, 18, BOOT, flip)
+                    rect(px, 8, 16, 9, 17, BOOT, flip)
+                else:
+                    rect(px, 5, 17, 8, 18, BOOT, flip)
+
+                rect(px, 4, y + 8, 7, 16, TUNIC_D, flip)
+                flutter = 2 if col == 0 else (1 if col == 2 else 0)
+                lift = 1 if col == 0 else 0
+                rect(px, 4, y + 7, 10, y + 9, C_M, flip)
+                rect(px, 6, y + 9, 11, 15, C_M, flip)
+                rect(px, 8, y + 10, 12 + flutter, 16 - lift, C_M, flip)
+                rect(px, 10, y + 12, 13 + flutter, 16 - lift, C_D, flip)
+                rect(px, 5, y + 8, 8, 14, C_L, flip)
+                rect(px, 9, y + 10, 11 + flutter, y + 11, C_L, flip)
+                rect(px, 7, y + 12, 9, 16, C_DD, flip)
+                rect(px, 4, y + 7, 9, y + 8, S_M, flip)
+                rect(px, 4, y + 7, 6, y + 7, S_L, flip)
+                pt(px, 4, y + 8, CLASP, flip)
+                rect(px, 7, 16, 12 + flutter, 16 - lift, S_M, flip)
+                rect(px, 11, 16 - lift, 13 + flutter, 16 - lift, S_D, flip)
+
+                if hstyle == "pointed":
+                    rect(px, 6, y, 9, y + 1, C_L, flip)
+                    rect(px, 9, y + 1, 11, y + 2, C_M, flip)
+                    pt(px, 12, y + 2, C_D, flip)
+                elif hstyle == "droop":
+                    rect(px, 6, y + 1, 10, y + 2, C_L, flip)
+                    rect(px, 10, y + 2, 12, y + 4, C_D, flip)
+                    pt(px, 12, y + 5, C_DD, flip)
+                else:
+                    rect(px, 5, y + 1, 9, y + 2, C_L, flip)
+                    rect(px, 9, y + 2, 11, y + 3, C_M, flip)
+
+                rect(px, 3, y + 2, 10, y + 7, C_M, flip)
+                rect(px, 4, y + 2, 7, y + 4, C_L, flip)
+                rect(px, 9, y + 3, 10, y + 7, C_D, flip)
+                rect(px, 3, y + 3, 6, y + 6, VOID_DARK, flip)
+                rect(px, 2, y + 2, 5, y + 2, C_L, flip)
+                pt(px, 3, y + 3, C_D, flip)
+                pt(px, 3, y + 5, EYE, flip)
+                pt(px, 4, y + 5, EYE_DIM, flip)
+                if estyle == "wide":
+                    pt(px, 3, y + 4, EYE_DIM, flip)
+
+            out.paste(add_1px_outline(cell), (col * 16, row * 20))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 2. Elongated-Mouth Giant Carnivorous Plant Strip (7 frames of 36x36 = 252x36)
+#    0: idle_a, 1: idle_b, 2: wide_open, 3: snap_chomp, 4: chew_a, 5: chew_b, 6: burp
+# ---------------------------------------------------------------------------
+def draw_plant_frame(pose, variant="flytrap"):
+    W, H = 36, 36
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+
+    if variant == "flytrap":
+        STEM_DD, STEM_D, STEM_M, STEM_L = ramp4((44, 134, 56))
+        HEAD_DD, HEAD_D, HEAD_M, HEAD_L = ramp4((58, 162, 68))
+        SPOT = (192, 248, 76, 255)
+        MOUTH_D = (108, 18, 46, 255)
+        MOUTH_M = (188, 42, 78, 255)
+        MOUTH_L = (244, 108, 138, 255)
+        LIP = (218, 72, 102, 255)
+    else:
+        STEM_DD, STEM_D, STEM_M, STEM_L = ramp4((62, 128, 72))
+        HEAD_DD, HEAD_D, HEAD_M, HEAD_L = ramp4((138, 56, 168))
+        SPOT = (166, 254, 94, 255)
+        MOUTH_D = (56, 88, 22, 255)
+        MOUTH_M = (132, 212, 54, 255)
+        MOUTH_L = (218, 255, 122, 255)
+        LIP = (192, 98, 218, 255)
+
+    TOOTH = (250, 248, 234, 255)
+    TOOTH_S = (204, 198, 182, 255)
+    SLIME = (154, 255, 84, 255)
+    SOIL_D = (42, 30, 38, 255)
+    SOIL_M = (66, 48, 56, 255)
+    SOIL_L = (92, 68, 74, 255)
+
+    sway_x = {0: -1, 1: 1, 2: -2, 3: 3, 4: 1, 5: 0, 6: 0, 7: 2, 8: 2}[pose]
+    sway_y = {0: 0, 1: 1, 2: -2, 3: -1, 4: 1, 5: 0, 6: -1, 7: 6, 8: 7}[pose]
+
+    def p(x, y, c):
+        if 1 <= x <= W - 2 and 1 <= y <= H - 2:
+            px[x, y] = c
+
+    def r(x0, y0, x1, y1, c):
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                p(xx, yy, c)
+
+    def oval(cx, cy, rx, ry, c):
+        for yy in range(int(cy - ry - 1), int(cy + ry + 2)):
+            for xx in range(int(cx - rx - 1), int(cx + rx + 2)):
+                dx = (xx - cx) / max(0.5, rx)
+                dy = (yy - cy) / max(0.5, ry)
+                if dx * dx + dy * dy <= 1.0:
+                    p(xx, yy, c)
+
+    # Soil & basal leaves
+    r(5, 30, 23, 33, SOIL_D)
+    r(7, 29, 21, 32, SOIL_M)
+    r(9, 29, 17, 30, SOIL_L)
+    lj = -1 if pose == 3 else 0
+    r(2, 27 + lj, 10, 29, STEM_M); r(4, 26 + lj, 8, 27 + lj, STEM_L); p(1, 26 + lj, STEM_L)
+    r(18, 27 + lj, 26, 29, STEM_D); r(19, 26 + lj, 25, 27 + lj, STEM_M); p(27, 26 + lj, STEM_L)
+    r(11, 28, 17, 30, STEM_L)
+
+    hx = 14 + sway_x
+    hy = 14 + sway_y
+    for step in range(14):
+        t = step / 13.0
+        sx = int(round((1 - t) ** 2 * 14 + 2 * (1 - t) * t * (11 - sway_x * 0.5) + t ** 2 * (hx - 1)))
+        sy = int(round((1 - t) ** 2 * 28 + 2 * (1 - t) * t * 22 + t ** 2 * (hy + 4)))
+        r(sx - 1, sy, sx + 1, sy + 1, STEM_M)
+        p(sx - 1, sy, STEM_L); p(sx + 1, sy + 1, STEM_D)
+        if step in (4, 9):
+            p(sx - 2, sy, STEM_L)
+        if step == 7:
+            p(sx + 2, sy, STEM_D)
+
+    r(hx - 5, hy + 3, hx + 3, hy + 5, STEM_D)
+    r(hx - 4, hy + 3, hx + 1, hy + 4, STEM_M)
+
+    if pose == 2:  # WIDE HINGED V-MAW
+        oval(hx - 3, hy - 1, 5.2, 5.0, HEAD_M)
+        oval(hx - 4, hy - 3, 3.6, 2.6, HEAD_L)
+        oval(hx - 3, hy + 2, 4.4, 2.4, HEAD_D)
+        for mx in range(hx - 2, hx + 14):
+            t = (mx - (hx - 2)) / 15.0
+            yc = hy - 3 - t * 4.2
+            th = 2.6 - t * 1.1
+            for yy in range(int(round(yc - th)), int(round(yc + th * 0.5)) + 1):
+                p(mx, yy, HEAD_L if yy < yc - 0.8 else HEAD_M)
+        for mx in range(hx - 2, hx + 13):
+            t = (mx - (hx - 2)) / 14.0
+            yc = hy + 2 + t * 3.0
+            th = 2.0 - t * 0.7
+            for yy in range(int(round(yc - th * 0.4)), int(round(yc + th)) + 1):
+                p(mx, yy, HEAD_M if yy < yc + 0.3 else HEAD_D)
+        p(hx - 5, hy - 3, SPOT); p(hx, hy - 5, SPOT); p(hx + 5, hy - 7, SPOT); p(hx + 9, hy - 8, SPOT)
+        for mx in range(hx - 2, hx + 13):
+            t = (mx - (hx - 2)) / 14.0
+            yt = int(round(hy - 2 - t * 3.8))
+            yb = int(round(hy + 1 + t * 2.8))
+            for my in range(yt, yb + 1):
+                p(mx, my, MOUTH_D if mx < hx + 3 else MOUTH_M)
+            p(mx, yt - 1, LIP); p(mx, yb + 1, LIP)
+        r(hx + 2, hy + 1, hx + 9, hy + 2, MOUTH_L)
+        r(hx + 9, hy + 2, hx + 12, hy + 3, MOUTH_L)
+        for tx in (hx, hx + 3, hx + 6, hx + 9, hx + 12):
+            t = (tx - (hx - 2)) / 14.0
+            yt = int(round(hy - 2 - t * 3.8))
+            yb = int(round(hy + 1 + t * 2.8))
+            p(tx, yt, TOOTH); p(tx, yt + 1, TOOTH_S)
+            if tx <= hx + 10:
+                p(tx + 1, yb, TOOTH)
+        p(hx + 12, hy + 5, SLIME)
+
+    elif pose == 3:  # SNAP CHOMP
+        oval(hx + 2, hy - 1, 10.2, 4.6, HEAD_M)
+        oval(hx + 1, hy - 3, 8.2, 2.2, HEAD_L)
+        oval(hx + 2, hy + 2, 9.2, 2.2, HEAD_D)
+        p(hx - 3, hy - 4, SPOT); p(hx + 3, hy - 4, SPOT); p(hx + 8, hy - 3, SPOT)
+        for mx in range(hx - 3, hx + 13):
+            ly = hy - 1 if mx > hx + 7 else hy
+            p(mx, ly, LIP)
+        for tx in (hx - 2, hx + 1, hx + 4, hx + 7, hx + 10):
+            ly = hy - 1 if tx > hx + 7 else hy
+            p(tx, ly - 1, TOOTH); p(tx + 1, ly, TOOTH)
+        r(hx - 3, hy - 3, hx, hy - 3, HEAD_DD); r(hx + 3, hy - 3, hx + 6, hy - 3, HEAD_DD)
+
+    elif pose in (4, 5):  # CHEW
+        ex = 1.0 if pose == 4 else 0.0
+        oval(hx + 1, hy - 1, 8.8 + ex, 4.8, HEAD_M)
+        oval(hx, hy - 3, 6.8, 2.4, HEAD_L)
+        oval(hx + 1, hy + 2, 7.8 + ex, 2.4, HEAD_D)
+        r(hx - 5, hy, hx - 3, hy + 1, HEAD_L); r(hx + 6, hy, hx + 8, hy + 1, HEAD_L)
+        p(hx - 2, hy - 4, SPOT); p(hx + 4, hy - 4, SPOT); p(hx + 8, hy - 2, SPOT)
+        r(hx - 2, hy, hx + 9, hy, LIP)
+        p(hx, hy + 1, TOOTH); p(hx + 4, hy + 1, TOOTH); p(hx + 7, hy + 1, TOOTH)
+
+    elif pose == 6:  # BURP
+        oval(hx + 1, hy - 1, 8.4, 4.8, HEAD_M)
+        oval(hx, hy - 3, 6.6, 2.4, HEAD_L)
+        oval(hx + 1, hy + 2, 7.4, 2.2, HEAD_D)
+        p(hx - 3, hy - 4, SPOT); p(hx + 3, hy - 4, SPOT); p(hx + 7, hy - 3, SPOT)
+        oval(hx + 7, hy - 1, 2.3, 1.8, LIP)
+        oval(hx + 7, hy - 1, 1.5, 1.2, MOUTH_D)
+        p(hx + 7, hy - 1, MOUTH_M)
+        p(hx + 6, hy - 2, TOOTH); p(hx + 8, hy - 2, TOOTH)
+
+    elif pose in (7, 8):  # SLEEPING (drooping curled head, closed mouth, snaggletooth & breathing snore bubble!)
+        exh = 1 if pose == 8 else 0
+        oval(hx + 2, hy - 1 + exh * 0.3, 8.6 + exh * 0.4, 4.6 + exh * 0.3, HEAD_M)
+        oval(hx + 1, hy - 3 + exh * 0.2, 6.8, 2.2, HEAD_L)
+        oval(hx + 2, hy + 2, 7.6 + exh * 0.3, 2.2, HEAD_D)
+        p(hx - 3, hy - 3, SPOT); p(hx + 2, hy - 4, SPOT); p(hx + 6, hy - 3, SPOT)
+        # Tightly shut sleeping lip seam + one cute peeking snaggletooth!
+        for mx in range(hx - 2, hx + 10):
+            p(mx, hy + 1, LIP)
+        p(hx + 4, hy + 2, TOOTH)
+        # Closed relaxed sleep-eye crease on upper head
+        p(hx + 1, hy - 1, HEAD_DD); p(hx + 2, hy, HEAD_DD); p(hx + 3, hy, HEAD_DD); p(hx + 4, hy - 1, HEAD_DD)
+
+    else:  # IDLE SWAY (0, 1)
+        br = 1 if pose == 1 else 0
+        oval(hx + 1, hy - 1 - br * 0.3, 9.2, 4.8 + br * 0.3, HEAD_M)
+        oval(hx, hy - 3 - br * 0.3, 7.2, 2.3, HEAD_L)
+        oval(hx + 1, hy + 2, 8.2, 2.3, HEAD_D)
+        p(hx - 3, hy - 4 - br, SPOT); p(hx + 3, hy - 4 - br, SPOT); p(hx + 7, hy - 3 - br, SPOT)
+        p(hx - 4, hy + 2, SPOT); p(hx + 5, hy + 2, SPOT)
+        for mx in range(hx - 3, hx + 11):
+            c = -1 if mx >= hx + 7 else 0
+            p(mx, hy - 2 + c, LIP)
+            p(mx, hy - 1 + c, MOUTH_D if mx < hx + 1 else MOUTH_M)
+            p(mx, hy + c, MOUTH_M if mx >= hx + 1 else MOUTH_D)
+            p(mx, hy + 1 + c, LIP)
+        for tx in (hx - 2, hx + 1, hx + 4, hx + 7, hx + 10):
+            c = -1 if tx >= hx + 7 else 0
+            p(tx, hy - 1 + c, TOOTH)
+        for tx in (hx - 1, hx + 2, hx + 5, hx + 8):
+            c = -1 if tx >= hx + 7 else 0
+            p(tx, hy + c, TOOTH_S)
+        if br:
+            p(hx + 9, hy + 2, SLIME)
+
+    outlined = add_1px_outline(im)
+    opx = outlined.load()
+    if pose == 3:
+        for sx, sy in ((hx + 14, hy - 3), (hx + 15, hy - 1), (hx + 14, hy + 2), (hx + 13, hy - 5)):
+            if 0 <= sx < W and 0 <= sy < H:
+                opx[sx, sy] = (255, 248, 168, 255)
+    elif pose == 6:
+        for bx, by in ((hx + 11, hy - 5), (hx + 12, hy - 5), (hx + 11, hy - 4), (hx + 12, hy - 4)):
+            if 0 <= bx < W and 0 <= by < H:
+                opx[bx, by] = (148, 255, 96, 235)
+        if 0 <= hx + 11 < W and 0 <= hy - 5 < H:
+            opx[hx + 11, hy - 5] = (234, 255, 212, 255)
+    elif pose in (7, 8):
+        # Translucent inflating/shrinking cyan sleep snore-bubble at snout tip!
+        br = 2 if pose == 8 else 1
+        bcx, bcy = hx + 12, hy - 1
+        for dy in range(-br, br + 1):
+            for dx in range(-br, br + 1):
+                if dx * dx + dy * dy <= br * br:
+                    xx, yy = bcx + dx, bcy + dy
+                    if 0 <= xx < W and 0 <= yy < H:
+                        opx[xx, yy] = (168, 232, 255, 215)
+        if 0 <= bcx - br + 1 < W and 0 <= bcy - br + 1 < H:
+            opx[bcx - br + 1, bcy - br + 1] = (242, 252, 255, 250)
+    return outlined
+
+
+def build_plant_strip(variant):
+    # 9 frames of 36x36 (324x36): 0..6 awake/chomp/burp + 7..8 sleeping!
+    strip = Image.new("RGBA", (36 * 9, 36), (0, 0, 0, 0))
+    for i in range(9):
+        strip.paste(draw_plant_frame(i, variant), (i * 36, 0))
+    return strip
+
+
+def build_plant_swallow_strip():
+    """4-frame strip (176x40 = 4x 44x40) of giant plant swallowing Bramble head-first (kicking boots!)."""
+    strip = Image.new("RGBA", (44 * 4, 40), (0, 0, 0, 0))
+    STEM_DD, STEM_D, STEM_M, STEM_L = ramp4((44, 134, 56))
+    HEAD_DD, HEAD_D, HEAD_M, HEAD_L = ramp4((58, 162, 68))
+    SPOT = (192, 248, 76, 255)
+    LIP = (218, 72, 102, 255)
+    TOOTH = (250, 248, 234, 255)
+    C_DD, C_D, C_M, C_L = ramp4((42, 144, 78))
+    S_DD, S_D, S_M, S_L = ramp4((146, 218, 78))
+    BOOT = (22, 16, 28, 255)
+    BOOT_L = (58, 46, 70, 255)
+    SOIL_D = (42, 30, 38, 255)
+    SOIL_M = (66, 48, 56, 255)
+
+    for fi in range(4):
+        W, H = 44, 40
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        px = im.load()
+        sx_sh = 1 if fi % 2 == 0 else -1
+        sy_sh = -1 if fi in (1, 2) else 0
+
+        def p(x, y, c):
+            if 1 <= x <= W - 2 and 1 <= y <= H - 2:
+                px[x, y] = c
+
+        def r(x0, y0, x1, y1, c):
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    p(xx, yy, c)
+
+        def oval(cx, cy, rx, ry, c):
+            for yy in range(int(cy - ry - 1), int(cy + ry + 2)):
+                for xx in range(int(cx - rx - 1), int(cx + rx + 2)):
+                    dx = (xx - cx) / max(0.5, rx)
+                    dy = (yy - cy) / max(0.5, ry)
+                    if dx * dx + dy * dy <= 1.0:
+                        p(xx, yy, c)
+
+        r(5, 34, 23, 37, SOIL_D); r(7, 33, 21, 36, SOIL_M)
+        r(2, 31, 10, 33, STEM_M); r(18, 31, 26, 33, STEM_D)
+
+        hx, hy = 15 + sx_sh, 16 + sy_sh
+        for step in range(15):
+            t = step / 14.0
+            sx = int(round((1 - t) ** 2 * 14 + 2 * (1 - t) * t * (10 - sx_sh) + t ** 2 * (hx - 1)))
+            sy = int(round((1 - t) ** 2 * 32 + 2 * (1 - t) * t * 24 + t ** 2 * (hy + 5)))
+            r(sx - 1, sy, sx + 1, sy + 1, STEM_M); p(sx - 1, sy, STEM_L)
+
+        oval(hx + 2, hy - 1, 9.6, 5.8, HEAD_M)
+        oval(hx + 1, hy - 4, 7.6, 2.6, HEAD_L)
+        oval(hx + 2, hy + 3, 8.6, 2.4, HEAD_D)
+        p(hx - 3, hy - 4, SPOT); p(hx + 3, hy - 5, SPOT); p(hx + 7, hy - 3, SPOT)
+
+        for my in range(hy - 4, hy + 4):
+            p(hx + 10, my, LIP); p(hx + 11, my, LIP)
+        for ty in (hy - 3, hy - 1, hy + 2):
+            p(hx + 11, ty, TOOTH)
+
+        kick = 2 if fi % 2 == 0 else -2
+        r(hx + 12, hy - 3, hx + 17, hy + 2, C_M)
+        r(hx + 12, hy - 3, hx + 16, hy - 1, C_L)
+        r(hx + 12, hy + 1, hx + 17, hy + 2, C_D)
+        r(hx + 17, hy - 3, hx + 17, hy + 2, S_M)
+        p(hx + 17, hy - 2, S_L)
+
+        r(hx + 18, hy - 3 + (0 if kick > 0 else 2), hx + 21, hy - 1 + (0 if kick > 0 else 2), BOOT)
+        p(hx + 20, hy - 3 + (0 if kick > 0 else 2), BOOT_L)
+        r(hx + 18, hy + 1 + (0 if kick < 0 else -2), hx + 21, hy + 3 + (0 if kick < 0 else -2), BOOT)
+        p(hx + 20, hy + 1 + (0 if kick < 0 else -2), BOOT_L)
+
+        outlined = add_1px_outline(im)
+        opx = outlined.load()
+        mx = hx + 23
+        if mx < W - 2:
+            for my in (hy - 4, hy, hy + 4):
+                if 1 <= my < H - 1 and (fi % 2 == (my % 2)):
+                    opx[mx, my] = (255, 248, 178, 255)
+        strip.paste(outlined, (fi * 44, 0))
+    return strip
+
+
+# ---------------------------------------------------------------------------
+# 3. Bouncy Dungeon Slimes (10 frames of 14x14 = 140x14; 8..9 sleeping!) & Mega-Slime (280x26)
+# ---------------------------------------------------------------------------
+def build_slime_strip(rgb):
+    strip = Image.new("RGBA", (14 * 10, 14), (0, 0, 0, 0))
+    DD, D, M, L = ramp4(rgb)
+    SHINE = (242, 255, 246, 255)
+    EYE = (22, 16, 30, 255)
+    for fi in range(10):
+        im = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+        px = im.load()
+        sleeping = fi >= 8
+        if sleeping:
+            # Melted cozy breathing puddle pancake (plump enough for clean 1.25x nearest-neighbor scaling!)
+            rx = 5.9 if fi == 9 else 5.6
+            ry = 3.1 if fi == 9 else 2.6
+            cy = 10.3 if fi == 9 else 10.6
+        elif fi in (0, 1):
+            rx, ry, cy = 5.4, 2.8, 10.2
+        elif fi in (2, 3, 4):
+            hop = -2.2 if fi == 3 else -1.2
+            rx, ry, cy = 3.8, 4.6, 8.6 + hop
+        elif fi in (5, 6):
+            rx, ry, cy = 5.2, 3.0, 10.0
+        else:
+            rx, ry, cy = 4.6, 3.6, 9.6
+        cx = 6.5
+        for y in range(1, 13):
+            for x in range(1, 13):
+                if y > cy + ry * 0.55:
+                    continue
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    if y >= cy + ry * 0.25 or x > cx + rx * 0.35:
+                        px[x, y] = D
+                    elif x < cx - rx * 0.2 and y < cy - ry * 0.1:
+                        px[x, y] = L
+                    else:
+                        px[x, y] = M
+        hx, hy = int(round(cx - rx * 0.38)), int(round(cy - ry * 0.45))
+        if 1 <= hx <= 12 and 1 <= hy <= 12:
+            px[hx, hy] = SHINE
+            if hx + 1 <= 12:
+                px[hx + 1, hy] = L
+        ey = int(round(cy - (0.1 if sleeping else 0.3)))
+        if sleeping:
+            # Cute closed horizontal sleeping eyelids (- -)
+            for ex in (4, 5, 8, 9):
+                if 2 <= ey <= 11:
+                    px[ex, ey] = EYE
+        else:
+            for ex in (int(round(cx - 0.5)), int(round(cx + 2.5))):
+                if 2 <= ex <= 11 and 2 <= ey <= 11:
+                    px[ex, ey] = EYE
+        outlined = add_1px_outline(im)
+        if fi == 9:
+            # Tiny pale-cyan sleeping snore bubble on right cheek!
+            opx = outlined.load()
+            for bx, by, col in [(11, 8, (168, 234, 255, 220)), (12, 8, (168, 234, 255, 210)), (11, 7, (242, 252, 255, 245))]:
+                opx[bx, by] = col
+        strip.paste(outlined, (fi * 14, 0))
+    return strip
+
+
+def build_megaslime_strip():
+    """10 frames of 28x26 (280x26): 0..3 normal Mega-Slime, 4..7 Oozbert trapped, 8..9 sleeping Big Jiggle!"""
+    strip = Image.new("RGBA", (28 * 10, 26), (0, 0, 0, 0))
+    W, H = 28, 26
+    DD, D, M, L = ramp4((78, 224, 152))
+    J_D = (D[0], D[1], D[2], 210)
+    J_M = (M[0], M[1], M[2], 185)
+    J_L = (L[0], L[1], L[2], 215)
+    SHINE = (242, 255, 248, 245)
+
+    for fi in range(10):
+        sleeping = fi >= 8
+        trapped = (4 <= fi < 8)
+        ph = fi % 4
+        wob = math.sin(ph * math.pi * 0.5)
+        if sleeping:
+            rx = 12.6 if fi == 9 else 12.1
+            ry = 7.2 if fi == 9 else 6.4
+            cx, cy = 13.5, 18.2 if fi == 9 else 18.7
+        else:
+            rx = 11.2 + wob * 1.1
+            ry = 9.0 - wob * 0.9
+            cx, cy = 13.5, 16.0 + wob * 0.4
+
+        sil = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        spx = sil.load()
+        for y in range(2, H - 1):
+            for x in range(1, W - 1):
+                if y > cy + ry * 0.65:
+                    continue
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    if y >= cy + ry * 0.30 or x > cx + rx * 0.4:
+                        spx[x, y] = J_D
+                    elif x < cx - rx * 0.25 and y < cy - ry * 0.15:
+                        spx[x, y] = J_L
+                    else:
+                        spx[x, y] = J_M
+
+        outlined = add_1px_outline(sil)
+        opx = outlined.load()
+        if trapped:
+            bob = 1 if ph % 2 == 0 else 0
+            ox = 10 + (1 if ph in (1, 2) else 0)
+            oy = 11 + bob
+            for yy in range(oy, oy + 9):
+                for xx in range(ox, ox + 7):
+                    if 2 <= xx < W - 2 and 2 <= yy < H - 3:
+                        opx[xx, yy] = (18, 42, 46, 225) if yy < oy + 5 else (28, 92, 92, 210)
+            ay = oy + 4 + (-1 if ph % 2 == 0 else 1)
+            opx[ox - 1, ay] = (28, 92, 92, 210)
+            opx[ox + 7, ay] = (28, 92, 92, 210)
+            opx[ox + 1, oy + 2] = (232, 255, 238, 255); opx[ox + 1, oy + 3] = (136, 255, 204, 255)
+            opx[ox + 5, oy + 2] = (232, 255, 238, 255); opx[ox + 5, oy + 3] = (136, 255, 204, 255)
+            for gx, gy in ((7, 10), (8, 9), (9, 9), (7, 11)):
+                opx[gx, gy] = SHINE
+            b1_y = max(1, 7 - ph * 2)
+            opx[14, b1_y] = (224, 255, 248, 245); opx[15, b1_y] = (148, 255, 224, 230)
+            b2_y = max(1, 9 - ((ph + 2) % 4) * 2)
+            opx[11, b2_y] = (224, 255, 248, 240)
+        elif sleeping:
+            # Cozy flattened Big Jiggle with curved closed happy eyes, rosy cheeks & inflating snore bubble!
+            for gx, gy in ((6, 14), (7, 13), (8, 13), (6, 15)):
+                opx[gx, gy] = SHINE
+            ey = 18 if fi == 8 else 17
+            for ex in (9, 10, 11, 15, 16, 17):
+                opx[ex, ey] = (20, 14, 28, 255)
+            # Cute rosy sleep cheeks
+            opx[8, ey + 1] = (244, 134, 168, 210); opx[18, ey + 1] = (244, 134, 168, 210)
+            # Glossy cyan sleep snore-bubble inflating on frame 9!
+            br = 2 if fi == 9 else 1
+            bcx, bcy = 21, ey - 1
+            for dy in range(-br, br + 1):
+                for dx in range(-br, br + 1):
+                    if dx * dx + dy * dy <= br * br:
+                        opx[bcx + dx, bcy + dy] = (168, 234, 255, 220)
+            opx[bcx - br + 1, bcy - br + 1] = (248, 254, 255, 250)
+        else:
+            for gx, gy in ((7, 10), (8, 9), (9, 9), (7, 11)):
+                opx[gx, gy] = SHINE
+            for ex in (11, 16):
+                opx[ex, 15] = (20, 14, 28, 255)
+                opx[ex, 16] = (20, 14, 28, 255)
+        strip.paste(outlined, (fi * 28, 0))
+    return strip
+
+
+def build_tentacle_strip():
+    """6-frame strip (144x28 = 6x 24x28) of the friendly Moat Tentacle waving hello."""
+    strip = Image.new("RGBA", (24 * 6, 28), (0, 0, 0, 0))
+    T_DD, T_D, T_M, T_L = ramp4((132, 54, 152))
+    SUCK = (218, 122, 198, 255)
+    FOAM = (154, 255, 162, 210)
+    heights = [0, 8, 18, 20, 18, 8]
+    sways = [0, -1, -3, 3, -2, 1]
+
+    for fi in range(6):
+        im = Image.new("RGBA", (24, 28), (0, 0, 0, 0))
+        px = im.load()
+        h_tent = heights[fi]
+        sw = sways[fi]
+        if h_tent > 0:
+            for step in range(h_tent):
+                t = step / max(1.0, float(h_tent - 1))
+                cx = int(round(12 + math.sin(t * math.pi * 1.1) * sw + t * sw * 0.4))
+                cy = 24 - step
+                rad = max(1, int(round(3.2 * (1.0 - t * 0.65))))
+                for dx in range(-rad, rad + 1):
+                    xx = cx + dx
+                    if 1 <= xx <= 22 and 1 <= cy <= 25:
+                        px[xx, cy] = T_L if dx < 0 else (T_D if dx > 0 else T_M)
+                if step % 3 == 1 and 2 <= cx + rad - 1 <= 21 and 1 <= cy <= 24:
+                    px[cx + rad - 1, cy] = SUCK
+        outlined = add_1px_outline(im)
+        opx = outlined.load()
+        # Bubbly slime-moat splash ring at water surface
+        if h_tent > 0:
+            for rx in range(6, 19):
+                if (rx + fi) % 2 == 0:
+                    opx[rx, 25] = FOAM
+        strip.paste(outlined, (fi * 24, 0))
+    return strip
+
+
+def build_summons_strip():
+    """4 hilarious 24x24 summoned creatures (96x24):
+      0: Crowned Demon-Duck
+      1: Coffee-Demanding Fire-Imp
+      2: Mildly Cursed Potted Cactus
+      3: Spectral Rubber Chicken
+    """
+    strip = Image.new("RGBA", (96, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+
+    # 0. Crowned Demon-Duck
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([5, 11, 18, 20], fill=(196, 44, 58, 255))
+    d.ellipse([7, 5, 16, 14], fill=(224, 62, 72, 255))
+    d.rectangle([15, 9, 19, 11], fill=(252, 194, 52, 255))  # beak
+    d.point((13, 8), fill=(255, 246, 124, 255))             # glowing eye
+    d.polygon([(8, 5), (9, 2), (11, 5), (12, 2), (14, 5)], fill=(248, 212, 74, 255))  # gold crown!
+    d.point((7, 4), fill=(242, 242, 248, 255)); d.point((15, 4), fill=(242, 242, 248, 255))  # tiny horns
+    strip.paste(add_1px_outline(im), (0, 0))
+
+    # 1. Coffee-Demanding Fire-Imp
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([6, 6, 15, 14], fill=(236, 98, 38, 255))
+    d.rectangle([7, 13, 14, 19], fill=(198, 64, 34, 255))
+    d.polygon([(6, 6), (4, 3), (8, 5)], fill=(255, 224, 96, 255))
+    d.polygon([(15, 6), (17, 3), (13, 5)], fill=(255, 224, 96, 255))
+    d.point((9, 9), fill=(255, 252, 164, 255)); d.point((12, 9), fill=(255, 252, 164, 255))
+    # Steaming coffee mug held in right hand!
+    d.rectangle([15, 13, 19, 18], fill=(236, 232, 244, 255))
+    d.rectangle([16, 14, 18, 15], fill=(92, 54, 34, 255))
+    d.point((17, 10), fill=(210, 228, 246, 220)); d.point((18, 8), fill=(210, 228, 246, 180))
+    strip.paste(add_1px_outline(im), (24, 0))
+
+    # 2. Mildly Cursed Potted Cactus
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.polygon([(7, 15), (17, 15), (15, 21), (9, 21)], fill=(184, 92, 54, 255))  # pot
+    d.rectangle([6, 14, 18, 16], fill=(214, 114, 72, 255))
+    d.rounded_rectangle([9, 4, 15, 14], radius=3, fill=(58, 174, 74, 255))
+    d.rectangle([5, 7, 9, 11], fill=(58, 174, 74, 255))
+    d.rectangle([15, 8, 19, 12], fill=(58, 174, 74, 255))
+    d.point((11, 8), fill=(244, 96, 255, 255)); d.point((13, 8), fill=(244, 96, 255, 255))  # cursed purple eyes!
+    strip.paste(add_1px_outline(im), (48, 0))
+
+    # 3. Spectral Rubber Chicken
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([7, 12, 17, 20], fill=(118, 244, 255, 225))
+    d.rectangle([10, 6, 14, 13], fill=(144, 252, 255, 235))
+    d.ellipse([9, 3, 15, 8], fill=(186, 255, 255, 245))
+    d.rectangle([14, 5, 18, 7], fill=(255, 214, 86, 245))  # open screaming beak
+    d.point((12, 5), fill=(22, 16, 36, 255))
+    strip.paste(add_1px_outline(im), (72, 0))
+    return strip
+
+
+def build_ritual_candle_strip():
+    """6 frames of 16x24 (96x24): Rich dripping-wax ritual pillar candle in golden brass saucer with smooth swaying flame!"""
+    strip = Image.new("RGBA", (96, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    sways = [0, 1, 1, 0, -1, -1]
+    heights = [0, -1, 0, 1, 0, -1]
+    for fi in range(6):
+        im = Image.new("RGBA", (16, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        sw = sways[fi]
+        fh = heights[fi]
+        # Warm golden flame halo (drawn first so flame sits crisply on top)
+        d.ellipse([2 + sw, 1 + fh, 13 + sw, 12 + fh], fill=(255, 186, 62, 58))
+        d.ellipse([4 + sw, 3 + fh, 11 + sw, 10 + fh], fill=(255, 224, 112, 95))
+        # Ornate brass candlestick saucer & handle
+        d.ellipse([3, 18, 12, 22], fill=(156, 114, 38, 255), outline=OUTLINE)
+        d.ellipse([4, 18, 11, 21], fill=(224, 178, 68, 255))
+        d.arc([11, 17, 14, 21], 270, 90, fill=(214, 168, 58, 255))
+        # Tall ivory-cream wax pillar with crimson wax drips
+        d.rectangle([5, 10, 10, 19], fill=(218, 206, 178, 255), outline=OUTLINE)
+        d.line([6, 11, 6, 18], fill=(246, 240, 222, 255))
+        d.line([9, 11, 9, 18], fill=(176, 160, 132, 255))
+        # Melted wax drips down front
+        d.line([7, 11, 7, 15], fill=(248, 244, 232, 255))
+        d.line([9, 11, 9, 14], fill=(238, 228, 204, 255))
+        # Wick
+        d.line([8, 8, 8, 10], fill=(32, 24, 20, 255))
+        # Teardrop animated golden-orange flame (never jumps vertically off the wick!)
+        d.polygon([(8 + sw, 3 + fh), (10, 7), (8, 9), (6, 7)], fill=(248, 124, 34, 255))
+        d.polygon([(8 + sw, 4 + fh), (9, 7), (8, 8), (7, 7)], fill=(255, 224, 88, 255))
+        d.point((8, 7), fill=(255, 254, 232, 255))
+        strip.paste(im, (fi * 16, 0))
+    return strip
+
+
+def build_flapping_book_strip():
+    """4 frames of 20x20 (80x20): Detailed leather-bound gilded spellbook with fanning rune pages & silk ribbon!"""
+    strip = Image.new("RGBA", (80, 20), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    wings = [(-4, 1), (-1, 0), (3, -1), (-1, 0)]
+    for fi, (wy, bob) in enumerate(wings):
+        im = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        cy = 10 + bob
+        # Embossed crimson-leather outer covers
+        d.polygon([(9, cy + 1), (2, cy + wy - 2), (2, cy + wy + 3), (9, cy + 5)], fill=(138, 42, 52, 255))
+        d.polygon([(11, cy + 1), (18, cy + wy - 2), (18, cy + wy + 3), (11, cy + 5)], fill=(108, 32, 42, 255))
+        # Layered fluttering cream parchment pages + dark inked rune flecks
+        d.polygon([(9, cy), (3, cy + wy - 3), (3, cy + wy + 1), (9, cy + 3)], fill=(244, 234, 202, 255))
+        d.polygon([(11, cy), (17, cy + wy - 3), (17, cy + wy + 1), (11, cy + 3)], fill=(228, 214, 178, 255))
+        d.line([(5, cy + wy - 1), (8, cy + 1)], fill=(92, 68, 52, 255))
+        d.line([(12, cy + 1), (15, cy + wy - 1)], fill=(92, 68, 52, 255))
+        # Gold corner clasps & gilded spine + dangling crimson ribbon bookmark
+        d.rectangle([9, cy, 11, cy + 5], fill=(228, 182, 62, 255))
+        d.point((3, cy + wy + 2), fill=(244, 206, 88, 255))
+        d.point((17, cy + wy + 2), fill=(244, 206, 88, 255))
+        d.line([(10, cy + 5), (11 + (fi % 2), cy + 8)], fill=(214, 48, 62, 255))
+        strip.paste(add_1px_outline(im), (fi * 20, 0))
+    return strip
+
+
+def build_tesla_coil_strip():
+    """4 frames of 24x32 (96x32) crackling Mad Laboratory Arcane Tesla Coil!"""
+    strip = Image.new("RGBA", (96, 32), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    for fi in range(4):
+        im = Image.new("RGBA", (24, 32), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Riveted cast-iron pedestal + copper coil windings + luminous glass plasma orb
+        d.rectangle([4, 25, 19, 30], fill=(64, 68, 74, 255))
+        d.line([5, 26, 18, 26], fill=(112, 118, 128, 255))
+        d.rectangle([9, 12, 14, 25], fill=(76, 80, 88, 255))
+        for ry in (14, 18, 22):
+            d.rectangle([7, ry, 16, ry + 2], fill=(198, 124, 58, 255))
+            d.line([8, ry, 15, ry], fill=(244, 178, 102, 255))
+        d.ellipse([6, 3, 17, 14], fill=(82, 212, 242, 255))
+        d.ellipse([8, 5, 15, 12], fill=(182, 248, 255, 255))
+        d.point((10, 6), fill=(255, 255, 255, 255))
+        out = add_1px_outline(im)
+        od = ImageDraw.Draw(out)
+        if fi in (0, 2):
+            od.line([(5, 7), (2, 4), (4, 1)], fill=(142, 248, 255, 255))
+            od.line([(18, 9), (22, 6), (20, 3)], fill=(255, 232, 126, 255))
+        else:
+            od.line([(6, 11), (2, 13), (4, 16)], fill=(255, 232, 126, 255))
+            od.line([(17, 5), (21, 2), (22, 7)], fill=(142, 248, 255, 255))
+        strip.paste(out, (fi * 24, 0))
+    return strip
+
+
+def build_captive_knight_strip():
+    """3 frames of 20x24 (60x24): Classic RPG Knight in plumed steel helm, pauldrons & blue heraldic tabard sipping steaming tea!"""
+    strip = Image.new("RGBA", (60, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    for fi in range(3):
+        im = Image.new("RGBA", (20, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Sweeping scarlet feather plume atop curved helm
+        d.polygon([(8, 4), (10, 1), (14, 2), (12, 5)], fill=(214, 48, 58, 255))
+        d.line([(10, 2), (13, 2)], fill=(248, 126, 128, 255))
+        # Curved silver-steel knight helm with highlight ridge & dark T-visor slit
+        d.rounded_rectangle([5, 4, 14, 12], radius=3, fill=(168, 180, 198, 255))
+        d.line([7, 5, 12, 5], fill=(232, 240, 250, 255))
+        d.line([6, 11, 13, 11], fill=(116, 126, 144, 255))
+        d.rectangle([6, 7, 13, 8], fill=(24, 26, 34, 255))   # horizontal visor
+        d.rectangle([9, 8, 10, 11], fill=(24, 26, 34, 255))  # vertical breather slit
+        d.point((7, 7), fill=(244, 248, 255, 255)); d.point((12, 7), fill=(244, 248, 255, 255))
+        # Armored shoulder pauldrons
+        d.rounded_rectangle([3, 12, 6, 16], radius=2, fill=(148, 160, 178, 255))
+        d.rounded_rectangle([13, 12, 16, 16], radius=2, fill=(148, 160, 178, 255))
+        d.point((4, 13), fill=(224, 234, 246, 255)); d.point((14, 13), fill=(224, 234, 246, 255))
+        # Royal-blue heraldic surcoat with gold trim & steel greaves
+        d.rectangle([6, 12, 13, 19], fill=(48, 96, 186, 255))
+        d.line([9, 13, 9, 18], fill=(238, 194, 68, 255))
+        d.line([7, 15, 12, 15], fill=(238, 194, 68, 255))
+        d.rectangle([6, 19, 8, 22], fill=(122, 132, 148, 255))
+        d.rectangle([11, 19, 13, 22], fill=(122, 132, 148, 255))
+        # Left hand holds leather-bound novel; right gauntlet lifts steaming porcelain teacup!
+        d.rectangle([3, 16, 6, 20], fill=(154, 96, 48, 255))
+        d.line([4, 17, 5, 17], fill=(238, 222, 174, 255))
+        cup_y = 11 if fi == 1 else 15
+        d.rectangle([14, cup_y + 2, 18, cup_y + 3], fill=(222, 228, 236, 255))  # saucer
+        d.rectangle([15, cup_y, 17, cup_y + 2], fill=(248, 248, 254, 255))      # teacup
+        d.point((16, cup_y), fill=(168, 108, 52, 255))                          # tea!
+        out = add_1px_outline(im)
+        if fi in (1, 2):
+            opx = out.load()
+            opx[16, cup_y - 2] = (232, 242, 252, 200)
+            opx[17, cup_y - 4] = (232, 242, 252, 140)
+        strip.paste(out, (fi * 20, 0))
+    return strip
+
+
+def build_paladin_dummy_strip():
+    """3 frames of 24x28 (72x28): Unmistakable stuffed straw training dummy with burlap body, straw tufts, wooden buckler & sword!"""
+    strip = Image.new("RGBA", (72, 28), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    tilts = [0, -2, 2]
+    for fi, tx in enumerate(tilts):
+        im = Image.new("RGBA", (24, 28), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Sturdy crossed oak base & thick central wooden post
+        d.polygon([(5, 25), (18, 25), (16, 22), (7, 22)], fill=(104, 68, 38, 255))
+        d.line([(7, 23), (16, 23)], fill=(144, 98, 58, 255))
+        d.rectangle([10, 17, 13, 23], fill=(124, 84, 48, 255))
+        # Wooden crossbar arms
+        d.rectangle([4 + tx, 12, 19 + tx, 14], fill=(124, 84, 48, 255))
+        d.line([5 + tx, 12, 18 + tx, 12], fill=(164, 114, 68, 255))
+        # Stuffed burlap straw torso tied with rope belt + protruding straw tufts!
+        d.rounded_rectangle([8 + tx, 10, 15 + tx, 19], radius=2, fill=(196, 162, 96, 255))
+        d.rectangle([9 + tx, 11, 14 + tx, 18], fill=(214, 182, 112, 255))
+        d.line([8 + tx, 15, 15 + tx, 15], fill=(126, 88, 44, 255))  # rope belt
+        # Painted target cross on chest
+        d.line([10 + tx, 12, 13 + tx, 14], fill=(198, 54, 52, 255))
+        d.line([13 + tx, 12, 10 + tx, 14], fill=(198, 54, 52, 255))
+        # Spiky golden straw tufts sticking out of shoulders, neck & hem!
+        for sx, sy in [(6 + tx, 11), (17 + tx, 11), (8 + tx, 19), (11 + tx, 20), (14 + tx, 19), (9 + tx, 9), (14 + tx, 9)]:
+            d.line([(sx, sy), (sx + (1 if sx > 11 else -1), sy + 2)], fill=(238, 204, 92, 255))
+        # Straw-stuffed burlap head + crooked dented tin bucket-helm on top!
+        d.ellipse([9 + tx, 6, 14 + tx, 11], fill=(224, 192, 114, 255))
+        d.point((10 + tx, 8), fill=(36, 28, 24, 255)); d.point((13 + tx, 8), fill=(36, 28, 24, 255))
+        d.polygon([(8 + tx, 7), (9 + tx, 2), (15 + tx, 3), (15 + tx, 7)], fill=(154, 164, 178, 255))
+        d.line([9 + tx, 3, 14 + tx, 4], fill=(224, 232, 244, 255))
+        # Round wooden buckler on left arm + wooden practice sword on right arm!
+        d.ellipse([2 + tx, 10, 6 + tx, 16], fill=(142, 92, 48, 255))
+        d.ellipse([3 + tx, 11, 5 + tx, 15], fill=(196, 154, 72, 255))
+        d.line([(19 + tx, 6), (19 + tx, 15)], fill=(178, 134, 82, 255), width=2)
+        d.line([(17 + tx, 13), (21 + tx, 13)], fill=(116, 76, 42, 255))
+        out = add_1px_outline(im)
+        if fi in (1, 2):
+            opx = out.load()
+            # Flying straw flecks when whacked!
+            opx[2 + (fi * 2), 6] = (244, 214, 102, 255)
+            opx[20 - fi, 4] = (244, 214, 102, 255)
+        strip.paste(out, (fi * 24, 0))
+    return strip
+
+
+def build_captive_pie_strip():
+    """3 frames of 20x20 (60x20): Steaming golden lattice-crust Widgetwick Cinnamon Pie held in Cell #3!"""
+    strip = Image.new("RGBA", (60, 20), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    for fi in range(3):
+        im = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Fluted tin/ceramic pie dish
+        d.ellipse([2, 10, 17, 18], fill=(166, 174, 188, 255))
+        d.ellipse([3, 11, 16, 17], fill=(124, 132, 146, 255))
+        # Golden-brown crimped pie crust rim
+        d.ellipse([3, 8, 16, 15], fill=(214, 148, 62, 255))
+        # Warm cinnamon-apple filling center
+        d.ellipse([5, 9, 14, 14], fill=(154, 72, 34, 255))
+        # Crisp golden lattice-crust weave strips across filling!
+        d.line([(6, 10), (13, 13)], fill=(238, 184, 86, 255))
+        d.line([(6, 13), (13, 10)], fill=(238, 184, 86, 255))
+        d.line([(9, 9), (9, 14)], fill=(238, 184, 86, 255))
+        d.line([(6, 11), (13, 11)], fill=(246, 204, 112, 255))
+        # Crust highlight dots around crimped edge
+        for hx, hy in [(5, 9), (8, 8), (12, 8), (15, 9)]:
+            d.point((hx, hy), fill=(252, 224, 144, 255))
+        out = add_1px_outline(im)
+        # Animated curling aromatic steam wisps rising above the pie (drawn outside outline!)
+        opx = out.load()
+        sw = [0, 1, -1][fi]
+        for sx, sy, alpha in [
+            (7 + sw, 6, 210), (8 - sw, 4, 185), (7 + sw, 2, 140),
+            (12 - sw, 5, 210), (11 + sw, 3, 180), (12 - sw, 1, 130),
+        ]:
+            if 0 <= sx < 20 and 0 <= sy < 20:
+                opx[sx, sy] = (248, 246, 240, alpha)
+        strip.paste(out, (fi * 20, 0))
+    return strip
+
+
+def make_skeleton_sheet(spec):
+    """Generates a 48x80 (3x4 of 16x20) adorable big-headed chibi Skeleton spritesheet matching the user's reference!"""
+    out = Image.new("RGBA", (48, 80), (0, 0, 0, 0))
+    # Exact palette sampled from user's chibi skeleton reference!
+    BONE_L  = (249, 239, 225, 255)  # warm creamy ivory
+    BONE_W  = (244, 218, 194, 255)  # warm peach-ivory subtle tint
+    BONE_S  = (207, 192, 202, 255)  # cool lavender-grey temple/joint shade
+    BONE_T  = (181, 166, 133, 255)  # weathered warm taupe bone fleck
+    SOCK    = (36, 30, 32, 255)     # deep dark eye socket charcoal
+    INK     = (14, 15, 18, 255)     # crisp black rib slits, teeth gaps & joints
+    ACC_DD, ACC_D, ACC_M, ACC_L = ramp4(spec["accent"])
+    HELM = spec.get("helm", False)
+    APRON = spec.get("apron", False)
+
+    for row_idx in range(4):  # 0=down, 1=left, 2=right, 3=up
+        for col_idx in range(3):  # 0=stepL, 1=idle, 2=stepR
+            im = Image.new("RGBA", (16, 20), (0, 0, 0, 0))
+            px = im.load()
+            step = -1 if col_idx == 0 else (1 if col_idx == 2 else 0)
+            bob = -1 if step != 0 else 0
+            flip = (row_idx == 2)
+
+            if row_idx in (0, 3):  # Front / Back — big domed chibi skull + pure visible ribcage!
+                # 1. Big wide rounded chibi cranium (x=2..13, y=2..9)
+                rect(px, 5, 2 + bob, 10, 2 + bob, BONE_L)
+                rect(px, 3, 3 + bob, 12, 3 + bob, BONE_L)
+                rect(px, 2, 4 + bob, 13, 7 + bob, BONE_L)
+                rect(px, 3, 8 + bob, 12, 8 + bob, BONE_L)
+                rect(px, 5, 9 + bob, 10, 10 + bob, BONE_L)  # cute tapered jaw
+                # Cool lavender-grey side temple shading + warm taupe flecks (exact reference vibe!)
+                rect(px, 2, 4 + bob, 2, 7 + bob, BONE_S)
+                rect(px, 13, 4 + bob, 13, 7 + bob, BONE_S)
+                pt(px, 3, 7 + bob, BONE_T)
+                pt(px, 12, 3 + bob, BONE_T)
+                pt(px, 12, 8 + bob, BONE_S)
+                pt(px, 5, 9 + bob, BONE_S)
+
+                if HELM:
+                    # Tiny tilted iron guard helm perched cleanly on top crown (y>=1 so y=0 keeps crisp black outline!)
+                    hy = max(1, 1 + bob)
+                    rect(px, 4, hy, 11, hy + 1, (98, 104, 118, 255))
+                    rect(px, 5, hy, 9, hy, (176, 186, 204, 255))
+                    rect(px, 3, hy + 2, 12, hy + 2, (74, 80, 94, 255))
+                elif APRON:
+                    # Cute tiny tilted white chef kerchief band atop skull (y>=1 so y=0 keeps crisp black outline!)
+                    hy = max(1, 1 + bob)
+                    rect(px, 5, hy, 10, hy + 1, (248, 250, 254, 255))
+                    rect(px, 4, hy + 1, 11, hy + 1, (218, 226, 238, 255))
+                    pt(px, 12, hy + 1, (248, 250, 254, 255))
+
+                if row_idx == 0:
+                    # Tall expressive 2x2 dark chibi eye sockets + dark nose dash + pixel teeth gaps!
+                    rect(px, 5, 6 + bob, 6, 7 + bob, SOCK)
+                    rect(px, 9, 6 + bob, 10, 7 + bob, SOCK)
+                    pt(px, 5, 6 + bob, INK); pt(px, 9, 6 + bob, INK)  # deep upper-inner shadow
+                    rect(px, 7, 8 + bob, 8, 8 + bob, INK)            # tiny central nose dash
+                    pt(px, 8, 9 + bob, BONE_W)
+                    # Crisp dark teeth gaps at jaw bottom (y=10)
+                    pt(px, 6, 10 + bob, INK); pt(px, 8, 10 + bob, INK); pt(px, 9, 10 + bob, INK)
+                else:
+                    # Back of big skull with subtle side shading
+                    rect(px, 3, 4 + bob, 3, 7 + bob, BONE_S)
+                    rect(px, 12, 4 + bob, 12, 7 + bob, BONE_S)
+                    pt(px, 11, 3 + bob, BONE_T)
+
+                # 2. Pure visible chibi ribcage & pelvis (x=5..10, y=11..16)
+                rect(px, 5, 11 + bob, 10, 14 + bob, BONE_L)
+                rect(px, 7, 11 + bob, 8, 11 + bob, BONE_T)  # sternum collarbone tint
+                # Iconic horizontal black rib-slits flanking the central sternum!
+                rect(px, 5, 12 + bob, 6, 12 + bob, INK)
+                rect(px, 9, 12 + bob, 10, 12 + bob, INK)
+                rect(px, 5, 14 + bob, 6, 14 + bob, INK)
+                rect(px, 9, 14 + bob, 10, 14 + bob, INK)
+                pt(px, 9, 13 + bob, BONE_S)
+                # Dark waist notch & ivory pelvis
+                rect(px, 5, 15 + bob, 10, 15 + bob, INK)
+                pt(px, 7, 15 + bob, BONE_T)
+                rect(px, 5, 16 + bob, 10, 16 + bob, BONE_L)
+                pt(px, 6, 16 + bob, BONE_W); pt(px, 9, 16 + bob, BONE_S)
+
+                # Minimal non-obstructive role accent (keeps the iconic skeleton ribcage 100% visible!)
+                if APRON:
+                    # Marrow's tiny sky-blue half-apron waist strip
+                    rect(px, 6, 15 + bob, 9, 16 + bob, ACC_M)
+                    rect(px, 6, 15 + bob, 8, 15 + bob, ACC_L)
+                elif HELM:
+                    # Clatter's tiny crimson guard belt clasp at waist
+                    rect(px, 6, 15 + bob, 9, 15 + bob, ACC_M)
+                    pt(px, 7, 15 + bob, (238, 198, 72, 255))
+                else:
+                    # Rattles' subtle purple intern neck ribbon dot
+                    pt(px, 7, 11 + bob, ACC_M); pt(px, 8, 11 + bob, ACC_L)
+
+                # 3. Outward-angled bony arms & cute little skeleton hands (exact reference stance!)
+                ly_off = 1 if step < 0 else (-1 if step > 0 else 0)
+                ry_off = -1 if step < 0 else (1 if step > 0 else 0)
+                # Left arm angling outward (4,11 -> 3,13 -> hand 2..3,14..15)
+                pt(px, 4, 11 + bob, BONE_L)
+                pt(px, 3, 12 + bob, BONE_L); pt(px, 3, 13 + bob, INK)  # elbow joint
+                rect(px, 2, 14 + bob + ly_off, 3, 15 + bob + ly_off, BONE_L)
+                pt(px, 2, 15 + bob + ly_off, BONE_S)
+                # Right arm angling outward (11,11 -> 12,13 -> hand 12..13,14..15)
+                pt(px, 11, 11 + bob, BONE_L)
+                pt(px, 12, 12 + bob, BONE_L); pt(px, 12, 13 + bob, INK)  # elbow joint
+                rect(px, 12, 14 + bob + ry_off, 13, 15 + bob + ry_off, BONE_L)
+                pt(px, 13, 15 + bob + ry_off, BONE_S)
+
+                # 4. Stubby legs with dark knee joints & outward bony feet (y=17..18)
+                l_lift = 1 if step < 0 else 0
+                r_lift = 1 if step > 0 else 0
+                pt(px, 5, 17 - l_lift, BONE_L); pt(px, 6, 17 - l_lift, INK)
+                rect(px, 4, 18 - l_lift, 6, 18 - l_lift, BONE_L)
+                pt(px, 6, 18 - l_lift, BONE_S)
+                pt(px, 10, 17 - r_lift, BONE_L); pt(px, 9, 17 - r_lift, INK)
+                rect(px, 9, 18 - r_lift, 11, 18 - r_lift, BONE_L)
+                pt(px, 9, 18 - r_lift, BONE_S)
+
+            else:  # Side profile (drawn facing left, flipped cleanly for right)
+                # 1. Wide domed chibi skull in profile (x=3..13, y=2..10)
+                rect(px, 5, 2 + bob, 11, 2 + bob, BONE_L, flip)
+                rect(px, 4, 3 + bob, 12, 3 + bob, BONE_L, flip)
+                rect(px, 3, 4 + bob, 13, 7 + bob, BONE_L, flip)
+                rect(px, 4, 8 + bob, 12, 8 + bob, BONE_L, flip)
+                rect(px, 4, 9 + bob, 9, 10 + bob, BONE_L, flip)  # cute forward chibi jaw
+                # Lavender-grey back-of-cranium shadow + taupe bone fleck
+                rect(px, 12, 4 + bob, 13, 7 + bob, BONE_S, flip)
+                pt(px, 11, 8 + bob, BONE_S, flip)
+                pt(px, 11, 3 + bob, BONE_T, flip)
+                if HELM:
+                    hy = max(1, 1 + bob)
+                    rect(px, 4, hy, 12, hy + 1, (98, 104, 118, 255), flip)
+                    rect(px, 5, hy, 9, hy, (176, 186, 204, 255), flip)
+                    rect(px, 3, hy + 2, 12, hy + 2, (74, 80, 94, 255), flip)
+                elif APRON:
+                    hy = max(1, 1 + bob)
+                    rect(px, 5, hy, 11, hy + 1, (248, 250, 254, 255), flip)
+                    pt(px, 12, hy + 1, (218, 226, 238, 255), flip)
+                # Large expressive dark side eye socket + tooth notch
+                rect(px, 4, 6 + bob, 5, 7 + bob, SOCK, flip)
+                pt(px, 4, 6 + bob, INK, flip)
+                pt(px, 3, 8 + bob, INK, flip)   # tiny profile nose notch
+                pt(px, 5, 10 + bob, INK, flip); pt(px, 7, 10 + bob, INK, flip)
+
+                # 2. Pure visible side ribcage & pelvis
+                rect(px, 6, 11 + bob, 10, 14 + bob, BONE_L, flip)
+                rect(px, 6, 12 + bob, 8, 12 + bob, INK, flip)
+                rect(px, 6, 14 + bob, 8, 14 + bob, INK, flip)
+                rect(px, 9, 11 + bob, 10, 14 + bob, BONE_S, flip)
+                rect(px, 6, 15 + bob, 10, 15 + bob, INK, flip)
+                rect(px, 6, 16 + bob, 10, 16 + bob, BONE_L, flip)
+                if APRON:
+                    rect(px, 5, 15 + bob, 8, 16 + bob, ACC_M, flip)
+                elif HELM:
+                    rect(px, 6, 15 + bob, 9, 15 + bob, ACC_M, flip)
+                else:
+                    pt(px, 7, 11 + bob, ACC_M, flip)
+
+                # 3. Swinging bony arm in profile
+                ax = 7 + step
+                pt(px, ax, 12 + bob, BONE_L, flip)
+                pt(px, ax, 13 + bob, INK, flip)
+                rect(px, ax - 1, 14 + bob, ax, 15 + bob, BONE_L, flip)
+                # 4. Striding bony legs & forward bony feet
+                lx = 6 + step
+                rx = 9 - step
+                pt(px, lx, 17, BONE_L, flip)
+                rect(px, lx - 1, 18, lx, 18, BONE_L, flip)
+                pt(px, rx, 17, BONE_S, flip)
+                rect(px, rx - 1, 18, rx, 18, BONE_S, flip)
+
+            out.paste(add_1px_outline(im), (col_idx * 16, row_idx * 20))
+    return out
+
+
+def build_skel_rattle_prop():
+    """4 frames of 20x24 (80x24): Adorable big-headed chibi Ossuary Skeleton waving happily!"""
+    strip = Image.new("RGBA", (80, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    B_L = (249, 239, 225, 255)
+    B_S = (207, 192, 202, 255)
+    B_T = (181, 166, 133, 255)
+    SOCK = (36, 30, 32, 255)
+    INK = (14, 15, 18, 255)
+    for fi in range(4):
+        im = Image.new("RGBA", (20, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        sw = [-1, 0, 1, 0][fi]
+        # Big domed creamy-ivory chibi skull (matching reference!)
+        d.rounded_rectangle([4 + sw, 2, 15 + sw, 10], radius=3, fill=B_L)
+        d.rectangle([7 + sw, 10, 12 + sw, 11], fill=B_L)
+        d.line([4 + sw, 4, 4 + sw, 8], fill=B_S)
+        d.line([15 + sw, 4, 15 + sw, 8], fill=B_S)
+        d.point((14 + sw, 3), fill=B_T)
+        # Tall dark eye sockets, nose dash & teeth gaps
+        d.rectangle([6 + sw, 6, 7 + sw, 8], fill=SOCK)
+        d.rectangle([12 + sw, 6, 13 + sw, 8], fill=SOCK)
+        d.line([9 + sw, 9, 10 + sw, 9], fill=INK)
+        d.point((8 + sw, 11), fill=INK); d.point((11 + sw, 11), fill=INK)
+        # Pure chibi ribcage with horizontal black rib-slits + pelvis
+        d.rectangle([7, 12, 12, 16], fill=B_L)
+        d.line([7, 13, 8, 13], fill=INK); d.line([11, 13, 12, 13], fill=INK)
+        d.line([7, 15, 8, 15], fill=INK); d.line([11, 15, 12, 15], fill=INK)
+        d.line([7, 17, 12, 17], fill=INK)
+        d.rectangle([7, 18, 12, 18], fill=B_L)
+        # Left arm angling out + right bony arm waving cleanly clear of the big chibi skull!
+        d.line([6, 13, 4, 17], fill=B_L, width=2)
+        wave_y = [11, 9, 8, 9][fi]
+        d.line([13, 13, 16, 13], fill=B_L, width=2)
+        d.line([16, 13, 18, wave_y], fill=B_L, width=2)
+        # Stubby legs & outward bony feet
+        j = 1 if fi % 2 else 0
+        d.rectangle([7, 19, 8, 21 - j], fill=B_L); d.rectangle([6, 22 - j, 8, 22 - j], fill=B_L)
+        d.rectangle([11, 19, 12, 21 - (1 - j)], fill=B_L); d.rectangle([11, 22 - (1 - j), 13, 22 - (1 - j)], fill=B_L)
+        strip.paste(add_1px_outline(im), (fi * 20, 0))
+    return strip
+
+
+def build_minion_action_sheet(kind, cloak_rgb, scarf_rgb, eye_rgb):
+    """Generates a richly shaded 96x128 (3 cols x 4 rows of 32x32) animated working action sprite!"""
+    out = Image.new("RGBA", (96, 128), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    base_v = {"id": "act", "cloak": cloak_rgb, "scarf": scarf_rgb, "eye": eye_rgb, "hood_style": "droop", "eye_style": "wide"}
+    base_sheet = make_caped_minion_sheet(base_v)
+
+    for row_idx in range(4):  # 0=down, 1=left, 2=right, 3=up
+        for col_idx in range(3):  # 0=windup, 1=action, 2=follow-through
+            canvas = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            src_col = 1 if col_idx == 0 else (0 if col_idx == 1 else 2)
+            body = base_sheet.crop((src_col * 16, row_idx * 20, (src_col + 1) * 16, (row_idx + 1) * 20))
+            bob_y = -1 if col_idx == 1 else 0
+            canvas.alpha_composite(body, (8, 7 + bob_y))
+
+            tool = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            d = ImageDraw.Draw(tool)
+            sw = [-3, 0, 3][col_idx]
+            facing_l = (row_idx == 1)
+            facing_r = (row_idx == 2)
+
+            if kind == "broom":
+                # Shaded oak shaft + 3-tone bristled straw broom with crimson twine & layered dust puffs!
+                if facing_l:
+                    hx, hy, bx, by = 14, 15, 5 + sw, 26
+                elif facing_r:
+                    hx, hy, bx, by = 18, 15, 26 + sw, 26
+                else:
+                    hx, hy, bx, by = 18 - sw // 2, 14, 13 + sw * 2, 26
+                d.line([(hx, hy), (bx, by - 3)], fill=(124, 80, 42, 255), width=2)
+                d.line([(hx, hy), (bx - 1, by - 4)], fill=(176, 124, 70, 255), width=1)
+                d.polygon([(bx - 4, by), (bx + 4, by), (bx + 2, by - 4), (bx - 2, by - 4)], fill=(204, 162, 66, 255))
+                d.polygon([(bx - 3, by), (bx + 1, by), (bx, by - 3), (bx - 2, by - 3)], fill=(238, 204, 98, 255))
+                d.line([(bx - 1, by - 2), (bx - 1, by)], fill=(156, 114, 42, 255))
+                d.line([(bx + 2, by - 2), (bx + 2, by)], fill=(156, 114, 42, 255))
+                d.line([(bx - 2, by - 4), (bx + 2, by - 4)], fill=(196, 54, 58, 255))
+                t_out = add_1px_outline(tool)
+                if col_idx in (1, 2):
+                    td = ImageDraw.Draw(t_out)
+                    td.ellipse([bx - 7, by - 2, bx - 4, by + 1], fill=(214, 212, 204, 175))
+                    td.ellipse([bx + 4, by - 3, bx + 7, by], fill=(214, 212, 204, 150))
+            elif kind == "cook":
+                # Shaded copper stirring ladle with gleaming broth & curling steam!
+                sx = 7 if facing_l else (24 if facing_r else 16 + sw)
+                sy = 16 + (-2 if col_idx == 1 else 0)
+                d.line([(16, 18), (sx, sy)], fill=(132, 86, 46, 255), width=2)
+                d.line([(16, 17), (sx, sy - 1)], fill=(178, 126, 72, 255), width=1)
+                d.ellipse([sx - 3, sy - 2, sx + 3, sy + 2], fill=(196, 112, 54, 255))
+                d.point((sx - 1, sy - 1), fill=(248, 178, 108, 255))
+                t_out = add_1px_outline(tool)
+                td = ImageDraw.Draw(t_out)
+                td.point((sx, sy - 4 - col_idx), fill=(242, 246, 252, 210))
+                td.point((sx + 2, sy - 6), fill=(242, 246, 252, 175))
+            elif kind == "hammer":
+                # Beveled 3-tone steel forging hammer on shaded oak handle + glowing orange-gold sparks!
+                ang = [-6, -1, 4][col_idx]
+                sx = 7 if facing_l else (24 if facing_r else 22)
+                sy = 16 + ang
+                d.line([(16, 18), (sx, sy)], fill=(124, 80, 42, 255), width=2)
+                d.line([(16, 17), (sx, sy - 1)], fill=(168, 118, 68, 255), width=1)
+                d.rectangle([sx - 3, sy - 2, sx + 3, sy + 2], fill=(116, 126, 142, 255))
+                d.line([sx - 3, sy - 2, sx + 3, sy - 2], fill=(198, 208, 224, 255))
+                d.line([sx - 3, sy + 2, sx + 3, sy + 2], fill=(74, 80, 94, 255))
+                t_out = add_1px_outline(tool)
+                if col_idx == 2:
+                    td = ImageDraw.Draw(t_out)
+                    for px_s, py_s, col_s in [
+                        (sx - 4, sy + 3, (255, 228, 92, 255)),
+                        (sx + 4, sy + 2, (255, 168, 52, 255)),
+                        (sx, sy + 5, (255, 246, 176, 255)),
+                    ]:
+                        td.point((px_s, py_s), fill=col_s)
+            elif kind == "water":
+                # Shaded galvanized steel watering can with brass rim, top handle, curved spout & rose nozzle!
+                sx = 6 if facing_l else (24 if facing_r else 21)
+                sy = 18 + (-1 if col_idx == 1 else 0)
+                d.arc([sx - 2, sy - 5, sx + 2, sy - 1], 180, 360, fill=(104, 124, 144, 255))
+                d.rounded_rectangle([sx - 3, sy - 2, sx + 3, sy + 3], radius=1, fill=(118, 142, 166, 255))
+                d.line([sx - 2, sy - 2, sx + 2, sy - 2], fill=(216, 176, 72, 255))  # brass rim
+                d.line([sx - 2, sy - 1, sx - 2, sy + 2], fill=(176, 202, 224, 255))  # metallic highlight
+                spout_x = sx - 5 if facing_l else sx + 5
+                d.line([(sx + (-2 if facing_l else 2), sy + 1), (spout_x, sy - 2)], fill=(154, 178, 202, 255), width=2)
+                d.rectangle([spout_x - 1, sy - 3, spout_x + 1, sy - 1], fill=(224, 184, 78, 255))  # brass rose!
+                t_out = add_1px_outline(tool)
+                if col_idx in (1, 2):
+                    td = ImageDraw.Draw(t_out)
+                    td.point((spout_x, sy + 1 + col_idx), fill=(112, 218, 255, 245))
+                    td.point((spout_x + (-1 if facing_l else 1), sy + 3), fill=(184, 244, 255, 225))
+            elif kind == "net":
+                # Woven-mesh butterfly net with bamboo handle & golden brass hoop rim!
+                ang = [-4, 0, 4][col_idx]
+                sx = 5 if facing_l else (26 if facing_r else 22 + ang)
+                sy = 11 + (2 if col_idx == 2 else -2)
+                d.line([(16, 18), (sx, sy + 3)], fill=(138, 92, 48, 255), width=2)
+                d.ellipse([sx - 4, sy - 3, sx + 4, sy + 3], fill=(214, 232, 244, 165), outline=(214, 168, 56, 255))
+                d.line([sx - 2, sy - 2, sx + 2, sy + 2], fill=(242, 248, 255, 140))
+                d.line([sx + 2, sy - 2, sx - 2, sy + 2], fill=(242, 248, 255, 140))
+                t_out = add_1px_outline(tool)
+            elif kind == "pellet":
+                # Tossing glowing 3-tone emerald & cyan slime moss orbs!
+                sx = 6 if facing_l else (25 if facing_r else 19 + sw)
+                sy = 15 + (-3 if col_idx == 1 else 1)
+                d.ellipse([sx - 2, sy - 2, sx + 2, sy + 2], fill=(92, 224, 76, 255))
+                d.point((sx - 1, sy - 1), fill=(214, 255, 186, 255))
+                t_out = add_1px_outline(tool)
+                if col_idx in (1, 2):
+                    td = ImageDraw.Draw(t_out)
+                    px2 = sx + (-4 if facing_l else 4)
+                    td.ellipse([px2 - 2, sy - 4, px2 + 1, sy - 1], fill=(82, 224, 248, 240))
+                    td.point((px2 - 1, sy - 3), fill=(224, 252, 255, 255))
+            else:  # wrench / scrub fallback
+                sx = 7 if facing_l else (24 if facing_r else 21)
+                sy = 16 + ([-3, 0, 3][col_idx])
+                d.line([(16, 18), (sx, sy)], fill=(132, 144, 160, 255), width=2)
+                d.rectangle([sx - 2, sy - 2, sx + 2, sy + 2], fill=(198, 210, 226, 255))
+                t_out = add_1px_outline(tool)
+
+            canvas.alpha_composite(t_out, (0, 0))
+            out.paste(canvas, (col_idx * 32, row_idx * 32))
+    return out
+
+
+def build_skeleton_action_sheet(kind, skel_spec):
+    """Generates a richly shaded 96x128 (3x4 of 32x32) animated working action sprite for a Skeleton!"""
+    out = Image.new("RGBA", (96, 128), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    base_sheet = make_skeleton_sheet(skel_spec)
+    for row_idx in range(4):
+        for col_idx in range(3):
+            canvas = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            src_col = 1 if col_idx == 0 else (0 if col_idx == 1 else 2)
+            body = base_sheet.crop((src_col * 16, row_idx * 20, (src_col + 1) * 16, (row_idx + 1) * 20))
+            canvas.alpha_composite(body, (8, 7 + (-1 if col_idx == 1 else 0)))
+            tool = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            d = ImageDraw.Draw(tool)
+            sw = [-2, 0, 2][col_idx]
+            facing_l = (row_idx == 1)
+            facing_r = (row_idx == 2)
+            if kind == "scrub":
+                # Shaded ceramic plate + golden sponge + glossy specular soap bubbles off to side (keeps chibi face clear!)
+                sx = 7 if facing_l else (24 if facing_r else 18 + sw)
+                sy = 21 + (-1 if col_idx == 1 else 0)
+                d.ellipse([sx - 3, sy - 2, sx + 3, sy + 2], fill=(214, 220, 228, 255))
+                d.ellipse([sx - 2, sy - 1, sx + 2, sy + 1], fill=(248, 248, 244, 255))
+                d.rectangle([sx - 1, sy - 2, sx + 1, sy], fill=(244, 204, 72, 255))  # sponge!
+                t_out = add_1px_outline(tool)
+                td = ImageDraw.Draw(t_out)
+                bx_off = -5 if facing_l else 5
+                for bx, by in [(sx + bx_off, sy - 3 - col_idx), (sx + bx_off + (1 if not facing_l else -1), sy - 6), (sx + bx_off, sy - 9)]:
+                    if 1 <= bx <= 30 and 1 <= by <= 30:
+                        td.ellipse([bx - 1, by - 1, bx + 1, by + 1], fill=(186, 238, 255, 225))
+                        td.point((bx - 1, by - 1), fill=(255, 255, 255, 255))
+            else:  # beveled steel bone-wrench!
+                sx = 7 if facing_l else (24 if facing_r else 21)
+                sy = 16 + ([-3, 0, 3][col_idx])
+                d.line([(16, 18), (sx, sy)], fill=(124, 134, 150, 255), width=2)
+                d.line([(16, 17), (sx, sy - 1)], fill=(198, 208, 224, 255), width=1)
+                d.rectangle([sx - 2, sy - 2, sx + 2, sy + 2], fill=(176, 188, 206, 255))
+                d.point((sx, sy), fill=(48, 52, 62, 255))  # wrench U-jaw notch
+                t_out = add_1px_outline(tool)
+            canvas.alpha_composite(t_out, (0, 0))
+            out.paste(canvas, (col_idx * 32, row_idx * 32))
+    return out
+
+
+def build_pet_mimic_strip():
+    """4 frames of 20x20 (80x20): Rich mahogany & 3-tone gold chest matching static 25x25 chests -> yawning Mimic!"""
+    strip = Image.new("RGBA", (80, 20), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    wood_d = (88, 48, 26, 255)
+    wood_m = (128, 72, 38, 255)
+    wood_h = (164, 98, 52, 255)
+    gold_d = (146, 102, 28, 255)
+    gold_m = (214, 166, 52, 255)
+    gold_h = (252, 224, 112, 255)
+    for fi in range(4):
+        im = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Shaded mahogany lower box with wood planks & vertical gold straps
+        d.rounded_rectangle([2, 10, 17, 18], radius=2, fill=wood_d)
+        d.rectangle([3, 11, 16, 17], fill=wood_m)
+        d.line([3, 14, 16, 14], fill=wood_d)
+        d.line([3, 16, 16, 16], fill=wood_d)
+        for sx in (4, 14):
+            d.rectangle([sx, 10, sx + 1, 18], fill=gold_m)
+            d.line([sx, 11, sx, 17], fill=gold_h)
+        d.rectangle([2, 10, 17, 12], fill=gold_m)
+        d.line([3, 10, 16, 10], fill=gold_h)
+        d.rectangle([8, 10, 11, 14], fill=gold_h)
+        d.point((9, 12), fill=OUTLINE)
+
+        if fi == 0:
+            # Closed arched mahogany & gold-banded lid (exact twin of static Treasury chests!)
+            d.rounded_rectangle([2, 4, 17, 11], radius=3, fill=wood_m)
+            d.rectangle([4, 5, 15, 8], fill=wood_h)
+            d.line([5, 5, 14, 5], fill=(192, 126, 72, 255))
+            d.line([3, 9, 16, 9], fill=wood_d)
+            for sx in (4, 14):
+                d.rectangle([sx, 4, sx + 1, 11], fill=gold_m)
+                d.line([sx, 5, sx, 10], fill=gold_h)
+            d.rectangle([2, 9, 17, 11], fill=gold_m)
+            d.line([3, 9, 16, 9], fill=gold_h)
+            d.rectangle([8, 9, 11, 13], fill=gold_h)
+            d.point((9, 11), fill=OUTLINE)
+        else:
+            lift = [0, 2, 4, 3][fi]
+            # Deep shaded crimson gullet & gleaming ivory fangs
+            d.rectangle([3, 10 - lift, 16, 11], fill=(44, 14, 24, 255))
+            d.rectangle([4, 10 - lift + 1, 15, 10], fill=(78, 22, 36, 255))
+            for tx in (4, 7, 12, 15):
+                d.point((tx, 10 - lift + 1), fill=(252, 248, 236, 255))
+                d.point((tx, 10), fill=(242, 236, 218, 255))
+            # Curved 2-tone shaded pink tongue wagging out
+            tw = 1 if fi == 2 else (-1 if fi == 3 else 0)
+            d.polygon([(8, 11), (12, 11), (11 + tw, 17), (9 + tw, 17)], fill=(218, 72, 114, 255))
+            d.line([(9, 11), (10 + tw, 16)], fill=(252, 148, 178, 255))
+            # Raised shaded mahogany & gold lid with expressive glossy googly eyes!
+            d.rounded_rectangle([2, 4 - lift, 17, 10 - lift], radius=3, fill=wood_m)
+            d.rectangle([4, 5 - lift, 15, 7 - lift], fill=wood_h)
+            for sx in (4, 14):
+                d.rectangle([sx, 4 - lift, sx + 1, 9 - lift], fill=gold_m)
+            d.ellipse([4, 5 - lift, 8, 9 - lift], fill=(252, 252, 255, 255))
+            d.ellipse([11, 5 - lift, 15, 9 - lift], fill=(252, 252, 255, 255))
+            d.rectangle([6, 6 - lift, 7, 8 - lift], fill=(18, 16, 24, 255))
+            d.rectangle([12, 6 - lift, 13, 8 - lift], fill=(18, 16, 24, 255))
+            d.point((6, 6 - lift), fill=(255, 255, 255, 255))
+            d.point((12, 6 - lift), fill=(255, 255, 255, 255))
+        strip.paste(add_1px_outline(im), (fi * 20, 0))
+    return strip
+
+
+def build_skel_puppy_strip():
+    """64x32 (4 frames x 2 rows of 16x16): Shaded Biscuit the Skeletal Puppy with red collar & gold bone tag!"""
+    strip = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    B_L = (250, 246, 232, 255)
+    B_M = (220, 212, 190, 255)
+    B_D = (164, 156, 136, 255)
+    B_DD = (118, 110, 96, 255)
+    for row_i in range(2):
+        for fi in range(4):
+            im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            bob = -1 if fi in (1, 3) else 0
+            # Shaded arched spine & ribcage
+            d.rounded_rectangle([4, 8 + bob, 10, 11 + bob], radius=1, fill=B_DD)
+            d.line([4, 8 + bob, 10, 8 + bob], fill=B_L)
+            for rx in (5, 7, 9):
+                d.line([rx, 8 + bob, rx, 11 + bob], fill=B_M)
+                d.point((rx, 8 + bob), fill=B_L)
+            # Red leather puppy collar + tiny golden bone tag!
+            d.rectangle([9, 7 + bob, 10, 10 + bob], fill=(214, 46, 58, 255))
+            d.point((10, 10 + bob), fill=(246, 206, 72, 255))
+            # Rounded puppy skull with snout highlight, nose tip & floppy shaded bone ear
+            d.rounded_rectangle([10, 5 + bob, 14, 9 + bob], radius=1, fill=B_M)
+            d.line([10, 5 + bob, 13, 5 + bob], fill=B_L)
+            d.point((14, 7 + bob), fill=(26, 22, 30, 255))        # puppy nose
+            d.point((12, 6 + bob), fill=(18, 16, 24, 255))
+            d.point((12, 7 + bob), fill=(112, 248, 255, 255))    # glowing cyan pup eye!
+            d.rectangle([9, 5 + bob, 10, 8 + bob], fill=B_D)     # floppy ear
+            d.point((9, 5 + bob), fill=B_M)
+            # Wagging jointed bone tail!
+            ty = 5 + bob + (2 if fi % 2 else 0)
+            d.line([(4, 8 + bob), (2, ty)], fill=B_L)
+            d.point((2, ty), fill=B_M)
+            # Articulated trotting bony legs with shaded rear leg
+            st = 1 if fi in (0, 1) else -1
+            d.line([(5, 11 + bob), (4 + st, 14)], fill=B_D)
+            d.line([(6, 11 + bob), (6 + st, 14)], fill=B_L)
+            d.line([(9, 11 + bob), (8 - st, 14)], fill=B_D)
+            d.line([(10, 11 + bob), (10 - st, 14)], fill=B_L)
+            out = add_1px_outline(im)
+            if row_i == 1:
+                out = out.transpose(Image.FLIP_LEFT_RIGHT)
+            strip.paste(out, (fi * 16, row_i * 16))
+    return strip
+
+
+def build_skel_collapse_strip():
+    """4 frames of 28x24 (112x24): Chibi skeleton tripping -> bone pile with rolling big chibi skull -> magnetic snap back!"""
+    strip = Image.new("RGBA", (112, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    B_L = (249, 239, 225, 255)
+    B_S = (207, 192, 202, 255)
+    B_T = (181, 166, 133, 255)
+    SOCK = (36, 30, 32, 255)
+    INK = (14, 15, 18, 255)
+    for fi in range(4):
+        im = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if fi == 0:
+            # Mid-tumble big chibi skull + ribcage & flailing limbs!
+            d.rounded_rectangle([6, 4, 15, 11], radius=3, fill=B_L)
+            d.line([6, 6, 6, 9], fill=B_S); d.line([15, 6, 15, 9], fill=B_S)
+            d.rectangle([8, 7, 9, 9], fill=SOCK); d.rectangle([12, 7, 13, 9], fill=SOCK)
+            d.line([10, 10, 11, 10], fill=INK)
+            d.line([(12, 12), (16, 18)], fill=B_L, width=4)
+            d.line([(12, 14), (15, 14)], fill=INK)
+            d.line([(7, 14), (21, 15)], fill=B_L, width=2)
+            d.line([(16, 18), (20, 21)], fill=B_S, width=2)
+        elif fi in (1, 2):
+            # Scattered rattling pile of ribs/femurs + big chibi skull rolled onto the right!
+            jit = 1 if fi == 2 else 0
+            d.ellipse([4, 16, 16, 21], fill=B_S)
+            d.line([(5, 18), (15, 15 + jit)], fill=B_L, width=2)
+            d.line([(6, 15), (15, 19 - jit)], fill=B_L, width=2)
+            d.line([(8, 17 + jit), (13, 17 + jit)], fill=INK, width=1)
+            sx = 17 + jit
+            d.rounded_rectangle([sx, 12, sx + 8, 20], radius=3, fill=B_L)
+            d.line([sx, 14, sx, 18], fill=B_S); d.line([sx + 8, 14, sx + 8, 18], fill=B_S)
+            d.rectangle([sx + 2, 15, sx + 3, 17], fill=SOCK)
+            d.rectangle([sx + 5, 15, sx + 6, 17], fill=SOCK)
+            d.line([sx + 4, 18, sx + 4, 18], fill=INK)
+            d.point((sx + 7, 13), fill=B_T)
+        else:
+            # Magnetically hovering & snapping back into cute chibi posture!
+            d.rounded_rectangle([9, 3, 18, 11], radius=3, fill=B_L)
+            d.line([9, 5, 9, 9], fill=B_S); d.line([18, 5, 18, 9], fill=B_S)
+            d.rectangle([11, 6, 12, 8], fill=SOCK); d.rectangle([15, 6, 16, 8], fill=SOCK)
+            d.rectangle([11, 13, 16, 17], fill=B_L)
+            d.line([11, 14, 12, 14], fill=INK); d.line([15, 14, 16, 14], fill=INK)
+            d.line([(12, 19), (12, 21)], fill=B_L, width=2); d.line([(15, 19), (15, 21)], fill=B_L, width=2)
+        out = add_1px_outline(im)
+        if fi == 3:
+            od = ImageDraw.Draw(out)
+            od.point((7, 12), fill=(112, 248, 255, 235)); od.point((20, 12), fill=(112, 248, 255, 235))
+            od.point((13, 12), fill=(210, 255, 255, 230))
+        strip.paste(out, (fi * 28, 0))
+    return strip
+
+
+def build_mouse_strip():
+    """48x24 (4 frames x 2 rows of 12x12): Shaded plump 3-tone scurrying Dungeon Mouse!"""
+    strip = Image.new("RGBA", (48, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    for row_i in range(2):
+        for fi in range(4):
+            im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            bob = -1 if fi % 2 else 0
+            # Curled shaded pink tail
+            d.line([(1, 9 + bob), (3, 7 + bob)], fill=(214, 134, 148, 255))
+            # 3-tone shaded warm-grey body + dorsal highlight + tiny paws
+            d.ellipse([3, 6 + bob, 9, 10 + bob], fill=(118, 114, 124, 255))
+            d.ellipse([4, 6 + bob, 8, 8 + bob], fill=(166, 162, 174, 255))
+            d.point((5, 6 + bob), fill=(204, 200, 212, 255))
+            d.point((9, 8 + bob), fill=(244, 166, 180, 255))  # rosy nose
+            d.point((8, 7 + bob), fill=(18, 16, 22, 255))     # eye
+            d.rectangle([6, 4 + bob, 7, 6 + bob], fill=(162, 156, 168, 255))
+            d.point((6, 5 + bob), fill=(238, 158, 174, 255))  # pink inner ear
+            out = add_1px_outline(im)
+            if row_i == 1:
+                out = out.transpose(Image.FLIP_LEFT_RIGHT)
+            strip.paste(out, (fi * 12, row_i * 12))
+    return strip
+
+
+def build_spider_strip():
+    """32x16 (2 frames of 16x16): Plump shaded dark-plum Dungeon Spider with violet sheen & 4 bright emerald eyes!"""
+    strip = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    for fi in range(2):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        w = 1 if fi == 1 else 0
+        # 8 articulated shaded legs (readable against dark dungeon stone!)
+        for ly in (5, 7, 9, 11):
+            d.line([(5, 8), (2, ly + (w if ly % 4 == 1 else -w))], fill=(76, 68, 92, 255))
+            d.line([(10, 8), (13, ly + (-w if ly % 4 == 1 else w))], fill=(76, 68, 92, 255))
+        # Plump shaded indigo-plum abdomen with glossy top sheen
+        d.ellipse([4, 4, 11, 11], fill=(54, 48, 72, 255))
+        d.ellipse([5, 5, 9, 8], fill=(92, 82, 118, 255))
+        d.point((6, 5), fill=(148, 134, 184, 255))
+        # 4 bright emerald glossy eyes
+        d.point((6, 9), fill=(116, 248, 96, 255)); d.point((9, 9), fill=(116, 248, 96, 255))
+        d.point((7, 8), fill=(196, 255, 168, 255)); d.point((8, 8), fill=(196, 255, 168, 255))
+        strip.paste(add_1px_outline(im), (fi * 16, 0))
+    return strip
+
+
+def build_boxing_glove_strip():
+    """60x24 (3 frames of 20x24): Richly shaded 3-tone crimson leather boxing glove on shiny steel spring!"""
+    strip = Image.new("RGBA", (60, 24), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    heights = [14, 6, 3]
+    for fi, gy in enumerate(heights):
+        im = Image.new("RGBA", (20, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # Metallic shaded steel accordion spring coil
+        for sy in range(21, gy + 7, -3):
+            d.line([(7, sy), (12, sy - 2)], fill=(134, 144, 160, 255), width=2)
+            d.line([(8, sy - 1), (11, sy - 2)], fill=(224, 232, 244, 255), width=1)
+        # Padded 3-tone crimson leather boxing glove + thumb + shaded white cuff
+        d.rounded_rectangle([5, gy, 14, gy + 8], radius=4, fill=(168, 28, 36, 255))
+        d.rounded_rectangle([5, gy, 12, gy + 6], radius=3, fill=(222, 46, 56, 255))
+        d.ellipse([6, gy + 1, 10, gy + 4], fill=(252, 132, 136, 255))
+        d.point((7, gy + 2), fill=(255, 214, 214, 255))
+        d.rectangle([12, gy + 4, 15, gy + 7], fill=(196, 36, 46, 255))  # padded thumb
+        d.rectangle([6, gy + 7, 13, gy + 9], fill=(214, 210, 200, 255))
+        d.line([7, gy + 7, 12, gy + 7], fill=(252, 250, 244, 255))
+        strip.paste(add_1px_outline(im), (fi * 20, 0))
+    return strip
+
+
+def build_mustache_rattles_sheet():
+    """48x80: Undercover Rattles wearing a glorious shaded 3-tone curly brown handlebar mustache!"""
+    sh = make_skeleton_sheet(SKELETONS[0]).copy()
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(sh)
+    for row_i in range(4):
+        if row_i == 3:
+            continue
+        for col_i in range(3):
+            ox, oy = col_i * 16, row_i * 20
+            if row_i == 0:
+                d.rectangle([ox + 4, oy + 8, ox + 11, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 5, oy + 8, ox + 10, oy + 8], fill=(154, 98, 54, 255))
+                d.point((ox + 3, oy + 9), fill=(92, 52, 26, 255))
+                d.point((ox + 12, oy + 9), fill=(92, 52, 26, 255))
+            elif row_i == 1:
+                d.rectangle([ox + 3, oy + 8, ox + 7, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 3, oy + 8, ox + 6, oy + 8], fill=(154, 98, 54, 255))
+            else:
+                d.rectangle([ox + 8, oy + 8, ox + 12, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 9, oy + 8, ox + 12, oy + 8], fill=(154, 98, 54, 255))
+    return sh
+
+
+SKELETONS = [
+    {"id": "rattles", "eye": (112, 248, 255), "accent": (146, 62, 198), "helm": False, "apron": False},
+    {"id": "clatter", "eye": (255, 196, 78),  "accent": (188, 52, 58),  "helm": True,  "apron": False},
+    {"id": "marrow",  "eye": (168, 255, 146), "accent": (68, 128, 198), "helm": False, "apron": True},
+]
+
+MINION_ACTION_ROLES = {
+    "pips": "broom",
+    "cinder": "cook", "crump": "cook", "vexia": "cook",
+    "bellow": "hammer", "clank": "hammer", "sprocket": "hammer",
+    "bramble": "water", "thistle": "water", "nettle": "water",
+    "inkwell": "net",
+    "oozbert": "pellet", "gloop": "pellet",
+}
+
+
+def main():
+    v_by_id = {v["id"]: v for v in VILLAGERS}
+    for v in VILLAGERS:
+        sh = make_caped_minion_sheet(v)
+        sh.save(os.path.join(OUT_DIR, f"vile_{v['id']}.png"))
+
+    for sk in SKELETONS:
+        make_skeleton_sheet(sk).save(os.path.join(OUT_DIR, f"vile_skel_{sk['id']}.png"))
+    build_skel_rattle_prop().save(os.path.join(OUT_DIR, "vile_skel_rattle_prop.png"))
+    build_mustache_rattles_sheet().save(os.path.join(OUT_DIR, "vile_mustache_rattles.png"))
+
+    # Color-matched per-minion 32x32 working action sheets!
+    for vid, kind in MINION_ACTION_ROLES.items():
+        v = v_by_id[vid]
+        build_minion_action_sheet(kind, v["cloak"], v["scarf"], v["eye"]).save(os.path.join(OUT_DIR, f"vile_action_{vid}.png"))
+    build_skeleton_action_sheet("scrub", SKELETONS[2]).save(os.path.join(OUT_DIR, "vile_action_marrow.png"))
+    build_skeleton_action_sheet("wrench", SKELETONS[0]).save(os.path.join(OUT_DIR, "vile_action_rattles.png"))
+
+    # New Pet, Critter & Comedy Gag spritesheets!
+    build_pet_mimic_strip().save(os.path.join(OUT_DIR, "vile_pet_mimic.png"))
+    build_skel_puppy_strip().save(os.path.join(OUT_DIR, "vile_skel_puppy.png"))
+    build_skel_collapse_strip().save(os.path.join(OUT_DIR, "vile_skel_collapse.png"))
+    build_mouse_strip().save(os.path.join(OUT_DIR, "vile_mouse.png"))
+    build_spider_strip().save(os.path.join(OUT_DIR, "vile_spider.png"))
+    build_boxing_glove_strip().save(os.path.join(OUT_DIR, "vile_boxing_glove.png"))
+
+    build_plant_strip("flytrap").save(os.path.join(OUT_DIR, "vile_plant_flytrap.png"))
+    build_plant_strip("snapmaw").save(os.path.join(OUT_DIR, "vile_plant_snapmaw.png"))
+    build_plant_swallow_strip().save(os.path.join(OUT_DIR, "vile_plant_swallow.png"))
+
+    for name, rgb in (
+        ("lime",   (118, 236, 76)),
+        ("purple", (176, 86, 238)),
+        ("cyan",   (74, 224, 238)),
+        ("amber",  (244, 144, 54)),
+    ):
+        build_slime_strip(rgb).save(os.path.join(OUT_DIR, f"vile_slime_{name}.png"))
+
+    build_megaslime_strip().save(os.path.join(OUT_DIR, "vile_megaslime.png"))
+    build_summons_strip().save(os.path.join(OUT_DIR, "vile_summons.png"))
+    build_ritual_candle_strip().save(os.path.join(OUT_DIR, "vile_ritual_candle.png"))
+    build_flapping_book_strip().save(os.path.join(OUT_DIR, "vile_flapping_book.png"))
+    build_tesla_coil_strip().save(os.path.join(OUT_DIR, "vile_tesla_coil.png"))
+    build_captive_knight_strip().save(os.path.join(OUT_DIR, "vile_captive_knight.png"))
+    build_paladin_dummy_strip().save(os.path.join(OUT_DIR, "vile_paladin_dummy.png"))
+    build_captive_pie_strip().save(os.path.join(OUT_DIR, "vile_captive_pie.png"))
+    print(f"Built {len(VILLAGERS)} minions + {len(SKELETONS)} skeletons + {len(MINION_ACTION_ROLES)+2} color-matched action sheets + 7 new pet/critter/gag strips!")
+
+
+if __name__ == "__main__":
+    main()

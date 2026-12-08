@@ -1,0 +1,249 @@
+import QtQuick
+import "../Singletons"
+import "VillageConfig.js" as Config
+import "VillageSimEngine.js" as SimEngine
+
+// Reusable WASD / Arrow-Key Possession & Interaction Controller shared across ALL 5 villages.
+// Lets the player control a designated realm guide/vagrant, smoothly tracks the camera,
+// and triggers [E]/[Space] conversations with nearby villagers or landmarks.
+Item {
+    id: root
+
+    property bool active: false
+    property bool simRunning: true
+    property string targetVillagerId: "vagrant"
+    property var sceneRoot: null          // parent scene providing getVillagerItem, cameraX/Y, maxCamX/Y, startImmediateDialogue, etc.
+    property var villagerRepeater: null
+    property var dataModule: null
+    property var bubbleItem: null
+    property var onCustomInteract: null   // optional function(vItem) -> bool for biome-specific landmark interactions
+
+    signal releaseRequested()
+
+    property bool keyUp: false
+    property bool keyDown: false
+    property bool keyLeft: false
+    property bool keyRight: false
+    property bool keyShift: false
+    property real moveSpeed: keyShift ? 102.0 : 66.0
+    property var controlledItem: null
+
+    function _syncControlledItem() {
+        var prev = root.controlledItem;
+        if (prev && (!root.active || !prev.villagerData || prev.villagerData.id !== root.targetVillagerId)) {
+            prev.isPossessed = false;
+            prev.isMoving = false;
+            prev.currentFrame = prev.idleCol;
+            root.controlledItem = null;
+        }
+        if (root.active && root.sceneRoot) {
+            var v = root.sceneRoot.getVillagerItem(root.targetVillagerId);
+            if (!v && root.villagerRepeater && root.villagerRepeater.count > 0) {
+                v = root.villagerRepeater.itemAt(0);
+            }
+            if (v) {
+                root.controlledItem = v;
+                v.isPossessed = true;
+                v.pathQueue = [];
+                v.isMoving = false;
+                v.inDialogue = false;
+                v.isSpeaking = false;
+                v.waitingForMeetup = false;
+                root._centerCameraOn(v.currentX, v.currentY);
+            }
+        }
+        if (!root.active) {
+            root.keyUp = false;
+            root.keyDown = false;
+            root.keyLeft = false;
+            root.keyRight = false;
+        }
+    }
+
+    function _centerCameraOn(wx, wy) {
+        if (!root.sceneRoot || root.sceneRoot.overviewMode) return;
+        var sc = root.sceneRoot.sceneScale > 0 ? root.sceneRoot.sceneScale : 1.0;
+        var viewW = root.sceneRoot.width / sc;
+        var viewH = root.sceneRoot.height / sc;
+        root.sceneRoot.cameraX = SimEngine.clamp(wx - viewW * 0.5, 0.0, root.sceneRoot.maxCamX);
+        root.sceneRoot.cameraY = SimEngine.clamp(wy - viewH * 0.5, 0.0, root.sceneRoot.maxCamY);
+    }
+
+    function handleKeyPressed(event) {
+        if (!root.active) return false;
+        if (event.key === Qt.Key_Escape) {
+            root.releaseRequested();
+            event.accepted = true;
+            return true;
+        }
+        if (event.key === Qt.Key_W || event.key === Qt.Key_Up)    { root.keyUp = true;    event.accepted = true; return true; }
+        if (event.key === Qt.Key_S || event.key === Qt.Key_Down)  { root.keyDown = true;  event.accepted = true; return true; }
+        if (event.key === Qt.Key_A || event.key === Qt.Key_Left)  { root.keyLeft = true;  event.accepted = true; return true; }
+        if (event.key === Qt.Key_D || event.key === Qt.Key_Right) { root.keyRight = true; event.accepted = true; return true; }
+        if (event.key === Qt.Key_Shift)                           { root.keyShift = true; event.accepted = true; return true; }
+        if ((event.key === Qt.Key_E || event.key === Qt.Key_Space || event.key === Qt.Key_Return) && !event.isAutoRepeat) {
+            root.interact();
+            event.accepted = true;
+            return true;
+        }
+        return false;
+    }
+
+    function handleKeyReleased(event) {
+        if (event.key === Qt.Key_W || event.key === Qt.Key_Up)    { root.keyUp = false;    return true; }
+        if (event.key === Qt.Key_S || event.key === Qt.Key_Down)  { root.keyDown = false;  return true; }
+        if (event.key === Qt.Key_A || event.key === Qt.Key_Left)  { root.keyLeft = false;  return true; }
+        if (event.key === Qt.Key_D || event.key === Qt.Key_Right) { root.keyRight = false; return true; }
+        if (event.key === Qt.Key_Shift)                           { root.keyShift = false; return true; }
+        return false;
+    }
+
+    function interact() {
+        var v = root.controlledItem;
+        if (!v || !v.villagerData) return;
+
+        // 1. Biome-specific landmark interaction hook (if any)
+        if (root.onCustomInteract && typeof root.onCustomInteract === "function") {
+            if (root.onCustomInteract(v)) return;
+        }
+
+        // 2. Talk to nearest villager within 68px
+        var near = SimEngine.pickNearestVillager(root.villagerRepeater, v.currentX, v.currentY, v.villagerData.id, 68.0);
+        if (near && near.villagerData) {
+            v.faceTowards(near.currentX, near.currentY);
+            near.faceTowards(v.currentX, v.currentY);
+            near.showEmote("wave", 1800);
+            if (root.sceneRoot && typeof root.sceneRoot.startImmediateDialogue === "function") {
+                root.sceneRoot.startImmediateDialogue(v, near);
+            } else if (root.bubbleItem) {
+                root.bubbleItem.show(near.villagerData.name, near.villagerData.role,
+                    "Hail, " + v.villagerData.name + "! Good to see you strolling the paths.",
+                    near.currentX, near.currentY);
+            }
+            return;
+        }
+
+        // 3. Friendly self-comment when no neighbor is nearby
+        if (root.bubbleItem) {
+            root.bubbleItem.show(v.villagerData.name, v.villagerData.role,
+                "A peaceful view from here. Let's walk closer to someone to chat!",
+                v.currentX, v.currentY);
+        }
+    }
+
+    onActiveChanged: _syncControlledItem()
+    onTargetVillagerIdChanged: _syncControlledItem()
+    Component.onDestruction: {
+        if (root.controlledItem) root.controlledItem.isPossessed = false;
+    }
+
+    Timer {
+        interval: 33
+        running: root.simRunning && root.active
+        repeat: true
+        onTriggered: {
+            if (!root.controlledItem) {
+                root._syncControlledItem();
+                if (!root.controlledItem) return;
+            }
+            var v = root.controlledItem;
+            var dx = (root.keyRight ? 1 : 0) - (root.keyLeft ? 1 : 0);
+            var dy = (root.keyDown ? 1 : 0) - (root.keyUp ? 1 : 0);
+            if (dx === 0 && dy === 0) {
+                if (v.isMoving) {
+                    v.isMoving = false;
+                    v.currentFrame = v.idleCol;
+                }
+                return;
+            }
+            var len = Math.hypot(dx, dy);
+            var step = root.moveSpeed * 0.033;
+            var nx = SimEngine.clamp(v.currentX + (dx / len) * step, 18, Config.WORLD_W - 18);
+            var ny = SimEngine.clamp(v.currentY + (dy / len) * step, 22, Config.WORLD_H - 18);
+
+            if (SimEngine.isWalkablePoint(root.dataModule, nx, ny)) {
+                v.currentX = nx;
+                v.currentY = ny;
+            } else if (SimEngine.isWalkablePoint(root.dataModule, nx, v.currentY)) {
+                v.currentX = nx;
+            } else if (SimEngine.isWalkablePoint(root.dataModule, v.currentX, ny)) {
+                v.currentY = ny;
+            }
+
+            v.isMoving = true;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                v.facingDirection = (dx > 0) ? 2 : 1;
+            } else {
+                v.facingDirection = (dy > 0) ? 0 : 3;
+            }
+            v.targetFacingDir = v.facingDirection;
+            if (root.sceneRoot && root.sceneRoot.snowTrails && root.sceneRoot.snowTrails.snowActive) {
+                root.sceneRoot.snowTrails.stampEntity("possess_" + root.targetVillagerId, v.currentX, v.currentY, 5.4, 3.6);
+            }
+            root._centerCameraOn(v.currentX, v.currentY);
+        }
+    }
+
+    // Unified Floating HUD Hint Pill while possessing a villager
+    // Moves cleanly above the bottom dock when in fullscreen mode so top of map stays unobstructed.
+    Rectangle {
+        visible: root.active
+        readonly property bool dockAtBottom: !!(root.sceneRoot && root.sceneRoot.bottomHudInset > 0)
+        anchors.top: dockAtBottom ? undefined : parent.top
+        anchors.topMargin: dockAtBottom ? 0 : 8
+        anchors.bottom: dockAtBottom ? parent.bottom : undefined
+        anchors.bottomMargin: dockAtBottom ? (root.sceneRoot.bottomHudInset + 8) : 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 180
+        width: hintRow.implicitWidth + 16
+        height: 22
+        radius: 11
+        color: "#cc18281c"
+        border.width: 1
+        border.color: "#9988d492"
+
+        Row {
+            id: hintRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "🎮 " + (root.controlledItem && root.controlledItem.villagerData ? root.controlledItem.villagerData.name : "Guide")
+                      + " · WASD Move · Shift Run · E Talk · Esc Exit"
+                color: "#eaf8ee"
+                font.family: Theme.font
+                font.pixelSize: 9
+                font.bold: true
+            }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: exitLbl.implicitWidth + 8
+                height: 15
+                radius: 7
+                color: exitHov.containsMouse ? "#aa844236" : "#66482820"
+                border.width: 1
+                border.color: "#88d4887a"
+
+                Text {
+                    id: exitLbl
+                    anchors.centerIn: parent
+                    text: "Exit"
+                    color: "#ffe4dc"
+                    font.family: Theme.font
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: exitHov
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.releaseRequested()
+                }
+            }
+        }
+    }
+}

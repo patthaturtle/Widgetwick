@@ -1,0 +1,170 @@
+import QtQuick
+import "VillageConfig.js" as Config
+
+Item {
+    id: root
+
+    property bool simRunning: true
+    property bool isNight: false
+    property bool isRaining: false
+    property bool isSnowing: false
+
+    // Array of { x, y, rx, ry, speed, phase } — clear daytime butterflies (16x32 OGA_Butterfly)
+    property var butterflies: []
+    // Array of { x, y, col, row, hopRange, phase } — perched/hopping 16x16 songbirds (OGA_Winter_Birds)
+    property var songbirds: []
+    // Array of { x, y, scale } — 4-frame animated 16x16 campfire flames (OGA_Campfire)
+    property var campfires: []
+
+    property real animTime: 0.0
+    property int fireFrame: 0
+    property int wingFrame: 0
+
+    Timer {
+        interval: 80
+        running: root.simRunning && (root.butterflies.length > 0 || root.songbirds.length > 0)
+        repeat: true
+        onTriggered: {
+            root.animTime += 0.08;
+            root.wingFrame = Math.floor(root.animTime * 7.5) % 3;
+        }
+    }
+
+    Timer {
+        interval: 165
+        running: root.simRunning && root.campfires.length > 0
+        repeat: true
+        onTriggered: root.fireFrame = (root.fireFrame + 1) % 4
+    }
+
+    // 1. Animated 16x16 Campfires (CC0 OGA_Campfire)
+    Repeater {
+        model: root.campfires
+        delegate: Item {
+            required property var modelData
+            property real sc: modelData.scale !== undefined ? modelData.scale : 1.0
+            width: 16
+            height: 16
+            x: Math.round(modelData.x - 8)
+            y: Math.round(modelData.y - 12)
+            z: Math.round(modelData.y)
+            scale: sc
+            transformOrigin: Item.Bottom
+            clip: true
+
+            Image {
+                source: Config.addonUrl("OGA_Campfire/campfire_16x16.png")
+                smooth: false
+                fillMode: Image.Pad
+                x: -root.fireFrame * 16
+                y: 0
+            }
+        }
+    }
+
+    // 2. Perched & Hopping 16x16 Songbirds (CC0 OGA_Winter_Birds)
+    Repeater {
+        model: root.songbirds
+        delegate: Item {
+            required property var modelData
+            visible: !root.isNight && !root.isRaining
+
+            property real cycle: (root.animTime * 0.42 + (modelData.phase || 0)) % 6.0
+            // Pause 0..2.2, hop right 2.2..3.0, pause 3.0..5.2, hop left 5.2..6.0
+            property real hopT: {
+                if (cycle < 2.2) return 0.0;
+                if (cycle < 3.0) return (cycle - 2.2) / 0.8;
+                if (cycle < 5.2) return 1.0;
+                return 1.0 - (cycle - 5.2) / 0.8;
+            }
+            property real arcY: {
+                if (cycle >= 2.2 && cycle < 3.0) {
+                    var u = (cycle - 2.2) / 0.8;
+                    return -Math.sin(u * Math.PI) * 3.5;
+                }
+                if (cycle >= 5.2) {
+                    var v = (cycle - 5.2) / 0.8;
+                    return -Math.sin(v * Math.PI) * 3.5;
+                }
+                return 0.0;
+            }
+            property bool facingLeft: cycle >= 3.0 && cycle < 6.0
+            property real range: modelData.hopRange !== undefined ? modelData.hopRange : 14.0
+
+            width: 16
+            height: 16
+            x: Math.round(modelData.x + (hopT - 0.5) * range - 8)
+            y: Math.round(modelData.y - 14 + arcY)
+            z: Math.round(modelData.y)
+
+            // Soft ground shadow
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 13 - parent.arcY
+                width: 9
+                height: 3
+                radius: 2
+                color: "#28000000"
+            }
+
+            Item {
+                width: 16
+                height: 16
+                clip: true
+                transform: Scale {
+                    origin.x: 8
+                    origin.y: 8
+                    xScale: facingLeft ? -1 : 1
+                    yScale: 1
+                }
+
+                Image {
+                    source: Config.addonUrl("OGA_Winter_Birds/winter_birds.png")
+                    smooth: false
+                    fillMode: Image.Pad
+                    x: -(modelData.col || 0) * 16
+                    y: -(modelData.row || 0) * 16
+                }
+            }
+        }
+    }
+
+    // 3. Fluttering Daytime Butterflies (CC-BY 3.0 / OGA-BY OGA_Butterfly)
+    Repeater {
+        model: root.butterflies
+        delegate: Item {
+            required property var modelData
+            visible: !root.isNight && !root.isRaining && !root.isSnowing
+
+            property real t: root.animTime * (modelData.speed || 0.75) + (modelData.phase || 0)
+            property real rx: modelData.rx || 26
+            property real ry: modelData.ry || 14
+            property real px: modelData.x + Math.sin(t) * rx
+            property real py: modelData.y + Math.sin(t * 2.0) * ry * 0.55
+            property real vx: Math.cos(t) * rx
+            property real vy: Math.cos(t * 2.0) * ry * 1.1
+            // butterfly.png rows: 0=up, 1=right, 2=down, 3=left (or standard 4-dir)
+            property int dirRow: {
+                if (Math.abs(vx) >= Math.abs(vy)) {
+                    return (vx >= 0) ? 1 : 3;
+                }
+                return (vy >= 0) ? 2 : 0;
+            }
+
+            width: 16
+            height: 24
+            x: Math.round(px - 8)
+            y: Math.round(py - 16)
+            z: Math.round(py) + 12
+            clip: true
+
+            Image {
+                source: Config.addonUrl("OGA_Butterfly/PNG/16x32/butterfly.png")
+                smooth: false
+                fillMode: Image.Pad
+                x: -root.wingFrame * 16
+                y: -parent.dirRow * 32 - 4
+            }
+        }
+    }
+}

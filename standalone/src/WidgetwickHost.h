@@ -1,0 +1,116 @@
+#pragma once
+
+#include <QAbstractNativeEventFilter>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QSettings>
+#include <QString>
+#include <QVariant>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QWindow>
+
+class WidgetwickHost : public QObject, public QAbstractNativeEventFilter
+{
+    Q_OBJECT
+    Q_PROPERTY(bool isPlugged READ isPlugged NOTIFY isPluggedChanged)
+    Q_PROPERTY(bool isWindows READ isWindows CONSTANT)
+    Q_PROPERTY(bool pinnedToDesktop READ pinnedToDesktop WRITE setPinnedToDesktop NOTIFY pinnedToDesktopChanged)
+    Q_PROPERTY(bool lockedPosition READ lockedPosition WRITE setLockedPosition NOTIFY lockedPositionChanged)
+    Q_PROPERTY(bool launchAtStartup READ launchAtStartup WRITE setLaunchAtStartup NOTIFY launchAtStartupChanged)
+    Q_PROPERTY(QString weatherLocationName READ weatherLocationName NOTIFY weatherLocationChanged)
+    Q_PROPERTY(double weatherLatitude READ weatherLatitude NOTIFY weatherLocationChanged)
+    Q_PROPERTY(double weatherLongitude READ weatherLongitude NOTIFY weatherLocationChanged)
+    Q_PROPERTY(bool usingPackedAssets READ usingPackedAssets CONSTANT)
+
+public:
+    explicit WidgetwickHost(bool packedAssets = false, QObject *parent = nullptr);
+
+    bool isPlugged() const { return m_isPlugged; }
+    bool isWindows() const {
+#ifdef Q_OS_WIN
+        return true;
+#else
+        return false;
+#endif
+    }
+    bool pinnedToDesktop() const { return m_pinnedToDesktop; }
+    void setPinnedToDesktop(bool pinned);
+
+    bool lockedPosition() const { return m_lockedPosition; }
+    void setLockedPosition(bool locked);
+
+    bool launchAtStartup() const { return m_launchAtStartup; }
+    void setLaunchAtStartup(bool enabled);
+
+    QString weatherLocationName() const { return m_weatherLocationName; }
+    double weatherLatitude() const { return m_weatherLat; }
+    double weatherLongitude() const { return m_weatherLon; }
+    bool usingPackedAssets() const { return m_usingPackedAssets; }
+
+    void registerMainWindow(QWindow *window);
+
+    // Settings persistence
+    Q_INVOKABLE QVariant loadSetting(const QString &key, const QVariant &defaultValue = QVariant()) const;
+    Q_INVOKABLE void saveSetting(const QString &key, const QVariant &value);
+
+    // Weather city lookup via Open-Meteo Geocoding API
+    Q_INVOKABLE void searchWeatherCity(const QString &cityQuery);
+
+    // Async HTTP GET (replaces curl subprocesses)
+    Q_INVOKABLE void httpGet(const QString &requestId, const QString &url);
+
+    // BBC World RSS news fetch (replaces fetch_news.py)
+    Q_INVOKABLE void fetchNews();
+
+    // Native AC power status (replaces /sys/class/power_supply shell call)
+    Q_INVOKABLE void refreshPowerStatus();
+
+    // Native PC health probe (replaces pc_health.py)
+    Q_INVOKABLE void samplePcHealth();
+
+    // Window helpers
+    Q_INVOKABLE void applyDesktopPinning();
+    Q_INVOKABLE void resetWindowPosition();
+    Q_INVOKABLE void quitApp();
+
+    // QAbstractNativeEventFilter (Windows HWND_BOTTOM enforcement)
+    bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override;
+
+signals:
+    void isPluggedChanged();
+    void pinnedToDesktopChanged();
+    void lockedPositionChanged();
+    void launchAtStartupChanged();
+    void weatherLocationChanged();
+    void weatherCitySearchFinished(bool ok, const QString &message);
+    void httpFinished(const QString &requestId, bool ok, const QString &body);
+    void newsReady(const QVariantList &items);
+    void pcHealthReady(const QVariantMap &data);
+    void toggleExpandedRequested();
+    void toggleVisibleRequested();
+    void resetWindowPositionRequested();
+
+private:
+    QVariantList fallbackNews() const;
+    void applyWindowFlagsNow();
+    bool readStartupEnabled() const;
+
+    QNetworkAccessManager m_net;
+    mutable QSettings m_settings;
+    QWindow *m_mainWindow = nullptr;
+    bool m_usingPackedAssets = false;
+    bool m_isPlugged = true;
+    bool m_pinnedToDesktop = true;
+    bool m_lockedPosition = false;
+    bool m_launchAtStartup = false;
+
+    QString m_weatherLocationName = QStringLiteral("Berlin");
+    double m_weatherLat = 52.52;
+    double m_weatherLon = 13.41;
+
+    // CPU sampling state (non-blocking delta between polls)
+    quint64 m_prevIdle = 0;
+    quint64 m_prevTotal = 0;
+    bool m_hasCpuBaseline = false;
+};

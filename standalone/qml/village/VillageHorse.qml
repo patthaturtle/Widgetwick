@@ -1,0 +1,248 @@
+import QtQuick
+import "VillageConfig.js" as Config
+import "../Singletons"
+
+Item {
+    id: root
+
+    property string horseName: "Stormhoof"
+    property string horseRole: "Scout Steed"
+    property string spriteSource: Config.assetUrl("animal_horse_chestnut.png")
+    property real minX: 1378
+    property real maxX: 1468
+    property real minY: 236
+    property real maxY: 278
+    property real currentX: 1410
+    property real currentY: 258
+    property real targetX: 1410
+    property real targetY: 258
+    property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
+    property int currentFrame: 0
+    property bool isMoving: false
+    property bool simRunning: true
+    property real moveSpeed: 18.0
+    property bool stabled: false
+    property real stallX: 1418
+    property real stallY: 330
+    property var obstacles: []
+    property real detourY: 0
+    property var pathQueue: []
+
+    function isBlocked(px, py) {
+        if (!root.obstacles || root.obstacles.length === 0) return false;
+        for (var i = 0; i < root.obstacles.length; i++) {
+            var ob = root.obstacles[i];
+            if (px >= ob.x1 && px <= ob.x2 && py >= ob.y1 && py <= ob.y2) return true;
+        }
+        return false;
+    }
+
+    function segmentHitsObstacle(x1, y1, x2, y2) {
+        if (!root.obstacles || root.obstacles.length === 0) return false;
+        for (var s = 1; s <= 10; s++) {
+            var u = s / 10.0;
+            if (root.isBlocked(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u)) return true;
+        }
+        return false;
+    }
+
+    onStabledChanged: {
+        if (root.stabled) {
+            root.targetX = root.stallX;
+            root.targetY = root.stallY;
+            root.isMoving = true;
+        } else {
+            root.targetX = (root.minX + root.maxX) * 0.5;
+            root.targetY = (root.minY + root.maxY) * 0.5;
+            root.isMoving = true;
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.stabled) {
+            root.currentX = root.stallX;
+            root.currentY = root.stallY;
+            root.targetX = root.stallX;
+            root.targetY = root.stallY;
+            root.facingDirection = 0;
+        }
+    }
+
+    signal horseClicked(string name, string role, real sceneX, real sceneY)
+
+    x: currentX - width / 2
+    y: currentY - height + 3
+    width: 24
+    height: 24
+    z: Math.round(currentY)
+
+    // Soft grounded shadow under hooves
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 1
+        width: 18
+        height: 5
+        radius: 2.5
+        color: "#2c000000"
+    }
+
+    Item {
+        id: spriteBox
+        width: 24
+        height: 24
+        anchors.centerIn: parent
+        clip: true
+        scale: Config.VILLAGER_SCALE
+        transformOrigin: Item.Bottom
+
+        Image {
+            id: spriteSheet
+            source: root.spriteSource
+            smooth: false
+            fillMode: Image.Pad
+            x: -root.currentFrame * 24
+            y: -root.facingDirection * 24
+        }
+    }
+
+    // Walk / Trot Stride Timer
+    Timer {
+        id: walkAnimTimer
+        interval: 190
+        running: root.simRunning && root.isMoving
+        repeat: true
+        onTriggered: root.currentFrame = (root.currentFrame === 1) ? 2 : 1
+    }
+
+    // Subtle idle tail-swish / head-nod micro-animation while grazing
+    Timer {
+        id: idleSwishTimer
+        interval: 3400 + Math.floor(Math.random() * 2200)
+        running: root.simRunning && !root.isMoving
+        repeat: true
+        onTriggered: {
+            if (root.currentFrame === 0) {
+                root.currentFrame = 2;
+                swishReset.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: swishReset
+        interval: 360
+        repeat: false
+        onTriggered: {
+            if (!root.isMoving) root.currentFrame = 0;
+        }
+    }
+
+    Timer {
+        id: moveTimer
+        interval: 40
+        running: root.simRunning && root.isMoving
+        repeat: true
+        onTriggered: {
+            var dx = root.targetX - root.currentX;
+            var dy = root.targetY - root.currentY;
+            var dist = Math.hypot(dx, dy);
+            if (dist < 2.0) {
+                root.currentX = root.targetX;
+                root.currentY = root.targetY;
+                if (root.pathQueue && root.pathQueue.length > 0) {
+                    root.pathQueue.shift();
+                    if (root.pathQueue.length > 0) {
+                        root.targetX = root.pathQueue[0].x;
+                        root.targetY = root.pathQueue[0].y;
+                        return;
+                    }
+                }
+                root.isMoving = false;
+                root.currentFrame = 0;
+                if (root.stabled) root.facingDirection = 0;
+                return;
+            }
+            var step = root.moveSpeed * 0.040;
+            if (step > dist) step = dist;
+            root.currentX += (dx / dist) * step;
+            root.currentY += (dy / dist) * step;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                root.facingDirection = (dx > 0) ? 2 : 1;
+            } else {
+                root.facingDirection = (dy > 0) ? 0 : 3;
+            }
+        }
+    }
+
+    Timer {
+        id: roamTimer
+        interval: 5200 + Math.floor(Math.random() * 4800)
+        running: root.simRunning && !root.stabled && (root.maxX > root.minX + 4 || root.maxY > root.minY + 4)
+        repeat: true
+        onTriggered: {
+            if (root.isMoving || root.stabled) return;
+            var tx = root.minX + Math.random() * Math.max(4, root.maxX - root.minX);
+            var ty = root.minY + Math.random() * Math.max(4, root.maxY - root.minY);
+            if (root.obstacles && root.obstacles.length > 0) {
+                for (var tries = 0; tries < 14 && root.isBlocked(tx, ty); tries++) {
+                    tx = root.minX + Math.random() * Math.max(4, root.maxX - root.minX);
+                    ty = root.minY + Math.random() * Math.max(4, root.maxY - root.minY);
+                }
+                if (root.isBlocked(tx, ty)) {
+                    tx = root.minX + Math.random() * Math.max(4, root.maxX - root.minX);
+                    ty = root.detourY > 0 ? root.detourY : root.maxY;
+                }
+                if (root.detourY > 0 && root.segmentHitsObstacle(root.currentX, root.currentY, tx, ty)) {
+                    root.pathQueue = [
+                        { x: root.currentX, y: root.detourY },
+                        { x: tx, y: root.detourY },
+                        { x: tx, y: ty }
+                    ];
+                    root.targetX = root.pathQueue[0].x;
+                    root.targetY = root.pathQueue[0].y;
+                    root.isMoving = true;
+                    return;
+                }
+            }
+            root.pathQueue = [];
+            root.targetX = tx;
+            root.targetY = ty;
+            root.isMoving = true;
+        }
+    }
+
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: nameLabel.implicitWidth + 8
+        height: nameLabel.implicitHeight + 4
+        radius: 3
+        color: "#dd1b140e"
+        border.width: 1
+        border.color: "#845e3c"
+        opacity: hoverArea.containsMouse ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+
+        Text {
+            id: nameLabel
+            anchors.centerIn: parent
+            text: root.horseName + " (" + root.horseRole + ")"
+            color: "#f6e2b6"
+            font.family: Theme.font
+            font.pixelSize: 9
+            font.bold: true
+        }
+    }
+
+    MouseArea {
+        id: hoverArea
+        anchors.fill: parent
+        anchors.margins: -4
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        cursorShape: Qt.ArrowCursor
+    }
+}

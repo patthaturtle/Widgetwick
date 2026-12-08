@@ -1,0 +1,153 @@
+import QtQuick
+import "ElvenData.js" as ElvenData
+
+// Village 2 (Imladris) villager — extends BaseVillager with Rivendell daily schedule & action hooks.
+BaseVillager {
+    id: root
+
+    dataModule: ElvenData
+    idleCol: (villagerData && villagerData.id === "vagrant") ? 0 : 1
+    actionSpriteSource: (villagerData && villagerData.actionSprite) ? villagerData.actionSprite : ""
+
+    readonly property bool isChild: !!(villagerData && villagerData.isChild)
+    readonly property bool worksLate: !!(villagerData && villagerData.worksLate)
+    readonly property bool isLanternWatch: !!(villagerData && villagerData.isLanternKeeper && (currentHour >= 18 || currentHour < 6))
+    readonly property bool isMycelin: !!(villagerData && villagerData.gender === "mycelin")
+
+    isNightWatch: isLanternWatch
+    blanketColor: isMycelin ? "#5c4d38" : "#2e5b4e"
+    blanketBorderColor: isMycelin ? "#947852" : "#78b498"
+
+    isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (worksLate
+        ? (currentHour >= (villagerData.sleepStartHour || 3) && currentHour < (villagerData.sleepEndHour || 9))
+        : (isChild
+            ? (currentHour > 20 || (currentHour === 20 && currentMinute >= 30) || currentHour < 7 || (currentHour === 7 && currentMinute < 30))
+            : (isLanternWatch ? false : (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30)))))
+
+    moveSpeed: (isLanternWatch ? 34 : (isChild ? 54 : 44)) * (isRaining && !isSleeping ? 1.28 : 1.0)
+    property int lanternWatchIdx: 0
+
+    signal archeryShotFired(real sx, real sy)
+    signal forgeSparkFired(real sx, real sy)
+    signal harpNotePlayed(real sx, real sy)
+
+    onActionFrameAdvanced: function(frame) {
+        if (frame !== 2 || !villagerData) return;
+        var vid = villagerData.id;
+        if (vid === "caelumir" || vid === "taurielis") archeryShotFired(currentX + 6, currentY - 8);
+        else if (vid === "thalorien") forgeSparkFired(currentX, currentY - 6);
+        else if (vid === "lindirion") harpNotePlayed(currentX, currentY - 12);
+    }
+
+    isActionSpot: {
+        if (!villagerData || actionSpriteSource.length === 0) return false;
+        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed) return false;
+        var vid = villagerData.id;
+        if (vid === "lindirion") {
+            return (currentHour >= 7 && currentHour < 23 && (
+                (currentX >= 1126 && currentX <= 1196 && currentY >= 526 && currentY <= 582) ||
+                (currentX >= 910 && currentX <= 964 && currentY >= 326 && currentY <= 372) ||
+                (currentX >= 814 && currentX <= 876 && currentY >= 476 && currentY <= 534)));
+        }
+        if (vid === "vanya") return (currentHour >= 17 || currentHour < 6);
+        if (currentHour < 7 || currentHour >= 20 || currentHour === 12) return false;
+        var zones = {
+            caelumir: [312, 360, 546, 604], taurielis: [312, 360, 546, 604],
+            thalorien: [376, 530, 390, 468], elanor: [150, 224, 192, 260],
+            miriel: [1030, 1200, 366, 426], idril: [398, 474, 678, 732],
+            aredhel: [926, 1230, 664, 748], calenon: [926, 1230, 664, 748]
+        };
+        var z = zones[vid];
+        return z ? (currentX >= z[0] && currentX <= z[1] && currentY >= z[2] && currentY <= z[3]) : false;
+    }
+
+    function pickLocalWorkSpot(spots) {
+        if (!spots || spots.length === 0) return villagerData.work || villagerData.home;
+        if (spots.length === 1) return spots[0];
+        var local = [];
+        for (var i = 0; i < spots.length; i++) {
+            var d = Math.hypot(spots[i].x - currentX, spots[i].y - currentY);
+            if (d > 6 && d <= 180) local.push(spots[i]);
+        }
+        if (local.length > 0 && Math.random() < 0.70) return local[Math.floor(Math.random() * local.length)];
+        return spots[Math.floor(Math.random() * spots.length)];
+    }
+
+    Timer {
+        id: roamTimer
+        interval: 9000 + ((root.villagerIndex % 10) * 1800) + Math.floor(Math.random() * 8000)
+        running: root.simRunning
+        repeat: true
+        onTriggered: {
+            roamTimer.interval = (root.isLanternWatch ? 16000 : 21000) + Math.floor(Math.random() * (root.isLanternWatch ? 7000 : 18000));
+            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent) return;
+
+            var h = root.currentHour;
+            var data = root.villagerData;
+
+            if (root.isLanternWatch) {
+                var lRoute = ElvenData.LANTERN_ROUTE || [];
+                if (lRoute.length > 0) {
+                    root.lanternWatchIdx = (root.lanternWatchIdx + 1) % lRoute.length;
+                    var ls = lRoute[root.lanternWatchIdx];
+                    root.targetFacingDir = (ls.dir !== undefined) ? ls.dir : 0;
+                    root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, ls));
+                }
+                return;
+            }
+            if (root.isSleeping) {
+                var tb = data.bed || data.home;
+                if (Math.hypot(tb.x - root.currentX, tb.y - root.currentY) > 4) {
+                    root.targetFacingDir = 0;
+                    root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, tb));
+                } else {
+                    root.setLocation(root.currentX, root.currentY, 0);
+                }
+                return;
+            }
+            if ((root.isRaining || root.isSnowing) && h >= 7 && h < 20) {
+                var shelters = [
+                    { x: 874, y: 356, dir: 0 }, { x: 916, y: 356, dir: 0 },
+                    { x: 1222, y: 234, dir: 3 }, { x: 975, y: 704, dir: 3 }
+                ];
+                var sh = shelters[root.villagerIndex % shelters.length];
+                if (Math.hypot(sh.x - root.currentX, sh.y - root.currentY) > 12) {
+                    root.targetFacingDir = sh.dir;
+                    root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, sh));
+                }
+                return;
+            }
+            if (h === 12 && !root.worksLate) {
+                var strolls = [
+                    { x: 822, y: 492, dir: 2 }, { x: 868, y: 492, dir: 1 }, { x: 845, y: 528, dir: 3 },
+                    { x: 625, y: 582, dir: 0 }, { x: 654, y: 418, dir: 0 }, { x: 572, y: 224, dir: 0 },
+                    { x: 1095, y: 214, dir: 3 }, { x: 868, y: 666, dir: 1 }, { x: 626, y: 120, dir: 3 }
+                ];
+                if (root.isAtAnySpot(strolls, 24) && Math.random() < 0.82) return;
+                var st = strolls[Math.floor(Math.random() * strolls.length)];
+                root.targetFacingDir = st.dir;
+                root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, st));
+                return;
+            }
+            if (h >= 20 && h < 23 && !root.worksLate) {
+                var eSpot = (root.eveningTarget && root.eveningTarget.spot) ? root.eveningTarget.spot : data.hall;
+                if (eSpot && Math.hypot(eSpot.x - root.currentX, eSpot.y - root.currentY) > 8) {
+                    root.targetFacingDir = (eSpot.dir !== undefined) ? eSpot.dir : 0;
+                    root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, eSpot));
+                }
+                return;
+            }
+            var atWork = root.isActionSpot || root.isAtAnySpot(data.workSpots, 20);
+            if (atWork && Math.random() < (root.isActionSpot ? 0.68 : 0.60)) return;
+
+            if (data.workSpots && data.workSpots.length > 0) {
+                var ws = root.pickLocalWorkSpot(data.workSpots);
+                root.targetFacingDir = (ws.dir !== undefined) ? ws.dir : 0;
+                root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, ws));
+            } else if (data.work) {
+                root.targetFacingDir = 0;
+                root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, data.work));
+            }
+        }
+    }
+}

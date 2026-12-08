@@ -1,0 +1,148 @@
+import QtQuick
+import "VillageConfig.js" as Config
+import "../Singletons"
+
+Item {
+    id: root
+
+    property string ramName: "Bramble"
+    property real currentX: 1320
+    property real currentY: 174
+    property real minX: 1266
+    property real maxX: 1412
+    property real minY: 162
+    property real maxY: 192
+    property int ramIndex: 0
+    property bool simRunning: true
+    property int currentHour: (new Date()).getHours()
+
+    property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
+    property int currentFrame: 1
+    property int animStep: 0
+    property bool isMoving: false
+    property real targetX: currentX
+    property real targetY: currentY
+
+    readonly property bool isResting: (currentHour >= 23 || currentHour < 5)
+
+    x: Math.round(currentX - 16)
+    y: Math.round(currentY - 30)
+    width: 32
+    height: 32
+    z: Math.round(currentY)
+
+    Component.onCompleted: {
+        wanderTimer.interval = 2000 + (ramIndex * 900) % 3500;
+        wanderTimer.start();
+    }
+
+    Item {
+        anchors.fill: parent
+        clip: true
+        Image {
+            source: Config.assetUrl("craftpix_highland_ram.png")
+            smooth: false
+            fillMode: Image.Pad
+            x: -(root.isMoving ? (root.currentFrame % 6) : (root.currentFrame % 4)) * 32
+            y: -(root.facingDirection + (root.isMoving ? 0 : 4)) * 32
+        }
+    }
+
+    Timer {
+        interval: 50
+        running: root.simRunning && root.isMoving && !root.isResting
+        repeat: true
+        onTriggered: {
+            var dx = root.targetX - root.currentX;
+            var dy = root.targetY - root.currentY;
+            var dist = Math.hypot(dx, dy);
+            var step = 12.0 * 0.05;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                root.facingDirection = dx < 0 ? 1 : 2;
+            } else {
+                root.facingDirection = dy < 0 ? 3 : 0;
+            }
+            if (dist <= step) {
+                root.currentX = root.targetX;
+                root.currentY = root.targetY;
+                root.isMoving = false;
+                root.currentFrame = 1;
+            } else {
+                root.currentX += (dx / dist) * step;
+                root.currentY += (dy / dist) * step;
+            }
+        }
+    }
+
+    Timer {
+        interval: 145
+        running: root.simRunning && root.isMoving && !root.isResting
+        repeat: true
+        onTriggered: {
+            root.currentFrame = (root.currentFrame + 1) % 6;
+        }
+    }
+
+    Timer {
+        interval: 360
+        running: root.simRunning && !root.isMoving && !root.isResting
+        repeat: true
+        onTriggered: {
+            root.currentFrame = (root.currentFrame + 1) % 4;
+        }
+    }
+
+    Timer {
+        id: wanderTimer
+        interval: 4200
+        running: root.simRunning
+        repeat: true
+        onTriggered: {
+            if (root.isResting) {
+                root.isMoving = false;
+                root.currentFrame = 1;
+                return;
+            }
+            if (!root.isMoving) {
+                root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
+                root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
+                root.isMoving = true;
+            }
+            interval = 3500 + Math.floor(Math.random() * 4500);
+        }
+    }
+
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: ramLbl.implicitWidth + 8
+        height: ramLbl.implicitHeight + 4
+        radius: 3
+        color: "#ee1b140e"
+        border.width: 1
+        border.color: "#845e3c"
+        opacity: hoverArea.containsMouse ? 1 : 0
+        visible: opacity > 0
+        z: 50
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+
+        Text {
+            id: ramLbl
+            anchors.centerIn: parent
+            text: root.ramName + " (Highland Ram)" + (root.isResting ? " · Asleep" : "")
+            color: "#f6e2b6"
+            font.family: Theme.font
+            font.pixelSize: 9
+            font.bold: true
+        }
+    }
+
+    MouseArea {
+        id: hoverArea
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        cursorShape: Qt.ArrowCursor
+    }
+}

@@ -1,0 +1,36 @@
+# Build outputs & caches
+standalone/build/
+standalone/build-win/
+standalone/dist/
+build-win/
+dist/
+*.zip
+*.tar.gz
+*.rcc
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Third-party commercial source packs & reference media (NEVER commit to public repo!)
+app/addons/SuperRetroWorld_Farming/
+art/craftpix/
+reference/
+*.psd
+*.aseprite
+*.xcf
+
+# Backups, logs & local state
+.backups/
+*.log
+desktop_widget/.last_realm
+desktop_widget/.last_palette
+desktop_widget/.village_state.json
+investigation.cany/
+
+# Godot cache & import metadata
+app/.godot/
+*.import
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,741 @@
+import QtQuick
+import "../Singletons"
+import "VillageConfig.js" as Config
+import "VillageSimEngine.js" as SimEngine
+
+// Unified Villager base component shared across all 5 Widgetwick villages.
+// Standardizes 1.25x pixel-art scale, drag-and-drop, WASD possession indicator,
+// delivery cargo icons, emote bubbles, sleeping Zzz, handheld watch lantern,
+// 30 FPS path following, and dialogue/speech gesture timers.
+Item {
+    id: root
+
+    // Core identity & world state
+    property var villagerData: null
+    property var dataModule: null
+    property real currentX: (villagerData && villagerData.home) ? villagerData.home.x : 480
+    property real currentY: (villagerData && villagerData.home) ? villagerData.home.y : 320
+    property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
+    property int targetFacingDir: 0
+    property int idleCol: 1         // 0 for V1 legacy sprites (0=idle, 1/2=steps), 1 for V2-V5 (1=idle, 0/2=steps)
+    property int currentFrame: idleCol
+
+    // Movement & interaction state
+    property bool isMoving: false
+    property bool isWorking: false
+    property bool isDragging: false
+    property bool dragMoved: false
+    property real dragStartX: 0
+    property real dragStartY: 0
+    property real dragOffsetX: 0
+    property real dragOffsetY: 0
+    property bool inDialogue: false
+    property bool isSpeaking: false
+    property bool waitingForMeetup: false
+    property bool simRunning: true
+    property int villagerIndex: 0
+    property int currentHour: (new Date()).getHours()
+    property int currentMinute: (new Date()).getMinutes()
+    property int carriedItemIndex: -1
+    property var eveningTarget: null
+    property bool isMounted: false
+    property bool inBoat: false
+    property bool isRaining: false
+    property bool isSnowing: false
+    property bool busyWithEvent: false
+    property var spreadDestinationFn: null
+    property bool useExternalNameTag: false
+    property bool isAway: false
+    property bool isPossessed: false
+    property bool isSleeping: false
+    property bool isNightWatch: false
+    property bool isUnderMountain: false
+    property bool showMineInterior: false
+    property string activeEmote: ""
+
+    // Visual & animation parameters (overrideable by biome subclasses)
+    property int frameW: 16
+    property int frameH: 20
+    property real spriteScale: Config.VILLAGER_SCALE
+    property real extraBobY: 0
+    property string spriteSource: villagerData ? (villagerData.sprite || villagerData.humanSprite || "") : ""
+    property string mountedSpriteSource: Config.assetUrl("villager_ragnar_mounted.png")
+    property string actionSpriteSource: ""
+    property bool isActionSpot: false
+    property int actionFrame: Math.floor(Math.random() * 3)
+    property int actionSwingCount: Math.floor(Math.random() * 3)
+    property bool actionInBreather: (Math.random() < 0.45)
+    property real actionTempoScale: 0.72 + Math.random() * 0.68
+    property int actionJitterMs: Math.floor(Math.random() * 140)
+    property int actionBreatherMs: 450 + Math.floor(Math.random() * 2400)
+    property int actionMaxSwings: 2 + Math.floor(Math.random() * 4)
+    property real moveSpeed: 28.0
+    property real transformGlow: 0.0
+    property color blanketColor: "#5c4838"
+    property color blanketBorderColor: "#84654c"
+    property string hoverLabel: villagerData
+        ? (villagerData.name + (villagerData.role ? (" (" + villagerData.role + ")") : "")
+            + (root.isPossessed ? " · Controlled"
+                : (root.isSleeping ? " · Asleep"
+                    : (root.inDialogue ? " · Chatting" : ""))))
+        : ""
+    property bool enableInlineTooltip: false
+
+    onIsActionSpotChanged: {
+        if (!isActionSpot) {
+            actionFrame = 0;
+            actionSwingCount = 0;
+            actionInBreather = false;
+        } else {
+            // Desynchronize working animations organically so groups never bob in lockstep!
+            actionTempoScale = 0.72 + Math.random() * 0.68;
+            actionJitterMs = Math.floor(Math.random() * 140);
+            actionMaxSwings = 2 + Math.floor(Math.random() * 4);
+            if (Math.random() < 0.45) {
+                actionInBreather = true;
+                actionBreatherMs = 350 + Math.floor(Math.random() * 2300);
+                actionFrame = 0;
+                actionSwingCount = 0;
+            } else {
+                actionInBreather = false;
+                actionFrame = Math.floor(Math.random() * 3);
+                actionSwingCount = Math.floor(Math.random() * actionMaxSwings);
+            }
+        }
+    }
+
+    // Extra biome visuals slot (e.g., Kragdûr ale tankard, Duskhollow moon aura)
+    property alias extraVisuals: extraVisualsSlot.data
+
+    readonly property bool isTuckedIn: root.isSleeping && !root.isMoving
+    readonly property bool isHovered: mouseArea.containsMouse
+    readonly property real drawW: Math.round(root.frameW * root.spriteScale)
+    readonly property real drawH: Math.round(root.frameH * root.spriteScale)
+
+    property var pathQueue: []
+
+    // Unified signals (preserving both V1-V3 and V4-V5 signal names for full compatibility)
+    signal villagerClicked(var data, real sceneX, real sceneY)
+    signal clicked(var data, real sx, real sy)
+    signal villagerDropped(var data, real sceneX, real sceneY)
+    signal hoveredChanged(var villager, bool hovered)
+    signal reachedDestination()
+    signal actionFrameAdvanced(int frame, int swingCount)
+
+    visible: !root.isAway && !root.inBoat && opacity > 0.01
+    opacity: (root.isUnderMountain && !root.showMineInterior) ? 0.0 : 1.0
+    Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
+
+    x: Math.round(currentX - drawW * 0.5)
+    y: Math.round(currentY - drawH + 3 + extraBobY)
+    width: drawW
+    height: drawH
+    z: root.isDragging
+        ? 1450
+        : (root.isUnderMountain ? (148 + Math.round(currentY * 0.25)) : Math.round(currentY))
+
+    function _stepCols() {
+        return (root.idleCol === 0) ? [1, 2] : [0, 2];
+    }
+
+    function showEmote(kind, durationMs) {
+        if (!kind) return;
+        root.activeEmote = kind;
+        emoteCanvas.requestPaint();
+        emoteHideTimer.interval = durationMs || 2200;
+        emoteHideTimer.restart();
+    }
+
+    function faceTowards(tx, ty) {
+        var dx = tx - root.currentX;
+        var dy = ty - root.currentY;
+        if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
+            root.facingDirection = (dx > 0) ? 2 : 1;
+        } else {
+            root.facingDirection = (dy > 0) ? 0 : 3;
+        }
+        root.targetFacingDir = root.facingDirection;
+    }
+
+    property real taskOverrideUntilMs: 0
+    readonly property bool hasTaskOverride: taskOverrideUntilMs > Date.now()
+
+    function setLocation(nx, ny, dir) {
+        root.currentX = SimEngine.clamp(nx, 16, Config.WORLD_W - 16);
+        root.currentY = SimEngine.clamp(ny, 16, Config.WORLD_H - 16);
+        if (dir !== undefined && dir !== null && typeof dir === "number") {
+            root.facingDirection = dir;
+            root.targetFacingDir = dir;
+        }
+        root.pathQueue = [];
+        root.isMoving = false;
+        root.currentFrame = root.idleCol;
+    }
+
+    function navigateTo(targetOrWaypoints, ty, endDir, speedOverride) {
+        if (root.isDragging || root.isPossessed) return;
+        if (Array.isArray(targetOrWaypoints)) {
+            if (targetOrWaypoints.length === 0) return;
+            var q = [];
+            for (var i = 0; i < targetOrWaypoints.length; i++) q.push(targetOrWaypoints[i]);
+            root.pathQueue = q;
+            var last = q[q.length - 1];
+            if (last && last.dir !== undefined) root.targetFacingDir = last.dir;
+            root.isMoving = true;
+            return;
+        }
+        var pts = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, targetOrWaypoints, ty);
+        root.pathQueue = pts;
+        if (endDir !== undefined && endDir !== null) {
+            root.targetFacingDir = endDir;
+        }
+        if (speedOverride !== undefined && speedOverride > 0) {
+            root.moveSpeed = speedOverride;
+        }
+        root.isMoving = pts.length > 0;
+    }
+
+    function isAtAnySpot(spots, tol) {
+        if (!spots || spots.length === 0) return false;
+        var t = (tol !== undefined) ? tol : 18.0;
+        for (var i = 0; i < spots.length; i++) {
+            if (Math.hypot(spots[i].x - root.currentX, spots[i].y - root.currentY) <= t) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function pickWorkSpot() {
+        if (!root.villagerData || !root.villagerData.workSpots || root.villagerData.workSpots.length === 0) {
+            return (root.villagerData && root.villagerData.home) ? root.villagerData.home : { x: root.currentX, y: root.currentY, dir: 0 };
+        }
+        var spots = root.villagerData.workSpots;
+        return spots[Math.floor(Math.random() * spots.length)];
+    }
+
+    function restorePostDialogueState() {
+        root.currentFrame = root.idleCol;
+        if (!root.villagerData) return;
+        if (root.isSleeping) {
+            root.facingDirection = 0;
+            root.targetFacingDir = 0;
+            return;
+        }
+        if (root.villagerData.workSpots && root.villagerData.workSpots.length > 0) {
+            var bestDir = root.facingDirection;
+            var bestDist = 1e9;
+            for (var i = 0; i < root.villagerData.workSpots.length; i++) {
+                var ws = root.villagerData.workSpots[i];
+                var d = Math.hypot(ws.x - root.currentX, ws.y - root.currentY);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestDir = (ws.dir !== undefined) ? ws.dir : 0;
+                }
+            }
+            if (bestDist < 28) {
+                root.facingDirection = bestDir;
+                root.targetFacingDir = bestDir;
+                root.isWorking = true;
+            }
+        }
+    }
+
+    Timer {
+        id: emoteHideTimer
+        interval: 2200
+        repeat: false
+        onTriggered: root.activeEmote = ""
+    }
+
+    // Player possession ring (visible when user possesses this villager in ANY of the 5 villages!)
+    Rectangle {
+        visible: root.isPossessed
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -2
+        width: Math.max(18, root.drawW)
+        height: 7
+        radius: 4
+        color: "#3868e882"
+        border.width: 1
+        border.color: "#b896ffa8"
+        z: -1
+    }
+
+    // Optional transformation glow halo (e.g. Duskhollow werewolf lunar shift)
+    Rectangle {
+        visible: root.transformGlow > 0.01
+        anchors.centerIn: parent
+        width: root.drawW * (0.9 + (1.0 - root.transformGlow) * 1.1)
+        height: width
+        radius: width * 0.5
+        color: "transparent"
+        border.width: 2
+        border.color: Qt.rgba(0.68, 0.90, 1.0, root.transformGlow * 0.85)
+        z: 18
+    }
+
+    // Emote Bubble (floating above head)
+    Item {
+        visible: root.activeEmote.length > 0 && !root.isSleeping
+        width: 13
+        height: 13
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        z: 16
+
+        Canvas {
+            id: emoteCanvas
+            anchors.fill: parent
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                var k = root.activeEmote;
+                if (!k) return;
+                ctx.fillStyle = "#fff8eb";
+                ctx.fillRect(1, 1, 11, 10);
+                ctx.fillStyle = "#3a2418";
+                ctx.fillRect(1, 0, 11, 1);
+                ctx.fillRect(1, 11, 11, 1);
+                ctx.fillRect(0, 1, 1, 10);
+                ctx.fillRect(12, 1, 1, 10);
+                ctx.fillRect(5, 12, 3, 1);
+
+                if (k === "heart") {
+                    ctx.fillStyle = "#d9464f";
+                    ctx.fillRect(3, 3, 2, 2); ctx.fillRect(8, 3, 2, 2);
+                    ctx.fillRect(2, 4, 9, 2); ctx.fillRect(3, 6, 7, 2);
+                    ctx.fillRect(5, 8, 3, 1); ctx.fillRect(6, 9, 1, 1);
+                } else if (k === "note" || k === "music") {
+                    ctx.fillStyle = "#2f5f8a";
+                    ctx.fillRect(5, 2, 5, 1); ctx.fillRect(5, 3, 1, 5);
+                    ctx.fillRect(9, 3, 1, 4); ctx.fillRect(3, 7, 3, 2);
+                    ctx.fillRect(7, 6, 3, 2);
+                } else if (k === "drop") {
+                    ctx.fillStyle = "#3a7ec4";
+                    ctx.fillRect(6, 2, 1, 2); ctx.fillRect(5, 4, 3, 2);
+                    ctx.fillRect(4, 6, 5, 3); ctx.fillRect(5, 9, 3, 1);
+                } else if (k === "wave") {
+                    ctx.fillStyle = "#487c4e";
+                    ctx.fillRect(3, 6, 2, 2); ctx.fillRect(6, 4, 2, 4);
+                    ctx.fillRect(9, 3, 1, 4);
+                } else if (k === "dizzy") {
+                    ctx.fillStyle = "#9c6222";
+                    ctx.fillRect(3, 3, 7, 1); ctx.fillRect(9, 4, 1, 5);
+                    ctx.fillRect(4, 8, 5, 1); ctx.fillRect(4, 5, 1, 3);
+                    ctx.fillRect(5, 5, 3, 1);
+                } else if (k === "hammer") {
+                    ctx.fillStyle = "#5c4636"; ctx.fillRect(6, 5, 1, 5);
+                    ctx.fillStyle = "#4b5563"; ctx.fillRect(3, 2, 7, 3);
+                } else if (k === "toast" || k === "mug") {
+                    ctx.fillStyle = "#c88628"; ctx.fillRect(4, 4, 5, 6);
+                    ctx.fillStyle = "#fff5d8"; ctx.fillRect(4, 2, 5, 2);
+                } else {
+                    ctx.fillStyle = "#c87d28";
+                    ctx.fillRect(6, 2, 1, 5); ctx.fillRect(6, 8, 1, 2);
+                }
+            }
+        }
+    }
+
+    // Soft grounded shadow at feet
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.isDragging ? -2 : 1
+        width: root.isMounted ? 26 : (root.isDragging ? 10 : Math.round(root.frameW * 0.85))
+        height: root.isMounted ? 6 : (root.isDragging ? 4 : 5)
+        radius: 3
+        color: root.isDragging ? "#33000000" : "#22000000"
+        visible: !root.isSleeping
+    }
+
+    // Standard Walking/Idle Sprite (uniform 1.25x canonical pixel scale!)
+    Item {
+        id: spriteBox
+        width: root.frameW
+        height: root.frameH
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.isDragging ? 4 : 0
+        clip: true
+        scale: root.spriteScale
+        transformOrigin: Item.Bottom
+        visible: !actionSpriteBox.visible && !mountedSpriteBox.visible
+
+        Image {
+            id: spriteSheet
+            source: root.spriteSource
+            smooth: false
+            fillMode: Image.Pad
+            x: -root.currentFrame * root.frameW
+            y: -root.facingDirection * root.frameH
+        }
+    }
+
+    // Optional 32x32 Mounted Cavalry Sprite (e.g. Ragnar on Stormhoof)
+    Item {
+        id: mountedSpriteBox
+        width: 32
+        height: 32
+        visible: root.isMounted && !root.isSleeping
+        scale: root.spriteScale
+        transformOrigin: Item.Bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -2
+        clip: true
+
+        Image {
+            source: root.mountedSpriteSource
+            smooth: false
+            fillMode: Image.Pad
+            x: -root.currentFrame * 32
+            y: -root.facingDirection * 32
+        }
+    }
+
+    // 32x32 Work Action Sprite (hoeing, chopping, forging, harp, archery, wolf craft)
+    Item {
+        id: actionSpriteBox
+        width: 32
+        height: 32
+        visible: root.isActionSpot && !root.isMounted && root.actionSpriteSource.length > 0
+        scale: root.spriteScale
+        transformOrigin: Item.Bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -6
+        clip: true
+
+        Image {
+            source: root.actionSpriteSource
+            smooth: false
+            fillMode: Image.Pad
+            x: -root.actionFrame * 32
+            y: -root.facingDirection * 32
+        }
+    }
+
+    // Biome-specific visual overlay hook (tankards, extra props)
+    Item {
+        id: extraVisualsSlot
+        anchors.fill: parent
+        z: 8
+    }
+
+    // Cozy bedtime blanket tucked over legs when sleeping
+    Rectangle {
+        visible: root.isTuckedIn
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 1
+        width: 18
+        height: 11
+        radius: 2
+        color: root.blanketColor
+        border.width: 1
+        border.color: root.blanketBorderColor
+        z: 5
+    }
+
+    // Floating sleepy "z Z z" indicator
+    Item {
+        visible: root.isSleeping
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        z: 10
+
+        Text {
+            text: "z Z z"
+            color: "#c2d8f2"
+            font.family: Theme.font
+            font.pixelSize: 8
+            font.bold: true
+        }
+
+        SequentialAnimation on y {
+            running: root.simRunning && root.isSleeping
+            loops: Animation.Infinite
+            NumberAnimation { from: 0; to: -6; duration: 1600; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: -6; to: 0; duration: 1600; easing.type: Easing.InOutQuad }
+        }
+        SequentialAnimation on opacity {
+            running: root.simRunning && root.isSleeping
+            loops: Animation.Infinite
+            NumberAnimation { from: 0.4; to: 0.95; duration: 1600; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: 0.95; to: 0.4; duration: 1600; easing.type: Easing.InOutQuad }
+        }
+    }
+
+    // Handheld glowing brass watch lantern during Night Watch patrol
+    Item {
+        visible: root.isNightWatch && !root.isSleeping && !root.isMounted
+        x: (root.facingDirection === 1) ? 0 : ((root.facingDirection === 2) ? (root.drawW - 6) : (root.drawW - 7))
+        y: Math.round(root.drawH * 0.5) + (root.isMoving && root.currentFrame !== root.idleCol ? -1 : 0)
+        width: 6
+        height: 8
+        z: 9
+
+        Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#38ffcf68" }
+        Rectangle { x: 1; y: 0; width: 4; height: 2; color: "#2b221e" }
+        Rectangle { x: 1; y: 6; width: 4; height: 2; color: "#2b221e" }
+        Rectangle { x: 1; y: 2; width: 4; height: 4; color: "#ffcf5e"; border.width: 1; border.color: "#7a4a1e" }
+        Rectangle { x: 2; y: 3; width: 2; height: 2; color: "#fff8d4" }
+    }
+
+    // Carried delivery cargo icon hovering above hands while hauling (ALL 5 villages!)
+    Item {
+        visible: root.carriedItemIndex >= 0 && !root.isSleeping
+        width: 16
+        height: 16
+        clip: true
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: -2
+        z: 12
+
+        Image {
+            source: Config.assetUrl("delivery_item_icons.png")
+            smooth: false
+            fillMode: Image.Pad
+            x: -(root.carriedItemIndex >= 0 ? root.carriedItemIndex : 0) * 16
+            y: 0
+        }
+
+        SequentialAnimation on y {
+            running: root.simRunning && root.isMoving && root.carriedItemIndex >= 0
+            loops: Animation.Infinite
+            NumberAnimation { from: 0; to: -2; duration: 160 }
+            NumberAnimation { from: -2; to: 0; duration: 160 }
+        }
+    }
+
+    // Optional inline hover tooltip (when scene does not draw an external name tag)
+    Rectangle {
+        visible: root.enableInlineTooltip && !root.useExternalNameTag && root.isHovered && root.hoverLabel.length > 0 && !root.isDragging
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 4
+        width: tipText.implicitWidth + 8
+        height: tipText.implicitHeight + 4
+        radius: 3
+        color: "#dc16120e"
+        border.width: 1
+        border.color: "#b0845e3c"
+        z: 25
+
+        Text {
+            id: tipText
+            anchors.centerIn: parent
+            text: root.hoverLabel
+            color: "#fff2df"
+            font.family: Theme.font
+            font.pixelSize: 8
+            font.bold: true
+        }
+    }
+
+    // Step Animation Timer while moving
+    Timer {
+        interval: 160
+        running: root.simRunning && root.isMoving && !root.isSleeping
+        repeat: true
+        onTriggered: {
+            var cols = root._stepCols();
+            root.currentFrame = (root.currentFrame === cols[0]) ? cols[1] : cols[0];
+        }
+    }
+
+    // Randomized Organic Action Sprite Animation Timer (desynchronized tempo, jitter & breathers!)
+    Timer {
+        interval: {
+            if (root.actionInBreather) return root.actionBreatherMs;
+            var baseMs = (root.actionFrame === 0) ? 290 : ((root.actionFrame === 1) ? 225 : 370);
+            return Math.max(120, Math.round(baseMs * root.actionTempoScale) + root.actionJitterMs);
+        }
+        running: root.simRunning && root.isActionSpot && root.actionSpriteSource.length > 0 && !root.isMounted
+        repeat: true
+        onTriggered: {
+            root.actionJitterMs = Math.floor(Math.random() * 115);
+            if (root.actionInBreather) {
+                root.actionInBreather = false;
+                root.actionFrame = 0;
+                root.actionSwingCount = 0;
+                root.actionTempoScale = 0.72 + Math.random() * 0.68;
+                root.actionMaxSwings = 2 + Math.floor(Math.random() * 4);
+                return;
+            }
+            if (root.actionFrame === 0) {
+                root.actionFrame = 1;
+            } else if (root.actionFrame === 1) {
+                root.actionFrame = 2;
+                root.actionSwingCount++;
+                root.actionFrameAdvanced(2, root.actionSwingCount);
+            } else {
+                if (root.actionSwingCount >= root.actionMaxSwings) {
+                    root.actionInBreather = true;
+                    root.actionBreatherMs = 1100 + Math.floor(Math.random() * 2900);
+                    root.actionFrame = 0;
+                } else {
+                    root.actionFrame = 0;
+                }
+            }
+        }
+    }
+
+    // Idle Micro-Work Animation Timer
+    Timer {
+        interval: 1800 + (root.villagerIndex * 350)
+        running: root.simRunning && !root.isMoving && !root.inDialogue && !root.isSleeping && !root.isActionSpot && !root.isPossessed
+        repeat: true
+        onTriggered: {
+            if (root.currentFrame === root.idleCol) {
+                var cols = root._stepCols();
+                root.currentFrame = (Math.random() > 0.5) ? cols[0] : cols[1];
+                actionResetTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: actionResetTimer
+        interval: 450
+        onTriggered: {
+            if (!root.isMoving && !root.isSpeaking) root.currentFrame = root.idleCol;
+        }
+    }
+
+    // Speaking Gesture Timer
+    Timer {
+        interval: 320
+        running: root.simRunning && root.isSpeaking
+        repeat: true
+        onTriggered: {
+            if (root.currentFrame === root.idleCol) {
+                var cols = root._stepCols();
+                root.currentFrame = (Math.random() > 0.4) ? cols[0] : cols[1];
+            } else {
+                root.currentFrame = root.idleCol;
+            }
+        }
+    }
+
+    onIsSpeakingChanged: {
+        if (!isSpeaking && inDialogue) {
+            currentFrame = root.idleCol;
+        }
+    }
+
+    // Path Movement Update Timer (30 FPS)
+    Timer {
+        interval: 33
+        running: root.simRunning && !root.isPossessed && !root.isDragging && root.pathQueue.length > 0
+        repeat: true
+        onTriggered: {
+            if (root.pathQueue.length === 0) {
+                root.isMoving = false;
+                root.currentFrame = root.idleCol;
+                root.facingDirection = root.targetFacingDir;
+                return;
+            }
+            var target = root.pathQueue[0];
+            var dx = target.x - root.currentX;
+            var dy = target.y - root.currentY;
+            var dist = Math.hypot(dx, dy);
+
+            if (dist < 2.5) {
+                root.currentX = target.x;
+                root.currentY = target.y;
+                root.pathQueue.shift();
+                if (root.pathQueue.length === 0) {
+                    root.isMoving = false;
+                    root.currentFrame = root.idleCol;
+                    root.facingDirection = root.targetFacingDir;
+                    root.reachedDestination();
+                }
+                return;
+            }
+
+            root.isMoving = true;
+            var step = root.moveSpeed * 0.033;
+            if (step > dist) step = dist;
+            root.currentX += (dx / dist) * step;
+            root.currentY += (dy / dist) * step;
+
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                root.facingDirection = (dx > 0) ? 2 : 1;
+            } else {
+                root.facingDirection = (dy > 0) ? 0 : 3;
+            }
+        }
+    }
+
+    // Unified Click + Drag-and-Drop + Hover MouseArea (ALL 5 villages!)
+    MouseArea {
+        id: mouseArea
+        anchors.fill: parent
+        anchors.margins: -3
+        hoverEnabled: true
+        cursorShape: root.isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        preventStealing: true
+
+        onContainsMouseChanged: root.hoveredChanged(root, containsMouse)
+
+        onPressed: function(mouse) {
+            if (root.isPossessed) return;
+            var pt = mapToItem(root.parent, mouse.x, mouse.y);
+            root.dragStartX = pt.x;
+            root.dragStartY = pt.y;
+            root.dragOffsetX = root.currentX - pt.x;
+            root.dragOffsetY = root.currentY - pt.y;
+            root.dragMoved = false;
+            root.isDragging = true;
+            root.pathQueue = [];
+            root.isMoving = false;
+            mouse.accepted = true;
+        }
+
+        onPositionChanged: function(mouse) {
+            if (!root.isDragging) return;
+            var pt = mapToItem(root.parent, mouse.x, mouse.y);
+            if (!root.dragMoved && Math.hypot(pt.x - root.dragStartX, pt.y - root.dragStartY) > 4) {
+                root.dragMoved = true;
+            }
+            if (root.dragMoved) {
+                root.currentX = SimEngine.clamp(pt.x + root.dragOffsetX, 16, Config.WORLD_W - 16);
+                root.currentY = SimEngine.clamp(pt.y + root.dragOffsetY, 16, Config.WORLD_H - 16);
+            }
+        }
+
+        onReleased: function(mouse) {
+            var wasDragged = root.dragMoved;
+            root.isDragging = false;
+            root.dragMoved = false;
+            if (!root.villagerData) return;
+            if (wasDragged) {
+                if (root.dataModule && typeof root.dataModule.pushOutsideSolidProps === "function") {
+                    var safe = root.dataModule.pushOutsideSolidProps(root.currentX, root.currentY);
+                    if (safe) {
+                        root.currentX = safe.x;
+                        root.currentY = safe.y;
+                    }
+                }
+                root.restorePostDialogueState();
+                root.showEmote("dizzy", 2400);
+                root.villagerDropped(root.villagerData, root.currentX, root.currentY);
+            } else {
+                root.villagerClicked(root.villagerData, root.currentX, root.currentY);
+                root.clicked(root.villagerData, root.currentX, root.currentY);
+            }
+        }
+
+        onCanceled: {
+            root.isDragging = false;
+            root.dragMoved = false;
+        }
+    }
+}
