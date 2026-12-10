@@ -30,7 +30,7 @@
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.5"
+#define WIDGETWICK_VERSION "1.0.6"
 #endif
 
 static const char *kGitHubLatestReleaseApi =

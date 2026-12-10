@@ -54,80 +54,109 @@ Item {
             fillMode: Image.PreserveAspectFit
             smooth: true
 
-            // Interactive Realm Pins (normalized to 1280x800 map coordinates)
+            // Interactive Realm Pins (normalized to 1280x800 reworked Cartographer's Map coordinates)
             Repeater {
                 model: [
                     {
                         id: "main",
                         label: "Widgetwick",
-                        note: "Lakefront valley, farms, tavern, windmill, and Klara's studio.",
-                        nx: 615.0 / 1280.0,
-                        ny: 230.0 / 800.0
+                        note: "Lakefront market valley, farms, tavern, windmill, and Klara's studio.",
+                        nx: 625.0 / 1280.0,
+                        ny: 404.0 / 800.0
                     },
                     {
                         id: "elven",
                         label: "Imladris Glade",
-                        note: "Starlight Lagoon, Grand Hall, Observatory, and sanctuary island.",
-                        nx: 332.0 / 1280.0,
-                        ny: 558.0 / 800.0
+                        note: "Golden river sanctuary, Starlight Lagoon, Grand Hall, and Observatory.",
+                        nx: 300.0 / 1280.0,
+                        ny: 618.0 / 800.0
                     },
                     {
                         id: "undercanopy",
                         label: "The Under-Canopy",
-                        note: "Crossroads Pavilion, Waterwheel Forge, Canteen Hall, and glowing creek.",
-                        nx: 932.0 / 1280.0,
-                        ny: 556.0 / 800.0
+                        note: "Great Root & Spore Woods, Waterwheel Forge, Canteen, and Lily-Pad Creek.",
+                        nx: 950.0 / 1280.0,
+                        ny: 618.0 / 800.0
                     },
                     {
                         id: "duskhollow",
                         label: "Duskhollow Village",
-                        note: "Nocturnal alpine gorge: 36 human villagers who transform into werewolves at night.",
+                        note: "Nocturnal alpine gorge, Moon-Tarn, and the Howling Ring.",
                         nx: 215.0 / 1280.0,
-                        ny: 265.0 / 800.0
+                        ny: 332.0 / 800.0
                     },
                     {
                         id: "kragdur",
                         label: "Kragdûr Hold",
-                        note: "All-stone Dwarven mining hold north of Widgetwick Lake: 32 Knurla dwarves, 6 Goblin miners & north cliff mines.",
-                        nx: 615.0 / 1280.0,
-                        ny: 72.0 / 800.0
+                        note: "Ironspine mountain mines, Blast Foundry, Mead Hall, and north Ore Pier.",
+                        nx: 640.0 / 1280.0,
+                        ny: 122.0 / 800.0
                     },
                     {
                         id: "vilewick",
                         label: "Vilewick Under-Lair",
-                        note: "16-chamber subterranean evil labyrinth: 27 caped minions, summoning rituals, mad lab, dense carnivorous plantation & slime farm!",
-                        nx: 955.0 / 1280.0,
-                        ny: 245.0 / 800.0
+                        note: "Obsidian Crags cavern gate & 16 vaulted subterranean chambers below.",
+                        nx: 1035.0 / 1280.0,
+                        ny: 325.0 / 800.0
                     }
                 ]
 
                 delegate: Item {
+                    id: pinItem
                     required property var modelData
                     readonly property bool isHere: root.currentRealm === modelData.id
+                    readonly property bool showBelow: modelData.ny < 0.25
                     x: Math.round(mapImage.width * modelData.nx - width / 2)
                     y: Math.round(mapImage.height * modelData.ny - height / 2)
-                    width: Math.round(22 * root.uiScale)
-                    height: Math.round(22 * root.uiScale)
+                    width: Math.round(28 * root.uiScale)
+                    height: Math.round(28 * root.uiScale)
+                    z: pinHover.containsMouse ? 40 : (isHere ? 15 : 10)
+
+                    // Soft pulsing wax-seal ring on current realm
+                    Rectangle {
+                        visible: pinItem.isHere
+                        anchors.centerIn: parent
+                        width: Math.round(22 * root.uiScale)
+                        height: width
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: Math.max(1, Math.round(1.5 * root.uiScale))
+                        border.color: "#ccbf3b2b"
+                        SequentialAnimation on opacity {
+                            running: root.open && pinItem.isHere
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 0.9; to: 0.2; duration: 1100; easing.type: Easing.InOutQuad }
+                            NumberAnimation { from: 0.2; to: 0.9; duration: 1100; easing.type: Easing.InOutQuad }
+                        }
+                    }
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: Math.round((pinHover.containsMouse ? 16 : 12) * root.uiScale)
+                        width: Math.round((pinHover.containsMouse ? 17 : 13) * root.uiScale)
                         height: width
                         radius: width / 2
-                        color: isHere ? "#a6382b" : (pinHover.containsMouse ? "#c88438" : "#784826")
-                        border.width: Math.max(1, Math.round(1.5 * root.uiScale))
+                        color: pinItem.isHere ? "#a6382b" : (pinHover.containsMouse ? "#c88438" : "#784826")
+                        border.width: Math.max(1, Math.round(1.6 * root.uiScale))
                         border.color: "#f6e6c4"
                         Behavior on width { NumberAnimation { duration: 120 } }
                     }
 
-                    // Hover tooltip
+                    // Edge-clamped hover tooltip (flips below for northern pins like Kragdûr)
                     Rectangle {
+                        id: tipBox
                         visible: pinHover.containsMouse
-                        anchors.bottom: parent.top
-                        anchors.bottomMargin: Math.round(4 * root.uiScale)
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: tipCol.implicitWidth + Math.round(14 * root.uiScale)
+                        readonly property real desiredW: tipCol.implicitWidth + Math.round(14 * root.uiScale)
+                        width: Math.min(desiredW, mapImage.width - Math.round(16 * root.uiScale))
                         height: tipCol.implicitHeight + Math.round(8 * root.uiScale)
+                        x: {
+                            var ideal = (pinItem.width - width) * 0.5;
+                            var minX = -pinItem.x + Math.round(8 * root.uiScale);
+                            var maxX = mapImage.width - pinItem.x - width - Math.round(8 * root.uiScale);
+                            return Math.max(minX, Math.min(maxX, ideal));
+                        }
+                        y: pinItem.showBelow
+                            ? (pinItem.height + Math.round(4 * root.uiScale))
+                            : (-height - Math.round(4 * root.uiScale))
                         radius: Math.round(4 * root.uiScale)
                         color: "#f21d1510"
                         border.width: 1
@@ -140,7 +169,7 @@ Item {
                             spacing: 2
 
                             Text {
-                                text: modelData.label + (isHere ? " (You are here)" : " - Click to travel")
+                                text: modelData.label + (pinItem.isHere ? " (You are here)" : " · Click to travel")
                                 color: "#f6e6c8"
                                 font.family: Theme.font
                                 font.pixelSize: Math.round(9.5 * root.uiScale)
