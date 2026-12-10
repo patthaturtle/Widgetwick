@@ -142,6 +142,8 @@ BaseVillageScene {
         villagerRepeater: elvenRepeater
         dataModule: ElvenData
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: "Imladris"
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
@@ -245,6 +247,10 @@ BaseVillageScene {
 
                 Component.onCompleted: {
                     var h = root.currentHour, m = root.currentMinute;
+                    if (modelData.id === "vagrant" && modelData.shelter && (root.isRaining || root.isSnowing || h >= 19 || h < 6)) {
+                        setLocation(modelData.shelter.x, modelData.shelter.y, modelData.shelter.dir || 0);
+                        return;
+                    }
                     if (modelData.isLanternKeeper && (h >= 18 || h < 6)) {
                         var l0 = ElvenData.LANTERN_ROUTE[0];
                         setLocation(l0.x, l0.y, l0.dir);
@@ -317,6 +323,8 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("elven_steed_white.png")
             minX: 270; maxX: 394; minY: 360; maxY: 404; currentX: 312; currentY: 392; facingDirection: 2; moveSpeed: 18.0; detourY: 398
             obstacles: [{ x1: 260, y1: 344, x2: 318, y2: 376 }, { x1: 344, y1: 342, x2: 414, y2: 390 }]
+            stallX: 174; stallY: 382
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
         },
         VillageHorse {
@@ -324,6 +332,8 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("elven_steed_white.png")
             minX: 270; maxX: 394; minY: 360; maxY: 404; currentX: 356; currentY: 398; facingDirection: 1; moveSpeed: 15.0; detourY: 398
             obstacles: [{ x1: 260, y1: 344, x2: 318, y2: 376 }, { x1: 344, y1: 342, x2: 414, y2: 390 }]
+            stallX: 204; stallY: 382
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
         },
         VillageSkiff {
@@ -344,29 +354,38 @@ BaseVillageScene {
             }
         },
         ElvenSwan {
-            id: swanAlqualonde; swanName: "Alqualondë"; currentX: 662; currentY: 702; targetX: 748; targetY: 712; simRunning: root.simRunning
+            id: swanAlqualonde; swanName: "Alqualondë"; currentX: 662; currentY: 702; targetX: 748; targetY: 712
+            shelterX: 644; shelterY: 676; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
             onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "🦢 Gliding serenely beneath the weeping willows of Swan Lagoon.", sx, sy - 6); }
         },
         ElvenSwan {
-            id: swanVingilot; swanName: "Vingilot"; currentX: 742; currentY: 724; targetX: 646; targetY: 696; simRunning: root.simRunning
+            id: swanVingilot; swanName: "Vingilot"; currentX: 742; currentY: 724; targetX: 646; targetY: 696
+            shelterX: 668; shelterY: 678; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
             onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "🦢 Rippling mirror-bright reflections across the turquoise forest pond.", sx, sy - 6); }
         },
         VillageHorse {
             id: hartElen; horseName: "Elen"; horseRole: "Royal White Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
-            minX: 774; maxX: 862; minY: 566; maxY: 624; currentX: 818; currentY: 596; facingDirection: 1; moveSpeed: 16.0; simRunning: root.simRunning
+            minX: 774; maxX: 862; minY: 566; maxY: 624; currentX: 818; currentY: 596; facingDirection: 1; moveSpeed: 16.0
+            stallX: 780; stallY: 572
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Watching serenely from the sunlit forest meadow above Swan Lagoon.", sx, sy - 6); }
         },
         VillageHorse {
             id: hartCala; horseName: "Cala"; horseRole: "White Forest Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
-            minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0; simRunning: root.simRunning
+            minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0
+            stallX: 1094; stallY: 684
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Nibbling tender niphredil leaves in the Golden Orchard.", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Lómelindë"; critterKind: "Rivendell Nightingale"
             spriteSource: Config.assetUrl("animal_bird.png")
-            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0; simRunning: root.simRunning
+            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0
+            shelterX: 720; shelterY: 466; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { elvenEffects.emitHarpNotes(sx, sy - 8, 2); }
         },
         VillageLatrine {

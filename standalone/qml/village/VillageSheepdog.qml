@@ -24,20 +24,49 @@ Item {
     property bool isMoving: false
     property bool simRunning: true
     property int currentHour: 12
+    property bool isRaining: false
     property int dogIndex: 0
     property real moveSpeed: (pathQueue.length > 0) ? 34.0 : 28.0
     property var sheepTargets: []
     property var pathQueue: []
 
-    readonly property bool isNightRest: (currentHour >= 21 || currentHour < 6)
+    readonly property bool isNightRest: (currentHour >= 19 || currentHour < 6) || isRaining
     readonly property bool isMeadowHours: (currentHour >= 9 && currentHour < 17)
+
+    onIsNightRestChanged: {
+        if (root.isNightRest) {
+            var hd = Math.hypot(root.hearthX - root.currentX, root.hearthY - root.currentY);
+            if (hd > 4) {
+                var hPath = VillageData.getPath({ x: root.currentX, y: root.currentY }, { x: root.hearthX, y: root.hearthY });
+                if (hPath && hPath.length > 0) {
+                    root.pathQueue = hPath;
+                    root.targetX = root.pathQueue[0].x;
+                    root.targetY = root.pathQueue[0].y;
+                } else {
+                    root.targetX = root.hearthX;
+                    root.targetY = root.hearthY;
+                }
+                root.isMoving = true;
+            }
+        } else {
+            updateHerdingZone(true);
+        }
+    }
 
     onIsMeadowHoursChanged: {
         updateHerdingZone(true);
     }
 
     Component.onCompleted: {
-        updateHerdingZone(false);
+        if (root.isNightRest) {
+            root.currentX = root.hearthX;
+            root.currentY = root.hearthY;
+            root.targetX = root.hearthX;
+            root.targetY = root.hearthY;
+            root.facingDirection = 0;
+        } else {
+            updateHerdingZone(false);
+        }
     }
 
     function updateHerdingZone(shouldEscort) {

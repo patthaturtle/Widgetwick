@@ -107,9 +107,10 @@ Item {
             if (root.onCustomInteract(v)) return;
         }
 
-        // 2. Talk to nearest villager within 68px
+        // 2. Talk to nearest villager within 68px (never start conversations involving Vagrant)
+        if (v.villagerData.id === "vagrant") return;
         var near = SimEngine.pickNearestVillager(root.villagerRepeater, v.currentX, v.currentY, v.villagerData.id, 68.0);
-        if (near && near.villagerData) {
+        if (near && near.villagerData && near.villagerData.id !== "vagrant") {
             v.faceTowards(near.currentX, near.currentY);
             near.faceTowards(v.currentX, v.currentY);
             near.showEmote("wave", 1800);
@@ -117,7 +118,7 @@ Item {
                 root.sceneRoot.startImmediateDialogue(v, near);
             } else if (root.bubbleItem) {
                 root.bubbleItem.show(near.villagerData.name, near.villagerData.role,
-                    "Hail, " + v.villagerData.name + "! Good to see you strolling the paths.",
+                    "Hey " + v.villagerData.name + ", good to see you out and about.",
                     near.currentX, near.currentY);
             }
             return;

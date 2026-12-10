@@ -19,7 +19,7 @@
 #include <QWindow>
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.3"
+#define WIDGETWICK_VERSION "1.0.4"
 #endif
 
 static bool detectWaylandLayerShellAvailable()

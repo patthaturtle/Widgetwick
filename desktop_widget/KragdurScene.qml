@@ -81,6 +81,8 @@ BaseVillageScene {
         villagerRepeater: kragRepeater
         dataModule: KragData
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: "Kragdûr"
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
@@ -382,7 +384,7 @@ BaseVillageScene {
                 required property var modelData; required property int index
                 kind: "sheep"; animalName: modelData.name || "Flint"
                 pastureX: modelData.x; pastureY: modelData.y; stallX: modelData.stallX; stallY: modelData.stallY
-                animalIndex: index; simRunning: root.simRunning; currentHour: root.currentHour
+                animalIndex: index; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
             }
         },
         Repeater {
@@ -392,7 +394,7 @@ BaseVillageScene {
                 required property var modelData; required property int index
                 kind: "mule"; animalName: modelData.name || "Anvil"
                 pastureX: modelData.x; pastureY: modelData.y; stallX: modelData.stallX; stallY: modelData.stallY
-                animalIndex: index + 4; simRunning: root.simRunning; currentHour: root.currentHour
+                animalIndex: index + 4; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
             }
         },
 

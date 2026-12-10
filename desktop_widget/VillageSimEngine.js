@@ -259,13 +259,16 @@ function pickNearestVillager(repeater, px, py, excludeId, maxDist) {
     return best;
 }
 
-function getDialogueForPair(dataMod, idA, idB, context, extra) {
-    if (!dataMod) return null;
+function getDialogueForPair(dataMod, vA, vB, context, hour, extra) {
+    if (!dataMod || !vA || !vB) return null;
+    var idA = (typeof vA === "string") ? vA : vA.id;
+    var idB = (typeof vB === "string") ? vB : vB.id;
+    if (!idA || !idB || idA === "vagrant" || idB === "vagrant") return null;
     if (typeof dataMod.getDialogue === "function") {
-        return dataMod.getDialogue(idA, idB, context, extra);
+        return dataMod.getDialogue(vA, vB, context, hour, extra);
     }
     if (typeof dataMod.buildConversation === "function") {
-        return dataMod.buildConversation(idA, idB, context, extra);
+        return dataMod.buildConversation(vA, vB, context, hour, extra);
     }
     return null;
 }

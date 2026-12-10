@@ -14,6 +14,17 @@ BaseVillager {
     readonly property bool worksLate: !!(villagerData && villagerData.worksLate)
     readonly property bool isEarlyBaker: !!(villagerData && villagerData.id === "astrid" && currentHour >= 4 && currentHour < 6)
     readonly property bool isClosingTavern: !!(villagerData && villagerData.id === "leif" && currentHour === 0)
+    readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
+
+    onVagrantNeedsShelterChanged: {
+        if (vagrantNeedsShelter && simRunning && !isDragging && !isPossessed) {
+            var sh = villagerData.shelter;
+            if (Math.hypot(sh.x - currentX, sh.y - currentY) > 10) {
+                targetFacingDir = (sh.dir !== undefined) ? sh.dir : 0;
+                navigateTo(VillageData.getPath({ x: currentX, y: currentY }, sh));
+            }
+        }
+    }
 
     isNightWatch: !!(villagerData && villagerData.id === "lina" && (currentHour >= 19 || currentHour < 6))
     isSleeping: (neverSleeps || isPossessed || hasTaskOverride || isEarlyBaker || isClosingTavern)
@@ -90,6 +101,15 @@ BaseVillager {
 
             var h = root.currentHour;
             var data = root.villagerData;
+
+            if (root.vagrantNeedsShelter) {
+                var vSh = data.shelter;
+                if (Math.hypot(vSh.x - root.currentX, vSh.y - root.currentY) > 10) {
+                    root.targetFacingDir = (vSh.dir !== undefined) ? vSh.dir : 0;
+                    root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, vSh));
+                }
+                return;
+            }
 
             if (root.isEarlyBaker) {
                 var ovenSpot = { x: 566, y: 176, dir: 3 };

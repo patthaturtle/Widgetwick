@@ -577,6 +577,7 @@ var VILLAGERS = [
         bed:  { x: 760, y: 492 },
         work: { x: 760, y: 492 },
         hall: { x: 895, y: 364 },
+        shelter: { x: 1235, y: 234, dir: 0 }, // Hall of Lore interior (no one sleeps here)
         workSpots: [
             { x: 760, y: 492, dir: 0 }, // Star-Pond Central Island
             { x: 895, y: 364, dir: 0 }, // Council Ring & Grand Hall
@@ -1080,69 +1081,148 @@ var VILLAGER_TOPICS = {
     mycelin_clover:  { craft: "Weaving Assistantship", workplace: "Míriel's Loom Pavilion", workTopic: "winding silver and forest-green silk spools", workDetail: "Wound six gleaming spools of starlight thread without a single tangle!", question: "Winding shimmering silk spools for Míriel's looms today?" }
 };
 
+function _findVillager(vOrId) {
+    if (!vOrId) return null;
+    if (typeof vOrId === "object" && vOrId.id) return vOrId;
+    for (var i = 0; i < VILLAGERS.length; i++) {
+        if (VILLAGERS[i].id === vOrId) return VILLAGERS[i];
+    }
+    return null;
+}
+
+function _pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
 function generateDynamicConversation(vA, vB, context, hour) {
     var tA = VILLAGER_TOPICS[vA.id];
     var tB = VILLAGER_TOPICS[vB.id];
+    var nmA = vA.name;
+    var nmB = vB.name;
+
     if (!tA || !tB) {
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: "Mae govannen, " + vB.name + "! The cliff waterfalls sing clearly today.",
-            speakerB: vB.name, roleB: vB.role, line2: "Starlight bless your day, " + vA.name + "! The autumn canopy glows like spun gold."
-        };
+        var quiet = _pick([
+            [ "Quiet breeze off the falls today, " + nmB + ".", "It really is, " + nmA + ". Hard to rush when the canopy glows like this." ],
+            [ "Good to see you out on the bridges, " + nmB + ".", "Same to you, " + nmA + ". Needed a little river air." ]
+        ]);
+        return { speakerA: nmA, roleA: vA.role, line1: quiet[0], speakerB: nmB, roleB: vB.role, line2: quiet[1] };
     }
-    if (context === "concert") {
-        var cA = [
-            "Listen to Lindirion's golden harp drifting from the birch arbor, " + vB.name + "! How went your hours at " + tB.workplace + "?",
-            "Every silver chord shimmers across the forest valley, " + vB.name + "—a fine rest after " + tA.craft.toLowerCase() + "!"
+
+    var pool = null;
+
+    if (context === "rain") {
+        pool = [
+            [
+                "Listen to the rain drumming on the mallorn leaves, " + nmB + ". Makes the whole valley sound like harp strings.",
+                "Almost makes me forget my cloak's soaked through, " + nmA + ". " + tB.workDetail,
+                "Come on, let's dry off under the eaves for a bit."
+            ],
+            [
+                "Good day for warm athelas tea indoors, wouldn't you say, " + nmB + "?",
+                "Definitely, " + nmA + ". I was just finishing up with " + tB.workTopic + " before the clouds broke."
+            ],
+            [
+                "The falls always roar twice as loud in a storm, don't they, " + nmB + "?",
+                "They really do. " + tB.workDetail + " At least the conservatory glass is singing with rain."
+            ]
         ];
-        var cB = [
-            "Truly enchanting, " + vA.name + "! " + tB.workDetail + " Now let's savor the music under the golden leaves.",
-            "Indeed, " + vA.name + "! " + tB.workDetail + " There is no sanctuary like Imladris."
+    } else if (context === "snow") {
+        pool = [
+            [
+                "Snow against the golden autumn leaves—never gets old, does it, " + nmB + "?",
+                "Never, " + nmA + ". Though my fingers are definitely feeling the chill over at " + tB.workplace + ".",
+                "Idril's hearth is blazing—let's warm up with honey-lembas later."
+            ],
+            [
+                "Soft hush over the glade when it snows like this, " + nmB + ".",
+                "True, " + nmA + ". " + tB.workDetail + " Even the swans tucked in under the willows."
+            ]
         ];
-        var iC = Math.floor(Math.random() * cA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: cA[iC], speakerB: vB.name, roleB: vB.role, line2: cB[iC] };
+    } else if (context === "concert") {
+        pool = [
+            [
+                "Lindirion's playing that old silver-river ballad again, " + nmB + ". Always slows the whole evening down.",
+                "Best part of the day, honestly. " + tB.workDetail,
+                "Let's grab a spot near the arbor before the last verse."
+            ],
+            [
+                "Good to catch you by the Song-Shell, " + nmB + ". How'd things go at " + tB.workplace + "?",
+                "Smoothly, " + nmA + ". " + tB.workDetail + " Ready to just listen for a while."
+            ]
+        ];
+    } else if (context === "council") {
+        pool = [
+            [
+                "Always feels calmer around the Star of Eärendil, doesn't it, " + nmB + "? " + tB.question,
+                "It does, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Pausing under the golden beeches for a minute, " + nmB + "? How's " + tB.workTopic + " going?",
+                "Coming along nicely, " + nmA + ". " + tB.workDetail + " Nice to take a breath between hours."
+            ]
+        ];
+    } else if (context === "morning") {
+        pool = [
+            [
+                "Morning mist is still curling off the lagoon, " + nmB + ". Up early for " + tB.workplace + "?",
+                "You know me, " + nmA + "—best light of the day. " + tB.workDetail,
+                "Can't argue with that. Smells like fresh lembas on the breeze too."
+            ],
+            [
+                "Morning, " + nmB + ". " + tB.question,
+                "Morning, " + nmA + ". " + tB.workDetail + " Hope your morning at " + tA.workplace + " is just as peaceful."
+            ]
+        ];
+    } else if (context === "hall" || context === "night" || (hour !== undefined && (hour >= 19 || hour < 6))) {
+        pool = [
+            [
+                "Starlight's already showing in the Mirror Pool, " + nmB + ". How'd your day wrap up?",
+                "Pretty well, " + nmA + ". " + tB.workDetail + " Ready for a cup of orchard nectar.",
+                "Same here. Vanya's bridge lanterns look lovely tonight."
+            ],
+            [
+                "Pull up a cushion by the Grand Hall hearth, " + nmB + ". " + tB.question,
+                "Gladly, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Long stretch at " + tA.workplace + " today, " + nmB + "—warm firelight feels awfully welcome.",
+                "I hear you, " + nmA + ". " + tB.workDetail + " Let's unwind for the night."
+            ]
+        ];
+    } else {
+        pool = [
+            [
+                "Mae govannen, " + nmB + ". " + tB.question,
+                "Good to see you, " + nmA + ". " + tB.workDetail,
+                "Sounds like a good day's work. Don't forget to take a breather by the falls."
+            ],
+            [
+                "Stepped away from " + tA.workplace + " for a stroll, " + nmB + ". How's " + tB.workTopic + " coming along?",
+                "Right on pace, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Look at the sunlight hitting the cliff waterfall today, " + nmB + ".",
+                "Caught myself staring at it twice already, " + nmA + ". " + tB.workDetail,
+                "Hard to focus on anything else when the valley shines like that."
+            ],
+            [
+                "Hey " + nmB + ", crossing paths on the bridge again. Everything well at " + tB.workplace + "?",
+                "Couldn't ask for better, " + nmA + ". " + tB.workDetail + " See you at the Grand Hall tonight?"
+            ]
+        ];
     }
-    if (context === "council") {
-        var cnA = [
-            "Peaceful light around the Star of Eärendil, " + vB.name + ". " + tB.question,
-            "Always good to pause beneath the golden beeches at the Council Ring, " + vB.name + "—how goes " + tB.workTopic + "?"
-        ];
-        var cnB = [
-            "Grace and peace, " + vA.name + "! " + tB.workDetail,
-            "Splendidly, " + vA.name + "! " + tB.workDetail + " Beneath these boughs, every craft feels like song."
-        ];
-        var iCn = Math.floor(Math.random() * cnA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: cnA[iCn], speakerB: vB.name, roleB: vB.role, line2: cnB[iCn] };
-    }
-    if (context === "hall" || (hour !== undefined && hour >= 20 && hour < 23)) {
-        var hA = [
-            "Mae govannen, " + vB.name + "! Share a goblet of golden orchard nectar by the Grand Hall hearth. " + tB.question,
-            "Warm firelight and starlight song hit the spot after " + tA.craft.toLowerCase() + ", do they not, " + vB.name + "?",
-            "Well met at the Grand Hall table, " + vB.name + "! How went " + tB.workTopic + " before twilight?"
-        ];
-        var hB = [
-            "Well met, " + vA.name + "! " + tB.workDetail + " Warm lembas and harp song make the finest evening.",
-            "Truly, " + vA.name + "! " + tB.workDetail + " Let us toast our neighbors in Widgetwick and The Under-Canopy!",
-            "Peacefully and well, " + vA.name + "! " + tB.workDetail
-        ];
-        var iH = Math.floor(Math.random() * hA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: hA[iH], speakerB: vB.name, roleB: vB.role, line2: hB[iH] };
-    }
-    var dA = [
-        "Mae govannen, " + vB.name + "! " + tB.question,
-        "Starlight bless your afternoon, " + vB.name + "! Walking over from " + tA.workplace + "—how goes your craft?",
-        "Greetings, " + vB.name + "! The waterfalls sound bright today. How is " + tB.workTopic + " coming along?"
-    ];
-    var dB = [
-        "And peace to you, " + vA.name + "! " + tB.workDetail,
-        "Going wonderfully, " + vA.name + "! " + tB.workDetail + " May your work at " + tA.workplace + " flourish!",
-        "Radiantly, " + vA.name + "! " + tB.workDetail
-    ];
-    var iD = Math.floor(Math.random() * dA.length);
-    return { speakerA: vA.name, roleA: vA.role, line1: dA[iD], speakerB: vB.name, roleB: vB.role, line2: dB[iD] };
+
+    var chosen = _pick(pool);
+    var res = { speakerA: nmA, roleA: vA.role, line1: chosen[0], speakerB: nmB, roleB: vB.role, line2: chosen[1] };
+    if (chosen.length >= 3) res.line3 = chosen[2];
+    return res;
 }
 
-function getDialogue(vA, vB, context, hour) {
+function getDialogue(vAOrId, vBOrId, context, hour) {
+    var vA = _findVillager(vAOrId);
+    var vB = _findVillager(vBOrId);
     if (!vA || !vB) return null;
+    if (vA.id === "vagrant" || vB.id === "vagrant") return null;
     var matches = [];
     for (var i = 0; i < PAIRED_DIALOGUES.length; i++) {
         var d = PAIRED_DIALOGUES[i];
@@ -1150,8 +1230,8 @@ function getDialogue(vA, vB, context, hour) {
     }
     if (matches.length > 0 && Math.random() < 0.65) {
         var ch = matches[Math.floor(Math.random() * matches.length)];
-        if (ch.a === vA.id) return { speakerA: vA.name, roleA: vA.role, line1: ch.line1, speakerB: vB.name, roleB: vB.role, line2: ch.line2 };
-        return { speakerA: vB.name, roleA: vB.role, line1: ch.line1, speakerB: vA.name, roleB: vA.role, line2: ch.line2 };
+        if (ch.a === vA.id) return { speakerA: vA.name, roleA: vA.role, line1: ch.line1, speakerB: vB.name, roleB: vB.role, line2: ch.line2, line3: ch.line3 || "" };
+        return { speakerA: vB.name, roleA: vB.role, line1: ch.line1, speakerB: vA.name, roleB: vA.role, line2: ch.line2, line3: ch.line3 || "" };
     }
     return generateDynamicConversation(vA, vB, context || "work", hour);
 }

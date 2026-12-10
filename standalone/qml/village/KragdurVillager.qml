@@ -22,6 +22,12 @@ BaseVillager {
     readonly property bool isLamplighter: (vid === "gob_wick" && (currentHour >= 18 || currentHour < 2))
     readonly property string jobType: (villagerData && villagerData.jobType) ? villagerData.jobType : "mine"
     readonly property string jobLabel: (villagerData && villagerData.jobLabel) ? villagerData.jobLabel : "Working the mines"
+    readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
+
+    onVagrantNeedsShelterChanged: {
+        if (!initialized) return;
+        chooseNextDestination();
+    }
 
     isUnderMountain: KragData.isInsideMountain(currentX, currentY) || isInsideMine
     isNightWatch: (vid === "vermund" && (currentHour >= 21 || currentHour < 5)) || isLamplighter
@@ -95,7 +101,9 @@ BaseVillager {
 
     Component.onCompleted: {
         if (villagerData) {
-            if (isSleeping && villagerData.bed) {
+            if (vagrantNeedsShelter) {
+                currentX = villagerData.shelter.x; currentY = villagerData.shelter.y; facingDirection = villagerData.shelter.dir || 0; isWorking = false;
+            } else if (isSleeping && villagerData.bed) {
                 currentX = villagerData.bed.x; currentY = villagerData.bed.y; facingDirection = 0; isWorking = false;
             } else if (isEveningSocial && villagerData.hall) {
                 currentX = villagerData.hall.x; currentY = villagerData.hall.y;
@@ -153,6 +161,12 @@ BaseVillager {
 
     function chooseNextDestination() {
         if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+
+        if (vagrantNeedsShelter) {
+            var vSh = villagerData.shelter;
+            if (Math.hypot(vSh.x - currentX, vSh.y - currentY) > 10) goToSpot(vSh.x, vSh.y, vSh.dir || 0, false, false, "");
+            return;
+        }
 
         if (isSleeping) {
             isInsideMine = false;

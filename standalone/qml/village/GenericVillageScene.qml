@@ -36,6 +36,8 @@ BaseVillageScene {
         villagerRepeater: genericRepeater
         dataModule: root.dataModule
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: Config.getRealm(root.biomeId).label
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles

@@ -13,8 +13,8 @@ Item {
     property real pastureY: 576
     property real stallX: 1390
     property real stallY: 516
-    property real currentX: isNight ? stallX : pastureX
-    property real currentY: isNight ? stallY : pastureY
+    property real currentX: shouldShelter ? stallX : pastureX
+    property real currentY: shouldShelter ? stallY : pastureY
     property real minX: 1280
     property real maxX: 1412
     property real minY: 546
@@ -22,10 +22,13 @@ Item {
     property int animalIndex: 0
     property bool simRunning: true
     property int currentHour: 12
+    property bool isRaining: false
 
-    readonly property bool isNight: (currentHour >= 22 || currentHour < 6)
+    readonly property bool isNight: (currentHour >= 19 || currentHour < 6)
+    readonly property bool shouldShelter: isRaining || isNight
+    readonly property bool isSettledSheltered: shouldShelter && !isMoving
 
-    property int facingDirection: isNight ? 0 : 2
+    property int facingDirection: shouldShelter ? 0 : 2
     property int currentFrame: 0
     property bool isMoving: false
     property real targetX: currentX
@@ -45,27 +48,20 @@ Item {
     height: fh
     z: Math.round(currentY)
 
-    onIsNightChanged: {
-        if (isNight) {
-            isMoving = false;
-            currentX = stallX;
-            currentY = stallY;
+    onShouldShelterChanged: {
+        if (shouldShelter) {
             targetX = stallX;
             targetY = stallY;
-            facingDirection = 0;
-            currentFrame = kind === "mule" ? 1 : 0;
+            isMoving = true;
         } else {
-            currentX = pastureX;
-            currentY = pastureY;
             targetX = pastureX;
             targetY = pastureY;
-            facingDirection = 2;
-            currentFrame = kind === "mule" ? 1 : 0;
+            isMoving = true;
         }
     }
 
     Component.onCompleted: {
-        if (isNight) {
+        if (shouldShelter) {
             currentX = stallX;
             currentY = stallY;
             targetX = stallX;
@@ -82,7 +78,7 @@ Item {
 
     Timer {
         interval: 3400 + ((root.animalIndex * 970) % 4200)
-        running: root.simRunning && !root.isNight
+        running: root.simRunning && !root.shouldShelter
         repeat: true
         onTriggered: {
             if (Math.random() < 0.45) {
@@ -98,18 +94,19 @@ Item {
 
     Timer {
         interval: 70
-        running: root.simRunning && root.isMoving && !root.isNight
+        running: root.simRunning && root.isMoving
         repeat: true
         onTriggered: {
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var spd = root.kind === "mule" ? 0.9 : 1.15;
+            var spd = (root.shouldShelter ? 1.35 : 1.0) * (root.kind === "mule" ? 0.95 : 1.2);
             if (dist <= spd) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
                 root.isMoving = false;
                 root.currentFrame = root.kind === "mule" ? 1 : 0;
+                if (root.shouldShelter) root.facingDirection = 0;
             } else {
                 root.currentX += (dx / dist) * spd;
                 root.currentY += (dy / dist) * spd;
@@ -168,7 +165,7 @@ Item {
         Text {
             id: lsLbl
             anchors.centerIn: parent
-            text: root.animalName + " (" + (root.kind === "mule" ? "Pack-Mule" : "Mountain Sheep") + ")" + (root.isNight ? " · Stabled" : "")
+            text: root.animalName + " (" + (root.kind === "mule" ? "Pack-Mule" : "Mountain Sheep") + ")" + (root.isSettledSheltered ? " · Stabled" : "")
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

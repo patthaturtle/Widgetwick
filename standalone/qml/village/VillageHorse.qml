@@ -229,7 +229,7 @@ Item {
         Text {
             id: nameLabel
             anchors.centerIn: parent
-            text: root.horseName + " (" + root.horseRole + ")"
+            text: root.horseName + " (" + root.horseRole + ")" + (root.stabled && !root.isMoving ? " · Sheltered" : "")
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

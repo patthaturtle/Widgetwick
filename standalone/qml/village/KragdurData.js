@@ -376,6 +376,7 @@ var VILLAGERS = [
         home: { x: 482, y: 384 },
         bed:  { x: 482, y: 384 },
         work: { x: 482, y: 384 },
+        shelter: { x: 642, y: 379, dir: 0 }, // Toolsmith & Minecart Wright interior (no one sleeps here)
         workSpots: [
             { x: 482, y: 384, dir: 0 }, // Central Foundry Square
             { x: 350, y: 554, dir: 3 }, // Grand Mead Hall
@@ -704,33 +705,142 @@ var PAIRED_DIALOGUES = [
       line2: "Bright as summer stars, Warden Vermûnd! Under-Canopy goblins brew the finest lamp oil!" },
     { a: "runa", b: "thorv",
       line1: "Fresh tray of roasted cave-mushroom hand-pies for the Mead Hall supper crowd, Thorv!",
-      line2: "Bless your stone ovens, Rúna—miners come off shift hungrier than mountain bears!" }
+      line2: "Bless your stone ovens, Rúna—miners come off shift hungrier than mountain bears!" },
+    { a: "hvedra", b: "thorv",
+      line1: "Tapped the heather-honey cask early tonight, Thorv—smells like summer in here.",
+      line2: "Good timing, Hvedra. Half the foundry crew's already eyeing the door.",
+      line3: "Let 'em come—there's plenty of foam to go around!" },
+    { a: "orik", b: "valka",
+      line1: "Hit a vein of quartz-flecked iron in the east gallery, Valka. Worth saving a chunk for your bench?",
+      line2: "Always, Orik. Clean crystal inclusions like that fetch a pretty penny down in Widgetwick." },
+    { a: "hrothgar", b: "sigrun",
+      line1: "Blast furnace is drawing cleaner since you tuned the damper, Sigrún.",
+      line2: "Told you it wasn't the coal—just needed a quarter-turn on the flue plate." },
+    { a: "gob_sparkle", b: "gob_tink",
+      line1: "Bet you a shiny copper washer I haul twice as many ore sacks before noon, Tink!",
+      line2: "Deal! Though you're gonna owe me one of Rúna's mushroom pies too!" }
 ];
 
-function buildConversation(vA, vB, context) {
+function _findVillager(vOrId) {
+    if (!vOrId) return null;
+    if (typeof vOrId === "object" && vOrId.id) return vOrId;
+    for (var i = 0; i < VILLAGERS.length; i++) {
+        if (VILLAGERS[i].id === vOrId) return VILLAGERS[i];
+    }
+    return null;
+}
+
+function _pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function buildConversation(vAOrId, vBOrId, context, hour) {
+    var vA = _findVillager(vAOrId);
+    var vB = _findVillager(vBOrId);
+    if (!vA || !vB) return null;
+    if (vA.id === "vagrant" || vB.id === "vagrant") return null;
+
+    var matches = [];
     for (var i = 0; i < PAIRED_DIALOGUES.length; i++) {
         var p = PAIRED_DIALOGUES[i];
-        if ((p.a === vA.id && p.b === vB.id) || (p.a === vB.id && p.b === vA.id)) {
-            if (p.a === vA.id) return { line1: p.line1, line2: p.line2 };
-            return { line1: p.line2, line2: p.line1 };
-        }
+        if ((p.a === vA.id && p.b === vB.id) || (p.a === vB.id && p.b === vA.id)) matches.push(p);
     }
+    if (matches.length > 0 && Math.random() < 0.65) {
+        var ch = _pick(matches);
+        if (ch.a === vA.id) return { speakerA: vA.name, line1: ch.line1, speakerB: vB.name, line2: ch.line2, line3: ch.line3 || "" };
+        return { speakerA: vB.name, line1: ch.line1, speakerB: vA.name, line2: ch.line2, line3: ch.line3 || "" };
+    }
+
     var jA = (JOB_MAP[vA.id] && JOB_MAP[vA.id].label) ? JOB_MAP[vA.id].label.toLowerCase() : "working the hold";
     var jB = (JOB_MAP[vB.id] && JOB_MAP[vB.id].label) ? JOB_MAP[vB.id].label.toLowerCase() : "tending the mines";
-    if (context === "tavern") {
-        return {
-            line1: "Raise a tankard, " + vB.name + "! How went " + jB + " today?",
-            line2: "Splendidly, " + vA.name + "! Nothing beats Hvedra's honey-mead after " + jA + "!"
-        };
+    var nmA = vA.name;
+    var nmB = vB.name;
+    var pool = null;
+
+    if (context === "rain") {
+        pool = [
+            [
+                "Rain's drumming hard off the slate roofs, " + nmB + "—makes the foundry warmth feel twice as good.",
+                "No kidding, " + nmA + ". At least the mines stay dry underground!",
+                "True that. Catch you in the Mead Hall once the shift bell rings."
+            ],
+            [
+                "Slick stone on the terraces today, " + nmB + "—watch your boots out there.",
+                "Already nearly slid by the ore pier, " + nmA + ". Ready for a hot mug of mead."
+            ]
+        ];
+    } else if (context === "snow") {
+        pool = [
+            [
+                "Mountain snow's blowing sideways off the peaks today, " + nmB + ".",
+                "Good thing Kragdûr's got the hottest blast furnaces in the realm, eh " + nmA + "?",
+                "Ha! You could melt a glacier standing next to Hrothgar's hearth."
+            ],
+            [
+                "Snow's piling up near the stables, " + nmB + "—mules didn't even want to leave their stalls.",
+                "Can't blame 'em, " + nmA + ". I'd rather be by the Mead Hall fire myself."
+            ]
+        ];
+    } else if (context === "tavern" || context === "night" || (hour !== undefined && (hour >= 18 || hour < 6))) {
+        pool = [
+            [
+                "Pull up a bench, " + nmB + "! Rough day " + jB + "?",
+                "Long one, " + nmA + ", but nothing Hvedra's honey-mead can't fix.",
+                "Cheers to that—first round's on me."
+            ],
+            [
+                "Mead Hall's loud and warm tonight, " + nmB + ". Smell Rúna's mushroom pies?",
+                "Smelled 'em all the way from the foundry, " + nmA + "! Saving room for two."
+            ],
+            [
+                "Raise a tankard, " + nmB + ". Earned it after a day of " + jA + ".",
+                "You and me both, " + nmA + ". Here's to strong stone and good veins!"
+            ]
+        ];
+    } else if (context === "pier") {
+        pool = [
+            [
+                "Calm water across the fjord today, " + nmB + "—barge is loaded right to the gunwales.",
+                "Widgetwick's gonna be glad to see that steel shipment, " + nmA + ".",
+                "And we'll be glad to see Astrid's sourdough coming back!"
+            ]
+        ];
+    } else if (context === "morning") {
+        pool = [
+            [
+                "Morning, " + nmB + ". Early start " + jB + "?",
+                "Always, " + nmA + ". Best time to get ahead before the foundry heats up.",
+                "Grabbed a warm oatcake from Rúna first, I hope."
+            ],
+            [
+                "Crisp mountain air this morning, " + nmB + "—smells like pine and hearth smoke.",
+                "Best part of living in Kragdûr, " + nmA + ". Ready for a good shift?"
+            ]
+        ];
+    } else {
+        pool = [
+            [
+                "Hey " + nmB + ", taking five from " + jB + "?",
+                "Just catching my breath, " + nmA + ". How's " + jA + " treating you?",
+                "Steady as stone. See you at the Mead Hall tonight!"
+            ],
+            [
+                "Good vein coming out of the north adit today, " + nmB + "—foundry's gonna be busy all week.",
+                "Fine by me, " + nmA + "! Keeps the carts rolling and the ale flowing."
+            ],
+            [
+                "Ran into the goblin runners twice on the terrace, " + nmB + "—those folks never slow down.",
+                "Ha, tell me about it, " + nmA + ". Half the hold would grind to a halt without 'em."
+            ],
+            [
+                "Barûk Khazâd, " + nmB + ". Holding up alright on the afternoon shift?",
+                "Can't complain, " + nmA + ". Just counting down till supper and a cold tankard."
+            ]
+        ];
     }
-    if (context === "pier") {
-        return {
-            line1: "Smooth water across Widgetwick Lake today, " + vB.name + "! Our ore barge is loaded high!",
-            line2: "Widgetwick will cheer when those ingots dock, " + vA.name + "!"
-        };
-    }
-    return {
-        line1: "Barûk Khazâd, " + vB.name + "! Busy " + jB + " this shift?",
-        line2: "Aye, " + vA.name + "! Plenty of iron and crystal waiting in Kragdûr's north cliffs!"
-    };
+
+    var picked = _pick(pool);
+    var res = { speakerA: nmA, line1: picked[0], speakerB: nmB, line2: picked[1] };
+    if (picked.length >= 3) res.line3 = picked[2];
+    return res;
 }

@@ -22,6 +22,7 @@ Item {
     property bool isMoving: false
     property bool simRunning: true
     property int currentHour: 12
+    property bool isRaining: false
     property int animalIndex: 0
     property bool hasShelter: false
     property real sleepX: currentX
@@ -32,12 +33,15 @@ Item {
     property var wakeExitPath: []
     property var pathQueue: []
 
+    readonly property bool isDark: (currentHour >= 19 || currentHour < 6)
     readonly property bool isSleeping: (currentHour >= 22 || currentHour < 6)
+    readonly property bool shouldShelter: isRaining || isDark
     readonly property bool isWalkingToShelter: (pathQueue.length > 0)
+    readonly property bool isSettledSheltered: shouldShelter && !isWalkingToShelter
     readonly property bool isSettledAsleep: isSleeping && !isWalkingToShelter
     readonly property int fw: species === "bull" ? 48 : (species === "calf" ? 40 : (species === "chick" ? 16 : 32))
     readonly property int fh: species === "bull" ? 40 : (species === "calf" ? 32 : (species === "chick" ? 16 : 32))
-    readonly property real moveSpeed: (isWalkingToShelter ? 1.35 : 1.0) * (species === "bull" ? 9.5 : (species === "calf" ? 12.0 : (species === "chick" ? 15.0 : 13.0)))
+    readonly property real moveSpeed: (isWalkingToShelter ? 1.45 : 1.0) * (species === "bull" ? 9.5 : (species === "calf" ? 12.0 : (species === "chick" ? 15.0 : 13.0)))
     readonly property string spriteSrc: Config.assetUrl("craftpix_" + species + ".png")
 
     x: Math.round(currentX - fw / 2)
@@ -47,7 +51,7 @@ Item {
     z: Math.round(currentY)
 
     Component.onCompleted: {
-        if (root.isSleeping && root.hasShelter) {
+        if (root.shouldShelter && root.hasShelter) {
             root.currentX = root.sleepX;
             root.currentY = root.sleepY;
             root.targetX = root.sleepX;
@@ -58,9 +62,9 @@ Item {
         }
     }
 
-    onIsSleepingChanged: {
+    onShouldShelterChanged: {
         if (root.hasShelter) {
-            if (root.isSleeping) {
+            if (root.shouldShelter) {
                 var q = [];
                 for (var i = 0; i < root.sleepEntryPath.length; i++) q.push(root.sleepEntryPath[i]);
                 q.push({ x: root.sleepX, y: root.sleepY });
@@ -80,7 +84,7 @@ Item {
                 root.targetY = wq[0].y;
                 root.isMoving = true;
             }
-        } else if (root.isSleeping) {
+        } else if (root.shouldShelter) {
             root.isMoving = false;
             root.currentFrame = 0;
         }
@@ -106,7 +110,7 @@ Item {
     Timer {
         id: wanderTimer
         interval: 2200 + ((root.animalIndex * 730) % 2800)
-        running: root.simRunning && !root.isSleeping && !root.isWalkingToShelter
+        running: root.simRunning && !root.shouldShelter && !root.isWalkingToShelter
         repeat: true
         onTriggered: {
             if (Math.random() < 0.32) {
@@ -123,7 +127,7 @@ Item {
     Timer {
         id: moveTimer
         interval: 45
-        running: root.simRunning && root.isMoving && (!root.isSleeping || root.isWalkingToShelter)
+        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter)
         repeat: true
         onTriggered: {
             var dx = root.targetX - root.currentX;
@@ -144,7 +148,7 @@ Item {
                 }
                 root.isMoving = false;
                 root.currentFrame = 0;
-                if (root.isSleeping && root.hasShelter) {
+                if (root.shouldShelter && root.hasShelter) {
                     root.facingDirection = root.sleepDir;
                 }
                 return;
@@ -162,7 +166,7 @@ Item {
     Timer {
         id: walkAnimTimer
         interval: 130
-        running: root.simRunning && root.isMoving && (!root.isSleeping || root.isWalkingToShelter)
+        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter)
         repeat: true
         onTriggered: root.currentFrame = (root.currentFrame + 1) % 6
     }
@@ -195,7 +199,10 @@ Item {
         Text {
             id: nameLbl
             anchors.centerIn: parent
-            text: (root.animalName.length > 0 ? (root.animalName + " (" + root.speciesTitle + ")") : root.speciesTitle) + (root.isSettledAsleep ? (root.hasShelter ? (" · Asleep in " + root.shelterLabel) : " · Asleep") : "")
+            text: (root.animalName.length > 0 ? (root.animalName + " (" + root.speciesTitle + ")") : root.speciesTitle)
+                  + (root.isSettledAsleep
+                      ? (root.hasShelter ? (" · Asleep in " + root.shelterLabel) : " · Asleep")
+                      : (root.isSettledSheltered && root.hasShelter ? (" · Sheltering in " + root.shelterLabel) : ""))
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

@@ -1118,20 +1118,39 @@ function getPath(a, b, ex, ey) {
 }
 
 var DIALOGUE_POOL = [
-    ["What did the Grand Summoning conjure today?", "A tiny duck wearing a gold crown. He's now head of snacks."],
+    ["What did the Grand Summoning conjure today?", "A tiny duck wearing a gold crown. He's now head of snacks.", "Honestly? Morale's never been higher."],
     ["Did Chompers try to eat your boots again?", "Just a friendly nibble! Stitch already patched my cloak."],
-    ["How's the slime farm holding up?", "Fourteen slimes loving the new moss nests and pellet troughs!"],
-    ["Did you see Zapp's Tesla coil spark?", "Yeah, turned Fizz's hood static-fluffy for twenty minutes!"],
-    ["How is Sir Cedric in Holding Cell #1?", "Super polite! Asked for chamomile tea and a bookmark."],
-    ["Did Inkwell catch the runaway Grimoire?", "Not yet—it's still flapping laps around the Archives!"],
-    ["What's Crump baking in the Kitchen?", "Warm garlic scones and mushroom stew—smells incredible!"],
-    ["Tried Grit's new Brimstone Root Beer?", "Extra fizzy! Almost blew my hood off in the Canteen!"]
+    ["How's the slime farm holding up?", "Fourteen slimes loving the new moss nests and pellet troughs.", "Wait—wasn't there thirteen yesterday?"],
+    ["Did you see Zapp's Tesla coil spark earlier?", "Yeah, turned my hood static-fluffy for twenty minutes.", "At least it keeps the corridors well-lit."],
+    ["How's Sir Cedric doing in Holding Cell #1?", "Super polite! Asked for chamomile tea and a bookmark.", "Best prisoner we've ever had, honestly."],
+    ["Did Inkwell catch that runaway Grimoire yet?", "Not yet—it's still flapping laps around the Archives."],
+    ["What's Crump baking in the Kitchen?", "Warm garlic scones and mushroom stew—smells incredible down the hall.", "Alright, wrapping up my shift early."],
+    ["Tried Grit's new Brimstone Root Beer?", "Extra fizzy! Almost blew my hood off in the Canteen."],
+    ["Did Evil HR approve our dental plan yet?", "Still under 'sinister review'—which means yes, next Tuesday.", "Nice. My molars appreciate the dark bureaucracy."],
+    ["Wait, did someone put neon-pink dye in the cloak vat again?", "Don't look at me! Though honestly, it really pops in torchlight."],
+    ["Are the skeletons playing cards in the Canteen again tonight?", "Yeah, Rattles is up forty buttons and a slightly chipped femur.", "Never bet against someone with a permanent poker face."],
+    ["How's the Overlord's mood today?", "Surprisingly chill! Gave two thumbs-up during the morning inspection.", "Must've had his dark-roast espresso on time."],
+    ["Did you check the trapdoor hinges by the Vault?", "Oiled 'em twice—smooth as butter, zero ominous squeaking.", "Wait, isn't an ominous squeak part of the brand?"],
+    ["Who left a bucket of glowing moss in the War Room?", "Botany says it's 'tactical ambiance.' Overlord seemed into it."],
+    ["Long shift down in the corridors?", "Not bad, honestly. Half the work is just looking menacing while sweeping."],
+    ["Smell that? Think Crump burned the doom-croissants?", "Nah, that's just Zapp soldering a backup coffee-warmer.", "Thank goodness—I was counting on those croissants."],
+    ["Anyone seen the Doom-Kitten?", "Last I saw, she was napping right on top of the Evil Blueprints.", "Guess the conquest of the surface world can wait ten minutes."],
+    ["Think the surface villages know we're down here?", "Probably, yeah—we keep ordering apples and sourdough from Widgetwick.", "Fair point. Hard to stay mysterious when you tip well."],
+    ["You heading to the Canteen after this?", "Definitely. Heard there's spiced root beer and garlic knots.", "Save me a seat by the cauldron!"],
+    ["Did Marrow really misplace his left kneecap again?", "Found it in the compost cellar—he was very relieved."]
 ];
 
-function getDialogue(idA, idB, ctx) {
+function getDialogue(vAOrId, vBOrId, ctx) {
+    var idA = (typeof vAOrId === "string") ? vAOrId : (vAOrId && vAOrId.id ? vAOrId.id : "");
+    var idB = (typeof vBOrId === "string") ? vBOrId : (vBOrId && vBOrId.id ? vBOrId.id : "");
+    if (!idA || !idB || idA === "vagrant" || idB === "vagrant") return null;
     var pair = DIALOGUE_POOL[Math.floor(Math.random() * DIALOGUE_POOL.length)];
-    return [
+    var out = [
         { speakerId: idA, text: pair[0] },
         { speakerId: idB, text: pair[1] }
     ];
+    if (pair.length >= 3) {
+        out.push({ speakerId: idA, text: pair[2] });
+    }
+    return out;
 }

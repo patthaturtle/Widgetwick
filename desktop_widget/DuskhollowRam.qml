@@ -16,6 +16,9 @@ Item {
     property int ramIndex: 0
     property bool simRunning: true
     property int currentHour: (new Date()).getHours()
+    property bool isRaining: false
+    property real shelterX: 1298
+    property real shelterY: 150
 
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 1
@@ -25,6 +28,19 @@ Item {
     property real targetY: currentY
 
     readonly property bool isResting: (currentHour >= 23 || currentHour < 5)
+    readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
+
+    onShouldShelterChanged: {
+        if (root.shouldShelter) {
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+            root.isMoving = true;
+        } else {
+            root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
+            root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
+            root.isMoving = true;
+        }
+    }
 
     x: Math.round(currentX - 16)
     y: Math.round(currentY - 30)
@@ -51,13 +67,13 @@ Item {
 
     Timer {
         interval: 50
-        running: root.simRunning && root.isMoving && !root.isResting
+        running: root.simRunning && root.isMoving
         repeat: true
         onTriggered: {
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = 12.0 * 0.05;
+            var step = 14.0 * 0.05;
             if (Math.abs(dx) > Math.abs(dy)) {
                 root.facingDirection = dx < 0 ? 1 : 2;
             } else {
@@ -77,7 +93,7 @@ Item {
 
     Timer {
         interval: 145
-        running: root.simRunning && root.isMoving && !root.isResting
+        running: root.simRunning && root.isMoving
         repeat: true
         onTriggered: {
             root.currentFrame = (root.currentFrame + 1) % 6;
@@ -96,12 +112,10 @@ Item {
     Timer {
         id: wanderTimer
         interval: 4200
-        running: root.simRunning
+        running: root.simRunning && !root.shouldShelter
         repeat: true
         onTriggered: {
-            if (root.isResting) {
-                root.isMoving = false;
-                root.currentFrame = 1;
+            if (root.shouldShelter) {
                 return;
             }
             if (!root.isMoving) {

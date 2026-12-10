@@ -11,6 +11,17 @@ BaseVillager {
 
     readonly property bool isLanternWatch: !!(villagerData && villagerData.isLanternKeeper && (currentHour >= 18 || currentHour < 6))
     readonly property string villagerRace: (villagerData && villagerData.race) ? villagerData.race : "mycelin"
+    readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
+
+    onVagrantNeedsShelterChanged: {
+        if (vagrantNeedsShelter && simRunning && !isDragging && !isPossessed) {
+            var sh = villagerData.shelter;
+            if (Math.hypot(sh.x - currentX, sh.y - currentY) > 10) {
+                targetFacingDir = (sh.dir !== undefined) ? sh.dir : 0;
+                navigateTo(UnderCanopyData.getPath({ x: currentX, y: currentY }, sh));
+            }
+        }
+    }
 
     isNightWatch: isLanternWatch
     blanketColor: villagerRace === "felyne" ? "#7a3832" : (villagerRace === "goblin" ? "#685234" : "#3a5e44")
@@ -87,6 +98,15 @@ BaseVillager {
 
             var h = root.currentHour;
             var data = root.villagerData;
+
+            if (root.vagrantNeedsShelter) {
+                var vSh = data.shelter;
+                if (Math.hypot(vSh.x - root.currentX, vSh.y - root.currentY) > 10) {
+                    root.targetFacingDir = (vSh.dir !== undefined) ? vSh.dir : 0;
+                    root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, vSh));
+                }
+                return;
+            }
 
             if (root.isLanternWatch) {
                 var lRoute = UnderCanopyData.LANTERN_ROUTE || [];

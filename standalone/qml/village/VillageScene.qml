@@ -201,6 +201,8 @@ BaseVillageScene {
         villagerRepeater: villagerRepeater
         dataModule: VillageData
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: "Widgetwick"
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
@@ -544,6 +546,10 @@ BaseVillageScene {
                 Component.onCompleted: {
                     var h = root.currentHour;
                     var m = root.currentMinute;
+                    if (modelData.id === "vagrant" && modelData.shelter && (root.isRaining || root.isSnowing || h >= 19 || h < 6)) {
+                        setLocation(modelData.shelter.x, modelData.shelter.y, modelData.shelter.dir || 0);
+                        return;
+                    }
                     if (modelData.id === "lina" && (h >= 19 || h < 6)) {
                         var nwStart = (VillageData.NIGHT_WATCH_ROUTE && VillageData.NIGHT_WATCH_ROUTE.length > 0)
                             ? VillageData.NIGHT_WATCH_ROUTE[0]
@@ -694,7 +700,9 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("duck_mallard.png")
             currentX: 460
             currentY: 55
+            shelterX: 432; shelterY: 38
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
 
@@ -705,7 +713,9 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("duck_white.png")
             currentX: 550
             currentY: 72
+            shelterX: 462; shelterY: 40
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
 
@@ -714,6 +724,7 @@ BaseVillageScene {
             id: catMilo
             currentHour: root.currentHour
             currentMinute: root.currentMinute
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCatClicked: function(sx, sy) {
                 var h = root.currentHour;
@@ -787,6 +798,7 @@ BaseVillageScene {
             sheepName: "Woolly"
             flockIndex: 0
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 2
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -797,6 +809,7 @@ BaseVillageScene {
             sheepName: "Clover"
             flockIndex: 1
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 1
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -807,6 +820,7 @@ BaseVillageScene {
             sheepName: "Bramble"
             flockIndex: 2
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 0
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -817,6 +831,7 @@ BaseVillageScene {
             sheepName: "Meadow"
             flockIndex: 3
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 2
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -827,6 +842,7 @@ BaseVillageScene {
             sheepName: "Daisy"
             flockIndex: 4
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 1
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -837,6 +853,7 @@ BaseVillageScene {
             sheepName: "Thistle"
             flockIndex: 5
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 2
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -847,6 +864,7 @@ BaseVillageScene {
             sheepName: "Fern"
             flockIndex: 6
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 0
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -857,6 +875,7 @@ BaseVillageScene {
             sheepName: "Cloud"
             flockIndex: 7
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             facingDirection: 1
             simRunning: root.simRunning
             onSheepClicked: function(name, sx, sy) {
@@ -877,6 +896,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 248, y: 734 }, { x: 206, y: 732 }]
             wakeExitPath: [{ x: 206, y: 732 }, { x: 248, y: 734 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
         VillageFarmAnimal {
@@ -892,6 +912,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 248, y: 734 }, { x: 206, y: 732 }]
             wakeExitPath: [{ x: 206, y: 732 }, { x: 248, y: 734 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
         VillageFarmAnimal {
@@ -907,6 +928,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 832, y: 298 }]
             wakeExitPath: [{ x: 832, y: 298 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
         VillageFarmAnimal {
@@ -922,6 +944,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 832, y: 298 }]
             wakeExitPath: [{ x: 832, y: 298 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
         VillageFarmAnimal {
@@ -937,6 +960,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 832, y: 298 }]
             wakeExitPath: [{ x: 832, y: 298 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
         VillageFarmAnimal {
@@ -952,6 +976,7 @@ BaseVillageScene {
             sleepEntryPath: [{ x: 832, y: 298 }]
             wakeExitPath: [{ x: 832, y: 298 }]
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
         },
 
@@ -964,6 +989,7 @@ BaseVillageScene {
             dogIndex: 0
             hearthX: 192; hearthY: 608
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             sheepTargets: [sheepWoolly, sheepClover, sheepBramble, sheepMeadow, sheepDaisy, sheepThistle, sheepFern, sheepCloud]
             onDogClicked: function(name, role, sx, sy) {
@@ -982,6 +1008,7 @@ BaseVillageScene {
             hearthX: 208; hearthY: 610
             facingDirection: 1
             currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             sheepTargets: [sheepWoolly, sheepClover, sheepBramble, sheepMeadow, sheepDaisy, sheepThistle, sheepFern, sheepCloud]
             onDogClicked: function(name, role, sx, sy) {
@@ -1002,7 +1029,7 @@ BaseVillageScene {
             currentX: 1404; currentY: 262
             facingDirection: 2
             stallX: 1418; stallY: 330
-            stabled: false
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             visible: !root.ragnarMounted
             simRunning: root.simRunning && !root.ragnarMounted
             onHorseClicked: function(name, role, sx, sy) {
@@ -1018,7 +1045,7 @@ BaseVillageScene {
             currentX: 1446; currentY: 256
             facingDirection: 1
             stallX: 1448; stallY: 330
-            stabled: false
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             visible: !root.frostmaneHauling
             simRunning: root.simRunning && !root.frostmaneHauling
             onHorseClicked: function(name, role, sx, sy) {
@@ -1060,6 +1087,9 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bunny.png")
             minX: 980; maxX: 1110; minY: 235; maxY: 290
             currentX: 1030; currentY: 260
+            shelterX: 992; shelterY: 242
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1070,6 +1100,9 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bunny.png")
             minX: 1180; maxX: 1245; minY: 455; maxY: 530
             currentX: 1210; currentY: 488
+            shelterX: 1186; shelterY: 462
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1080,7 +1113,10 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_fox.png")
             minX: 1180; maxX: 1315; minY: 88; maxY: 125
             currentX: 1240; currentY: 108
+            shelterX: 1192; shelterY: 92
             moveSpeed: 28.0
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1091,7 +1127,10 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bird.png")
             minX: 160; maxX: 202; minY: 185; maxY: 245
             currentX: 188; currentY: 210
+            shelterX: 166; shelterY: 188
             moveSpeed: 30.0
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             visible: root.currentHour >= 6 && root.currentHour < 19
             simRunning: root.simRunning && visible
             onCritterClicked: function(name, kind, sx, sy) {
@@ -1103,7 +1142,10 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bird.png")
             minX: 520; maxX: 605; minY: 675; maxY: 745
             currentX: 545; currentY: 700
+            shelterX: 526; shelterY: 682
             moveSpeed: 28.0
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             visible: root.currentHour >= 6 && root.currentHour < 19
             simRunning: root.simRunning && visible
             onCritterClicked: function(name, kind, sx, sy) {
@@ -1116,6 +1158,10 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_owl.png")
             minX: 1072; maxX: 1210; minY: 644; maxY: 696
             currentX: 1084; currentY: 664
+            shelterX: 1080; shelterY: 650
+            isNocturnal: true
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             moveSpeed: 24.0
             visible: root.currentHour >= 18 || root.currentHour < 6
             simRunning: root.simRunning && visible
@@ -1131,6 +1177,10 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_owl.png")
             minX: 1290; maxX: 1410; minY: 86; maxY: 135
             currentX: 1348; currentY: 104
+            shelterX: 1300; shelterY: 92
+            isNocturnal: true
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
             moveSpeed: 22.0
             visible: root.currentHour >= 18 || root.currentHour < 6
             simRunning: root.simRunning && visible

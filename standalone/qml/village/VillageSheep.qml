@@ -19,13 +19,17 @@ Item {
     property bool isMoving: false
     property bool simRunning: true
     property int currentHour: 12
+    property bool isRaining: false
     property int flockIndex: 0
-    property real moveSpeed: isMigrating ? 21.0 : 12.0
+    property real moveSpeed: isMigrating ? 22.0 : 12.0
     property var pathQueue: []
 
     readonly property bool isMeadowHours: (currentHour >= 9 && currentHour < 17)
     readonly property bool isMigrating: (pathQueue.length > 0)
+    readonly property bool isDark: (currentHour >= 19 || currentHour < 6)
     readonly property bool isSleeping: (currentHour >= 22 || currentHour < 6)
+    readonly property bool shouldShelter: isRaining || isDark
+    readonly property bool isSettledSheltered: shouldShelter && !isMigrating
     readonly property bool isSettledAsleep: isSleeping && !isMigrating
 
     readonly property var barnSleepSpots: [
@@ -33,13 +37,13 @@ Item {
         { x: 126, y: 734 }, { x: 146, y: 736 }, { x: 168, y: 734 }, { x: 186, y: 736 }
     ]
 
-    onIsSleepingChanged: {
+    onShouldShelterChanged: {
         updateGrazingZone(true);
     }
 
-    // Dynamic bounds: Daytime Center-Left Grassland (54..252, 462..546) | Evening South Pasture (266..482, 712..756) | Night Warm Barn (120..192, 714..740)
+    // Dynamic bounds: Daytime Center-Left Grassland (54..252, 462..546) | Evening South Pasture (266..482, 712..756) | Rain/Night Warm Barn (120..192, 714..740)
     onIsMeadowHoursChanged: {
-        if (!root.isSleeping) {
+        if (!root.shouldShelter) {
             updateGrazingZone(true);
         }
     }
@@ -49,20 +53,32 @@ Item {
     }
 
     function updateGrazingZone(shouldDrive) {
-        if (root.isSleeping) {
+        if (root.shouldShelter) {
             var bs = root.barnSleepSpots[root.flockIndex % root.barnSleepSpots.length];
             root.minX = 120;
             root.maxX = 192;
             root.minY = 714;
             root.maxY = 740;
             if (shouldDrive) {
-                // Walk cleanly out South Pasture West Gate across Shepherd's Lane into the Warm Livestock Barn!
-                root.pathQueue = [
-                    { x: 282, y: 746 },
-                    { x: 248, y: 734 },
-                    { x: 206, y: 732 },
-                    { x: bs.x, y: bs.y }
-                ];
+                if (root.currentY < 620) {
+                    // Walking down from daytime Center-Left Grassland into Warm Livestock Barn!
+                    root.pathQueue = [
+                        { x: 272, y: 530 },
+                        { x: 272, y: 660 },
+                        { x: 224, y: 660 },
+                        { x: 248, y: 734 },
+                        { x: 206, y: 732 },
+                        { x: bs.x, y: bs.y }
+                    ];
+                } else {
+                    // Walk cleanly out South Pasture West Gate across Shepherd's Lane into the Warm Livestock Barn!
+                    root.pathQueue = [
+                        { x: 282, y: 746 },
+                        { x: 248, y: 734 },
+                        { x: 206, y: 732 },
+                        { x: bs.x, y: bs.y }
+                    ];
+                }
                 root.targetX = root.pathQueue[0].x;
                 root.targetY = root.pathQueue[0].y;
                 root.isMoving = true;
@@ -254,10 +270,10 @@ Item {
     Timer {
         id: roamTimer
         interval: 4500 + Math.floor(Math.random() * 4500)
-        running: root.simRunning && !root.isSleeping
+        running: root.simRunning && !root.shouldShelter
         repeat: true
         onTriggered: {
-            if (root.isMoving || root.isSleeping) return;
+            if (root.isMoving || root.shouldShelter) return;
             var inPen = (root.minY >= 700);
             var tx = root.minX + Math.random() * (root.maxX - root.minX);
             var ty = root.minY + Math.random() * (root.maxY - root.minY);
@@ -307,7 +323,7 @@ Item {
         Text {
             id: nameLabel
             anchors.centerIn: parent
-            text: root.sheepName + " (Sheep)" + (root.isSettledAsleep ? " · Asleep in Warm Barn" : "")
+            text: root.sheepName + " (Sheep)" + (root.isSettledAsleep ? " · Asleep in Warm Barn" : (root.isSettledSheltered ? " · Sheltering in Warm Barn" : ""))
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

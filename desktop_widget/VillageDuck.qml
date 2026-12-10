@@ -18,9 +18,31 @@ Item {
     property bool isSwimming: false
     property bool simRunning: true
     property int currentHour: (new Date()).getHours()
+    property bool isRaining: false
     property real swimSpeed: 14.0 // pixels/sec
+    property real shelterX: 432
+    property real shelterY: 38
 
     readonly property bool isSleeping: (currentHour >= 22 || currentHour < 6)
+    readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
+
+    onShouldShelterChanged: {
+        if (root.shouldShelter) {
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+            root.isSwimming = true;
+            root.currentFrame = 1;
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.shouldShelter) {
+            root.currentX = root.shelterX;
+            root.currentY = root.shelterY;
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+        }
+    }
 
     signal duckClicked(string name, string role, real sceneX, real sceneY)
 
@@ -162,9 +184,17 @@ Item {
         onTriggered: {
             if (!root.simRunning || root.isSwimming) return;
 
-            // At night: drift gently near the northern reeds
-            if (root.isSleeping) {
-                root.currentFrame = 0;
+            // When raining or dark: rest tucked in the sheltered northern reeds
+            if (root.shouldShelter) {
+                var ds = Math.hypot(root.shelterX - root.currentX, root.shelterY - root.currentY);
+                if (ds > 8) {
+                    root.targetX = root.shelterX;
+                    root.targetY = root.shelterY;
+                    root.isSwimming = true;
+                    root.currentFrame = 1;
+                } else {
+                    root.currentFrame = 0;
+                }
                 return;
             }
 
@@ -198,7 +228,7 @@ Item {
         Text {
             id: duckText
             anchors.centerIn: parent
-            text: root.duckName + " (" + root.duckRole + ")" + (root.isSleeping ? " · Asleep" : "")
+            text: root.duckName + " (" + root.duckRole + ")" + (root.isSleeping ? " · Asleep in Reeds" : (root.shouldShelter ? " · Sheltering in Reeds" : ""))
             color: "#d0f0ff"
             font.family: Theme.font
             font.pixelSize: 9

@@ -18,6 +18,35 @@ Item {
     property int facingDirection: 2
     property int currentFrame: 0
     property bool simRunning: true
+    property int currentHour: 12
+    property bool isRaining: false
+    property real shelterX: 648
+    property real shelterY: 676
+
+    readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
+    property bool isSettledSheltered: false
+
+    onShouldShelterChanged: {
+        if (root.shouldShelter) {
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+            root.isSettledSheltered = false;
+        } else {
+            root.isSettledSheltered = false;
+            root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
+            root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.shouldShelter) {
+            root.currentX = root.shelterX;
+            root.currentY = root.shelterY;
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+            root.isSettledSheltered = true;
+        }
+    }
 
     signal swanClicked(string name, real sx, real sy)
 
@@ -64,6 +93,13 @@ Item {
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
             if (dist < 3.0) {
+                if (root.shouldShelter) {
+                    root.currentX = root.shelterX;
+                    root.currentY = root.shelterY;
+                    root.isSettledSheltered = true;
+                    return;
+                }
+                root.isSettledSheltered = false;
                 root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
                 root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
                 return;
@@ -96,7 +132,7 @@ Item {
         Text {
             id: swanLbl
             anchors.centerIn: parent
-            text: root.swanName + " (White Swan)"
+            text: root.swanName + " (White Swan)" + (root.isSettledSheltered ? " · Sheltered Under Willows" : "")
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

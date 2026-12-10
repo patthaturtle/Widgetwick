@@ -128,6 +128,8 @@ BaseVillageScene {
         villagerRepeater: ucRepeater
         dataModule: UnderCanopyData
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: "The Under-Canopy"
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
@@ -188,6 +190,10 @@ BaseVillageScene {
 
                 Component.onCompleted: {
                     var h = root.currentHour, m = root.currentMinute;
+                    if (modelData.id === "vagrant" && modelData.shelter && (root.isRaining || root.isSnowing || h >= 19 || h < 6)) {
+                        setLocation(modelData.shelter.x, modelData.shelter.y, modelData.shelter.dir || 0);
+                        return;
+                    }
                     if (modelData.isLanternKeeper && (h >= 18 || h < 6)) {
                         var l0 = (UnderCanopyData.LANTERN_ROUTE && UnderCanopyData.LANTERN_ROUTE.length > 0) ? UnderCanopyData.LANTERN_ROUTE[0] : modelData.work;
                         setLocation(l0.x, l0.y, l0.dir !== undefined ? l0.dir : 0);
@@ -245,42 +251,62 @@ BaseVillageScene {
         // 4. Companion Critters & Carved Leaf-Skiff
         VillageHorse {
             horseName: "Mossy"; horseRole: "Dappled Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
-            minX: 240; maxX: 460; minY: 286; maxY: 322; currentX: 332; currentY: 304; facingDirection: 2; moveSpeed: 9.0; simRunning: root.simRunning
+            minX: 240; maxX: 460; minY: 286; maxY: 322; currentX: 332; currentY: 304; facingDirection: 2; moveSpeed: 9.0
+            stallX: 256; stallY: 288
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "🐌 *Happy eyestalk wiggle* Hauling fresh dew-berries through Bramblecap Glade!", sx, sy - 6); }
         },
         VillageHorse {
             horseName: "Pebble"; horseRole: "Garden Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
-            minX: 1120; maxX: 1320; minY: 642; maxY: 684; currentX: 1210; currentY: 662; facingDirection: 1; moveSpeed: 8.5; simRunning: root.simRunning
+            minX: 1120; maxX: 1320; minY: 642; maxY: 684; currentX: 1210; currentY: 662; facingDirection: 1; moveSpeed: 8.5
+            stallX: 1225; stallY: 740
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐌 Gliding slowly along the cool mossy stones by the SE Berry Greenhouse.", sx, sy - 6); }
         },
         VillageHorse {
             id: poogieBacon; horseName: "Bacon-Puff"; horseRole: "Striped Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
-            minX: 920; maxX: 1180; minY: 296; maxY: 342; currentX: 1052; currentY: 318; facingDirection: 1; moveSpeed: 16.0; simRunning: root.simRunning
+            minX: 920; maxX: 1180; minY: 296; maxY: 342; currentX: 1052; currentY: 318; facingDirection: 1; moveSpeed: 16.0
+            stallX: 1085; stallY: 252
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "🐷 *Oink-oink!* Trotting proudly in red-and-cream striped pajamas outside Bento's Canteen!", sx, sy - 6); }
         },
         VillageHorse {
             id: poogieTruffle; horseName: "Truffle-Pop"; horseRole: "Plaza Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
-            minX: 878; maxX: 1060; minY: 454; maxY: 492; currentX: 952; currentY: 472; facingDirection: 2; moveSpeed: 15.0; simRunning: root.simRunning
+            minX: 878; maxX: 1060; minY: 454; maxY: 492; currentX: 952; currentY: 472; facingDirection: 2; moveSpeed: 15.0
+            stallX: 820; stallY: 242
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐷 *Snuffle!* Waiting hopefully by the Great Kettle Plaza for dropped mushroom fritters!", sx, sy - 6); }
         },
         VillageHorse {
             id: boarBristle; horseName: "Bristle"; horseRole: "Scruffy Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
-            minX: 256; maxX: 430; minY: 646; maxY: 686; currentX: 348; currentY: 664; facingDirection: 2; moveSpeed: 14.5; simRunning: root.simRunning
+            minX: 256; maxX: 430; minY: 646; maxY: 686; currentX: 348; currentY: 664; facingDirection: 2; moveSpeed: 14.5
+            stallX: 416; stallY: 612
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 *Snort!* Patchwork saddlebags packed full of shiny copper rivets for Cog's Forge!", sx, sy - 6); }
         },
         VillageHorse {
             horseName: "Snout"; horseRole: "Bazaar Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
-            minX: 240; maxX: 376; minY: 792; maxY: 826; currentX: 306; currentY: 806; facingDirection: 1; moveSpeed: 13.5; simRunning: root.simRunning
+            minX: 240; maxX: 376; minY: 792; maxY: 826; currentX: 306; currentY: 806; facingDirection: 1; moveSpeed: 13.5
+            stallX: 256; stallY: 796
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 Guarding Elder Grumble's favorite crate of polished brass buttons!", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Hoot-Mail"; critterKind: "Plump Delivery Owlet"; spriteSource: Config.assetUrl("felyne_owlet.png")
-            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0; simRunning: root.simRunning
+            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0
+            isNocturnal: true; shelterX: 805; shelterY: 236; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "🦉 *Hoot!* Carrying cozy postcards between Meowstead, Widgetwick & Imladris!", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Glint"; critterKind: "Glitter-Winged Cave-Bat"; spriteSource: Config.assetUrl("goblin_bat.png")
-            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0; simRunning: root.simRunning
+            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0
+            isNocturnal: true; shelterX: 215; shelterY: 560; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "🦇 *Squeak!* Swooping over Scrapwick Burrow with a shiny gold button!", sx, sy - 6); }
         },
         VillageSkiff {

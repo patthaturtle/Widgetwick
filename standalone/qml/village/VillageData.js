@@ -1014,6 +1014,7 @@ var VILLAGERS = [
         bed:  { x: 230, y: 214 },
         work: { x: 230, y: 214 },
         tavern: { x: 230, y: 92 },
+        shelter: { x: 230, y: 92, dir: 0 }, // Tavern interior (no one sleeps here)
         fountain: { x: 230, y: 214 },
         workSpots: [
             { x: 230, y: 214, dir: 0 }, // Market Fountain Plaza
@@ -2406,123 +2407,209 @@ var VILLAGER_TOPICS = {
     }
 };
 
+function _findVillager(vOrId) {
+    if (!vOrId) return null;
+    if (typeof vOrId === "object" && vOrId.id) return vOrId;
+    for (var i = 0; i < VILLAGERS.length; i++) {
+        if (VILLAGERS[i].id === vOrId) return VILLAGERS[i];
+    }
+    return null;
+}
+
+function _pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
 function generateDynamicConversation(vA, vB, context, hour) {
     var tA = VILLAGER_TOPICS[vA.id];
     var tB = VILLAGER_TOPICS[vB.id];
+    var nmA = vA.name;
+    var nmB = vB.name;
+
     if (!tA || !tB) {
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: "Peaceful day in Widgetwick, " + vB.name + "!",
-            speakerB: vB.name, roleB: vB.role, line2: "Indeed, " + vA.name + "! May the spirits grant us good fortune."
-        };
+        var casual = _pick([
+            [ "Hey " + nmB + ", slow afternoon or keeping busy?", "Bit of both, " + nmA + ". Just glad the breeze is nice today." ],
+            [ "Good to run into you, " + nmB + ". Everything alright on your end?", "Yeah, can't complain. Quiet stretch in Widgetwick lately." ],
+            [ "You look like you've been on your feet all morning, " + nmB + ".", "Feels like it, " + nmA + ". Definitely ready for a hot mug later." ]
+        ]);
+        return { speakerA: nmA, roleA: vA.role, line1: casual[0], speakerB: nmB, roleB: vB.role, line2: casual[1] };
     }
 
-    if (context === "campfire") {
-        var cLinesA = [
-            "Pass a roasted chestnut, " + vB.name + "—listen to the pines whisper by the campfire.",
-            "The embers are glowing bright tonight, " + vB.name + ". Tell us a tale from " + tB.workplace + "!",
-            "Nothing beats sitting near the woods with friends after " + tA.craft.toLowerCase() + ", eh " + vB.name + "?"
+    var pool = null;
+
+    if (context === "rain") {
+        pool = [
+            [
+                "Oof, this rain came down fast, didn't it, " + nmB + "? Did you get caught out in it?",
+                "Just barely made it under cover, " + nmA + ". " + tB.workDetail,
+                "Smart move. Hopefully it clears up before dusk."
+            ],
+            [
+                "Nothing makes you want a warm stew faster than a downpour like this, right " + nmB + "?",
+                "Tell me about it. I was right in the middle of " + tB.workTopic + " when the sky opened up.",
+                "At least the gardens and fields are loving it."
+            ],
+            [
+                "Hey " + nmB + ", staying dry? The roads are already turning to puddles out there.",
+                "Trying my best, " + nmA + "! " + tB.workDetail + " Guess I'll wait the worst of it out."
+            ],
+            [
+                "Always kind of cozy listening to rain on the shingles, isn't it, " + nmB + "?",
+                "Long as my boots aren't soaked, yeah. How's " + tA.workplace + " holding up in the wet?",
+                "Roof's dry, hearth's warm—can't ask for much more."
+            ]
         ];
-        var cLinesB = [
-            "Wait till you hear this, " + vA.name + ": " + tB.workDetail + " Under the stars, even hard work feels like magic.",
-            "Gladly, " + vA.name + "! " + tB.workDetail + " Now let's hear a verse by the firelight!",
-            "Aye, " + vA.name + "! The crackling cedar logs and night air make the best stories in the valley."
+    } else if (context === "snow") {
+        pool = [
+            [
+                "Brr—frost's got a real bite today, " + nmB + ". You keeping warm over at " + tB.workplace + "?",
+                "Layered up in thick wool, " + nmA + ". " + tB.workDetail,
+                "Good call. My fingers went numb ten minutes ago."
+            ],
+            [
+                "Look at the snow piling up on the eaves, " + nmB + ". Whole valley looks like a postcard.",
+                "Sure is pretty, " + nmA + ", though it makes " + tB.workTopic + " a bit slower.",
+                "True enough. First round of spiced cider at Leif's is on me tonight."
+            ],
+            [
+                "Careful on the bridge stones, " + nmB + "—they're slick with fresh snow.",
+                "Thanks for the heads-up, " + nmA + ". " + tB.workDetail + " Ready for a fire already."
+            ]
         ];
-        var idxC = Math.floor(Math.random() * cLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: cLinesA[idxC],
-            speakerB: vB.name, roleB: vB.role, line2: cLinesB[idxC]
-        };
+    } else if (context === "campfire") {
+        pool = [
+            [
+                "Pass a roasted chestnut, " + nmB + "—this fire feels amazing after a long day.",
+                "Here you go, " + nmA + ". " + tB.workDetail + " Feels good to finally sit down.",
+                "You earned it. Nothing beats pine smoke and good company."
+            ],
+            [
+                "Embers are burning real nice tonight, " + nmB + ". How'd things go over at " + tB.workplace + "?",
+                "Pretty steady, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Quiet out here by the trees, isn't it, " + nmB + "? Nice change of pace from " + tA.workplace + ".",
+                "Yeah, I needed this. Just listening to the logs pop and letting the day wind down."
+            ]
+        ];
     } else if (context === "library") {
-        var lLinesA = [
-            "By candlelight in the Town Hall Library, " + vB.name + "—have you seen the old valley chronicles Vera unrolled?",
-            "Quiet evening in the study hall, " + vB.name + ". After a day at " + tA.workplace + ", reading by the stone hearth is pure peace.",
-            "Look at this star chart on the oak table, " + vB.name + "! What did you discover today with " + tB.workTopic + "?"
+        pool = [
+            [
+                "Didn't expect to see you in the library tonight, " + nmB + ". Reading anything good?",
+                "Flipping through the old valley maps, " + nmA + ". " + tB.workDetail,
+                "Vera's got half a century of notes tucked in those shelves."
+            ],
+            [
+                "Nice and quiet in here by the candles, huh " + nmB + "?",
+                "Best spot in town to clear your head after " + tB.workTopic + "."
+            ]
         ];
-        var lLinesB = [
-            "Fascinating pages, " + vA.name + "! " + tB.workDetail + " Our village history grows richer every season.",
-            "Aye, " + vA.name + "! " + tB.workDetail + " The warm candlelight and old books soothe the mind.",
-            "Remarkable, " + vA.name + "! I brought notes from " + tB.workplace + " to add to the library archives tonight."
-        ];
-        var idxL = Math.floor(Math.random() * lLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: lLinesA[idxL],
-            speakerB: vB.name, roleB: vB.role, line2: lLinesB[idxL]
-        };
     } else if (context === "concert") {
-        var sLinesA = [
-            "Listen to Soren's lute echoing from the timber stage, " + vB.name + "! Best way to unwind after " + tA.craft.toLowerCase() + ".",
-            "What a melody under the stage lanterns, " + vB.name + "! How did your day go at " + tB.workplace + "?",
-            "Bravo! That folk ballad always lifts the spirit, doesn't it, " + vB.name + "?"
+        pool = [
+            [
+                "Soren's really in the zone on that lute tonight, isn't he, " + nmB + "?",
+                "Right? Best way to shake off a busy day. " + tB.workDetail,
+                "I could sit on these benches and listen till midnight."
+            ],
+            [
+                "Hey " + nmB + ", glad you made it to the show. Rough day at " + tB.workplace + "?",
+                "Not bad at all, " + nmA + ". " + tB.workDetail + " Music makes everything better."
+            ]
         ];
-        var sLinesB = [
-            "Every chord rings out across the southern meadow, " + vA.name + "! " + tB.workDetail,
-            "It went wonderfully, " + vA.name + "! " + tB.workDetail + " And Soren's music makes the evening magical.",
-            "Truly, " + vA.name + "! Sitting on these amphitheater benches under the stars is a gift."
+    } else if (context === "market" || context === "morning") {
+        pool = [
+            [
+                "Morning, " + nmB + "! You're up early—already heading to " + tB.workplace + "?",
+                "Always, " + nmA + ". " + tB.workDetail + " You grab any of Astrid's warm rolls yet?",
+                "Smelled 'em from across the square. Definitely stopping by."
+            ],
+            [
+                "Hey " + nmB + ", crisp morning out, isn't it? " + tB.question,
+                "Morning, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Still waking up over here, " + nmB + ". Tell me your morning's going smoother than mine.",
+                "Ha, barely, " + nmA + ". Just getting started on " + tB.workTopic + ".",
+                "Well, one cup of tea at a time, right?"
+            ],
+            [
+                "Good morning, " + nmB + ". Square's already lively today.",
+                "Sure is, " + nmA + ". Picking up a few things before I get buried in " + tB.workTopic + "."
+            ]
         ];
-        var idxS = Math.floor(Math.random() * sLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: sLinesA[idxS],
-            speakerB: vB.name, roleB: vB.role, line2: sLinesB[idxS]
-        };
-    } else if (context === "market") {
-        var mLinesA = [
-            "Good morning, " + vB.name + "! The market square is bustling early today!",
-            "Fine morning for trading, " + vB.name + "! " + tB.question,
-            "Look at all the fresh goods on the stall, " + vB.name + "—did you bring anything from " + tA.workplace + "?"
+    } else if (context === "tavern" || context === "night" || (hour !== undefined && (hour >= 19 || hour < 6))) {
+        pool = [
+            [
+                "Evening, " + nmB + ". Pull up a chair—how'd your day treat you?",
+                "Long one, " + nmA + ", not gonna lie. " + tB.workDetail,
+                "Sounds like you've earned a warm drink and a quiet evening."
+            ],
+            [
+                "Hey " + nmB + ", glad I caught you before you turned in. " + tB.question,
+                "Evening, " + nmA + ". " + tB.workDetail + " Ready to put my feet up now."
+            ],
+            [
+                "Lanterns look great along the road tonight, don't they, " + nmB + "?",
+                "Lina keeps 'em trimmed spotless. How'd things wrap up at " + tA.workplace + "?",
+                "All tidied up. Tomorrow's problem now."
+            ],
+            [
+                "Nothing beats the hearth after a full day of " + tA.craft.toLowerCase() + ", right " + nmB + "?",
+                "You won't hear me arguing, " + nmA + ". " + tB.workDetail
+            ]
         ];
-        var mLinesB = [
-            "Morning, " + vA.name + "! " + tB.workDetail + " Always lively at the morning market!",
-            "Indeed it is, " + vA.name + "! Just picking up supplies before heading back to " + tB.workplace + ".",
-            "Always a pleasure at the market, " + vA.name + "! " + tB.workDetail
-        ];
-        var idxM = Math.floor(Math.random() * mLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: mLinesA[idxM],
-            speakerB: vB.name, roleB: vB.role, line2: mLinesB[idxM]
-        };
-    } else if (context === "tavern" || (hour !== undefined && hour >= 20 && hour < 23)) {
-        var tLinesA = [
-            "Good evening, " + vB.name + "! Pull up a stool. How was your shift at " + tB.workplace + "?",
-            "Evening, " + vB.name + "! Nothing beats a warm hearth after a full day of " + tA.craft.toLowerCase() + ".",
-            "Well met, " + vB.name + "! Did you finish " + tB.workTopic + " before the evening bell?"
-        ];
-        var tLinesB = [
-            "Well met, " + vA.name + "! " + tB.workDetail + " Glad to sit back with an ale now!",
-            "It was a busy day, " + vA.name + "! " + tB.workDetail + " How was your shift with " + tA.craft.toLowerCase() + "?",
-            "Indeed, " + vA.name + "! " + tB.workDetail + " The tavern feels warmer than ever tonight."
-        ];
-        var idxT = Math.floor(Math.random() * tLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: tLinesA[idxT],
-            speakerB: vB.name, roleB: vB.role, line2: tLinesB[idxT]
-        };
     } else {
-        var dLinesA = [
-            "Good day, " + vB.name + "! " + tB.question,
-            "Hail, " + vB.name + "! Stopping by on my way from " + tA.workplace + ". How goes your work?",
-            "Greetings, " + vB.name + "! How are things holding up with " + tB.workTopic + "?"
+        pool = [
+            [
+                "Hey " + nmB + ", got a second? " + tB.question,
+                "Always, " + nmA + ". " + tB.workDetail,
+                "Nice—sounds like you've got it well in hand."
+            ],
+            [
+                "Running errands from " + tA.workplace + ", " + nmB + ". How's your afternoon looking?",
+                "Pretty good so far, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "There you are, " + nmB + ". Still busy with " + tB.workTopic + "?",
+                "You know it, " + nmA + ". " + tB.workDetail + " How's " + tA.workplace + "?",
+                "Busy enough to keep me out of trouble."
+            ],
+            [
+                "Afternoon, " + nmB + ". Swear the breeze off the lake feels nicer every day.",
+                "Right? Makes it hard to stay indoors at " + tB.workplace + " when the sun's out.",
+                "Take five minutes and enjoy it—the work'll still be there."
+            ],
+            [
+                "Hey " + nmB + ", haven't seen you since yesterday. Everything good?",
+                "All good, " + nmA + "! " + tB.workDetail + " Catch you at the tavern later?"
+            ],
+            [
+                "Whew, needed to stretch my legs after " + tA.workplace + ". How's your end going, " + nmB + "?",
+                "Steady as ever, " + nmA + ". " + tB.workDetail
+            ]
         ];
-        var dLinesB = [
-            "Good to see you, " + vA.name + "! " + tB.workDetail,
-            "Going very well, " + vA.name + "! " + tB.workDetail + " Keep up the great work at " + tA.workplace + "!",
-            "Making solid progress, " + vA.name + "! " + tB.workDetail
-        ];
-        var idxD = Math.floor(Math.random() * dLinesA.length);
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: dLinesA[idxD],
-            speakerB: vB.name, roleB: vB.role, line2: dLinesB[idxD]
-        };
     }
+
+    var chosen = _pick(pool);
+    var res = {
+        speakerA: nmA, roleA: vA.role, line1: chosen[0],
+        speakerB: nmB, roleB: vB.role, line2: chosen[1]
+    };
+    if (chosen.length >= 3) res.line3 = chosen[2];
+    return res;
 }
 
-// Master dialogue retrieval: returns { speakerA, roleA, line1, speakerB, roleB, line2 }
-function getDialogue(vA, vB, context, hour) {
+// Master dialogue retrieval: returns { speakerA, roleA, line1, speakerB, roleB, line2, [line3] }
+function getDialogue(vAOrId, vBOrId, context, hour) {
+    var vA = _findVillager(vAOrId);
+    var vB = _findVillager(vBOrId);
     if (!vA || !vB) return null;
     var idA = vA.id;
     var idB = vB.id;
+    if (idA === "vagrant" || idB === "vagrant") return null;
     var ctx = context || "any";
 
-    // 1. Check for authored pairwise dialogues
+    // 1. Check for authored pairwise dialogues (~65% chance when available so dynamic weather/time lines also shine)
     var matches = [];
     for (var i = 0; i < PAIRED_DIALOGUES.length; i++) {
         var d = PAIRED_DIALOGUES[i];
@@ -2534,22 +2621,24 @@ function getDialogue(vA, vB, context, hour) {
         }
     }
 
-    if (matches.length > 0) {
+    if (matches.length > 0 && Math.random() < 0.65) {
         var chosen = matches[Math.floor(Math.random() * matches.length)];
         if (chosen.a === idA) {
             return {
                 speakerA: vA.name, roleA: vA.role, line1: chosen.line1,
-                speakerB: vB.name, roleB: vB.role, line2: chosen.line2
+                speakerB: vB.name, roleB: vB.role, line2: chosen.line2,
+                line3: chosen.line3 || ""
             };
         } else {
             return {
                 speakerA: vB.name, roleA: vB.role, line1: chosen.line1,
-                speakerB: vA.name, roleB: vA.role, line2: chosen.line2
+                speakerB: vA.name, roleB: vA.role, line2: chosen.line2,
+                line3: chosen.line3 || ""
             };
         }
     }
 
-    // 2. Intelligent in-character dynamic Q&A fallback
+    // 2. Natural, weather- and time-aware dynamic conversation
     return generateDynamicConversation(vA, vB, ctx, hour);
 }
 

@@ -17,6 +17,12 @@ BaseVillager {
     readonly property bool isWerewolf: !(villagerData && villagerData.neverWerewolf) && (currentHour >= 20 || currentHour < 5)
     readonly property string jobType: (villagerData && villagerData.jobType) ? villagerData.jobType : "market"
     readonly property string jobLabel: (villagerData && villagerData.jobLabel) ? villagerData.jobLabel : "Working craft"
+    readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
+
+    onVagrantNeedsShelterChanged: {
+        if (!initialized) return;
+        chooseNextDestination();
+    }
 
     isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (currentHour >= 5 && currentHour < 12)
     isNightWatch: (jobType === "watch") && (currentHour >= 18 || currentHour < 6)
@@ -57,7 +63,9 @@ BaseVillager {
     Component.onCompleted: {
         if (villagerData) {
             var h = currentHour;
-            if (isSleeping && villagerData.bed) {
+            if (vagrantNeedsShelter) {
+                currentX = villagerData.shelter.x; currentY = villagerData.shelter.y; facingDirection = villagerData.shelter.dir || 0; isWorking = false;
+            } else if (isSleeping && villagerData.bed) {
                 currentX = villagerData.bed.x; currentY = villagerData.bed.y; facingDirection = 0; isWorking = false;
             } else if (h === 12) {
                 currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0; isWorking = false;
@@ -103,6 +111,12 @@ BaseVillager {
 
     function chooseNextDestination() {
         if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+
+        if (vagrantNeedsShelter) {
+            var vSh = villagerData.shelter;
+            if (Math.hypot(vSh.x - currentX, vSh.y - currentY) > 10) goToSpot(vSh.x, vSh.y, vSh.dir || 0, false);
+            return;
+        }
 
         if (isSleeping) {
             var bed = villagerData.bed || villagerData.home;

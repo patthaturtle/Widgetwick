@@ -59,6 +59,8 @@ BaseVillageScene {
         villagerRepeater: duskRepeater
         dataModule: DuskData
         weatherService: root.weatherService
+        newsService: root.newsService
+        realmName: "Duskhollow"
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
@@ -173,7 +175,7 @@ BaseVillageScene {
                 sleepX: 1272 + (index % 2) * 38; sleepY: 152 + Math.floor(index / 2) * 16; sleepDir: 0
                 shelterLabel: "Warm Byre"
                 sleepEntryPath: [{ x: 1298, y: 184 }]; wakeExitPath: [{ x: 1298, y: 184 }]
-                simRunning: root.simRunning; currentHour: root.currentHour
+                simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
             }
         },
         VillageFarmAnimal {
@@ -181,14 +183,14 @@ BaseVillageScene {
             minX: 808; maxX: 884; minY: 594; maxY: 634; currentX: 822; currentY: 612; facingDirection: 2
             hasShelter: true; sleepX: 766; sleepY: 610; sleepDir: 0; shelterLabel: "Warm Coop"
             sleepEntryPath: [{ x: 775, y: 626 }]; wakeExitPath: [{ x: 775, y: 626 }]
-            currentHour: root.currentHour; simRunning: root.simRunning
+            currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
         },
         VillageFarmAnimal {
             species: "turkey"; animalName: "Rustle"; animalIndex: 12
             minX: 808; maxX: 884; minY: 594; maxY: 634; currentX: 856; currentY: 616; facingDirection: 1
             hasShelter: true; sleepX: 786; sleepY: 610; sleepDir: 1; shelterLabel: "Warm Coop"
             sleepEntryPath: [{ x: 775, y: 626 }]; wakeExitPath: [{ x: 775, y: 626 }]
-            currentHour: root.currentHour; simRunning: root.simRunning
+            currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
         },
 
         // 4. All Duskhollow Villagers (now unified 1.25x scale + drag-and-drop + WASD possession + cargo!)

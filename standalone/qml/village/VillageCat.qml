@@ -16,17 +16,28 @@ Item {
     property bool simRunning: true
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
+    property bool isRaining: false
 
     readonly property bool isSleeping: (currentHour >= 21 || currentHour < 7)
-    property var nightWarmSpots: [
+    readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 7
+    property var indoorWarmSpots: [
         { x: 156, y: 56 },  // Beside the roaring Tavern hearth
-        { x: 542, y: 174 }, // Beside Astrid's warm Bakery brick oven
-        { x: 152, y: 304 }  // Curled near the Plaza Campfire embers
+        { x: 542, y: 174 }  // Beside Astrid's warm Bakery brick oven
     ]
-    property var chosenWarmSpot: nightWarmSpots[Math.floor(Math.random() * nightWarmSpots.length)]
+    property var chosenWarmSpot: indoorWarmSpots[Math.floor(Math.random() * indoorWarmSpots.length)]
+
+    onShouldShelterChanged: {
+        if (root.shouldShelter && root.chosenWarmSpot) {
+            var d = Math.hypot(root.chosenWarmSpot.x - root.currentX, root.chosenWarmSpot.y - root.currentY);
+            if (d > 6) {
+                root.targetFacingDir = 0;
+                root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, root.chosenWarmSpot));
+            }
+        }
+    }
 
     Component.onCompleted: {
-        if (root.isSleeping && root.chosenWarmSpot) {
+        if (root.shouldShelter && root.chosenWarmSpot) {
             root.currentX = root.chosenWarmSpot.x;
             root.currentY = root.chosenWarmSpot.y;
         }
@@ -194,8 +205,8 @@ Item {
         onTriggered: {
             if (!root.simRunning || root.isMoving) return;
 
-            // At night: curl up beside a warm hearth, oven, or campfire embers
-            if (root.isSleeping) {
+            // When raining or dark: curl up indoors beside the tavern hearth or bakery oven
+            if (root.shouldShelter) {
                 var nightSpot = root.chosenWarmSpot || { x: 156, y: 56 };
                 var dNight = Math.hypot(nightSpot.x - root.currentX, nightSpot.y - root.currentY);
                 if (dNight > 6) {
@@ -247,7 +258,7 @@ Item {
         Text {
             id: catText
             anchors.centerIn: parent
-            text: root.catName + " (Village Cat)" + (root.isSleeping ? " · Napping" : "")
+            text: root.catName + " (Village Cat)" + (root.isSleeping ? " · Napping Indoors" : (root.shouldShelter ? " · Sheltering Indoors" : ""))
             color: "#ffdba4"
             font.family: Theme.font
             font.pixelSize: 9

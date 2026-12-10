@@ -260,6 +260,7 @@ var VILLAGERS = [
         home: { x: 274, y: 292 },
         bed:  { x: 274, y: 292 },
         work: { x: 274, y: 292 },
+        shelter: { x: 284, y: 595, dir: 0 }, // The Silver Pail Tavern interior (no one sleeps here)
         workSpots: [
             { x: 274, y: 292, dir: 0 }, // Night-Market Plaza Bonfire
             { x: 488, y: 446, dir: 0 }, // Moon-Creek Stone Bridge
@@ -638,87 +639,137 @@ var VILLAGER_TOPICS = {
     halvar:   { craft: "Highland Cattle Herding", workplace: "the Northern Cattle Pen", workTopic: "feeding hay bales and tending the highland cattle", workDetail: "Tossed sweet clover hay into the warm byre—Brutus and the calves are calm and well-fed.", question: "How are the highland cattle faring in the northern pen?" }
 };
 
+function _findVillager(vOrId) {
+    if (!vOrId) return null;
+    if (typeof vOrId === "object" && vOrId.id) return vOrId;
+    for (var i = 0; i < VILLAGERS.length; i++) {
+        if (VILLAGERS[i].id === vOrId) return VILLAGERS[i];
+    }
+    return null;
+}
+
+function _pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
 function generateDynamicConversation(vA, vB, context, hour, isWerewolf) {
     var tA = VILLAGER_TOPICS[vA.id];
     var tB = VILLAGER_TOPICS[vB.id];
+    var nmA = vA.name;
+    var nmB = vB.name;
+
     if (!tA || !tB) {
-        return {
-            speakerA: vA.name, roleA: vA.role, line1: "Quiet breeze through the gorge tonight, " + vB.name + "!",
-            speakerB: vB.name, roleB: vB.role, line2: "Aye, " + vA.name + "! Good weather for the hollow."
-        };
+        var quiet = _pick([
+            [ "Crisp breeze through the gorge tonight, " + nmB + ".", "Yeah, feels good, " + nmA + ". Good weather for the hollow." ],
+            [ "Catch you by the bonfire later, " + nmB + "?", "Count on it, " + nmA + "." ]
+        ]);
+        return { speakerA: nmA, roleA: vA.role, line1: quiet[0], speakerB: nmB, roleB: vB.role, line2: quiet[1] };
     }
 
-    if (context === "tavern") {
-        var tvA = [
-            "Pull up a stool at The Silver Pail, " + vB.name + "! How did things go at " + tB.workplace + "?",
-            "Warm cider hits the spot after " + tA.craft.toLowerCase() + ", eh " + vB.name + "?",
-            "Good to catch you by the tavern hearth, " + vB.name + "! " + tB.question
+    var pool = null;
+
+    if (context === "rain") {
+        pool = [
+            [
+                "Ugh, wet fur is the worst, right " + nmB + "? This mountain rain doesn't mess around.",
+                "Tell me about it, " + nmA + ". " + tB.workDetail + " Shaking out my cloak took five minutes.",
+                "At least Sable's got the hearth roaring over at The Silver Pail."
+            ],
+            [
+                "Storm's rolling straight down the gorge, " + nmB + ". Everything dry over at " + tB.workplace + "?",
+                "Dry enough, " + nmA + ". " + tB.workDetail
+            ]
         ];
-        var tvB = [
-            "Cheers, " + vA.name + "! " + tB.workDetail + " Nothing beats Sable's spiced cider after a shift.",
-            "Right you are, " + vA.name + "! " + tB.workDetail + " And Astrid's singing fills the whole hall.",
-            "Busy shift, " + vA.name + "! " + tB.workDetail + " First mug's on me tonight!"
+    } else if (context === "snow") {
+        pool = [
+            [
+                "Fresh snow on the pines tonight, " + nmB + ". Good thing we've got thick winter coats, eh?",
+                "Ha, seriously, " + nmA + ". " + tB.workDetail + " Tracks show up crystal clear in the powder too.",
+                "True! Makes the midnight patrol feel like a breeze."
+            ],
+            [
+                "Cold snap hit the hollow fast, " + nmB + ". Grabbing spiced cider after " + tB.workplace + "?",
+                "First thing I'm doing, " + nmA + ". " + tB.workDetail
+            ]
         ];
-        var iTv = Math.floor(Math.random() * tvA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: tvA[iTv], speakerB: vB.name, roleB: vB.role, line2: tvB[iTv] };
+    } else if (context === "tavern") {
+        pool = [
+            [
+                "Pull up a stool at The Silver Pail, " + nmB + ". How'd things go at " + tB.workplace + "?",
+                "Busy shift, " + nmA + ". " + tB.workDetail + " Sable's spiced cider really hits the spot.",
+                "First mug's on me tonight."
+            ],
+            [
+                "Good to catch you by the tavern hearth, " + nmB + ". " + tB.question,
+                "Yeah, finally off my feet, " + nmA + ". " + tB.workDetail
+            ]
+        ];
+    } else if (context === "bonfire") {
+        pool = [
+            [
+                "Bonfire sparks are climbing clear to the pines tonight, " + nmB + ". " + tB.question,
+                "Best square in the mountains once dusk hits, " + nmA + ". " + tB.workDetail,
+                "Grab a venison skewer before they're gone!"
+            ],
+            [
+                "Alder's fiddle and crackling pine logs—hard to beat, right " + nmB + "?",
+                "Whole pack ends up here sooner or later, " + nmA + ". " + tB.workDetail
+            ]
+        ];
+    } else if (context === "howling") {
+        pool = [
+            [
+                "Silver glow off the standing stones is wild tonight, " + nmB + ". Ready for the midnight chorus?",
+                "All wrapped up at " + tB.workplace + ", " + nmA + ". " + tB.workDetail,
+                "They'll hear us all the way over in Widgetwick tonight."
+            ]
+        ];
+    } else if (isWerewolf || context === "night" || (hour !== undefined && (hour >= 20 || hour < 5))) {
+        pool = [
+            [
+                "Moon's bright over the ridge, " + nmB + ". " + tB.question,
+                "Moving twice as fast tonight, " + nmA + ". " + tB.workDetail,
+                "Nice—catch you by the bonfire once we wrap up."
+            ],
+            [
+                "Nothing beats werewolf pace at " + tA.workplace + ", huh " + nmB + "?",
+                "Ha, you said it, " + nmA + ". " + tB.workDetail + " We'll finish hours ahead of dawn."
+            ],
+            [
+                "Hey " + nmB + ", crisp night air out. How's " + tB.workTopic + " holding up?",
+                "Smooth as silk, " + nmA + ". " + tB.workDetail
+            ]
+        ];
+    } else {
+        // Slow, cozy Human Afternoon prep (12:00 - 20:00)
+        pool = [
+            [
+                "Easy afternoon, " + nmB + "... still shaking off the morning sleep?",
+                "Almost awake, " + nmA + ". " + tB.workDetail + " Daylight's for prep; moonlight's for the real shift.",
+                "Amen to that. Let Widgetwick have the noon sun."
+            ],
+            [
+                "Hey " + nmB + ", just getting " + tA.workplace + " set up before sundown. " + tB.question,
+                "Slow and steady, " + nmA + ". " + tB.workDetail
+            ],
+            [
+                "Cool alpine breeze before twilight, " + nmB + ". How's " + tB.workTopic + " looking for tonight?",
+                "All lined up, " + nmA + ". " + tB.workDetail + " See you at The Silver Pail after dusk."
+            ]
+        ];
     }
-    if (context === "bonfire") {
-        var bfA = [
-            "Look how high the plaza bonfire sparks climb tonight, " + vB.name + "! " + tB.question,
-            "Grab a roasted venison skewer by the fire, " + vB.name + "—how's " + tB.workTopic + " coming along?",
-            "Alder's fiddle and the crackling pine logs make the Night-Market come alive, don't they, " + vB.name + "?"
-        ];
-        var bfB = [
-            "Truly, " + vA.name + "! " + tB.workDetail + " Best square in the mountains once dusk falls!",
-            "Going strong, " + vA.name + "! " + tB.workDetail + " Now let's warm our hands by the embers!",
-            "Aye, " + vA.name + "! " + tB.workDetail + " Whole pack gathers here sooner or later."
-        ];
-        var iBf = Math.floor(Math.random() * bfA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: bfA[iBf], speakerB: vB.name, roleB: vB.role, line2: bfB[iBf] };
-    }
-    if (context === "howling") {
-        var hwA = [
-            "Feel that silver glow off the standing stones, " + vB.name + "? The pack's howl will echo clear to Widgetwick!",
-            "Almost time for the midnight chorus, " + vB.name + "! Did you wrap up at " + tB.workplace + " first?"
-        ];
-        var hwB = [
-            "Every rune on the Ring is shining bright, " + vA.name + "! " + tB.workDetail,
-            "All squared away, " + vA.name + "! " + tB.workDetail + " Ready to howl under the stars!"
-        ];
-        var iHw = Math.floor(Math.random() * hwA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: hwA[iHw], speakerB: vB.name, roleB: vB.role, line2: hwB[iHw] };
-    }
-    if (isWerewolf) {
-        var wA = [
-            "Full moon's high, " + vB.name + "! " + tB.question,
-            "Nothing matches werewolf speed when working at " + tA.workplace + ", eh " + vB.name + "?",
-            "Good hunting weather across Duskhollow, " + vB.name + "! How goes " + tB.workTopic + "?"
-        ];
-        var wB = [
-            "Couldn't be better, " + vA.name + "! " + tB.workDetail,
-            "Ha! You said it, " + vA.name + "! " + tB.workDetail + " We'll finish twice as much before dawn!",
-            "Moving fast tonight, " + vA.name + "! " + tB.workDetail + " See you at the bonfire later!"
-        ];
-        var iW = Math.floor(Math.random() * wA.length);
-        return { speakerA: vA.name, roleA: vA.role, line1: wA[iW], speakerB: vB.name, roleB: vB.role, line2: wB[iW] };
-    }
-    // Slow, cozy Human Afternoon prep (12:00 - 20:00)
-    var hA = [
-        "Easy afternoon, " + vB.name + "... just getting " + tA.workplace + " ready before sundown. " + tB.question,
-        "Hey " + vB.name + ", shaking off the morning nap yet? How's " + tB.workTopic + " looking for tonight?",
-        "Cool alpine air before twilight, " + vB.name + "! Stopped by on my way from " + tA.workplace + "."
-    ];
-    var hB = [
-        "Slow and steady, " + vA.name + "! " + tB.workDetail + " Once moonrise hits, the real work begins.",
-        "Almost awake, " + vA.name + "! " + tB.workDetail + " Let daylight belong to Widgetwick; moonlight is ours.",
-        "Good to see you, " + vA.name + "! " + tB.workDetail + " Catch you at The Silver Pail after dusk!"
-    ];
-    var iH = Math.floor(Math.random() * hA.length);
-    return { speakerA: vA.name, roleA: vA.role, line1: hA[iH], speakerB: vB.name, roleB: vB.role, line2: hB[iH] };
+
+    var chosen = _pick(pool);
+    var res = { speakerA: nmA, roleA: vA.role, line1: chosen[0], speakerB: nmB, roleB: vB.role, line2: chosen[1] };
+    if (chosen.length >= 3) res.line3 = chosen[2];
+    return res;
 }
 
-function getDialogue(vA, vB, context, hour, isWerewolf) {
+function getDialogue(vAOrId, vBOrId, context, hour, isWerewolf) {
+    var vA = _findVillager(vAOrId);
+    var vB = _findVillager(vBOrId);
     if (!vA || !vB) return null;
+    if (vA.id === "vagrant" || vB.id === "vagrant") return null;
     var ctx = context || "work";
     var matches = [];
     for (var i = 0; i < PAIRED_DIALOGUES.length; i++) {
@@ -729,8 +780,8 @@ function getDialogue(vA, vB, context, hour, isWerewolf) {
     }
     if (matches.length > 0 && Math.random() < 0.65) {
         var ch = matches[Math.floor(Math.random() * matches.length)];
-        if (ch.a === vA.id) return { speakerA: vA.name, roleA: vA.role, line1: ch.line1, speakerB: vB.name, roleB: vB.role, line2: ch.line2 };
-        return { speakerA: vB.name, roleA: vB.role, line1: ch.line1, speakerB: vA.name, roleB: vA.role, line2: ch.line2 };
+        if (ch.a === vA.id) return { speakerA: vA.name, roleA: vA.role, line1: ch.line1, speakerB: vB.name, roleB: vB.role, line2: ch.line2, line3: ch.line3 || "" };
+        return { speakerA: vB.name, roleA: vB.role, line1: ch.line1, speakerB: vA.name, roleB: vA.role, line2: ch.line2, line3: ch.line3 || "" };
     }
     return generateDynamicConversation(vA, vB, ctx, hour, isWerewolf);
 }

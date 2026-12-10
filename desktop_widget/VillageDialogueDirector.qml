@@ -10,6 +10,8 @@ Item {
     property var villagerRepeater: null
     property var dataModule: null
     property var weatherService: null
+    property var newsService: null
+    property string realmName: "Widgetwick"
     property var bubbleItem: null
     property int currentHour: (new Date()).getHours()
     property bool showBubbles: true
@@ -18,6 +20,11 @@ Item {
 
     property var activeConv: null // { a, b, lines: [{speaker, text}], idx }
     property var pendingMeetup: null // { a, b, mx, my, expiresMs }
+    property string _lastNewsHeadline: ""
+
+    function _isVagrant(v) {
+        return !!(v && v.villagerData && v.villagerData.id === "vagrant");
+    }
 
     function cancelMeetup() {
         if (pendingMeetup) {
@@ -47,8 +54,28 @@ Item {
 
     function _normalizeLines(raw, a, b) {
         if (!raw) return [];
-        var list = Array.isArray(raw) ? raw : (raw.lines || []);
         var out = [];
+
+        // Support object format: { speakerA, line1, speakerB, line2, [line3], [line4] }
+        // and news format: { speaker, listener, line1, line2, [line3] }
+        if (!Array.isArray(raw) && !raw.lines && raw.line1) {
+            var first = a;
+            var second = b;
+            if (raw.speakerA && b && b.villagerData && raw.speakerA === b.villagerData.name) {
+                first = b;
+                second = a;
+            } else if (raw.speaker && b && b.villagerData && raw.speaker === b.villagerData.name) {
+                first = b;
+                second = a;
+            }
+            out.push({ item: first, text: raw.line1 });
+            if (raw.line2) out.push({ item: second, text: raw.line2 });
+            if (raw.line3) out.push({ item: first, text: raw.line3 });
+            if (raw.line4) out.push({ item: second, text: raw.line4 });
+            return out;
+        }
+
+        var list = Array.isArray(raw) ? raw : (raw.lines || []);
         for (var i = 0; i < list.length; i++) {
             var ln = list[i];
             if (typeof ln === "string") {
@@ -68,17 +95,49 @@ Item {
 
     function startImmediateDialogue(vA, vB) {
         if (!vA || !vB || !vA.villagerData || !vB.villagerData) return;
+        // Never allow conversations between Vagrant and other characters
+        if (_isVagrant(vA) || _isVagrant(vB)) return;
         endDialogue();
         cancelMeetup();
 
         var ctx = SimEngine.detectContext(root.weatherService, root.currentHour);
-        var raw = SimEngine.getDialogueForPair(root.dataModule, vA.villagerData.id, vB.villagerData.id, ctx);
+        var raw = null;
+
+        // Share live world news across ALL villages (~22% chance when headlines are loaded)
+        if (root.newsService && root.newsService.newsCount > 0 && typeof root.newsService.generateNewsGossip === "function" && Math.random() < 0.22) {
+            var newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName);
+            if (newsGossip && newsGossip.headline && newsGossip.headline === root._lastNewsHeadline && root.newsService.newsCount > 1) {
+                newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName);
+            }
+            if (newsGossip && newsGossip.line1) {
+                root._lastNewsHeadline = newsGossip.headline || "";
+                raw = newsGossip;
+            }
+        }
+
+        if (!raw) {
+            var isWolf = !!(vA.isWerewolf || vB.isWerewolf);
+            raw = SimEngine.getDialogueForPair(root.dataModule, vA.villagerData, vB.villagerData, ctx, root.currentHour, isWolf);
+        }
         var lines = _normalizeLines(raw, vA, vB);
         if (lines.length === 0) {
-            lines = [
-                { item: vA, text: "Fine day for our work, " + vB.villagerData.name + "!" },
-                { item: vB, text: "Indeed, " + vA.villagerData.name + " — the village feels warm and lively." }
+            var fbA = vA.villagerData.name;
+            var fbB = vB.villagerData.name;
+            var fallbacks = [
+                [
+                    { item: vA, text: "Hey " + fbB + ", taking a quick breather?" },
+                    { item: vB, text: "Just for a minute, " + fbA + ". It's been a full day already." }
+                ],
+                [
+                    { item: vA, text: "Fancy running into you here, " + fbB + ". Everything holding up?" },
+                    { item: vB, text: "Can't complain, " + fbA + "—quiet stretch so far, knock on wood." }
+                ],
+                [
+                    { item: vA, text: "Long shift today, " + fbB + "?" },
+                    { item: vB, text: "A bit, yeah. Should be winding down before long though." }
+                ]
             ];
+            lines = fallbacks[Math.floor(Math.random() * fallbacks.length)];
         }
 
         vA.pathQueue = []; vA.isMoving = false; vA.inDialogue = true; vA.faceTowards(vB.currentX, vB.currentY);
@@ -127,7 +186,7 @@ Item {
             var candidates = [];
             for (var i = 0; i < rep.count; i++) {
                 var vi = rep.itemAt(i);
-                if (!vi || !vi.villagerData || !vi.visible || vi.isSleeping || vi.isDragging || vi.isPossessed || vi.inDialogue || vi.busyWithEvent) continue;
+                if (!vi || !vi.villagerData || !vi.visible || root._isVagrant(vi) || vi.isSleeping || vi.isDragging || vi.isPossessed || vi.inDialogue || vi.busyWithEvent) continue;
                 candidates.push(vi);
             }
             if (candidates.length < 2) return;
@@ -165,9 +224,9 @@ Item {
             if (!rep || rep.count < 2) return;
             var idx = Math.floor(Math.random() * rep.count);
             var v = rep.itemAt(idx);
-            if (!v || !v.visible || v.isSleeping || v.inDialogue || v.activeEmote.length > 0) return;
+            if (!v || !v.visible || root._isVagrant(v) || v.isSleeping || v.inDialogue || v.activeEmote.length > 0) return;
             var near = SimEngine.pickNearestVillager(rep, v.currentX, v.currentY, v.villagerData ? v.villagerData.id : "", 46.0);
-            if (near && !near.isSleeping && !near.inDialogue) {
+            if (near && !root._isVagrant(near) && !near.isSleeping && !near.inDialogue) {
                 v.showEmote("wave", 1700);
                 if (Math.random() < 0.5 && near.activeEmote.length === 0) near.showEmote("heart", 1700);
             }
