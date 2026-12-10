@@ -321,18 +321,18 @@ BaseVillageScene {
         VillageHorse {
             horseName: "Asfaloth"; horseRole: "Elven Silver-White Steed"
             spriteSource: Config.assetUrl("elven_steed_white.png")
-            minX: 270; maxX: 394; minY: 360; maxY: 404; currentX: 312; currentY: 392; facingDirection: 2; moveSpeed: 18.0; detourY: 398
-            obstacles: [{ x1: 260, y1: 344, x2: 318, y2: 376 }, { x1: 344, y1: 342, x2: 414, y2: 390 }]
-            stallX: 174; stallY: 382
+            minX: 268; maxX: 396; minY: 376; maxY: 406; currentX: 312; currentY: 394; facingDirection: 2; moveSpeed: 18.0; detourY: 398
+            obstacles: [{ x1: 262, y1: 346, x2: 320, y2: 372 }, { x1: 328, y1: 340, x2: 412, y2: 364 }]
+            stallX: 352; stallY: 376
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
         },
         VillageHorse {
             horseName: "Rochallor"; horseRole: "Elven Meadow Steed"
             spriteSource: Config.assetUrl("elven_steed_white.png")
-            minX: 270; maxX: 394; minY: 360; maxY: 404; currentX: 356; currentY: 398; facingDirection: 1; moveSpeed: 15.0; detourY: 398
-            obstacles: [{ x1: 260, y1: 344, x2: 318, y2: 376 }, { x1: 344, y1: 342, x2: 414, y2: 390 }]
-            stallX: 204; stallY: 382
+            minX: 268; maxX: 396; minY: 376; maxY: 406; currentX: 356; currentY: 400; facingDirection: 1; moveSpeed: 15.0; detourY: 398
+            obstacles: [{ x1: 262, y1: 346, x2: 320, y2: 372 }, { x1: 328, y1: 340, x2: 412, y2: 364 }]
+            stallX: 388; stallY: 376
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
         },
@@ -366,26 +366,19 @@ BaseVillageScene {
         VillageHorse {
             id: hartElen; horseName: "Elen"; horseRole: "Royal White Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
-            minX: 774; maxX: 862; minY: 566; maxY: 624; currentX: 818; currentY: 596; facingDirection: 1; moveSpeed: 16.0
-            stallX: 780; stallY: 572
-            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
-            simRunning: root.simRunning
+            minX: 774; maxX: 862; minY: 566; maxY: 624; currentX: 818; currentY: 596; facingDirection: 1; moveSpeed: 16.0; simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Watching serenely from the sunlit forest meadow above Swan Lagoon.", sx, sy - 6); }
         },
         VillageHorse {
             id: hartCala; horseName: "Cala"; horseRole: "White Forest Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
-            minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0
-            stallX: 1094; stallY: 684
-            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
-            simRunning: root.simRunning
+            minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0; simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Nibbling tender niphredil leaves in the Golden Orchard.", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Lómelindë"; critterKind: "Rivendell Nightingale"
             spriteSource: Config.assetUrl("animal_bird.png")
-            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0
-            shelterX: 720; shelterY: 466; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
+            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { elvenEffects.emitHarpNotes(sx, sy - 8, 2); }
         },
         VillageLatrine {

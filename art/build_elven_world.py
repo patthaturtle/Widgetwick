@@ -1288,21 +1288,44 @@ def build_elven_world(theme_name='glade', suffix=''):
     for gx_p in (315, 344):
         d.rectangle([gx_p, 409, gx_p + 4, 419], fill=rgba(SANDSTONE['l']), outline=rgba(OUTL))
         d.point((gx_p + 1, 410), fill=rgba(GOLD['hl']))
-    # Hand-shingled Verdigris Hay Shelter lean-to in NE corner of paddock + textured straw hay bales!
-    sh_im = Image.new('RGBA', (54, 32), (0, 0, 0, 0))
-    shd = ImageDraw.Draw(sh_im)
-    shd.rectangle([2, 2, 51, 25], fill=rgba(TEAL['d']), outline=rgba(OUTL))
-    for row_s, sy_s in enumerate(range(4, 23, 4)):
-        for sx_s in range(4 + (row_s % 2) * 3, 48, 6):
-            scol = TEAL['hl'] if prnd.random() < 0.25 else (TEAL['l'] if prnd.random() < 0.7 else TEAL['b'])
-            shd.rounded_rectangle([sx_s, sy_s, sx_s + 5, sy_s + 3], radius=1, fill=rgba(scol), outline=rgba(TEAL['o']))
-    shd.rectangle([2, 2, 51, 5], fill=rgba(GOLD['b']), outline=rgba(GOLD['o']))
-    shd.line([(3, 3), (50, 3)], fill=rgba(GOLD['hl']))
-    for post_x in (4, 47):
-        shd.rectangle([post_x, 25, post_x + 2, 30], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
-    ground = paste_with_shadow(ground, sh_im, 354, 343, off=(2, 3), strength=0.45)
+    # Two-Stall Open-Roof Elven Steed Stable inside the NE corner of the paddock (x: 332..408, y: 342..386)
+    st_im = Image.new('RGBA', (78, 46), (0, 0, 0, 0))
+    std = ImageDraw.Draw(st_im)
+    # Warm timber plank floor across both stalls
+    std.rectangle([4, 8, 73, 43], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
+    for py_s in range(10, 42, 4):
+        std.line([(5, py_s), (72, py_s)], fill=rgba(TIMBER['b']))
+        std.line([(5, py_s + 2), (72, py_s + 2)], fill=rgba(TIMBER['dd']))
+    # Soft golden straw bedding in West Stall (Asfaloth: x=352, y=376) & East Stall (Rochallor: x=388, y=376)
+    for st_x0, st_x1 in ((7, 36), (41, 70)):
+        std.rounded_rectangle([st_x0, 16, st_x1, 41], radius=3, fill=rgba((188, 152, 66)))
+        for _ in range(28):
+            sx_h = prnd.randint(st_x0 + 2, st_x1 - 3)
+            sy_h = prnd.randint(18, 39)
+            std.line([(sx_h, sy_h), (sx_h + prnd.randint(-2, 3), sy_h + prnd.randint(-1, 1))],
+                     fill=rgba((232, 202, 108) if prnd.random() < 0.55 else (154, 118, 46)))
+    # North back wall & east/west timber walls with mossy sandstone trim
+    std.rectangle([1, 1, 76, 10], fill=rgba(SANDSTONE['d']), outline=rgba(OUTL))
+    std.rectangle([2, 2, 75, 8], fill=rgba(TIMBER['b']), outline=rgba(TIMBER['o']))
+    std.line([(3, 3), (74, 3)], fill=rgba(GOLD['l']))
+    std.rectangle([1, 1, 5, 44], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+    std.rectangle([72, 1, 76, 44], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+    # Center timber stall partition dividing the two stalls
+    std.rectangle([37, 9, 40, 42], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+    std.line([(38, 10), (38, 41)], fill=rgba(TIMBER['hl']))
+    # Two wooden hay mangers brimming with golden hay along the north wall
+    for mx0, mx1 in ((10, 32), (45, 67)):
+        std.rounded_rectangle([mx0, 10, mx1, 16], radius=2, fill=rgba(TIMBER['d']), outline=rgba(OUTL))
+        std.rectangle([mx0 + 2, 11, mx1 - 2, 14], fill=rgba((216, 178, 76)))
+        std.line([(mx0 + 3, 12), (mx1 - 3, 12)], fill=rgba((248, 224, 128)))
+    # Carved front entrance posts along the open south front (leaving both stalls wide open!)
+    for pfx in (1, 37, 72):
+        std.rectangle([pfx, 40, pfx + 4, 45], fill=rgba(SANDSTONE['l']), outline=rgba(OUTL))
+        std.point((pfx + 1, 41), fill=rgba(GOLD['hl']))
+    ground = paste_with_shadow(ground, st_im, 331, 341, off=(2, 3), strength=0.45)
     d = ImageDraw.Draw(ground, 'RGBA')
-    for hbx, hby in ((360, 370), (376, 370), (392, 374)):
+    # Neat spare straw hay bales tucked beside the west side of the stable (stall fronts stay wide open!)
+    for hbx, hby in ((316, 346), (316, 356)):
         d.rounded_rectangle([hbx, hby, hbx + 12, hby + 8], radius=2, fill=rgba((204, 166, 68)), outline=rgba(OUTL))
         d.line([(hbx + 1, hby + 1), (hbx + 11, hby + 1)], fill=rgba((246, 222, 128)))
         d.line([(hbx + 1, hby + 4), (hbx + 11, hby + 4)], fill=rgba((178, 138, 52)))
@@ -2190,6 +2213,33 @@ def build_elven_roofs(depth=None):
                 d.polygon([(cx - 9, sp_y), (cx, sp_y - 20), (cx + 9, sp_y)], fill=rgba(pal['l']), outline=rgba(pal['o']))
                 d.line([(cx, sp_y - 27), (cx, sp_y - 20)], fill=rgba(GOLD['hl']), width=2)
         _emit_roof(x0 - 14, y0 - 34, x0 + bw + 14, b_south + 4, base_y=b_south, draw_fn=_draw_gable)
+
+    # Shingled Verdigris Pitched Roof over the Two-Stall Paddock Stable (x: 331..409, y: 341..386)
+    def _draw_paddock_stable_roof(d):
+        pal = PALETTES['verdigris']
+        sx0, sy0, sx1, sy1 = 328, 333, 412, 381
+        s_ridge = 348
+        # Soft overhang shadow
+        d.rectangle([sx0 + 3, sy1 - 2, sx1 - 3, sy1 + 3], fill=(18, 26, 28, 110))
+        # Shaded north slope
+        d.polygon([(sx0 + 4, s_ridge), (sx1 - 4, s_ridge), (sx1 - 1, sy0 + 2), (sx0 + 1, sy0 + 2)],
+                  fill=rgba(pal['d']), outline=rgba(pal['o']))
+        # Sunlit south shingled slope
+        d.polygon([(sx0, sy1), (sx1, sy1), (sx1 - 4, s_ridge), (sx0 + 4, s_ridge)],
+                  fill=rgba(pal['b']), outline=rgba(pal['o']))
+        for r_i, sy_r in enumerate(range(s_ridge + 3, sy1 - 3, 5)):
+            t_r = (sy_r - s_ridge) / max(1.0, float(sy1 - s_ridge))
+            row_x0 = int(sx0 + 4 * (1.0 - t_r)) + 2
+            row_x1 = int(sx1 - 4 * (1.0 - t_r)) - 2
+            for sx_r in range(row_x0 + (r_i % 2) * 3, row_x1 - 4, 7):
+                scol = pal['hl'] if rnd.random() < 0.22 else (pal['l'] if rnd.random() < 0.65 else pal['b'])
+                d.rounded_rectangle([sx_r, sy_r, sx_r + 5, sy_r + 3], radius=1, fill=rgba(scol), outline=rgba(pal['o']))
+        # Golden ridge beam & timber eave fascia
+        d.rectangle([sx0 + 3, s_ridge - 2, sx1 - 3, s_ridge + 1], fill=rgba(GOLD['b']), outline=rgba(GOLD['o']))
+        d.line([(sx0 + 4, s_ridge - 1), (sx1 - 4, s_ridge - 1)], fill=rgba(GOLD['hl']))
+        d.rectangle([sx0, sy1 - 2, sx1, sy1 + 1], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+        d.line([(sx0 + 1, sy1 - 1), (sx1 - 1, sy1 - 1)], fill=rgba(GOLD['l']))
+    _emit_roof(324, 329, 416, 386, base_y=386, draw_fn=_draw_paddock_stable_roof)
 
     # High-Craft Pixel-Shaded Botanical Mushroom-Cap Roofs (3D Bayer-dithered lighting + fluted gills + front cottage facade!)
     BAYER4 = (

@@ -1087,9 +1087,6 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bunny.png")
             minX: 980; maxX: 1110; minY: 235; maxY: 290
             currentX: 1030; currentY: 260
-            shelterX: 992; shelterY: 242
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1100,9 +1097,6 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bunny.png")
             minX: 1180; maxX: 1245; minY: 455; maxY: 530
             currentX: 1210; currentY: 488
-            shelterX: 1186; shelterY: 462
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1113,10 +1107,7 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_fox.png")
             minX: 1180; maxX: 1315; minY: 88; maxY: 125
             currentX: 1240; currentY: 108
-            shelterX: 1192; shelterY: 92
             moveSpeed: 28.0
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) {
             }
@@ -1127,10 +1118,7 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bird.png")
             minX: 160; maxX: 202; minY: 185; maxY: 245
             currentX: 188; currentY: 210
-            shelterX: 166; shelterY: 188
             moveSpeed: 30.0
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             visible: root.currentHour >= 6 && root.currentHour < 19
             simRunning: root.simRunning && visible
             onCritterClicked: function(name, kind, sx, sy) {
@@ -1142,10 +1130,7 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_bird.png")
             minX: 520; maxX: 605; minY: 675; maxY: 745
             currentX: 545; currentY: 700
-            shelterX: 526; shelterY: 682
             moveSpeed: 28.0
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             visible: root.currentHour >= 6 && root.currentHour < 19
             simRunning: root.simRunning && visible
             onCritterClicked: function(name, kind, sx, sy) {
@@ -1158,10 +1143,6 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_owl.png")
             minX: 1072; maxX: 1210; minY: 644; maxY: 696
             currentX: 1084; currentY: 664
-            shelterX: 1080; shelterY: 650
-            isNocturnal: true
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             moveSpeed: 24.0
             visible: root.currentHour >= 18 || root.currentHour < 6
             simRunning: root.simRunning && visible
@@ -1177,10 +1158,6 @@ BaseVillageScene {
             spriteSource: Config.assetUrl("animal_owl.png")
             minX: 1290; maxX: 1410; minY: 86; maxY: 135
             currentX: 1348; currentY: 104
-            shelterX: 1300; shelterY: 92
-            isNocturnal: true
-            currentHour: root.currentHour
-            isRaining: root.isRaining || root.isSnowing
             moveSpeed: 22.0
             visible: root.currentHour >= 18 || root.currentHour < 6
             simRunning: root.simRunning && visible

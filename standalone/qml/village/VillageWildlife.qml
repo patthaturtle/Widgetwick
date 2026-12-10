@@ -21,38 +21,6 @@ Item {
     property bool isMoving: false
     property bool simRunning: true
     property real moveSpeed: 22.0
-    property int currentHour: 12
-    property bool isRaining: false
-    property bool isNocturnal: false
-    property bool hasShelter: true
-    property real shelterX: minX + 6
-    property real shelterY: minY + 6
-
-    readonly property bool shouldShelter: isNocturnal ? isRaining : (isRaining || currentHour >= 19 || currentHour < 6)
-    readonly property bool isSettledSheltered: hasShelter && shouldShelter && !isMoving
-
-    onShouldShelterChanged: {
-        if (!root.hasShelter) return;
-        if (root.shouldShelter) {
-            root.targetX = root.shelterX;
-            root.targetY = root.shelterY;
-            root.isMoving = true;
-        } else {
-            root.targetX = root.minX + Math.random() * Math.max(10, root.maxX - root.minX);
-            root.targetY = root.minY + Math.random() * Math.max(10, root.maxY - root.minY);
-            root.isMoving = true;
-        }
-    }
-
-    Component.onCompleted: {
-        if (root.hasShelter && root.shouldShelter) {
-            root.currentX = root.shelterX;
-            root.currentY = root.shelterY;
-            root.targetX = root.shelterX;
-            root.targetY = root.shelterY;
-            root.isMoving = false;
-        }
-    }
 
     signal critterClicked(string name, string kind, real sceneX, real sceneY)
 
@@ -138,10 +106,10 @@ Item {
 
     Timer {
         interval: 3200 + Math.floor(Math.random() * 4000)
-        running: root.simRunning && !(root.hasShelter && root.shouldShelter)
+        running: root.simRunning
         repeat: true
         onTriggered: {
-            if (root.isMoving || (root.hasShelter && root.shouldShelter)) return;
+            if (root.isMoving) return;
             root.targetX = root.minX + Math.random() * Math.max(10, root.maxX - root.minX);
             root.targetY = root.minY + Math.random() * Math.max(10, root.maxY - root.minY);
             root.isMoving = true;
@@ -165,7 +133,7 @@ Item {
         Text {
             id: lbl
             anchors.centerIn: parent
-            text: root.critterName + " (" + root.critterKind + ")" + (root.isSettledSheltered ? " · Sheltered" : "")
+            text: root.critterName + " (" + root.critterKind + ")"
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

@@ -62,33 +62,44 @@ Item {
         }
     }
 
-    // 2. Perched & Hopping 16x16 Songbirds (CC0 OGA_Winter_Birds)
+    // 2. Perched & Hopping 16x16 Songbirds (CC0 OGA_Winter_Birds — sprites face LEFT by default)
     Repeater {
         model: root.songbirds
         delegate: Item {
             required property var modelData
             visible: !root.isNight && !root.isRaining
 
-            property real cycle: (root.animTime * 0.42 + (modelData.phase || 0)) % 6.0
-            // Pause 0..2.2, hop right 2.2..3.0, pause 3.0..5.2, hop left 5.2..6.0
+            property real cycle: (root.animTime * 0.45 + (modelData.phase || 0)) % 6.4
+            // Pause/peck 0..2.2, two quick hops right 2.2..3.2, pause/peck 3.2..5.4, two quick hops left 5.4..6.4
+            property bool movingRight: cycle >= 2.2 && cycle < 3.2
+            property bool movingLeft: cycle >= 5.4
+            property bool isHopping: movingRight || movingLeft
             property real hopT: {
                 if (cycle < 2.2) return 0.0;
-                if (cycle < 3.0) return (cycle - 2.2) / 0.8;
-                if (cycle < 5.2) return 1.0;
-                return 1.0 - (cycle - 5.2) / 0.8;
+                if (cycle < 3.2) return (cycle - 2.2) / 1.0;
+                if (cycle < 5.4) return 1.0;
+                return 1.0 - (cycle - 5.4) / 1.0;
             }
             property real arcY: {
-                if (cycle >= 2.2 && cycle < 3.0) {
-                    var u = (cycle - 2.2) / 0.8;
-                    return -Math.sin(u * Math.PI) * 3.5;
+                if (movingRight) {
+                    var u = ((cycle - 2.2) * 2.0) % 1.0;
+                    return -Math.sin(u * Math.PI) * 3.8;
                 }
-                if (cycle >= 5.2) {
-                    var v = (cycle - 5.2) / 0.8;
-                    return -Math.sin(v * Math.PI) * 3.5;
+                if (movingLeft) {
+                    var v = ((cycle - 5.4) * 2.0) % 1.0;
+                    return -Math.sin(v * Math.PI) * 3.8;
                 }
                 return 0.0;
             }
-            property bool facingLeft: cycle >= 3.0 && cycle < 6.0
+            // Subtle pecking head-dip while perched
+            property real peckAngle: {
+                if (isHopping) return -8.0;
+                var p = (cycle < 2.2) ? cycle : (cycle - 3.2);
+                if ((p >= 0.7 && p < 0.95) || (p >= 1.15 && p < 1.4)) return -14.0;
+                return 0.0;
+            }
+            // Face the direction of travel: right during 2.2..5.4, left during 5.4..6.4 and 0..2.2
+            property bool facingLeft: cycle < 2.2 || cycle >= 5.4
             property real range: modelData.hopRange !== undefined ? modelData.hopRange : 14.0
 
             width: 16
@@ -101,7 +112,7 @@ Item {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 13 - parent.arcY
-                width: 9
+                width: parent.isHopping ? 7 : 9
                 height: 3
                 radius: 2
                 color: "#28000000"
@@ -111,12 +122,20 @@ Item {
                 width: 16
                 height: 16
                 clip: true
-                transform: Scale {
-                    origin.x: 8
-                    origin.y: 8
-                    xScale: facingLeft ? -1 : 1
-                    yScale: 1
-                }
+                transform: [
+                    Rotation {
+                        origin.x: 8
+                        origin.y: 13
+                        angle: parent.peckAngle
+                    },
+                    Scale {
+                        origin.x: 8
+                        origin.y: 13
+                        // winter_birds.png sprites face LEFT by default -> 1 = left, -1 = right
+                        xScale: parent.facingLeft ? 1 : -1
+                        yScale: parent.isHopping ? 1.08 : 1.0
+                    }
+                ]
 
                 Image {
                     source: Config.addonUrl("OGA_Winter_Birds/winter_birds.png")

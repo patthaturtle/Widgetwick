@@ -300,14 +300,12 @@ BaseVillageScene {
         },
         VillageWildlife {
             critterName: "Hoot-Mail"; critterKind: "Plump Delivery Owlet"; spriteSource: Config.assetUrl("felyne_owlet.png")
-            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0
-            isNocturnal: true; shelterX: 805; shelterY: 236; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
+            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "🦉 *Hoot!* Carrying cozy postcards between Meowstead, Widgetwick & Imladris!", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Glint"; critterKind: "Glitter-Winged Cave-Bat"; spriteSource: Config.assetUrl("goblin_bat.png")
-            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0
-            isNocturnal: true; shelterX: 215; shelterY: 560; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
+            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "🦇 *Squeak!* Swooping over Scrapwick Burrow with a shiny gold button!", sx, sy - 6); }
         },
         VillageSkiff {
