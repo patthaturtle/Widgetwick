@@ -19,6 +19,13 @@ Item {
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property real hudScale: 1.0
+    property real hudTransparency: 0.0
+    property real bubbleScale: 1.0
+    property real bubbleTransparency: 0.10
+    property real newsChance: 0.35
+    property bool cameraBarCollapsed: false
+    property bool realmBarCollapsed: false
     property bool possessVagrant: false
     property string artPalette: "glade" // "glade" | "sunlit"
     property string currentVillage: "main" // "main" | "elven" | "undercanopy" | "duskhollow" | "kragdur" | "vilewick"
@@ -32,6 +39,7 @@ Item {
     property alias powerService: powerSvc
     property alias newsService: newsSvc
     property alias travelService: travelSvc
+    property alias pcHealthService: pcHealthSvc
 
     readonly property var _activeWinHost: (root.externalWindowHost && root.externalWinHost) ? root.externalWinHost : winHost
 
@@ -58,9 +66,31 @@ Item {
     onShowRoofsChanged: root.scheduleSaveState()
     onShowMineInteriorChanged: root.scheduleSaveState()
     onShowBubblesChanged: root.scheduleSaveState()
+    onHudScaleChanged: root.scheduleSaveState()
+    onHudTransparencyChanged: root.scheduleSaveState()
+    onBubbleScaleChanged: root.scheduleSaveState()
+    onBubbleTransparencyChanged: root.scheduleSaveState()
+    onNewsChanceChanged: root.scheduleSaveState()
+    onCameraBarCollapsedChanged: root.scheduleSaveState()
+    onRealmBarCollapsedChanged: root.scheduleSaveState()
     onArtPaletteChanged: root.scheduleSaveState()
     onCurrentVillageChanged: root.scheduleSaveState()
     onOpenRealmInAllViewChanged: root.scheduleSaveState()
+
+    function resetDisplaySettings() {
+        root.hudScale = 1.0;
+        root.hudTransparency = 0.0;
+        root.bubbleScale = 1.0;
+        root.bubbleTransparency = 0.10;
+        root.newsChance = 0.35;
+    }
+
+    function quitStandaloneApp() {
+        root.saveStateNow();
+        if (typeof Host !== "undefined" && Host && typeof Host.quitApp === "function") {
+            Host.quitApp();
+        }
+    }
 
     // Possession works seamlessly across ALL villages
     function setPossessVagrant(enable) {
@@ -90,6 +120,7 @@ Item {
     VillagePowerService     { id: powerSvc }
     VillageNewsService      { id: newsSvc }
     VillageTravelService    { id: travelSvc; simRunning: powerSvc.running }
+    VillagePcHealthService  { id: pcHealthSvc; simRunning: powerSvc.running }
 
     Connections {
         target: weatherSvc
@@ -105,6 +136,13 @@ Item {
             showRoofs: root.showRoofs,
             showMineInterior: root.showMineInterior,
             showBubbles: root.showBubbles,
+            hudScale: root.hudScale,
+            hudTransparency: root.hudTransparency,
+            bubbleScale: root.bubbleScale,
+            bubbleTransparency: root.bubbleTransparency,
+            newsChance: root.newsChance,
+            cameraBarCollapsed: root.cameraBarCollapsed,
+            realmBarCollapsed: root.realmBarCollapsed,
             weatherOffsetHours: weatherSvc ? weatherSvc.forecastOffsetHours : 0,
             forceSnow: weatherSvc ? weatherSvc.forceSnow : false,
             openRealmInAllView: root.openRealmInAllView
@@ -122,6 +160,23 @@ Item {
         if (st.showRoofs !== undefined) root.showRoofs = !!st.showRoofs;
         if (st.showMineInterior !== undefined) root.showMineInterior = !!st.showMineInterior;
         if (st.showBubbles !== undefined) root.showBubbles = !!st.showBubbles;
+        if (st.hudScale !== undefined && isFinite(Number(st.hudScale))) {
+            root.hudScale = Math.max(0.75, Math.min(2.0, Number(st.hudScale)));
+        }
+        if (st.hudTransparency !== undefined && isFinite(Number(st.hudTransparency))) {
+            root.hudTransparency = Math.max(0.0, Math.min(0.80, Number(st.hudTransparency)));
+        }
+        if (st.bubbleScale !== undefined && isFinite(Number(st.bubbleScale))) {
+            root.bubbleScale = Math.max(0.65, Math.min(2.0, Number(st.bubbleScale)));
+        }
+        if (st.bubbleTransparency !== undefined && isFinite(Number(st.bubbleTransparency))) {
+            root.bubbleTransparency = Math.max(0.0, Math.min(0.80, Number(st.bubbleTransparency)));
+        }
+        if (st.newsChance !== undefined && isFinite(Number(st.newsChance))) {
+            root.newsChance = Math.max(0.0, Math.min(1.0, Number(st.newsChance)));
+        }
+        if (st.cameraBarCollapsed !== undefined) root.cameraBarCollapsed = !!st.cameraBarCollapsed;
+        if (st.realmBarCollapsed !== undefined) root.realmBarCollapsed = !!st.realmBarCollapsed;
         if (st.isWindowed !== undefined) root.isWindowed = !!st.isWindowed;
         if (st.openRealmInAllView !== undefined) root.openRealmInAllView = !!st.openRealmInAllView;
         else root.openRealmInAllView = root.isWindowed;
@@ -237,6 +292,13 @@ Item {
             activeHost: !root.isWindowed
             isWindowHost: false
             uiScale: root.s
+            hudScale: root.hudScale
+            hudTransparency: root.hudTransparency
+            bubbleScale: root.bubbleScale
+            bubbleTransparency: root.bubbleTransparency
+            newsChance: root.newsChance
+            cameraBarCollapsed: root.cameraBarCollapsed
+            realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
             showRoofs: root.showRoofs
             showMineInterior: root.showMineInterior
@@ -249,6 +311,7 @@ Item {
             powerService: powerSvc
             newsService: newsSvc
             travelService: travelSvc
+            pcHealthService: pcHealthSvc
             onToggleWindowedRequested: root.isWindowed = !root.isWindowed
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior
@@ -258,6 +321,15 @@ Item {
             onReloadWidgetRequested: root.reloadVillage()
             onHardReloadWidgetRequested: root.hardReloadWidget()
             onSwitchVillageRequested: function(target, openAll) { root.switchVillage(target, openAll); }
+            onSetHudScaleRequested: function(v) { root.hudScale = v; }
+            onSetHudTransparencyRequested: function(v) { root.hudTransparency = v; }
+            onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
+            onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
+            onSetNewsChanceRequested: function(v) { root.newsChance = v; }
+            onResetDisplaySettingsRequested: root.resetDisplaySettings()
+            onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed
+            onToggleRealmBarCollapsedRequested: root.realmBarCollapsed = !root.realmBarCollapsed
+            onQuitAppRequested: root.quitStandaloneApp()
         }
     }
 
@@ -267,12 +339,25 @@ Item {
         visible: root.isWindowed && !root.externalWindowHost
         title: root.realmMeta.windowTitle
         color: "#080c10"
-        width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))
-        height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))
-        x: Screen.virtualX + Math.round((Screen.desktopAvailableWidth - width) * 0.5)
-        y: Screen.virtualY + Math.round((Screen.desktopAvailableHeight - height) * 0.5)
-        Shortcut { sequence: "Escape"; enabled: villageWindow.visible; onActivated: root.isWindowed = false }
+        width: 1280
+        height: 720
+        Component.onCompleted: {
+            var w = Math.max(640, Math.round(Math.min(Screen.desktopAvailableWidth - 40, Screen.desktopAvailableWidth * 0.78)));
+            var h = Math.max(360, Math.round(Math.min(Screen.desktopAvailableHeight - 60, w * 9.0 / 16.0)));
+            villageWindow.width = w;
+            villageWindow.height = h;
+            villageWindow.x = Screen.virtualX + Math.round((Screen.desktopAvailableWidth - w) * 0.5);
+            villageWindow.y = Screen.virtualY + Math.round((Screen.desktopAvailableHeight - h) * 0.5);
+        }
+        Shortcut { sequence: "Escape"; enabled: villageWindow.visible && !root.possessVagrant; onActivated: root.isWindowed = false }
         Shortcut { sequence: "F11"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }
+        onActiveChanged: {
+            if (!active) {
+                if (winHost.activeScene && winHost.activeScene.possessionController) winHost.activeScene.possessionController.clearKeys();
+            } else if (root.possessVagrant && winHost.activeScene) {
+                winHost.activeScene.forceActiveFocus();
+            }
+        }
         onVisibleChanged: {
             if (root._stateLoaded && !root.externalWindowHost && !visible && root.isWindowed) root.isWindowed = false;
         }
@@ -283,6 +368,13 @@ Item {
             activeHost: root.isWindowed && !root.externalWindowHost
             isWindowHost: true
             uiScale: 1.5
+            hudScale: root.hudScale
+            hudTransparency: root.hudTransparency
+            bubbleScale: root.bubbleScale
+            bubbleTransparency: root.bubbleTransparency
+            newsChance: root.newsChance
+            cameraBarCollapsed: root.cameraBarCollapsed
+            realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
             showRoofs: root.showRoofs
             showMineInterior: root.showMineInterior
@@ -295,6 +387,7 @@ Item {
             powerService: powerSvc
             newsService: newsSvc
             travelService: travelSvc
+            pcHealthService: pcHealthSvc
             onToggleWindowedRequested: root.isWindowed = false
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior
@@ -304,6 +397,15 @@ Item {
             onReloadWidgetRequested: root.reloadVillage()
             onHardReloadWidgetRequested: root.hardReloadWidget()
             onSwitchVillageRequested: function(target, openAll) { root.switchVillage(target, openAll); }
+            onSetHudScaleRequested: function(v) { root.hudScale = v; }
+            onSetHudTransparencyRequested: function(v) { root.hudTransparency = v; }
+            onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
+            onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
+            onSetNewsChanceRequested: function(v) { root.newsChance = v; }
+            onResetDisplaySettingsRequested: root.resetDisplaySettings()
+            onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed
+            onToggleRealmBarCollapsedRequested: root.realmBarCollapsed = !root.realmBarCollapsed
+            onQuitAppRequested: root.quitStandaloneApp()
         }
     }
 }

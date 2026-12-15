@@ -5,8 +5,11 @@ import "village"
 Window {
     id: widgetWindow
 
-    width: Number(Host.loadSetting("window/width", 640))
-    height: Number(Host.loadSetting("window/height", 360))
+    readonly property int defaultW: Math.max(640, Math.min(1280, Math.round(Math.max(1920, Screen.desktopAvailableWidth) / 3.0)))
+    readonly property int defaultH: Math.round(defaultW * 9.0 / 16.0)
+
+    width: Math.max(384, Math.round(Number(Host.loadSetting("window/width", defaultW))))
+    height: Math.max(216, Math.round(Number(Host.loadSetting("window/height", defaultH))))
     minimumWidth: 384
     minimumHeight: 216
     x: Number(Host.loadSetting("window/x", 80))
@@ -74,12 +77,20 @@ Window {
             villageWidget.isWindowed = !villageWidget.isWindowed;
         }
         function onResetWindowPositionRequested() {
-            widgetWindow.width = 640;
-            widgetWindow.height = 360;
+            widgetWindow.width = widgetWindow.defaultW;
+            widgetWindow.height = widgetWindow.defaultH;
             widgetWindow.x = Screen.virtualX + 80;
             widgetWindow.y = Screen.virtualY + 80;
             widgetWindow.show();
             Host.applyDesktopPinning();
+        }
+        function onOpenWeatherSettingsRequested() {
+            if (villageWidget.isWindowed && villageWidget._activeWinHost) {
+                villageWidget._activeWinHost.weatherPopupOpen = true;
+            } else {
+                widgetWindow.show();
+                villageWidget.cardViewportHost.weatherPopupOpen = true;
+            }
         }
     }
 
@@ -87,7 +98,7 @@ Window {
         id: villageWidget
         anchors.fill: parent
         style: "card"
-        s: Math.max(0.75, Math.min(1.5, widgetWindow.width / 640.0))
+        s: Math.max(0.75, Math.min(2.2, widgetWindow.width / 640.0))
         onIsWindowedChanged: Host.setExpandedOpen(isWindowed)
     }
 

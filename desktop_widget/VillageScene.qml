@@ -202,6 +202,7 @@ BaseVillageScene {
         dataModule: VillageData
         weatherService: root.weatherService
         newsService: root.newsService
+        newsProbability: root.newsChance
         realmName: "Widgetwick"
         bubbleItem: root.bubble
         currentHour: root.currentHour
@@ -228,16 +229,8 @@ BaseVillageScene {
                 var lx = x + mouse.x;
                 var ly = y + mouse.y;
                 lakeEffects.dropBreadcrumbs(lx, ly);
-                if (duckPip) {
-                    duckPip.targetX = Math.max(385, Math.min(760, lx - 6));
-                    duckPip.targetY = Math.max(22, Math.min(102, ly));
-                    duckPip.isMoving = true;
-                }
-                if (duckDilly) {
-                    duckDilly.targetX = Math.max(385, Math.min(760, lx + 8));
-                    duckDilly.targetY = Math.max(22, Math.min(102, ly + 4));
-                    duckDilly.isMoving = true;
-                }
+                if (duckPip) duckPip.swimToBreadcrumbs(lx - 5, ly);
+                if (duckDilly) duckDilly.swimToBreadcrumbs(lx + 6, ly + 3);
             }
         },
 
@@ -704,6 +697,7 @@ BaseVillageScene {
             currentHour: root.currentHour
             isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
+            eatCrumbsFn: lakeEffects.eatBreadcrumbsNear
         },
 
         VillageDuck {
@@ -717,6 +711,7 @@ BaseVillageScene {
             currentHour: root.currentHour
             isRaining: root.isRaining || root.isSnowing
             simRunning: root.simRunning
+            eatCrumbsFn: lakeEffects.eatBreadcrumbsNear
         },
 
         // Milo the Village Cat (patrols plaza, naps, purrs)

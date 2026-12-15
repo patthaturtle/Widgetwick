@@ -17,6 +17,32 @@ Item {
     property bool bubblesEnabled: true
     property int emoteFrame: 3
 
+    // Screen-space projection & user customization
+    property real worldOriginX: 0
+    property real worldOriginY: 0
+    property real worldScale: 1.0
+    property real viewportWidth: parent ? parent.width : 640
+    property real viewportHeight: parent ? parent.height : 360
+    property bool instantTrack: false
+    property real bubbleScale: 1.0
+    property real bubbleTransparency: 0.10
+
+    readonly property real effScale: Math.max(0.65, Math.min(3.6, bubbleScale))
+    readonly property real bgAlpha: Math.max(0.14, Math.min(1.0, 1.0 - bubbleTransparency))
+    readonly property real borderAlpha: Math.max(0.28, Math.min(1.0, 1.0 - bubbleTransparency * 0.65))
+    readonly property real innerBorderAlpha: Math.max(0.12, Math.min(1.0, (1.0 - bubbleTransparency) * 0.75))
+    readonly property real contentAlpha: Math.max(0.45, Math.min(1.0, 1.0 - bubbleTransparency * 0.42))
+
+    readonly property real screenTargetX: worldOriginX + targetX * worldScale
+    readonly property real screenTargetY: worldOriginY + targetY * worldScale
+    readonly property int pad: Math.max(5, Math.round(8 * effScale))
+    readonly property int maxCardW: Math.round(Math.min(Math.max(180, viewportWidth - 24), 296 * effScale))
+    readonly property int minCardW: Math.round(Math.min(maxCardW, 148 * effScale))
+
+    onBgAlphaChanged: tail.requestPaint()
+    onBorderAlphaChanged: tail.requestPaint()
+    onEffScaleChanged: tail.requestPaint()
+
     // Pick crisp 16x16 OGA emote row based on dialogue tone: 0=heart, 1=dots, 2=!, 3=?
     property int emoteRow: {
         var t = root.bubbleText || "";
@@ -39,56 +65,61 @@ Item {
 
     visible: opacity > 0
     opacity: (active && bubblesEnabled) ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-    // Position centered above target point
-    x: Math.max(10, Math.min(parent.width - width - 10, targetX - width / 2))
-    y: Math.max(8, targetY - height - 16)
-    Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-    Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    // Position centered above target point in crisp screen coordinates, always clamped inside viewport
+    x: Math.max(10, Math.min(Math.max(10, viewportWidth - width - 10), screenTargetX - width * 0.5))
+    y: Math.max(8, Math.min(Math.max(8, viewportHeight - height - 14), screenTargetY - height - Math.max(12, Math.round(14 * worldScale + 6 * effScale))))
+    Behavior on x { enabled: !root.instantTrack; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Behavior on y { enabled: !root.instantTrack; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     z: 9999
 
-    width: Math.min(276, Math.max(150, Math.max(textItem.implicitWidth, actionBtnText.implicitWidth + 16) + 24))
-    height: contentColumn.implicitHeight + 16
+    width: Math.min(maxCardW, Math.max(minCardW, Math.max(headerRow.implicitWidth, textItem.implicitWidth, actionBtnText.implicitWidth + Math.round(18 * effScale)) + pad * 2 + 8))
+    height: contentColumn.implicitHeight + pad * 2
 
     // Speech bubble card
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 6
-        color: "#1e1510"
+        radius: Math.max(4, Math.round(6 * root.effScale))
+        color: Qt.rgba(30 / 255, 21 / 255, 16 / 255, root.bgAlpha)
         border.width: 1
-        border.color: "#845e3c"
+        border.color: Qt.rgba(132 / 255, 94 / 255, 60 / 255, root.borderAlpha)
 
         // Inner subtle parchment glow
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 5
+            radius: Math.max(3, card.radius - 1)
             color: "transparent"
             border.width: 1
-            border.color: "#3a281c"
+            border.color: Qt.rgba(58 / 255, 40 / 255, 28 / 255, root.innerBorderAlpha)
         }
 
-        // Pointer triangle pointing to character
+        // Pointer triangle dynamically pointing toward speaker
         Canvas {
             id: tail
-            width: 12
-            height: 6
+            width: Math.max(10, Math.round(12 * root.effScale))
+            height: Math.max(5, Math.round(6 * root.effScale))
             anchors.top: parent.bottom
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.topMargin: -1
+            x: Math.max(10, Math.min(card.width - width - 10, (root.screenTargetX - root.x) - width * 0.5))
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.reset();
-                ctx.fillStyle = "#1e1510";
-                ctx.strokeStyle = "#845e3c";
+                ctx.fillStyle = "rgba(30, 21, 16, " + root.bgAlpha.toFixed(3) + ")";
+                ctx.strokeStyle = "rgba(132, 94, 60, " + root.borderAlpha.toFixed(3) + ")";
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
-                ctx.lineTo(6, 6);
-                ctx.lineTo(12, 0);
+                ctx.lineTo(width * 0.5, height);
+                ctx.lineTo(width, 0);
                 ctx.closePath();
                 ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(width * 0.5, height);
+                ctx.lineTo(width, 0);
                 ctx.stroke();
             }
         }
@@ -96,18 +127,21 @@ Item {
         Column {
             id: contentColumn
             anchors.fill: parent
-            anchors.margins: 8
-            spacing: 3
+            anchors.margins: root.pad
+            spacing: Math.max(2, Math.round(3 * root.effScale))
+            opacity: root.contentAlpha
 
             // Speaker Header
             Row {
-                spacing: 4
+                id: headerRow
+                spacing: Math.max(3, Math.round(4 * root.effScale))
                 visible: root.speakerName.length > 0
 
                 // Crisp 16x16 CC0 OGA animated pixel emote badge
                 Item {
-                    width: 14
-                    height: 14
+                    readonly property real iconS: Math.max(0.75, Math.min(3.2, root.effScale))
+                    width: Math.round(14 * iconS)
+                    height: Math.round(14 * iconS)
                     clip: true
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -115,8 +149,10 @@ Item {
                         source: Config.addonUrl("OGA_Emotes/emote_bubbles_16x16.png")
                         smooth: false
                         fillMode: Image.Pad
-                        x: -root.emoteFrame * 16 - 1
-                        y: -root.emoteRow * 16 - 1
+                        scale: parent.iconS
+                        transformOrigin: Item.TopLeft
+                        x: (-root.emoteFrame * 16 - 1) * parent.iconS
+                        y: (-root.emoteRow * 16 - 1) * parent.iconS
                     }
                 }
 
@@ -124,26 +160,28 @@ Item {
                     text: root.speakerName
                     color: "#f6d89e"
                     font.family: Theme.font
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, Math.round(11 * root.effScale))
                     font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Text {
                     text: root.speakerRole.length > 0 ? "· " + root.speakerRole : ""
                     color: "#a48a72"
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Math.max(7, Math.round(10 * root.effScale))
+                    anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
             // Dialogue text
             Text {
                 id: textItem
-                width: card.width - 16
+                width: card.width - root.pad * 2
                 text: root.bubbleText
                 color: "#fffaee"
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Math.max(8, Math.round(11 * root.effScale))
                 wrapMode: Text.WordWrap
                 lineHeight: 1.15
             }
@@ -152,9 +190,9 @@ Item {
             Rectangle {
                 id: actionPill
                 visible: root.actionLabel.length > 0
-                width: actionBtnText.implicitWidth + 14
-                height: 20
-                radius: 10
+                width: actionBtnText.implicitWidth + Math.round(14 * root.effScale)
+                height: Math.max(16, Math.round(20 * root.effScale))
+                radius: height * 0.5
                 color: actionHover.containsMouse ? "#4d3822" : "#352618"
                 border.width: 1
                 border.color: actionHover.containsMouse ? "#f6d89e" : "#b88d52"
@@ -167,7 +205,7 @@ Item {
                     text: root.actionLabel
                     color: "#fff4d6"
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: Math.max(8, Math.round(10 * root.effScale))
                     font.bold: true
                 }
 

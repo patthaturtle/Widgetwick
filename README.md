@@ -42,17 +42,34 @@ Switch between **6 unique living biomes** from the World Map — complete with i
 
 ---
 
+## Day–Night Cycle & World Map
+
+<p align="center">
+  <img src="docs/media/day_night_cycle.gif" alt="Widgetwick real-time day-night cycle with dusk lamplighting and fireflies" width="720" />
+</p>
+
+<p align="center">
+  <img src="docs/media/klara_world_map.png" alt="Klara's handcrafted painterly map of The Known Lands" width="720" />
+</p>
+
+---
+
 ## Features
 
-- **Real-Time Daylight, Twilight & Moon Phases:** Smooth astronomical day/night lighting, dusk lamplighting, sleeping-house dimming, mist, and fireflies.
-- **Live Local Weather & +8h Forecast Scrubber:** Syncs rain, storms, clouds, snow, and ground snow trails to your city via Open-Meteo (set your city anytime from the tray menu!).
-- **Interactive Villagers:** Hover/click villagers to inspect them, drag-and-drop them around town, or toggle **Possession Mode** to walk around any realm with **WASD / Arrow keys**.
-- **Ambient Desktop Perks:**
-  - PC CPU/RAM (and Linux sensor temps) visualized organically in Under-Canopy & Vilewick.
-  - Live free PC game deals board (via GamerPower).
-  - Subtle tavern gossip & world headlines (with built-in offline fantasy fallbacks).
-  - Eco / battery-aware pause toggle.
-- **Native Desktop Widget Integration:** Frameless draggable/resizable card, pin-to-desktop mode (stays behind normal windows), position lock, system tray controls, **Start with Windows** option, and a **one-click fullscreen self-updater** (Windows & Linux) that downloads and installs new GitHub Releases automatically.
+- **Carved Timber & Hammered-Brass UI:** Cozy, tactile 3D-beveled controls with a dedicated non-overlapping fullscreen timber dock, minimizable **Camera (`🧭`)** and **Realms (`🗺`)** corner bars, and full **1080p / 2K / 4K DPI-aware scaling** on Windows & Linux.
+- **Concise Settings (`⚙`) & Visual Controls Guide (`? Guide`):**
+  - **UI Size (`75%–200%`)** & **UI Transparency (`0%–80%`)** with automatic hover-reveal.
+  - **Screen-Space Chat Bubbles:** Always razor-sharp at every zoom level, with **Bubble Size (`65%–200%`)** & **Bubble Transparency (`0%–80%`)**.
+  - **News Talk Slider (`0%–100%`):** Blend live BBC World headlines (tailored to each realm's voice & time of day, including Duskhollow's night shift!) with everyday village banter.
+  - Built-in **Visual `? Guide`** showing every button icon, minimizable bar, weather setup, and keybind.
+- **Real-Time Daylight, Twilight & Lunar Cycle:** Smooth astronomical day/night lighting, progressive dusk lamplighting, sleeping-house dimming, mist, fireflies, and a live **Moon Phase & Sunrise/Sunset** strip inside the Weather popup in every realm.
+- **Live Local Weather & +8h Forecast Scrubber:** Syncs rain, storms, clouds, snow, and ground snow trails to your city via Open-Meteo (set your city directly inside the Weather popup or system tray!).
+- **Interactive Villagers & Wildlife:** Hover/click villagers to chat, drag-and-drop them around town, toss breadcrumbs into Widgetwick Lake for Pip & Dilly to swim over and eat, or toggle **Walk / Possession Mode (`🎮`)** to explore on foot.
+- **Unified Desktop Perks Across All 6 Realms:**
+  - **Live PC Health (CPU / RAM / Temps)** inside Settings in every realm — plus reactive forge & boiler visuals in Under-Canopy and Vilewick.
+  - **Free PC Games Board** (via GamerPower): click any realm's designated Scout/Courier (*Ragnar, Caelumir, Miso, Corvus, Vermund, Pips*) or open **`🎁 Games`** in Settings.
+  - **Eco / Battery-Aware Pause** toggle.
+- **Native Desktop Widget Integration:** Frameless draggable/resizable card, pin-to-desktop mode (stays behind normal windows), position lock, system tray controls, **Start with Windows** option, and a **one-click self-updater** (Windows & Linux) inside Settings.
 
 ---
 
@@ -80,9 +97,12 @@ Switch between **6 unique living biomes** from the World Map — complete with i
    - *(Without `layer-shell-qt`, Widgetwick automatically uses Hyprland IPC (`hyprctl`) to float, position, and pin cleanly across workspaces.)*
 
 ### Controls
-- **Drag top handle / bottom-right corner:** Move & resize widget (when unlocked).
-- **Mouse wheel / drag inside scene:** Zoom & pan camera.
-- **HUD bar:** Pause/Play · Reload scene & feeds · Expand/Collapse window · Villagers roster · Speech bubbles · Glade/Sunlit art palette · WASD Possession · Weather (+8h forecast & snow toggle) · Roofs toggle · World Map.
+- **Zoom:** Mouse wheel, **`PgUp` / `PgDn`**, or the Settings zoom slider (`1.0×` All – `3.0×`).
+- **Pan:** Drag inside the village or use the **Arrow keys (`↑ ↓ ← →`)** when zoomed in; **Double-click** toggles `All (1.0×)` overview.
+- **Walk Mode (`🎮`):** **`W A S D`** / Arrow keys to walk, **`Shift`** to sprint, **`E` / `Space`** to talk/interact, **`Esc`** to exit Walk mode.
+- **Window:** **`F11`** toggles fullscreen; drag the top handle / bottom-right corner on the desktop card to move & resize (when unlocked).
+- **Minimizable Bars:** Click **`‹`** / **`›`** on the bottom-left Camera Presets (`🧭`) or bottom-right Realms (`🗺`) bars to collapse them into a single corner button.
+- **Settings (`⚙`) & Guide (`? Guide`):** UI/Bubble size & transparency, News Talk %, Shade (`Glade`/`Sunlit`), Free Games, Updates, Quit, and the full visual icon & keybind guide.
 
 ---
 

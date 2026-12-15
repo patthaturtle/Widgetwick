@@ -15,6 +15,9 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0    // 0: float, 1: paddle A, 2: paddle B
     property bool isSwimming: false
+    property bool isChasingCrumbs: false
+    property bool showHappyHeart: false
+    property var eatCrumbsFn: null
     property bool simRunning: true
     property int currentHour: (new Date()).getHours()
     property bool isRaining: false
@@ -24,6 +27,15 @@ Item {
 
     readonly property bool isSleeping: (currentHour >= 22 || currentHour < 6)
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
+
+    function swimToBreadcrumbs(tx, ty) {
+        if (root.isSleeping) return;
+        root.targetX = Math.max(385, Math.min(760, tx));
+        root.targetY = Math.max(22, Math.min(102, ty));
+        root.isChasingCrumbs = true;
+        root.isSwimming = true;
+        root.currentFrame = 1;
+    }
 
     onShouldShelterChanged: {
         if (root.shouldShelter) {
@@ -141,6 +153,26 @@ Item {
         }
     }
 
+    // Happy heart emote when duck gobbles breadcrumbs
+    Text {
+        visible: root.showHappyHeart
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        text: "♥"
+        color: "#ff9eb2"
+        font.pixelSize: 9
+        font.bold: true
+        z: 12
+    }
+
+    Timer {
+        id: happyHeartTimer
+        interval: 1500
+        repeat: false
+        onTriggered: root.showHappyHeart = false
+    }
+
     // Smooth swim position update timer (30 FPS)
     Timer {
         id: swimTimer
@@ -152,15 +184,32 @@ Item {
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
 
+            if (root.isChasingCrumbs && root.eatCrumbsFn && dist < 24.0) {
+                var eatenNow = root.eatCrumbsFn(root.currentX, root.currentY, 18.0);
+                if (eatenNow > 0) {
+                    root.showHappyHeart = true;
+                    happyHeartTimer.restart();
+                }
+            }
+
             if (dist < 2.0) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
+                if (root.isChasingCrumbs && root.eatCrumbsFn) {
+                    var eatenAtTarget = root.eatCrumbsFn(root.currentX, root.currentY, 24.0);
+                    if (eatenAtTarget > 0) {
+                        root.showHappyHeart = true;
+                        happyHeartTimer.restart();
+                    }
+                }
+                root.isChasingCrumbs = false;
                 root.isSwimming = false;
                 root.currentFrame = 0;
                 return;
             }
 
-            var step = root.swimSpeed * 0.033;
+            var activeSpeed = root.isChasingCrumbs ? Math.max(28.0, root.swimSpeed * 2.0) : root.swimSpeed;
+            var step = activeSpeed * 0.033;
             if (step > dist) step = dist;
 
             root.currentX += (dx / dist) * step;

@@ -60,6 +60,7 @@ BaseVillageScene {
         dataModule: DuskData
         weatherService: root.weatherService
         newsService: root.newsService
+        newsProbability: root.newsChance
         realmName: "Duskhollow"
         bubbleItem: root.bubble
         currentHour: root.currentHour
@@ -155,7 +156,13 @@ BaseVillageScene {
         },
         MouseArea {
             x: 1288; y: 280; width: 122; height: 96; z: 90; cursorShape: Qt.PointingHandCursor
-            onClicked: root.bubble.show("Lunar Observatory", "Starlight Dome", "🔭 Charting moonrise, mist tides, and distant valleys across the range.", 1349, 324)
+            onClicked: {
+                var cel = root.weatherService ? root.weatherService.celestialSummary : "🌔 Waxing Gibbous";
+                var fullNote = (root.weatherService && root.weatherService.isFullMoon)
+                    ? "\n✨ Tonight's Full Moon floods the alpine gorge with bright silver light!"
+                    : "\n🔭 Charting moonrise, mist tides, and distant valleys across the range.";
+                root.bubble.show("Lunar Observatory", "Starlight Dome · Sky Chart", cel + fullNote, 1349, 324);
+            }
         },
 
         // 3. Latrines & Highland Livestock
@@ -210,6 +217,11 @@ BaseVillageScene {
                 spreadDestinationFn: root.spreadDestination
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("duskhollow", modelData.id))
                 onClicked: function(data, sx, sy) {
+                    if (data.id === "corvus") {
+                        root.bubble.show(data.name, data.role + " · Watch Dispatch", "🏮 Moon-Bell Scout Report: Checking tonight's free PC game drops across the range...", sx, sy);
+                        root.scoutClicked(data);
+                        return;
+                    }
                     if (isSleeping) {
                         root.bubble.show(data.name, data.role + " · Sleeping", "z Z z... Sleeping off the sunrise behind heavy shutters.", sx, sy);
                     } else if (isWerewolf) {

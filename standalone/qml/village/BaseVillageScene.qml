@@ -28,10 +28,14 @@ Item {
     property var travelService: null
     property var newsService: null
     property var freeGamesService: null
+    property var pcHealthService: null
     property bool simRunning: true
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property real bubbleScale: 1.0
+    property real bubbleTransparency: 0.10
+    property real newsChance: 0.35
     property string artPalette: "glade"
     property bool possessingVagrant: false
     property bool overviewMode: false
@@ -46,22 +50,40 @@ Item {
     readonly property bool hasGroundSnow: isUnderground ? false : !!(weatherService && (weatherService.hasGroundSnow || weatherService.forceSnow))
     readonly property bool isCloudy: isUnderground ? false : !!(weatherService && weatherService.isCloudy)
 
-    // Unified camera & viewport scaling (pixel-consistent across all 6 villages)
-    // "All" view (overviewMode) is the maximum zoom-out: it cover-fits the 1536x864
-    // playable village so stretching the widget never exposes the bottom edge —
-    // stretching simply continues zooming cleanly into the village!
+    // Unified camera & continuous viewport zoom (pixel-consistent across all 6 villages)
+    // "All" view (overviewMode, zoom 1.0x) is the maximum zoom-out: it cover-fits the
+    // 1536x864 playable village so zooming out never exposes empty borders.
     property real cameraX: Config.getRealm(biomeId).defaultCamera.cx
     property real cameraY: Config.getRealm(biomeId).defaultCamera.cy
     property bool isPanning: false
+    property bool isZooming: false
+    property bool wheelZoomEnabled: true
+    property real minZoom: 1.0
+    property real maxZoom: 3.0
+    property real zoomLevel: 1.6
+    property real _lastCloseZoom: 1.6
     readonly property real effectiveHeight: Math.max(1.0, height - bottomHudInset)
     readonly property real coverWorldScale: Math.max(width / Config.WORLD_W, effectiveHeight / Config.WORLD_H)
-    readonly property real sceneScale: overviewMode
-        ? coverWorldScale
-        : Math.max(coverWorldScale, Math.max(width / Config.VIEW_W, effectiveHeight / Config.VIEW_H))
+    readonly property real defaultCloseZoom: Math.max(1.0, Math.max(width / Config.VIEW_W, effectiveHeight / Config.VIEW_H) / Math.max(0.0001, coverWorldScale))
+    readonly property real effectiveZoom: overviewMode ? 1.0 : SimEngine.clamp(zoomLevel, minZoom, maxZoom)
+    readonly property real sceneScale: coverWorldScale * effectiveZoom
     readonly property real maxCamX: Math.max(0.0, Config.WORLD_W - (sceneScale > 0 ? width / sceneScale : Config.VIEW_W))
     readonly property real maxCamY: Math.max(0.0, Config.WORLD_H - (sceneScale > 0 ? effectiveHeight / sceneScale : Config.VIEW_H))
     readonly property real mapBottomScreenY: worldContainer.y + Config.WORLD_H * root.sceneScale
     readonly property real lowerStripeHeight: Math.max(0.0, root.height - mapBottomScreenY)
+
+    onOverviewModeChanged: {
+        if (!overviewMode && zoomLevel <= 1.02) {
+            zoomLevel = SimEngine.clamp(Math.max(defaultCloseZoom, _lastCloseZoom), 1.2, maxZoom);
+        }
+    }
+
+    Timer {
+        id: zoomSettleTimer
+        interval: 150
+        repeat: false
+        onTriggered: root.isZooming = false
+    }
 
     // External hover name tag state (rendered cleanly above canopy & lighting)
     property var hoveredVillager: null
@@ -94,11 +116,74 @@ Item {
     signal travelToKragdur()
     signal travelToVilewick()
 
-    // Shared scene methods (zero duplication across the 5 villages!)
+    // Shared scene methods (zero duplication across the 6 villages!)
+    function setZoom(targetZoom, anchorScreenX, anchorScreenY) {
+        var nz = SimEngine.clamp(Number(targetZoom), root.minZoom, root.maxZoom);
+        root.isZooming = true;
+        zoomSettleTimer.restart();
+
+        if (nz <= 1.02) {
+            root.zoomLevel = 1.0;
+            root.overviewMode = true;
+            return;
+        }
+
+        var ax = (anchorScreenX !== undefined && anchorScreenX !== null) ? anchorScreenX : (root.width * 0.5);
+        var ay = (anchorScreenY !== undefined && anchorScreenY !== null) ? anchorScreenY : (root.effectiveHeight * 0.5);
+        var oldScale = root.sceneScale > 0 ? root.sceneScale : root.coverWorldScale;
+        var curOriginX = root.overviewMode
+            ? (root.width - Config.WORLD_W * oldScale) * 0.5
+            : -Math.min(root.cameraX, root.maxCamX) * oldScale;
+        var curOriginY = root.overviewMode
+            ? 0
+            : -Math.min(root.cameraY, root.maxCamY) * oldScale;
+        var worldAnchorX = (ax - curOriginX) / Math.max(0.0001, oldScale);
+        var worldAnchorY = (ay - curOriginY) / Math.max(0.0001, oldScale);
+
+        var newScale = root.coverWorldScale * nz;
+        var newMaxX = Math.max(0.0, Config.WORLD_W - (newScale > 0 ? root.width / newScale : Config.VIEW_W));
+        var newMaxY = Math.max(0.0, Config.WORLD_H - (newScale > 0 ? root.effectiveHeight / newScale : Config.VIEW_H));
+
+        root.zoomLevel = nz;
+        root._lastCloseZoom = nz;
+        root.overviewMode = false;
+        root.cameraX = SimEngine.clamp(worldAnchorX - ax / Math.max(0.0001, newScale), 0.0, newMaxX);
+        root.cameraY = SimEngine.clamp(worldAnchorY - ay / Math.max(0.0001, newScale), 0.0, newMaxY);
+    }
+
+    function zoomIn(step) {
+        var delta = (step !== undefined && step > 0) ? step : 0.25;
+        root.setZoom(root.effectiveZoom + delta);
+    }
+
+    function zoomOut(step) {
+        var delta = (step !== undefined && step > 0) ? step : 0.25;
+        root.setZoom(root.effectiveZoom - delta);
+    }
+
     function panTo(cx, cy) {
+        if (root.overviewMode || root.zoomLevel <= 1.02) {
+            root.zoomLevel = SimEngine.clamp(Math.max(root.defaultCloseZoom, root._lastCloseZoom), 1.2, root.maxZoom);
+            root._lastCloseZoom = root.zoomLevel;
+        }
         root.overviewMode = false;
         root.cameraX = SimEngine.clamp(cx, 0.0, root.maxCamX);
         root.cameraY = SimEngine.clamp(cy, 0.0, root.maxCamY);
+    }
+
+    function panBy(dxScreen, dyScreen) {
+        if (root.overviewMode || root.sceneScale <= 0) return;
+        root.cameraX = SimEngine.clamp(root.cameraX + dxScreen / root.sceneScale, 0.0, root.maxCamX);
+        root.cameraY = SimEngine.clamp(root.cameraY + dyScreen / root.sceneScale, 0.0, root.maxCamY);
+    }
+
+    function showPreviewBubble() {
+        if (!root.showBubbles) return;
+        if (speechBubble.active) return;
+        var sc = root.sceneScale > 0 ? root.sceneScale : 1.0;
+        var wx = root.overviewMode ? (Config.WORLD_W * 0.5) : (root.cameraX + (root.width * 0.5) / sc);
+        var wy = root.overviewMode ? (Config.WORLD_H * 0.55) : (root.cameraY + (root.effectiveHeight * 0.58) / sc);
+        speechBubble.show("Village Preview", "Bubble Style", "Adjust size & transparency to your liking — crisp at any zoom!", wx, wy, 4200);
     }
 
     function getVillagerItem(vid) {
@@ -147,6 +232,16 @@ Item {
     }
 
     Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_PageUp) {
+            root.zoomIn(0.22);
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_PageDown) {
+            root.zoomOut(0.22);
+            event.accepted = true;
+            return;
+        }
         possessCtrl.handleKeyPressed(event);
     }
     Keys.onReleased: function(event) {
@@ -199,6 +294,24 @@ Item {
         onDoubleClicked: root.overviewMode = !root.overviewMode
     }
 
+    // Smooth cursor-centered scroll-wheel & touchpad zoom (works everywhere over the village,
+    // even when hovering over villagers, animals, or interactive landmarks)
+    WheelHandler {
+        id: zoomWheelHandler
+        enabled: root.wheelZoomEnabled
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: function(event) {
+            var dy = event.angleDelta ? event.angleDelta.y : 0;
+            if (dy === 0 && event.pixelDelta) dy = event.pixelDelta.y * 2.0;
+            if (dy === 0) return;
+            var ticks = dy / 120.0;
+            var step = SimEngine.clamp(ticks * 0.22, -0.45, 0.45);
+            if (Math.abs(step) < 0.03) step = dy > 0 ? 0.03 : -0.03;
+            root.setZoom(root.effectiveZoom + step, event.x, event.y);
+            event.accepted = true;
+        }
+    }
+
     // Scaled & Panned World Container
     Item {
         id: worldContainer
@@ -212,10 +325,10 @@ Item {
         y: root.overviewMode
             ? 0
             : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: root.isZooming ? 95 : 260; easing.type: Easing.OutCubic } }
 
-        Behavior on x { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: root.isZooming ? 95 : 300; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: root.isZooming ? 95 : 300; easing.type: Easing.OutCubic } }
 
         readonly property string paletteSuffix: (root.artPalette === "sunlit") ? "_sunlit" : ""
         readonly property string depthDir: (root.depthData && root.depthData.ASSET_DIR)
@@ -374,14 +487,7 @@ Item {
             isSnowing: root.isSnowing
         }
 
-        // 6. Unified Top-Layer Speech Bubble (strictly above plants, roofs, canopy & lighting!)
-        VillageBubble {
-            id: speechBubble
-            z: 9999
-            visible: root.showBubbles && active
-        }
-
-        // 7. Unified External Top-Layer Hover Name Tag (never clipped by roofs or plants!)
+        // 6. Unified External Top-Layer Hover Name Tag (never clipped by roofs or plants!)
         Rectangle {
             visible: root.hoveredVillager !== null && root.hoveredVillager.hoverLabel.length > 0 && !root.hoveredVillager.isDragging
             x: root.hoveredVillager ? SimEngine.clamp(root.hoveredVillager.currentX - width * 0.5, 6, Config.WORLD_W - width - 6) : 0
@@ -404,6 +510,23 @@ Item {
                 font.bold: true
             }
         }
+    }
+
+    // 7. Unified Screen-Space Speech Bubble (razor-sharp native pixels at every zoom level,
+    //    never clipped by viewport edges, dynamically scaled & translucent per user settings!)
+    VillageBubble {
+        id: speechBubble
+        z: 165
+        visible: root.showBubbles && active
+        bubblesEnabled: root.showBubbles
+        bubbleScale: root.bubbleScale
+        bubbleTransparency: root.bubbleTransparency
+        worldOriginX: worldContainer.x
+        worldOriginY: worldContainer.y
+        worldScale: worldContainer.scale
+        viewportWidth: root.width
+        viewportHeight: root.effectiveHeight
+        instantTrack: root.isPanning || root.isZooming || root.possessingVagrant
     }
 
     // 8. Unified Screen-Space Possession Controller & HUD Hint Pill (ALL 5 villages!)

@@ -15,6 +15,11 @@ Item {
     property bool activeHost: true
     property bool isWindowHost: false
     property real uiScale: 1.0
+    property real hudScale: 1.0
+    property real hudTransparency: 0.0
+    property real bubbleScale: 1.0
+    property real bubbleTransparency: 0.10
+    property real newsChance: 0.35
     property string currentVillage: "main"
     property bool showRoofs: false
     property bool showMineInterior: false
@@ -22,14 +27,18 @@ Item {
     property bool possessVagrant: false
     property string artPalette: "glade"
     property bool openRealmInAllView: false
+    property bool cameraBarCollapsed: false
+    property bool realmBarCollapsed: false
     property bool weatherPopupOpen: false
     property bool updatePopupOpen: false
+    property bool settingsPopupOpen: false
     readonly property var _host: typeof Host !== "undefined" ? Host : null
     property var gamesService: null
     property var weatherService: null
     property var powerService: null
     property var newsService: null
     property var travelService: null
+    property var pcHealthService: null
 
     signal toggleWindowedRequested()
     signal toggleRoofsRequested()
@@ -40,35 +49,112 @@ Item {
     signal reloadWidgetRequested()
     signal hardReloadWidgetRequested()
     signal switchVillageRequested(string target, bool openAll)
+    signal setHudScaleRequested(real value)
+    signal setHudTransparencyRequested(real value)
+    signal setBubbleScaleRequested(real value)
+    signal setBubbleTransparencyRequested(real value)
+    signal setNewsChanceRequested(real value)
+    signal resetDisplaySettingsRequested()
+    signal toggleCameraBarCollapsedRequested()
+    signal toggleRealmBarCollapsedRequested()
+    signal quitAppRequested()
 
     property bool _reloadingScene: false
     property var _pendingRestoreCamera: null
 
     readonly property var realmMeta: Config.getRealm(host.currentVillage)
     readonly property var activeScene: sceneLoader.item
-    readonly property int pillSize: 20
-    readonly property int pillFont: 9
-    readonly property int hudMargin: 8
+    readonly property real effHudScale: Math.max(0.75, Math.min(2.0, host.hudScale))
+    readonly property real hudBaseOpacity: Math.max(0.18, Math.min(1.0, 1.0 - host.hudTransparency))
+    readonly property real popupOpacity: Math.max(0.86, Math.min(1.0, 1.0 - host.hudTransparency * 0.22))
 
-    // Clean, consistent fullscreen bottom dock geometry (never grows bloated or overlaps!)
-    readonly property real fullscreenDockHeight: host.isWindowHost ? (host.width >= 1500 ? 58 : 50) : 0
+    // Resolution-aware baseline scale (1.0x on 1080p fullscreen / 640px card, ~1.28x on 2K @ 1x, ~1.85x on 4K @ 1x;
+    // when Windows/Wayland DPI scaling is active, logical width is already normalized so this never double-scales!)
+    readonly property real autoViewportScale: host.isWindowHost
+        ? (host.width >= 1920
+            ? Math.min(2.0, 1.0 + ((Math.min(host.width / 1920.0, host.height / 1080.0) - 1.0) * 0.85))
+            : Math.max(0.86, Math.min(1.0, host.width / 1600.0)))
+        : Math.max(0.85, Math.min(1.85, Math.min(host.width / 640.0, host.height / 360.0) * 0.72 + 0.28))
+
+    readonly property real totalHudScale: Math.max(0.70, Math.min(3.20, host.effHudScale * host.autoViewportScale))
+    readonly property real cardFitScale: !host.isWindowHost
+        ? Math.min(host.totalHudScale, Math.max(0.72, host.width / 460.0))
+        : host.totalHudScale
+    readonly property real dockFitScale: host.isWindowHost
+        ? Math.min(host.totalHudScale, Math.max(0.74, host.width / 1220.0))
+        : host.totalHudScale
+    readonly property real popupScale: Math.max(0.85, Math.min(2.40, host.autoViewportScale * (0.65 + host.effHudScale * 0.35)))
+    readonly property real effectiveBubbleScale: Math.max(0.65, Math.min(3.60, host.bubbleScale * host.autoViewportScale))
+
+    readonly property int pillSize: Math.max(15, Math.round(20 * host.cardFitScale))
+    readonly property int pillFont: Math.max(7, Math.round(9 * host.cardFitScale))
+    readonly property int cardBarH: Math.max(14, Math.round(18 * host.cardFitScale))
+    readonly property int cardChipH: Math.max(11, Math.round(14 * host.cardFitScale))
+    readonly property int cardBarFont: Math.max(7, Math.round(8 * host.cardFitScale))
+    readonly property int cardBadgeFont: Math.max(7, Math.round(9 * host.cardFitScale))
+    readonly property int hudMargin: Math.max(5, Math.round(8 * host.cardFitScale))
+
+    // Clean, consistent fullscreen bottom dock geometry scaled smoothly across 1080p, 2K & 4K
+    readonly property int dockBtnH: Math.max(24, Math.round(34 * host.dockFitScale))
+    readonly property int dockOptionW: host.dockBtnH
+    readonly property real fullscreenDockHeight: host.isWindowHost ? Math.round(host.dockBtnH + Math.round(20 * host.dockFitScale)) : 0
+    readonly property real dockTopY: host.height - host.fullscreenDockHeight
     readonly property bool dockTallTiles: false
-    readonly property int dockPadX: host.width >= 1500 ? 16 : 10
-    readonly property int dockGap: host.width >= 1500 ? 8 : 5
-    readonly property int dockBtnH: host.width >= 1500 ? 34 : 30
-    readonly property int dockOptionW: host.width >= 1500 ? 34 : 30
-    readonly property int dockCamW: host.width >= 1500 ? 48 : 40
-    readonly property bool dockCompactRealmLabels: host.width < 1560
+    readonly property int dockPadX: Math.max(8, Math.round(14 * host.dockFitScale))
+    readonly property int dockGap: Math.max(4, Math.round(7 * host.dockFitScale))
+    readonly property int dockCamW: Math.max(34, Math.round(46 * host.dockFitScale))
+    readonly property bool dockCompactRealmLabels: host.width < Math.round(1560 * host.dockFitScale)
 
     readonly property int activeWeatherOffset: host.weatherService ? host.weatherService.forecastOffsetHours : 0
     readonly property string activeWeatherGlyph: host.weatherService ? host.weatherService.weatherGlyph : "⛅"
+    readonly property real activeZoom: host.activeScene ? host.activeScene.effectiveZoom : 1.0
 
     function closeAllModals() {
         villagersModal.open = false;
         gamesModal.open = false;
         worldMapModal.open = false;
+        helpModal.open = false;
         host.weatherPopupOpen = false;
         host.updatePopupOpen = false;
+        host.settingsPopupOpen = false;
+    }
+
+    // Keyboard Zoom Shortcuts (Page Up / Page Down)
+    Shortcut {
+        sequence: "PgUp"
+        enabled: host.activeHost && !host.weatherPopupOpen
+        onActivated: if (host.activeScene) host.activeScene.zoomIn(0.22)
+    }
+    Shortcut {
+        sequence: "PgDown"
+        enabled: host.activeHost && !host.weatherPopupOpen
+        onActivated: if (host.activeScene) host.activeScene.zoomOut(0.22)
+    }
+
+    // Arrow-Key Camera Panning (active when zoomed in and not in Walk/Possession mode)
+    readonly property bool _arrowPanEnabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
+        && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+    readonly property bool _wheelZoomEnabled: host.activeHost && !host.settingsPopupOpen && !host.weatherPopupOpen
+        && !host.updatePopupOpen && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+    Shortcut {
+        sequence: "Left"
+        enabled: host._arrowPanEnabled
+        onActivated: if (host.activeScene) host.activeScene.panBy(-Math.round(host.width * 0.09), 0)
+    }
+    Shortcut {
+        sequence: "Right"
+        enabled: host._arrowPanEnabled
+        onActivated: if (host.activeScene) host.activeScene.panBy(Math.round(host.width * 0.09), 0)
+    }
+    Shortcut {
+        sequence: "Up"
+        enabled: host._arrowPanEnabled
+        onActivated: if (host.activeScene) host.activeScene.panBy(0, -Math.round(host.height * 0.11))
+    }
+    Shortcut {
+        sequence: "Down"
+        enabled: host._arrowPanEnabled
+        onActivated: if (host.activeScene) host.activeScene.panBy(0, Math.round(host.height * 0.11))
     }
 
     function reloadScene() {
@@ -76,6 +162,7 @@ Item {
         if (sc) {
             host._pendingRestoreCamera = {
                 overviewMode: !!sc.overviewMode,
+                zoomLevel: sc.zoomLevel,
                 cameraX: sc.cameraX,
                 cameraY: sc.cameraY
             };
@@ -96,58 +183,110 @@ Item {
         return VillageData.VILLAGERS;
     }
 
-    // Reusable unified option button: compact circle pill in widget card,
-    // semi-transparent tile button covering the lower stripe in fullscreen mode.
-    component OptionBtn: Rectangle {
+    // Reusable carved timber & brass option key: tactile beveled medallion in card mode,
+    // embossed wooden-and-brass squircle key on the dedicated timber dock in fullscreen.
+    component OptionBtn: Item {
         id: optBtn
         property string iconText: ""
         property string tileLabel: ""
         property string badgeText: ""
         property bool isActive: false
         property bool dimmed: false
-        property color activeFill: host.isWindowHost ? "#886b4c30" : "#88140e0a"
-        property color activeBorder: host.isWindowHost ? "#b8e4c28e" : "#60d4af7e"
-        property color hoverFill: host.isWindowHost ? "#882a1e16" : "#88140e0a"
-        property color idleFill: host.isWindowHost ? "#66140e0a" : "#60140e0a"
-        property color idleBorder: host.isWindowHost ? "#48845e3c" : "#38845e3c"
+        property color activeFill: host.isWindowHost ? "#8a5c2a" : "#784c22"
+        property color activeBorder: host.isWindowHost ? "#f0cc8c" : "#d8b478"
+        property color hoverFill: host.isWindowHost ? "#583c26" : "#4a3220"
+        property color idleFill: host.isWindowHost ? "#3c281a" : "#d8261a12"
+        property color idleBorder: host.isWindowHost ? "#7c5a38" : "#68845e3c"
         property int iconBump: 0
         signal clicked()
         signal altClicked()
 
+        readonly property color faceTop: optBtn.isActive
+            ? Qt.lighter(optBtn.activeFill, 1.24)
+            : (optHov.containsMouse ? Qt.lighter(optBtn.hoverFill, 1.22) : Qt.lighter(optBtn.idleFill, 1.20))
+        readonly property color faceMid: optBtn.isActive
+            ? optBtn.activeFill
+            : (optHov.containsMouse ? optBtn.hoverFill : optBtn.idleFill)
+        readonly property color faceBot: optBtn.isActive
+            ? Qt.darker(optBtn.activeFill, 1.38)
+            : (optHov.containsMouse ? Qt.darker(optBtn.hoverFill, 1.38) : Qt.darker(optBtn.idleFill, 1.42))
+
         width: host.isWindowHost ? host.dockOptionW : host.pillSize
         height: host.isWindowHost ? host.dockBtnH : host.pillSize
-        radius: host.isWindowHost ? 8 : (host.pillSize * 0.5)
-        color: (optHov.containsMouse || optBtn.isActive)
-            ? (optBtn.isActive ? optBtn.activeFill : optBtn.hoverFill)
-            : optBtn.idleFill
-        border.width: 1
-        border.color: (optHov.containsMouse || optBtn.isActive) ? optBtn.activeBorder : optBtn.idleBorder
 
-        Behavior on color { ColorAnimation { duration: 120 } }
+        // Grounded drop shadow beneath carved key
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: optHov.pressed ? 0 : 2
+            anchors.bottomMargin: optHov.pressed ? 0 : -2
+            radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (host.pillSize * 0.5)
+            color: "#6a080402"
+        }
 
-        Column {
-            anchors.centerIn: parent
-            spacing: host.dockTallTiles ? 2 : 0
+        // Tactile 3D beveled timber/brass cap (presses down 1px on click!)
+        Rectangle {
+            id: cap
+            anchors.fill: parent
+            anchors.topMargin: optHov.pressed ? 1 : 0
+            anchors.bottomMargin: optHov.pressed ? -1 : 0
+            radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (host.pillSize * 0.5)
+            border.width: 1
+            border.color: (optHov.containsMouse || optBtn.isActive) ? optBtn.activeBorder : optBtn.idleBorder
 
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: optBtn.iconText
-                color: (optHov.containsMouse || optBtn.isActive) ? "#fff6e8" : "#d8c4ae"
-                opacity: optBtn.dimmed ? 0.42 : 1.0
-                font.pixelSize: host.isWindowHost
-                    ? ((host.dockTallTiles ? 16 : 13) + optBtn.iconBump)
-                    : (host.pillFont + optBtn.iconBump)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: optBtn.faceTop }
+                GradientStop { position: 0.52; color: optBtn.faceMid }
+                GradientStop { position: 1.0; color: optBtn.faceBot }
             }
 
-            Text {
-                visible: host.dockTallTiles && optBtn.tileLabel.length > 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: optBtn.tileLabel
-                color: (optHov.containsMouse || optBtn.isActive) ? "#fff2df" : "#cbb49c"
-                opacity: optBtn.dimmed ? 0.55 : 0.92
-                font.family: Theme.font
-                font.pixelSize: host.width >= 1500 ? 9 : 8
-                font.bold: optBtn.isActive
+            // Soft top specular bevel highlight (warm brass/wood sheen)
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 2
+                height: Math.max(2, Math.round(parent.height * 0.34))
+                radius: Math.max(4, parent.radius - 2)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: optBtn.isActive ? "#48fff0cc" : "#2affebc8" }
+                    GradientStop { position: 1.0; color: "#00ffebc8" }
+                }
+            }
+
+            // Inner bottom bevel shade for carved depth
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: Math.max(5, parent.radius - 1)
+                color: "transparent"
+                border.width: 1
+                border.color: optBtn.isActive ? "#38ffd896" : "#220a0502"
+            }
+
+            Column {
+                anchors.centerIn: parent
+                spacing: host.dockTallTiles ? 2 : 0
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: optBtn.iconText
+                    color: (optHov.containsMouse || optBtn.isActive) ? "#fff8ec" : "#e4d0ba"
+                    opacity: optBtn.dimmed ? 0.42 : 1.0
+                    font.pixelSize: host.isWindowHost
+                        ? Math.max(10, Math.round(((host.dockTallTiles ? 16 : 13) + optBtn.iconBump) * host.dockFitScale))
+                        : (host.pillFont + optBtn.iconBump)
+                }
+
+                Text {
+                    visible: host.dockTallTiles && optBtn.tileLabel.length > 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: optBtn.tileLabel
+                    color: (optHov.containsMouse || optBtn.isActive) ? "#fff2df" : "#cbb49c"
+                    opacity: optBtn.dimmed ? 0.55 : 0.92
+                    font.family: Theme.font
+                    font.pixelSize: Math.max(8, Math.round(9 * host.dockFitScale))
+                    font.bold: optBtn.isActive
+                }
             }
         }
 
@@ -218,9 +357,15 @@ Item {
     }
 
     // Single zero-drain lazy Loader — ONLY the active village exists in memory!
+    // In fullscreen (Option C), strictly sits above the dedicated Timber & Brass dock bar (zero overlap!).
     Loader {
         id: sceneLoader
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: host.isWindowHost ? host.fullscreenDockHeight : 0
+        focus: host.activeHost && host.possessVagrant
         active: host.activeHost && !host._reloadingScene
         sourceComponent: {
             if (host.currentVillage === "elven") return elvenComp;
@@ -237,6 +382,10 @@ Item {
                 if (cam.overviewMode) {
                     item.overviewMode = true;
                 } else {
+                    if (cam.zoomLevel !== undefined && cam.zoomLevel > 1.02) {
+                        item.zoomLevel = cam.zoomLevel;
+                        item._lastCloseZoom = cam.zoomLevel;
+                    }
                     item.panTo(cam.cameraX, cam.cameraY);
                 }
             } else if ((host.isWindowHost || host.openRealmInAllView) && item) {
@@ -250,14 +399,19 @@ Item {
         id: mainComp
         VillageScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
             freeGamesService: host.gamesService
             weatherService: host.weatherService
             newsService: host.newsService
             travelService: host.travelService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
@@ -272,16 +426,23 @@ Item {
         id: elvenComp
         ElvenScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
             weatherService: host.weatherService
             travelService: host.travelService
             newsService: host.newsService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToUnderCanopy: host.switchVillageRequested("undercanopy", host.isWindowHost)
         }
@@ -291,16 +452,23 @@ Item {
         id: underCanopyComp
         UnderCanopyScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
             weatherService: host.weatherService
             travelService: host.travelService
             newsService: host.newsService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -310,16 +478,23 @@ Item {
         id: duskhollowComp
         DuskhollowScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
             weatherService: host.weatherService
             travelService: host.travelService
             newsService: host.newsService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -329,17 +504,24 @@ Item {
         id: kragdurComp
         KragdurScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
             weatherService: host.weatherService
             travelService: host.travelService
             newsService: host.newsService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showMineInterior: host.showMineInterior
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
             onToggleMineInteriorRequested: host.toggleMineInteriorRequested()
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
@@ -350,56 +532,115 @@ Item {
         id: vilewickComp
         VilewickScene {
             anchors.fill: parent
-            bottomHudInset: host.fullscreenDockHeight
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
             weatherService: host.weatherService
             travelService: host.travelService
             newsService: host.newsService
+            pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
     }
 
-    // ── Fullscreen Lower-Stripe Semi-Transparent Dock Backdrop ──
-    // Aligns along the bottom map seam (y=864) so decorative trees show through behind the buttons.
+    // ── Option C: Dedicated Hand-Carved Timber & Hammered-Brass Fullscreen Dock ──
+    // Strictly below the village viewport (sceneLoader ends at fullscreenDockBackdrop.top) — never overlaps or turns see-through!
     Rectangle {
         id: fullscreenDockBackdrop
         visible: host.isWindowHost
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        x: 0
+        y: host.dockTopY
+        width: host.width
         height: host.fullscreenDockHeight
         z: 100
 
-        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        HoverHandler { id: dockHover }
 
+        // Rich carved dark-walnut timber plank gradient
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#42100b08" }
-            GradientStop { position: 0.25; color: "#58100b08" }
-            GradientStop { position: 1.0; color: "#780e0906" }
+            GradientStop { position: 0.0; color: "#3c281a" }
+            GradientStop { position: 0.14; color: "#2d1d13" }
+            GradientStop { position: 0.72; color: "#21140d" }
+            GradientStop { position: 1.0; color: "#150c07" }
         }
 
-        // Crisp subtle frame border right along the map/stripe seam
+        // Triple-layered forged brass molding along the top seam
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             height: 1
-            color: "#68845e3c"
+            color: "#deb87a"
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 1
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: "#865e34"
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 2
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 3
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#90080402" }
+                GradientStop { position: 1.0; color: "#00080402" }
+            }
         }
 
-        // Absorb stray clicks on the stripe so dragging/double-clicking between buttons doesn't pan the map
+        // Subtle warm bottom catch-light lip
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: "#28ffdcb0"
+        }
+
+        // Decorative hammered brass corner studs on left & right timber ends
+        Repeater {
+            model: [
+                { rx: 6, ry: 8 },
+                { rx: 6, ry: -12 },
+                { rx: -10, ry: 8 },
+                { rx: -10, ry: -12 }
+            ]
+            delegate: Rectangle {
+                required property var modelData
+                x: modelData.rx >= 0 ? modelData.rx : (fullscreenDockBackdrop.width + modelData.rx)
+                y: modelData.ry >= 0 ? modelData.ry : (fullscreenDockBackdrop.height + modelData.ry)
+                width: 4
+                height: 4
+                radius: 2
+                color: "#c8a064"
+                border.width: 1
+                border.color: "#52361c"
+            }
+        }
+
+        // Absorb stray clicks on the timber bar
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
             onClicked: {
                 host.weatherPopupOpen = false;
                 host.updatePopupOpen = false;
+                host.settingsPopupOpen = false;
             }
         }
     }
@@ -414,31 +655,52 @@ Item {
         return Math.max(minX, Math.min(maxX, idealX));
     }
 
-    // Unified frosted pill container framing the center controls + weather badge in fullscreen
+    // Recessed carved dark-oak & brass tray framing the center controls + weather badge in fullscreen
     Rectangle {
         visible: host.isWindowHost
-        x: host.midStartX - 6
-        y: fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5
-        width: host.midTotalW + 12
-        height: host.dockBtnH + 8
-        radius: 12
-        color: "#8816100b"
+        x: host.midStartX - Math.round(8 * host.dockFitScale)
+        y: host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1
+        width: host.midTotalW + Math.round(16 * host.dockFitScale)
+        height: host.dockBtnH + Math.round(10 * host.dockFitScale)
+        radius: Math.max(9, Math.round(13 * host.dockFitScale))
         border.width: 1
-        border.color: "#50845e3c"
+        border.color: "#866038"
         z: 103
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#150c07" }
+            GradientStop { position: 0.35; color: "#1f130c" }
+            GradientStop { position: 1.0; color: "#2b1c12" }
+        }
+
+        // Recessed top inner shadow + warm bottom bevel highlight
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(8, parent.radius - 1)
+            color: "transparent"
+            border.width: 1
+            border.color: "#34ffdfb4"
+        }
     }
 
     // ── Unified Options Row (ALL Villages, EXACT Order!) ──
     // 1. Pause  2. Reload  3. Fullscreen  4. Villagers  5. Speech  6. Shade  7. Possession
-    // 8. Weather (0h..+8h slider)  9. Roof  10. Village-Specific (Mountain View in Kragdûr)
+    // 8. Weather (0h..+8h slider)  9. Roof  10. Village-Specific  11. Settings  12. Update
     Row {
         id: optionsRow
         x: host.isWindowHost ? host.midStartX : host.hudMargin
         y: host.isWindowHost
-            ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
+            ? (host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1)
             : host.hudMargin
-        spacing: host.isWindowHost ? (host.width >= 1500 ? 6 : 4) : 5
+        spacing: host.isWindowHost ? Math.max(3, Math.round(5 * host.dockFitScale)) : Math.max(3, Math.round(5 * host.cardFitScale))
         z: 105
+        opacity: host.isWindowHost
+            ? 1.0
+            : ((optRowHover.hovered || host.settingsPopupOpen || host.weatherPopupOpen) ? Math.max(host.hudBaseOpacity, 0.96) : host.hudBaseOpacity)
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+        HoverHandler { id: optRowHover }
 
         // 1. Pause / Play
         OptionBtn {
@@ -472,6 +734,8 @@ Item {
             isActive: villagersModal.open
             onClicked: {
                 host.weatherPopupOpen = false;
+                host.settingsPopupOpen = false;
+                host.updatePopupOpen = false;
                 villagersModal.open = !villagersModal.open;
             }
         }
@@ -487,15 +751,7 @@ Item {
             onClicked: host.toggleBubblesRequested()
         }
 
-        // 6. Shade / Art Palette Toggle (Glade / Sunlit)
-        OptionBtn {
-            iconText: host.artPalette === "glade" ? "🌲" : "☀"
-            tileLabel: host.artPalette === "glade" ? "Glade" : "Sunlit"
-            isActive: host.artPalette === "sunlit"
-            onClicked: host.toggleArtPaletteRequested()
-        }
-
-        // 7. Possess Guide/Vagrant
+        // 6. Possess Guide/Vagrant
         OptionBtn {
             iconText: "🎮"
             tileLabel: "Walk"
@@ -505,7 +761,7 @@ Item {
             onClicked: host.togglePossessRequested()
         }
 
-        // 8. Weather Forecast Button (compact card pill; in fullscreen the clickable Weather Badge replaces it cleanly!)
+        // 7. Weather Forecast Button (compact card pill; in fullscreen the clickable Weather Badge replaces it cleanly!)
         OptionBtn {
             id: weatherOptionBtn
             visible: !host.isWindowHost
@@ -515,10 +771,14 @@ Item {
             isActive: host.weatherPopupOpen || host.activeWeatherOffset > 0 || !!(host.weatherService && host.weatherService.forceSnow)
             activeFill: "#8c284c6e"
             activeBorder: "#a898cef8"
-            onClicked: host.weatherPopupOpen = !host.weatherPopupOpen
+            onClicked: {
+                host.settingsPopupOpen = false;
+                host.updatePopupOpen = false;
+                host.weatherPopupOpen = !host.weatherPopupOpen;
+            }
         }
 
-        // 9. Roofs Cutaway Toggle (hidden for underground realms)
+        // 8. Roofs Cutaway Toggle (hidden for underground realms)
         OptionBtn {
             visible: !host.realmMeta.isUnderground
             iconText: "🏠"
@@ -527,7 +787,7 @@ Item {
             onClicked: host.toggleRoofsRequested()
         }
 
-        // 10. Village-Specific Buttons (Mountain Interior Cutaway in 5th village — Kragdûr)
+        // 9. Village-Specific Buttons (Mountain Interior Cutaway in 5th village — Kragdûr)
         OptionBtn {
             visible: !!host.realmMeta.hasMineCutaway
             iconText: "⛰"
@@ -536,50 +796,76 @@ Item {
             onClicked: host.toggleMineInteriorRequested()
         }
 
-        // 11. Self-Updater Button (Fullscreen Standalone Windows & Linux Only)
+        // 10. Concise Settings (UI Size, Transparency, Bubbles, Zoom, Shade, Update, Quit)
         OptionBtn {
-            id: updateOptionBtn
-            visible: host.isWindowHost && !!host._host
-            iconText: (host._host && host._host.updateInstalling) ? "⏳" : "⬇"
-            tileLabel: (host._host && host._host.updateAvailable)
-                ? ("v" + host._host.latestVersion)
-                : "Update"
-            badgeText: (host._host && host._host.updateAvailable && !host.dockTallTiles) ? "!" : ""
-            isActive: host.updatePopupOpen || !!(host._host && (host._host.updateAvailable || host._host.updateInstalling))
-            activeFill: (host._host && host._host.updateAvailable) ? "#96285a38" : "#8c3c2c1c"
-            activeBorder: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#b8e4c288"
+            id: settingsOptionBtn
+            iconText: "⚙"
+            tileLabel: "Settings"
+            badgeText: (host._host && host._host.updateAvailable) ? "!" : ""
+            iconBump: 1
+            isActive: host.settingsPopupOpen || host.updatePopupOpen
+            activeFill: "#8c4a3420"
+            activeBorder: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#c8e4c288"
             onClicked: {
                 host.weatherPopupOpen = false;
-                host.updatePopupOpen = !host.updatePopupOpen;
-                if (host.updatePopupOpen && host._host && !host._host.updateChecking && !host._host.updateInstalling && !host._host.updateAvailable) {
-                    host._host.checkForUpdates();
-                }
+                host.updatePopupOpen = false;
+                host.settingsPopupOpen = !host.settingsPopupOpen;
             }
         }
     }
 
-    // ── Weather Badge (Top-Right in Card Mode, Middle Dock next to Options in Fullscreen!) ──
+    // ── Weather Badge (Carved Brass-Rimmed Sky Plaque in Both Card & Fullscreen!) ──
     Rectangle {
         id: weatherBadge
         x: host.isWindowHost
             ? (optionsRow.x + optionsRow.width + host.dockGap)
             : (host.width - width - host.hudMargin)
         y: host.isWindowHost
-            ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
+            ? (host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1)
             : host.hudMargin
         z: 105
+        opacity: host.isWindowHost
+            ? 1.0
+            : ((wbHov.containsMouse || host.weatherPopupOpen) ? Math.max(host.hudBaseOpacity, 0.96) : host.hudBaseOpacity)
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         width: host.isWindowHost
-            ? Math.max(host.dockTallTiles ? 82 : 64, weatherBadgeCol.implicitWidth + (host.dockTallTiles ? 18 : 14))
-            : (weatherBadgeCol.implicitWidth + 14)
-        height: host.isWindowHost ? host.dockBtnH : 18
-        radius: host.isWindowHost ? 8 : (height * 0.5)
-        color: (wbHov.containsMouse || host.weatherPopupOpen)
-            ? (host.isWindowHost ? "#88284c6e" : "#78140e0a")
-            : (host.isWindowHost ? "#66140e0a" : "#45140e0a")
+            ? Math.max(Math.round((host.dockTallTiles ? 82 : 64) * host.dockFitScale), weatherBadgeCol.implicitWidth + Math.round((host.dockTallTiles ? 18 : 16) * host.dockFitScale))
+            : (weatherBadgeCol.implicitWidth + Math.round(16 * host.cardFitScale))
+        height: host.isWindowHost ? host.dockBtnH : host.cardBarH
+        radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (height * 0.5)
         border.width: 1
         border.color: (wbHov.containsMouse || host.weatherPopupOpen || host.activeWeatherOffset > 0)
-            ? "#8098cef8"
-            : (host.isWindowHost ? "#48845e3c" : "#25845e3c")
+            ? "#b498cef8"
+            : (host.isWindowHost ? "#8c663e" : "#70845e3c")
+
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#3b5f84" : (host.isWindowHost ? "#483121" : "#cc322217")
+            }
+            GradientStop {
+                position: 0.55
+                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#274464" : (host.isWindowHost ? "#312015" : "#cc20150e")
+            }
+            GradientStop {
+                position: 1.0
+                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#1a2f46" : (host.isWindowHost ? "#20140d" : "#cc150d08")
+            }
+        }
+
+        // Top specular bevel highlight
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 2
+            height: Math.max(2, Math.round(parent.height * 0.34))
+            radius: Math.max(3, parent.radius - 2)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#2effebc8" }
+                GradientStop { position: 1.0; color: "#00ffebc8" }
+            }
+        }
 
         Column {
             id: weatherBadgeCol
@@ -593,7 +879,7 @@ Item {
                     : (host.weatherService ? host.weatherService.weatherBadge : "")
                 color: "#efe0ce"
                 font.family: Theme.font
-                font.pixelSize: host.isWindowHost ? (host.dockTallTiles ? 12 : 10) : 9
+                font.pixelSize: host.isWindowHost ? Math.max(8, Math.round((host.dockTallTiles ? 12 : 10) * host.dockFitScale)) : host.cardBadgeFont
                 font.bold: true
             }
 
@@ -605,7 +891,7 @@ Item {
                     : (host.weatherService ? host.weatherService.activeForecastTimeLabel : "Now")
                 color: host.activeWeatherOffset > 0 ? "#a8d8ff" : "#bfa88e"
                 font.family: Theme.font
-                font.pixelSize: 8
+                font.pixelSize: Math.max(7, Math.round(8 * host.dockFitScale))
                 font.bold: host.activeWeatherOffset > 0
             }
         }
@@ -615,32 +901,95 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: host.weatherPopupOpen = !host.weatherPopupOpen
+            onClicked: {
+                host.settingsPopupOpen = false;
+                host.updatePopupOpen = false;
+                host.weatherPopupOpen = !host.weatherPopupOpen;
+            }
         }
     }
 
-    // ── Basic 5 Camera Options (Bottom-Left in Both Card & Fullscreen Dock) ──
+    // ── Basic 5 Camera Options (Carved Oak & Brass Recessed Plaque, Minimizable!) ──
     Rectangle {
         id: districtBar
         x: host.isWindowHost ? host.dockPadX : host.hudMargin
         y: host.isWindowHost
-            ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
+            ? (host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1)
             : (host.height - height - host.hudMargin)
         z: 105
-        width: host.isWindowHost ? (districtRow.implicitWidth + 10) : (districtRow.implicitWidth + 12)
-        height: host.isWindowHost ? (host.dockBtnH + 8) : 18
-        radius: host.isWindowHost ? 12 : (height * 0.5)
-        color: host.isWindowHost ? "#8816100b" : "#55140e0a"
+        clip: true
+        opacity: host.isWindowHost
+            ? 1.0
+            : (districtHover.hovered ? Math.max(host.hudBaseOpacity, 0.96) : host.hudBaseOpacity)
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        width: host.cameraBarCollapsed
+            ? (host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : (host.cardBarH + Math.round(8 * host.cardFitScale)))
+            : (host.isWindowHost ? (districtRow.implicitWidth + Math.round(12 * host.dockFitScale)) : (districtRow.implicitWidth + Math.round(12 * host.cardFitScale)))
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        height: host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : host.cardBarH
+        radius: host.isWindowHost ? Math.max(9, Math.round(13 * host.dockFitScale)) : (height * 0.5)
         border.width: 1
-        border.color: host.isWindowHost ? "#50845e3c" : "#28845e3c"
+        border.color: host.isWindowHost ? "#866038" : "#68845e3c"
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: host.isWindowHost ? "#150c07" : "#cc281b12" }
+            GradientStop { position: 0.5; color: host.isWindowHost ? "#20140d" : "#cc1d130d" }
+            GradientStop { position: 1.0; color: host.isWindowHost ? "#2b1c12" : "#cc140c08" }
+        }
+
+        // Subtle warm inner bevel trim
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(6, parent.radius - 1)
+            color: "transparent"
+            border.width: 1
+            border.color: host.isWindowHost ? "#2effdfb4" : "#22ffdfb4"
+        }
+
+        HoverHandler { id: districtHover }
 
         Row {
             id: districtRow
-            anchors.centerIn: parent
-            spacing: host.isWindowHost ? 3 : 4
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: host.cameraBarCollapsed
+                ? Math.round((districtBar.width - districtToggleBtn.width) * 0.5)
+                : (host.isWindowHost ? Math.round(5 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
+            spacing: host.isWindowHost ? Math.max(2, Math.round(3 * host.dockFitScale)) : Math.max(2, Math.round(4 * host.cardFitScale))
+
+            // Corner collapse / expand toggle (stays in the exact same bottom-left spot!)
+            Rectangle {
+                id: districtToggleBtn
+                width: host.isWindowHost
+                    ? (host.cameraBarCollapsed ? host.dockBtnH : Math.max(18, Math.round(22 * host.dockFitScale)))
+                    : (host.cameraBarCollapsed ? (host.cardChipH + Math.round(8 * host.cardFitScale)) : Math.max(13, Math.round(15 * host.cardFitScale)))
+                height: host.isWindowHost ? host.dockBtnH : host.cardChipH
+                radius: host.isWindowHost ? 8 : (height * 0.5)
+                color: dtHov.containsMouse ? (host.isWindowHost ? "#7034251a" : "#55845e3c") : "transparent"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: host.cameraBarCollapsed ? "🧭" : "‹"
+                    color: dtHov.containsMouse ? "#fff6e8" : "#cbb49c"
+                    font.family: Theme.font
+                    font.pixelSize: host.cameraBarCollapsed
+                        ? (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : host.pillFont)
+                        : (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : Math.max(8, Math.round(10 * host.cardFitScale)))
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: dtHov
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: host.toggleCameraBarCollapsedRequested()
+                }
+            }
 
             Repeater {
-                model: host.realmMeta.districts
+                model: host.cameraBarCollapsed ? [] : host.realmMeta.districts
                 delegate: Rectangle {
                     required property var modelData
                     readonly property real targetCx: host.activeScene ? Math.min(modelData.cx, host.activeScene.maxCamX) : modelData.cx
@@ -653,14 +1002,21 @@ Item {
                                 && Math.abs(host.activeScene.cameraY - targetCy) < 90))
                         : false
 
-                    width: host.isWindowHost ? (dLbl.implicitWidth + (host.width >= 1500 ? 14 : 10)) : (dLbl.implicitWidth + 8)
-                    height: host.isWindowHost ? host.dockBtnH : 14
-                    radius: host.isWindowHost ? 8 : (height * 0.5)
-                    color: host.isWindowHost
-                        ? (isActive ? "#98845e3c" : (dHov.containsMouse ? "#7034251a" : "transparent"))
-                        : (isActive ? "#88845e3c" : (dHov.containsMouse ? "#40845e3c" : "transparent"))
-                    border.width: host.isWindowHost && isActive ? 1 : 0
-                    border.color: "#c0e8c896"
+                    width: host.isWindowHost ? (dLbl.implicitWidth + Math.round(12 * host.dockFitScale)) : (dLbl.implicitWidth + Math.round(8 * host.cardFitScale))
+                    height: host.isWindowHost ? host.dockBtnH : host.cardChipH
+                    radius: host.isWindowHost ? Math.max(6, Math.round(8 * host.dockFitScale)) : (height * 0.5)
+                    border.width: isActive ? 1 : 0
+                    border.color: "#f0cc8c"
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: isActive ? "#a87436" : (dHov.containsMouse ? "#5a3d26" : "transparent")
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: isActive ? "#6e461c" : (dHov.containsMouse ? "#382416" : "transparent")
+                        }
+                    }
 
                     Column {
                         anchors.centerIn: parent
@@ -671,7 +1027,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.icon || ""
                             color: isActive ? "#fff6e8" : "#d8c4ae"
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(10, Math.round(13 * host.dockFitScale))
                             font.bold: isActive
                         }
 
@@ -681,7 +1037,7 @@ Item {
                             text: modelData.label
                             color: isActive ? "#fff2df" : "#cbb49c"
                             font.family: Theme.font
-                            font.pixelSize: host.isWindowHost ? (host.dockTallTiles ? 10 : 10) : 8
+                            font.pixelSize: host.isWindowHost ? Math.max(8, Math.round(10 * host.dockFitScale)) : host.cardBarFont
                             font.bold: isActive
                         }
                     }
@@ -702,28 +1058,57 @@ Item {
         }
     }
 
-    // ── Village / Realm Switcher (Bottom-Right in Both Card & Fullscreen Dock) ──
+    // ── Village / Realm Switcher (Carved Oak & Brass Recessed Plaque, Minimizable!) ──
     Rectangle {
         id: realmBar
         x: host.width - width - (host.isWindowHost ? host.dockPadX : host.hudMargin)
         y: host.isWindowHost
-            ? (fullscreenDockBackdrop.y + (fullscreenDockBackdrop.height - height) * 0.5)
+            ? (host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1)
             : (host.height - height - host.hudMargin)
         z: 105
-        width: host.isWindowHost ? (realmRow.implicitWidth + 10) : (realmRow.implicitWidth + 12)
-        height: host.isWindowHost ? (host.dockBtnH + 8) : 18
-        radius: host.isWindowHost ? 12 : (height * 0.5)
-        color: host.isWindowHost ? "#8816100b" : "#55140e0a"
+        clip: true
+        opacity: host.isWindowHost
+            ? 1.0
+            : (realmHover.hovered ? Math.max(host.hudBaseOpacity, 0.96) : host.hudBaseOpacity)
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        width: host.realmBarCollapsed
+            ? (host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : (host.cardBarH + Math.round(8 * host.cardFitScale)))
+            : (host.isWindowHost ? (realmRow.implicitWidth + Math.round(12 * host.dockFitScale)) : (realmRow.implicitWidth + Math.round(12 * host.cardFitScale)))
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        height: host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : host.cardBarH
+        radius: host.isWindowHost ? Math.max(9, Math.round(13 * host.dockFitScale)) : (height * 0.5)
         border.width: 1
-        border.color: host.isWindowHost ? "#50845e3c" : "#28845e3c"
+        border.color: host.isWindowHost ? "#866038" : "#68845e3c"
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: host.isWindowHost ? "#150c07" : "#cc281b12" }
+            GradientStop { position: 0.5; color: host.isWindowHost ? "#20140d" : "#cc1d130d" }
+            GradientStop { position: 1.0; color: host.isWindowHost ? "#2b1c12" : "#cc140c08" }
+        }
+
+        // Subtle warm inner bevel trim
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(6, parent.radius - 1)
+            color: "transparent"
+            border.width: 1
+            border.color: host.isWindowHost ? "#2effdfb4" : "#22ffdfb4"
+        }
+
+        HoverHandler { id: realmHover }
 
         Row {
             id: realmRow
-            anchors.centerIn: parent
-            spacing: host.isWindowHost ? 3 : 4
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: host.realmBarCollapsed
+                ? Math.round((realmBar.width - realmToggleBtn.width) * 0.5)
+                : (host.isWindowHost ? Math.round(5 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
+            spacing: host.isWindowHost ? Math.max(2, Math.round(3 * host.dockFitScale)) : Math.max(2, Math.round(4 * host.cardFitScale))
 
             Repeater {
-                model: Config.REALMS
+                model: host.realmBarCollapsed ? [] : Config.REALMS
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool isActive: host.currentVillage === modelData.id
@@ -731,14 +1116,21 @@ Item {
                         : (modelData.id === "duskhollow" ? "Dusk"
                         : (modelData.id === "main" ? "Village" : modelData.label))
 
-                    width: rLbl.implicitWidth + (host.isWindowHost ? (host.width >= 1500 ? 14 : 10) : 8)
-                    height: host.isWindowHost ? host.dockBtnH : 14
-                    radius: host.isWindowHost ? 8 : (height * 0.5)
-                    color: host.isWindowHost
-                        ? (isActive ? "#98845e3c" : (rHov.containsMouse ? "#7034251a" : "transparent"))
-                        : (isActive ? "#88845e3c" : (rHov.containsMouse ? "#40845e3c" : "transparent"))
-                    border.width: host.isWindowHost && isActive ? 1 : 0
-                    border.color: "#c0e8c896"
+                    width: rLbl.implicitWidth + (host.isWindowHost ? Math.round(12 * host.dockFitScale) : Math.round(8 * host.cardFitScale))
+                    height: host.isWindowHost ? host.dockBtnH : host.cardChipH
+                    radius: host.isWindowHost ? Math.max(6, Math.round(8 * host.dockFitScale)) : (height * 0.5)
+                    border.width: isActive ? 1 : 0
+                    border.color: "#f0cc8c"
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: isActive ? "#a87436" : (rHov.containsMouse ? "#5a3d26" : "transparent")
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: isActive ? "#6e461c" : (rHov.containsMouse ? "#382416" : "transparent")
+                        }
+                    }
 
                     Text {
                         id: rLbl
@@ -746,7 +1138,7 @@ Item {
                         text: (host.isWindowHost && host.dockCompactRealmLabels) ? shortLabel : modelData.label
                         color: isActive ? "#fff2df" : "#cbb49c"
                         font.family: Theme.font
-                        font.pixelSize: host.isWindowHost ? (host.width >= 1500 ? 11 : 10) : 8
+                        font.pixelSize: host.isWindowHost ? Math.max(8, Math.round(10.5 * host.dockFitScale)) : host.cardBarFont
                         font.bold: isActive
                     }
 
@@ -759,17 +1151,48 @@ Item {
                     }
                 }
             }
+
+            // Corner collapse / expand toggle (stays in the exact same bottom-right spot!)
+            Rectangle {
+                id: realmToggleBtn
+                width: host.isWindowHost
+                    ? (host.realmBarCollapsed ? host.dockBtnH : Math.max(18, Math.round(22 * host.dockFitScale)))
+                    : (host.realmBarCollapsed ? (host.cardChipH + Math.round(8 * host.cardFitScale)) : Math.max(13, Math.round(15 * host.cardFitScale)))
+                height: host.isWindowHost ? host.dockBtnH : host.cardChipH
+                radius: host.isWindowHost ? 8 : (height * 0.5)
+                color: rtHov.containsMouse ? (host.isWindowHost ? "#7034251a" : "#55845e3c") : "transparent"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: host.realmBarCollapsed ? "🗺" : "›"
+                    color: rtHov.containsMouse ? "#fff6e8" : "#cbb49c"
+                    font.family: Theme.font
+                    font.pixelSize: host.realmBarCollapsed
+                        ? (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : host.pillFont)
+                        : (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : Math.max(8, Math.round(10 * host.cardFitScale)))
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: rtHov
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: host.toggleRealmBarCollapsedRequested()
+                }
+            }
         }
     }
 
-    // ── Click-Outside Backdrop for Weather & Update Popups ──
+    // ── Click-Outside Backdrop for Weather, Settings & Update Popups ──
     MouseArea {
-        visible: host.weatherPopupOpen || host.updatePopupOpen
+        visible: host.weatherPopupOpen || host.updatePopupOpen || host.settingsPopupOpen
         anchors.fill: parent
         z: 145
         onClicked: {
             host.weatherPopupOpen = false;
             host.updatePopupOpen = false;
+            host.settingsPopupOpen = false;
         }
     }
 
@@ -778,25 +1201,41 @@ Item {
         id: weatherPopup
         visible: host.weatherPopupOpen
         z: 150
+        opacity: host.popupOpacity
         width: host.isWindowHost ? 356 : Math.min(308, host.width - 16)
         height: weatherPopupCol.implicitHeight + 22
-        radius: 11
-        color: "#ea140e0a"
+        transformOrigin: Item.TopLeft
+        scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
+        radius: 12
         border.width: 1
-        border.color: "#88845e3c"
+        border.color: "#b48850"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#f4332217" }
+            GradientStop { position: 0.45; color: "#f423160f" }
+            GradientStop { position: 1.0; color: "#f6170e09" }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: 10
+            color: "transparent"
+            border.width: 1
+            border.color: "#36ffdfb4"
+        }
 
         // Anchor right above the fullscreen bottom dock, or below the compact top bar in card mode
         x: {
+            var visW = width * scale;
             var anchorCenter = host.isWindowHost
                 ? (weatherBadge.x + weatherBadge.width * 0.5)
                 : (optionsRow.x + weatherOptionBtn.x + weatherOptionBtn.width * 0.5);
-            var desired = anchorCenter - width * 0.5;
+            var desired = anchorCenter - visW * 0.5;
             var pad = host.isWindowHost ? 12 : 8;
-            return Math.max(pad, Math.min(host.width - width - pad, desired));
+            return Math.max(pad, Math.min(host.width - visW - pad, desired));
         }
         y: host.isWindowHost
-            ? Math.max(12, fullscreenDockBackdrop.y - height - 8)
-            : (host.hudMargin + host.pillSize + 6)
+            ? Math.max(12, host.dockTopY - height * scale - 8)
+            : Math.min(Math.max(8, host.height - height * scale - 8), host.hudMargin + host.pillSize + 6)
 
         // Prevent clicks inside popup from closing it
         MouseArea { anchors.fill: parent }
@@ -1079,6 +1518,29 @@ Item {
                 }
             }
 
+            // Unified Lunar Cycle & Sun Arc strip (visible across ALL 6 villages!)
+            Rectangle {
+                visible: !!host.weatherService
+                width: parent.width
+                height: 22
+                radius: 6
+                color: (host.weatherService && host.weatherService.isFullMoon) ? "#442c3448" : "#341e1610"
+                border.width: 1
+                border.color: (host.weatherService && host.weatherService.isFullMoon) ? "#88b8d4ff" : "#44845e3c"
+
+                Text {
+                    anchors.centerIn: parent
+                    width: parent.width - 12
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: host.weatherService ? host.weatherService.celestialSummary : ""
+                    color: (host.weatherService && host.weatherService.isFullMoon) ? "#e8f2ff" : "#dfd0bc"
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                    font.bold: !!(host.weatherService && host.weatherService.isFullMoon)
+                }
+            }
+
             // Standalone Weather City Picker (works on Windows, Linux, and Hyprland Layer-Shell!)
             Item {
                 visible: !!host._host && !host.realmMeta.isUnderground
@@ -1145,24 +1607,43 @@ Item {
         }
     }
 
-    // ── Fullscreen Update Popover (Windows & Linux Standalone Self-Updater) ──
+    // ── Update Popover (Windows & Linux Standalone Self-Updater — Card & Fullscreen) ──
     Rectangle {
         id: updatePopup
-        visible: host.isWindowHost && host.updatePopupOpen && !!host._host
+        visible: host.updatePopupOpen && !!host._host
         z: 150
-        width: 340
+        opacity: host.popupOpacity
+        width: host.isWindowHost ? 340 : Math.min(316, host.width - 16)
         height: updatePopupCol.implicitHeight + 22
-        radius: 11
-        color: "#ea140e0a"
+        transformOrigin: Item.TopLeft
+        scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
+        radius: 12
         border.width: 1
-        border.color: (host._host && host._host.updateAvailable) ? "#a888e8a2" : "#88845e3c"
+        border.color: (host._host && host._host.updateAvailable) ? "#a888e8a2" : "#b48850"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#f4332217" }
+            GradientStop { position: 0.45; color: "#f423160f" }
+            GradientStop { position: 1.0; color: "#f6170e09" }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: 10
+            color: "transparent"
+            border.width: 1
+            border.color: "#36ffdfb4"
+        }
 
         x: {
-            var anchorCenter = optionsRow.x + updateOptionBtn.x + updateOptionBtn.width * 0.5;
-            var desired = anchorCenter - width * 0.5;
-            return Math.max(12, Math.min(host.width - width - 12, desired));
+            var visW = width * scale;
+            var anchorCenter = optionsRow.x + settingsOptionBtn.x + settingsOptionBtn.width * 0.5;
+            var desired = anchorCenter - visW * 0.5;
+            var pad = host.isWindowHost ? 12 : 8;
+            return Math.max(pad, Math.min(host.width - visW - pad, desired));
         }
-        y: Math.max(12, fullscreenDockBackdrop.y - height - 8)
+        y: host.isWindowHost
+            ? Math.max(12, host.dockTopY - height * scale - 8)
+            : Math.min(Math.max(8, host.height - height * scale - 8), host.hudMargin + host.pillSize + 6)
 
         MouseArea { anchors.fill: parent }
 
@@ -1363,12 +1844,689 @@ Item {
         }
     }
 
+    // ── Reusable Concise Setting Slider Row (used inside Settings Popover) ──
+    component SettingSliderRow: Item {
+        id: sRow
+        property string iconText: ""
+        property string labelText: ""
+        property string valueText: ""
+        property real minVal: 0.0
+        property real maxVal: 1.0
+        property real stepVal: 0.05
+        property real currentVal: 0.5
+        property color accentColor: "#d4af7e"
+        property bool showSteppers: false
+        signal valueEdited(real newVal)
+
+        readonly property bool compact: host.height < 310
+        readonly property real frac: Math.max(0.0, Math.min(1.0, (currentVal - minVal) / Math.max(0.0001, maxVal - minVal)))
+
+        width: parent ? parent.width : 260
+        height: compact ? 30 : 34
+
+        function applyFraction(f) {
+            var clamped = Math.max(0.0, Math.min(1.0, f));
+            var raw = minVal + clamped * (maxVal - minVal);
+            var stepped = stepVal > 0 ? (Math.round(raw / stepVal) * stepVal) : raw;
+            var finalVal = Math.max(minVal, Math.min(maxVal, Number(stepped.toFixed(3))));
+            sRow.valueEdited(finalVal);
+        }
+
+        function nudge(delta) {
+            var finalVal = Math.max(minVal, Math.min(maxVal, Number((currentVal + delta).toFixed(3))));
+            sRow.valueEdited(finalVal);
+        }
+
+        // Top label + live value chip
+        Item {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: sRow.compact ? 13 : 15
+
+            Row {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: sRow.iconText
+                    color: "#e6cfa8"
+                    font.pixelSize: sRow.compact ? 9 : 10
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: sRow.labelText
+                    color: "#efe0ce"
+                    font.family: Theme.font
+                    font.pixelSize: sRow.compact ? 9 : 10
+                    font.bold: true
+                }
+            }
+
+            Text {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: sRow.valueText
+                color: "#f6d89e"
+                font.family: Theme.font
+                font.pixelSize: sRow.compact ? 9 : 10
+                font.bold: true
+            }
+        }
+
+        // Bottom track + optional - / + steppers
+        Item {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: sRow.compact ? 16 : 18
+
+            // Optional "-" button
+            Rectangle {
+                id: minusBtn
+                visible: sRow.showSteppers
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: sRow.compact ? 18 : 20
+                height: sRow.compact ? 15 : 17
+                radius: 5
+                color: minusHov.containsMouse ? "#8860442a" : "#55281c14"
+                border.width: 1
+                border.color: minusHov.containsMouse ? "#c8e4c288" : "#60845e3c"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "−"
+                    color: "#fff2df"
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: minusHov
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: sRow.nudge(-sRow.stepVal)
+                }
+            }
+
+            // Optional "+" button
+            Rectangle {
+                id: plusBtn
+                visible: sRow.showSteppers
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: sRow.compact ? 18 : 20
+                height: sRow.compact ? 15 : 17
+                radius: 5
+                color: plusHov.containsMouse ? "#8860442a" : "#55281c14"
+                border.width: 1
+                border.color: plusHov.containsMouse ? "#c8e4c288" : "#60845e3c"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "+"
+                    color: "#fff2df"
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: plusHov
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: sRow.nudge(sRow.stepVal)
+                }
+            }
+
+            // Interactive track area
+            Item {
+                id: trackBox
+                anchors.left: sRow.showSteppers ? minusBtn.right : parent.left
+                anchors.right: sRow.showSteppers ? plusBtn.left : parent.right
+                anchors.leftMargin: sRow.showSteppers ? 7 : 0
+                anchors.rightMargin: sRow.showSteppers ? 7 : 0
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+
+                readonly property real padX: 6
+                readonly property real usableW: Math.max(1, width - padX * 2)
+
+                // Carved recessed wood groove track
+                Rectangle {
+                    x: trackBox.padX
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: trackBox.usableW
+                    height: 6
+                    radius: 3
+                    color: "#120a06"
+                    border.width: 1
+                    border.color: "#4a3322"
+                }
+
+                Rectangle {
+                    x: trackBox.padX + 1
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, Math.round((trackBox.usableW - 2) * sRow.frac))
+                    height: 4
+                    radius: 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.lighter(sRow.accentColor, 1.2) }
+                        GradientStop { position: 1.0; color: Qt.darker(sRow.accentColor, 1.15) }
+                    }
+                }
+
+                // Faceted brass & ivory knob thumb
+                Rectangle {
+                    x: Math.round(trackBox.padX + trackBox.usableW * sRow.frac) - width * 0.5
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: trackMouse.containsMouse || trackMouse.pressed ? 14 : 12
+                    height: width
+                    radius: width * 0.5
+                    border.width: 2
+                    border.color: sRow.accentColor
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#fffaf0" }
+                        GradientStop { position: 1.0; color: "#d8c2a0" }
+                    }
+                    Behavior on width { NumberAnimation { duration: 90 } }
+                }
+
+                MouseArea {
+                    id: trackMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: function(mouse) { sRow.applyFraction((mouse.x - trackBox.padX) / trackBox.usableW); }
+                    onPositionChanged: function(mouse) { if (pressed) sRow.applyFraction((mouse.x - trackBox.padX) / trackBox.usableW); }
+                    onWheel: function(wheel) {
+                        if (!wheel.angleDelta || wheel.angleDelta.y === 0) return;
+                        sRow.nudge(wheel.angleDelta.y > 0 ? sRow.stepVal : -sRow.stepVal);
+                        wheel.accepted = true;
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Concise Display & View Settings Popover ──
+    Rectangle {
+        id: settingsPopup
+        visible: host.settingsPopupOpen
+        z: 150
+        opacity: host.popupOpacity
+        width: host.isWindowHost ? 304 : Math.min(286, host.width - 16)
+        height: settingsPopupCol.implicitHeight + (host.height < 310 ? 16 : 20)
+        transformOrigin: Item.TopLeft
+        scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
+        radius: 12
+        border.width: 1
+        border.color: "#b48850"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#f4332217" }
+            GradientStop { position: 0.45; color: "#f423160f" }
+            GradientStop { position: 1.0; color: "#f6170e09" }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: 10
+            color: "transparent"
+            border.width: 1
+            border.color: "#36ffdfb4"
+        }
+
+        x: {
+            var visW = width * scale;
+            var anchorCenter = optionsRow.x + settingsOptionBtn.x + settingsOptionBtn.width * 0.5;
+            var desired = anchorCenter - visW * 0.5;
+            var pad = host.isWindowHost ? 12 : 8;
+            return Math.max(pad, Math.min(host.width - visW - pad, desired));
+        }
+        y: host.isWindowHost
+            ? Math.max(12, host.dockTopY - height * scale - 8)
+            : Math.min(Math.max(8, host.height - height * scale - 8), host.hudMargin + host.pillSize + 6)
+
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: settingsPopupCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: host.height < 310 ? 8 : 10
+            spacing: host.height < 310 ? 5 : 7
+
+            // Header: Title + Reset + Close
+            Item {
+                width: parent.width
+                height: 20
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "⚙ Display & View"
+                    color: "#fff2df"
+                    font.family: Theme.font
+                    font.pixelSize: host.height < 310 ? 10 : 11
+                    font.bold: true
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: guideLbl.implicitWidth + 10
+                        height: 18
+                        radius: 9
+                        color: guideHov.containsMouse ? "#78425e7a" : "#4024384c"
+                        border.width: 1
+                        border.color: guideHov.containsMouse ? "#c898cef8" : "#606a9ac4"
+
+                        Text {
+                            id: guideLbl
+                            anchors.centerIn: parent
+                            text: "? Guide"
+                            color: "#e6f2ff"
+                            font.family: Theme.font
+                            font.pixelSize: 8
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: guideHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                host.settingsPopupOpen = false;
+                                host.weatherPopupOpen = false;
+                                host.updatePopupOpen = false;
+                                helpModal.open = true;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: resetLbl.implicitWidth + 10
+                        height: 18
+                        radius: 9
+                        color: resetHov.containsMouse ? "#785a4028" : "#40302218"
+                        border.width: 1
+                        border.color: resetHov.containsMouse ? "#c8e4c288" : "#55845e3c"
+
+                        Text {
+                            id: resetLbl
+                            anchors.centerIn: parent
+                            text: "↺ Reset"
+                            color: "#e6d2bc"
+                            font.family: Theme.font
+                            font.pixelSize: 8
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: resetHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                host.resetDisplaySettingsRequested();
+                                if (host.activeScene) {
+                                    if (host.isWindowHost) host.activeScene.overviewMode = true;
+                                    else host.activeScene.setZoom(host.activeScene.defaultCloseZoom);
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: spCloseHov.containsMouse ? "#88844236" : "#44302218"
+                        border.width: 1
+                        border.color: "#55845e3c"
+                        Text { anchors.centerIn: parent; text: "✕"; color: "#e6d2bc"; font.pixelSize: 9; font.bold: true }
+                        MouseArea {
+                            id: spCloseHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: host.settingsPopupOpen = false
+                        }
+                    }
+                }
+            }
+
+            // Thin divider
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: "#38845e3c"
+            }
+
+            // 1. UI Size
+            SettingSliderRow {
+                iconText: "⊞"
+                labelText: "UI Size"
+                valueText: Math.round(host.effHudScale * 100) + "%"
+                minVal: 0.75
+                maxVal: 2.0
+                stepVal: 0.05
+                currentVal: host.effHudScale
+                accentColor: "#d4af7e"
+                onValueEdited: function(v) { host.setHudScaleRequested(v); }
+            }
+
+            // 2. UI Transparency
+            SettingSliderRow {
+                iconText: "◐"
+                labelText: "UI Transparency"
+                valueText: Math.round(host.hudTransparency * 100) + "%"
+                minVal: 0.0
+                maxVal: 0.80
+                stepVal: 0.05
+                currentVal: host.hudTransparency
+                accentColor: "#d4af7e"
+                onValueEdited: function(v) { host.setHudTransparencyRequested(v); }
+            }
+
+            // 3. Chat Bubble Size
+            SettingSliderRow {
+                iconText: "💬"
+                labelText: "Chat Bubble Size"
+                valueText: Math.round(host.bubbleScale * 100) + "%"
+                minVal: 0.65
+                maxVal: 2.0
+                stepVal: 0.05
+                currentVal: host.bubbleScale
+                accentColor: "#98cef8"
+                onValueEdited: function(v) {
+                    host.setBubbleScaleRequested(v);
+                    if (host.activeScene) host.activeScene.showPreviewBubble();
+                }
+            }
+
+            // 4. Chat Bubble Transparency
+            SettingSliderRow {
+                iconText: "◌"
+                labelText: "Chat Bubble Transparency"
+                valueText: Math.round(host.bubbleTransparency * 100) + "%"
+                minVal: 0.0
+                maxVal: 0.80
+                stepVal: 0.05
+                currentVal: host.bubbleTransparency
+                accentColor: "#98cef8"
+                onValueEdited: function(v) {
+                    host.setBubbleTransparencyRequested(v);
+                    if (host.activeScene) host.activeScene.showPreviewBubble();
+                }
+            }
+
+            // 5. Camera Zoom In / Out
+            SettingSliderRow {
+                iconText: "🔍"
+                labelText: "Zoom"
+                valueText: host.activeZoom <= 1.02
+                    ? "All (1.0×)"
+                    : (host.activeZoom.toFixed(2).replace(/\.00$/, ".0") + "×")
+                minVal: 1.0
+                maxVal: 3.0
+                stepVal: 0.10
+                currentVal: host.activeZoom
+                accentColor: "#88e296"
+                showSteppers: true
+                onValueEdited: function(v) {
+                    if (host.activeScene) host.activeScene.setZoom(v);
+                }
+            }
+
+            // 6. News vs. Everyday Talk Probability (0% = Everyday Only .. 100% = News Only)
+            SettingSliderRow {
+                iconText: "📰"
+                labelText: "News Talk"
+                valueText: host.newsChance <= 0.001
+                    ? "0% (Everyday)"
+                    : (host.newsChance >= 0.999
+                        ? "100% (News)"
+                        : (Math.round(host.newsChance * 100) + "% News"))
+                minVal: 0.0
+                maxVal: 1.0
+                stepVal: 0.05
+                currentVal: host.newsChance
+                accentColor: "#f0c278"
+                onValueEdited: function(v) { host.setNewsChanceRequested(v); }
+            }
+
+            // Thin divider before System Telemetry & Quick Actions
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: "#38845e3c"
+            }
+
+            // Unified Live PC Health Telemetry (CPU / RAM / Temps — available in ALL 6 villages!)
+            Rectangle {
+                visible: !!host.pcHealthService
+                width: parent.width
+                height: host.height < 310 ? 19 : 21
+                radius: 6
+                color: (host.pcHealthService && host.pcHealthService.isHot)
+                    ? "#55642218"
+                    : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#484a3216" : "#341e1610")
+                border.width: 1
+                border.color: (host.pcHealthService && host.pcHealthService.isHot)
+                    ? "#98f07858"
+                    : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#78e0a858" : "#44845e3c")
+
+                Text {
+                    anchors.centerIn: parent
+                    width: parent.width - 10
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: host.pcHealthService ? ("🖥 " + host.pcHealthService.summaryLine) : ""
+                    color: (host.pcHealthService && host.pcHealthService.isHot)
+                        ? "#ffd6c8"
+                        : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#ffebc8" : "#d8c6b2")
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                    font.bold: !!(host.pcHealthService && (host.pcHealthService.isWarm || host.pcHealthService.isHot))
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (host.pcHealthService) host.pcHealthService.refresh()
+                }
+            }
+
+            // Quick Actions: Shade (Glade/Sunlit), Free Games, Update, Quit
+            Item {
+                width: parent.width
+                height: host.height < 310 ? 22 : 24
+
+                Row {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+
+                    // Shade / Art Palette Toggle (Glade / Sunlit)
+                    Rectangle {
+                        width: shadeBtnLbl.implicitWidth + 11
+                        height: host.height < 310 ? 21 : 23
+                        radius: 7
+                        color: host.artPalette === "sunlit"
+                            ? (shadeBtnHov.containsMouse ? "#9c6d4a26" : "#805a3c1e")
+                            : (shadeBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12")
+                        border.width: 1
+                        border.color: host.artPalette === "sunlit" ? "#c8e4c288" : "#68845e3c"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            id: shadeBtnLbl
+                            anchors.centerIn: parent
+                            text: host.artPalette === "glade" ? "🌲 Glade" : "☀ Sunlit"
+                            color: host.artPalette === "sunlit" ? "#fff6e5" : "#e2ceb8"
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: shadeBtnHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: host.toggleArtPaletteRequested()
+                        }
+                    }
+
+                    // Free PC Games Modal (quick access alongside each village's designated Scout!)
+                    Rectangle {
+                        visible: !!host.gamesService
+                        width: gamesBtnLbl.implicitWidth + 11
+                        height: host.height < 310 ? 21 : 23
+                        radius: 7
+                        color: gamesBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12"
+                        border.width: 1
+                        border.color: "#68845e3c"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            id: gamesBtnLbl
+                            anchors.centerIn: parent
+                            text: (host.gamesService && host.gamesService.deals && host.gamesService.deals.length > 0)
+                                ? ("🎁 " + host.gamesService.deals.length)
+                                : "🎁 Games"
+                            color: "#e2ceb8"
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: gamesBtnHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                host.settingsPopupOpen = false;
+                                host.weatherPopupOpen = false;
+                                host.updatePopupOpen = false;
+                                gamesModal.open = true;
+                            }
+                        }
+                    }
+
+                    // Update Check / Installer (Standalone Only)
+                    Rectangle {
+                        visible: !!host._host
+                        width: updBtnLbl.implicitWidth + 11
+                        height: host.height < 310 ? 21 : 23
+                        radius: 7
+                        color: (host._host && host._host.updateAvailable)
+                            ? (updBtnHov.containsMouse ? "#b0326e44" : "#90285a38")
+                            : (updBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12")
+                        border.width: 1
+                        border.color: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#68845e3c"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            id: updBtnLbl
+                            anchors.centerIn: parent
+                            text: (host._host && host._host.updateInstalling)
+                                ? ("⏳ " + host._host.updateProgress + "%")
+                                : ((host._host && host._host.updateAvailable)
+                                    ? ("⬇ v" + host._host.latestVersion)
+                                    : "⬇ Update")
+                            color: (host._host && host._host.updateAvailable) ? "#eaffef" : "#e2ceb8"
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: updBtnHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                host.settingsPopupOpen = false;
+                                host.weatherPopupOpen = false;
+                                host.updatePopupOpen = true;
+                                if (host._host && !host._host.updateChecking && !host._host.updateInstalling && !host._host.updateAvailable) {
+                                    host._host.checkForUpdates();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Quit Button (Standalone Only — right-aligned)
+                Rectangle {
+                    visible: !!host._host
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: quitBtnLbl.implicitWidth + 11
+                    height: host.height < 310 ? 21 : 23
+                    radius: 7
+                    color: quitBtnHov.containsMouse ? "#a8722824" : "#68421c1a"
+                    border.width: 1
+                    border.color: quitBtnHov.containsMouse ? "#e89888" : "#90c8786e"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        id: quitBtnLbl
+                        anchors.centerIn: parent
+                        text: "✕ Quit"
+                        color: quitBtnHov.containsMouse ? "#fff4f2" : "#f2d6d0"
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: quitBtnHov
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: host.quitAppRequested()
+                    }
+                }
+            }
+
+            // Subtle hint footer (hidden on very short widget cards)
+            Text {
+                visible: host.height >= 335
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: "Scroll wheel zooms · Double-click toggles All · Hover reveals faded UI"
+                color: "#8e7b68"
+                font.family: Theme.font
+                font.pixelSize: 8
+            }
+        }
+    }
+
     // ── Modals ──
     VillageFreeGamesModal {
         id: gamesModal
         deals: host.gamesService ? host.gamesService.deals : []
         gamesService: host.gamesService
-        s: host.isWindowHost ? 1.5 : host.uiScale
+        s: Math.max(0.75, Math.min(2.6, (host.isWindowHost ? 1.5 : host.uiScale) * host.totalHudScale))
     }
 
     VillageVillagersModal {
@@ -1376,7 +2534,7 @@ Item {
         scene: host.activeScene
         villagersList: host._villagersListFor(host.currentVillage)
         modalTitle: host.realmMeta.modalTitle
-        s: host.isWindowHost ? 1.5 : host.uiScale
+        s: Math.max(0.75, Math.min(2.6, (host.isWindowHost ? 1.5 : host.uiScale) * host.totalHudScale))
         onVillagerSelected: function(vid) {
             if (host.activeScene) host.activeScene.focusVillager(vid);
         }
@@ -1385,9 +2543,14 @@ Item {
     VillageWorldMapModal {
         id: worldMapModal
         currentRealm: host.currentVillage
-        s: host.isWindowHost ? 1.4 : host.uiScale
+        s: Math.max(0.75, Math.min(2.4, (host.isWindowHost ? 1.4 : host.uiScale) * host.totalHudScale))
         onTravelRequested: function(realmId) {
             host.switchVillageRequested(realmId, host.isWindowHost);
         }
+    }
+
+    VillageHelpModal {
+        id: helpModal
+        s: Math.max(0.85, Math.min(1.75, host.popupScale))
     }
 }

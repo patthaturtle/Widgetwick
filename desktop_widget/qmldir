@@ -9,6 +9,7 @@ VillageFreeGamesService 1.0 VillageFreeGamesService.qml
 VillageWeatherService 1.0 VillageWeatherService.qml
 VillagePowerService 1.0 VillagePowerService.qml
 VillageNewsService 1.0 VillageNewsService.qml
+VillagePcHealthService 1.0 VillagePcHealthService.qml
 VillageTravelService 1.0 VillageTravelService.qml
 VillageVisitor 1.0 VillageVisitor.qml
 VillageLakeEffects 1.0 VillageLakeEffects.qml
@@ -33,6 +34,7 @@ UnderCanopyVillager 1.0 UnderCanopyVillager.qml
 UnderCanopyEffects 1.0 UnderCanopyEffects.qml
 UnderCanopyLightingOverlay 1.0 UnderCanopyLightingOverlay.qml
 VillageWorldMapModal 1.0 VillageWorldMapModal.qml
+VillageHelpModal 1.0 VillageHelpModal.qml
 DuskhollowScene 1.0 DuskhollowScene.qml
 DuskhollowVillager 1.0 DuskhollowVillager.qml
 DuskhollowLightingOverlay 1.0 DuskhollowLightingOverlay.qml

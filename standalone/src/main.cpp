@@ -19,7 +19,7 @@
 #include <QWindow>
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.6"
+#define WIDGETWICK_VERSION "1.0.7"
 #endif
 
 static bool detectWaylandLayerShellAvailable()
@@ -103,6 +103,8 @@ int main(int argc, char *argv[])
     // normal Hyprland/Wayland xdg_toplevel window (respects tiling, top bar, gaps & workspaces!).
     const bool useLayerShell = detectWaylandLayerShellAvailable();
 
+    // Preserve exact Windows/Wayland fractional DPI (125%, 150%, 175%, 200%) without coarse rounding
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
     app.setOrganizationName("Widgetwick");
     app.setApplicationName("Widgetwick");

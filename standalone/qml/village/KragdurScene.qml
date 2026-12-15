@@ -82,6 +82,7 @@ BaseVillageScene {
         dataModule: KragData
         weatherService: root.weatherService
         newsService: root.newsService
+        newsProbability: root.newsChance
         realmName: "Kragdûr"
         bubbleItem: root.bubble
         currentHour: root.currentHour
@@ -416,6 +417,11 @@ BaseVillageScene {
                 spreadDestinationFn: root.spreadDestination
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("kragdur", modelData.id))
                 onClicked: function(data, sx, sy) {
+                    if (data.id === "vermund") {
+                        root.bubble.show(data.name, data.role + " · Gate Dispatch", "🛡️ Gatehouse Scout Report: Checking fresh free PC game drops from the lowland caravans...", sx, sy);
+                        root.scoutClicked(data);
+                        return;
+                    }
                     if (isSleeping) {
                         root.bubble.show(data.name, data.role + " · Sleeping", "z Z z... Fast asleep in Kragdûr's stone halls.", sx, sy);
                     } else {

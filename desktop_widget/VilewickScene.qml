@@ -79,6 +79,11 @@ GenericVillageScene {
             spreadDestinationFn: root.spreadDestination
             isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
             onClicked: function(data, sx, sy) {
+                if (data.id === "pips") {
+                    root.bubble.show(data.name, data.role + " · Surface Intel", "📜 Courier Dispatch: Snagged the latest free PC game drops from up top!", sx, sy);
+                    root.scoutClicked(data);
+                    return;
+                }
                 if (isSleeping) {
                     root.bubble.show(data.name, data.role + " · Resting", "z Z z... Fast asleep in the dorms.", sx, sy);
                 } else if (isSleepwalking) {

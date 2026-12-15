@@ -17,8 +17,11 @@ Window {
     property int previewW: width
     property int previewH: height
 
-    width: Math.max(384, Math.round(Number(Host.loadSetting("window/width", 640))))
-    height: Math.max(216, Math.round(Number(Host.loadSetting("window/height", 360))))
+    readonly property int defaultW: Math.max(640, Math.min(1280, Math.round(Math.max(1920, Screen.desktopAvailableWidth) / 3.0)))
+    readonly property int defaultH: Math.round(defaultW * 9.0 / 16.0)
+
+    width: Math.max(384, Math.round(Number(Host.loadSetting("window/width", defaultW))))
+    height: Math.max(216, Math.round(Number(Host.loadSetting("window/height", defaultH))))
     minimumWidth: 384
     minimumHeight: 216
 
@@ -35,8 +38,10 @@ Window {
         : LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
     LayerShell.Window.exclusionZone: 0
-    LayerShell.Window.keyboardInteractivity: (villageWidget.possessVagrant || villageWidget.cardViewportHost.weatherPopupOpen)
-        ? LayerShell.Window.KeyboardInteractivityExclusive
+    // Never use KeyboardInteractivityExclusive on the desktop card — it steals keyboard from
+    // the fullscreen window and every other app on Wayland/Hyprland!
+    LayerShell.Window.keyboardInteractivity: villageWidget.isWindowed
+        ? LayerShell.Window.KeyboardInteractivityNone
         : LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.margins.left: widgetWindow.posX
     LayerShell.Window.margins.top: widgetWindow.posY
@@ -82,8 +87,8 @@ Window {
             villageWidget.isWindowed = !villageWidget.isWindowed;
         }
         function onResetWindowPositionRequested() {
-            widgetWindow.width = 640;
-            widgetWindow.height = 360;
+            widgetWindow.width = widgetWindow.defaultW;
+            widgetWindow.height = widgetWindow.defaultH;
             widgetWindow.posX = 80;
             widgetWindow.posY = 80;
             widgetWindow.visible = true;
@@ -102,7 +107,7 @@ Window {
         id: villageWidget
         anchors.fill: parent
         style: "card"
-        s: Math.max(0.75, Math.min(1.5, widgetWindow.width / 640.0))
+        s: Math.max(0.75, Math.min(2.2, widgetWindow.width / 640.0))
         onIsWindowedChanged: Host.setExpandedOpen(isWindowed)
     }
 

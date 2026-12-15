@@ -17,6 +17,7 @@ SKIP_FILES = {
     "VillagePowerService.qml",
     "VillageNewsService.qml",
     "VillageFreeGamesService.qml",
+    "VillagePcHealthService.qml",
 }
 
 
@@ -266,12 +267,25 @@ def transform_village_widget(text: str) -> str:
     text = text.replace("FloatingWindow {", "Window {")
     text = text.replace(
         "implicitWidth: 1280\n        implicitHeight: 720",
-        "width: Math.min(1280, Math.max(640, Screen.desktopAvailableWidth - 40))\n"
-        "        height: Math.min(720, Math.max(360, Screen.desktopAvailableHeight - 60))\n"
-        "        x: Screen.virtualX + Math.round((Screen.desktopAvailableWidth - width) * 0.5)\n"
-        "        y: Screen.virtualY + Math.round((Screen.desktopAvailableHeight - height) * 0.5)\n"
-        "        Shortcut { sequence: \"Escape\"; enabled: villageWindow.visible; onActivated: root.isWindowed = false }\n"
-        "        Shortcut { sequence: \"F11\"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }",
+        "width: 1280\n"
+        "        height: 720\n"
+        "        Component.onCompleted: {\n"
+        "            var w = Math.max(640, Math.round(Math.min(Screen.desktopAvailableWidth - 40, Screen.desktopAvailableWidth * 0.78)));\n"
+        "            var h = Math.max(360, Math.round(Math.min(Screen.desktopAvailableHeight - 60, w * 9.0 / 16.0)));\n"
+        "            villageWindow.width = w;\n"
+        "            villageWindow.height = h;\n"
+        "            villageWindow.x = Screen.virtualX + Math.round((Screen.desktopAvailableWidth - w) * 0.5);\n"
+        "            villageWindow.y = Screen.virtualY + Math.round((Screen.desktopAvailableHeight - h) * 0.5);\n"
+        "        }\n"
+        "        Shortcut { sequence: \"Escape\"; enabled: villageWindow.visible && !root.possessVagrant; onActivated: root.isWindowed = false }\n"
+        "        Shortcut { sequence: \"F11\"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }\n"
+        "        onActiveChanged: {\n"
+        "            if (!active) {\n"
+        "                if (winHost.activeScene && winHost.activeScene.possessionController) winHost.activeScene.possessionController.clearKeys();\n"
+        "            } else if (root.possessVagrant && winHost.activeScene) {\n"
+        "                winHost.activeScene.forceActiveFocus();\n"
+        "            }\n"
+        "        }",
     )
 
     return text

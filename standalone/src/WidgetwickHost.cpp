@@ -30,7 +30,7 @@
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.0.6"
+#define WIDGETWICK_VERSION "1.0.7"
 #endif
 
 static const char *kGitHubLatestReleaseApi =
@@ -672,29 +672,31 @@ void WidgetwickHost::samplePcHealth()
         }
     }
 
-    // RAM via /proc/meminfo
+    // RAM via /proc/meminfo (readAll() required because procfs files report size() == 0 so atEnd() is true immediately!)
     {
         QFile f(QStringLiteral("/proc/meminfo"));
         if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            quint64 memTotalKb = 1;
+            quint64 memTotalKb = 0;
             quint64 memAvailKb = 0;
             bool hasAvail = false;
             quint64 memFreeKb = 0;
-            while (!f.atEnd()) {
-                const QString line = QString::fromUtf8(f.readLine());
+            const QStringList lines = QString::fromUtf8(f.readAll()).split('\n', Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
                 const int colon = line.indexOf(':');
                 if (colon <= 0) continue;
                 const QString key = line.left(colon);
                 const QString valStr = line.mid(colon + 1).trimmed().section(' ', 0, 0);
-                if (key == QLatin1String("MemTotal")) memTotalKb = qMax<quint64>(1, valStr.toULongLong());
+                if (key == QLatin1String("MemTotal")) memTotalKb = valStr.toULongLong();
                 else if (key == QLatin1String("MemAvailable")) { memAvailKb = valStr.toULongLong(); hasAvail = true; }
                 else if (key == QLatin1String("MemFree")) memFreeKb = valStr.toULongLong();
             }
-            const quint64 avail = hasAvail ? memAvailKb : memFreeKb;
-            const quint64 usedKb = (memTotalKb > avail) ? (memTotalKb - avail) : 0;
-            ramUsedGb = std::round((double(usedKb) / 1048576.0) * 10.0) / 10.0;
-            ramTotalGb = std::round((double(memTotalKb) / 1048576.0) * 10.0) / 10.0;
-            ramPct = qBound(0, static_cast<int>(std::llround(100.0 * double(usedKb) / double(memTotalKb))), 100);
+            if (memTotalKb > 0) {
+                const quint64 avail = hasAvail ? memAvailKb : memFreeKb;
+                const quint64 usedKb = (memTotalKb > avail) ? (memTotalKb - avail) : 0;
+                ramUsedGb = std::round((double(usedKb) / 1048576.0) * 10.0) / 10.0;
+                ramTotalGb = std::round((double(memTotalKb) / 1048576.0) * 10.0) / 10.0;
+                ramPct = qBound(0, static_cast<int>(std::llround(100.0 * double(usedKb) / double(memTotalKb))), 100);
+            }
         }
     }
 

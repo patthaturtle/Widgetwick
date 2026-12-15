@@ -26,13 +26,33 @@ Item {
             nextB.push({
                 x: lx + (Math.random() - 0.5) * 16,
                 y: ly + (Math.random() - 0.5) * 10,
-                life: 10.0 + Math.random() * 4.0,
+                life: 16.0 + Math.random() * 6.0,
                 phase: Math.random() * 6.28
             });
         }
         if (nextB.length > 24) nextB = nextB.slice(nextB.length - 24);
         root.breadcrumbs = nextB;
         canvas.requestPaint();
+    }
+
+    function eatBreadcrumbsNear(dx, dy, radius) {
+        if (!root.breadcrumbs || root.breadcrumbs.length === 0) return 0;
+        var r = (radius !== undefined && radius > 0) ? radius : 18.0;
+        var eaten = 0;
+        var kept = [];
+        for (var i = 0; i < root.breadcrumbs.length; i++) {
+            var cr = root.breadcrumbs[i];
+            if (Math.hypot(cr.x - dx, cr.y - dy) <= r) {
+                eaten++;
+            } else {
+                kept.push(cr);
+            }
+        }
+        if (eaten > 0) {
+            root.breadcrumbs = kept;
+            canvas.requestPaint();
+        }
+        return eaten;
     }
 
     function stokeCampfire() {

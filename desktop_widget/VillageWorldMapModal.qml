@@ -34,7 +34,7 @@ Item {
         anchors.centerIn: parent
         readonly property real maxW: Math.max(260, root.width - Math.round(32 * root.uiScale))
         readonly property real maxH: Math.max(180, root.height - Math.round(32 * root.uiScale))
-        readonly property real aspect: 1120.0 / 700.0
+        readonly property real aspect: 1344.0 / 756.0
         width: Math.round(Math.min(maxW, maxH * aspect))
         height: Math.round(width / aspect)
         radius: Math.round(8 * root.uiScale)
@@ -55,50 +55,44 @@ Item {
             fillMode: Image.PreserveAspectFit
             smooth: true
 
-            // Interactive Realm Pins (normalized to 1280x800 reworked Cartographer's Map coordinates)
+            // Interactive Realm Pins (aligned to 1344x756 painterly Cartographer's Map)
             Repeater {
                 model: [
                     {
                         id: "main",
                         label: "Widgetwick",
-                        note: "Lakefront market valley, farms, tavern, windmill, and Klara's studio.",
-                        nx: 625.0 / 1280.0,
-                        ny: 404.0 / 800.0
+                        nx: 0.485,
+                        ny: 0.615
                     },
                     {
                         id: "elven",
-                        label: "Imladris Glade",
-                        note: "Golden river sanctuary, Starlight Lagoon, Grand Hall, and Observatory.",
-                        nx: 300.0 / 1280.0,
-                        ny: 618.0 / 800.0
+                        label: "Imladris",
+                        nx: 0.245,
+                        ny: 0.790
                     },
                     {
                         id: "undercanopy",
                         label: "The Under-Canopy",
-                        note: "Great Root & Spore Woods, Waterwheel Forge, Canteen, and Lily-Pad Creek.",
-                        nx: 950.0 / 1280.0,
-                        ny: 618.0 / 800.0
+                        nx: 0.755,
+                        ny: 0.820
                     },
                     {
                         id: "duskhollow",
-                        label: "Duskhollow Village",
-                        note: "Nocturnal alpine gorge, Moon-Tarn, and the Howling Ring.",
-                        nx: 215.0 / 1280.0,
-                        ny: 332.0 / 800.0
+                        label: "Duskhollow",
+                        nx: 0.195,
+                        ny: 0.525
                     },
                     {
                         id: "kragdur",
-                        label: "Kragdûr Hold",
-                        note: "Ironspine mountain mines, Blast Foundry, Mead Hall, and north Ore Pier.",
-                        nx: 640.0 / 1280.0,
-                        ny: 122.0 / 800.0
+                        label: "Kragdûr",
+                        nx: 0.555,
+                        ny: 0.315
                     },
                     {
                         id: "vilewick",
-                        label: "Vilewick Under-Lair",
-                        note: "Obsidian Crags cavern gate & 16 vaulted subterranean chambers below.",
-                        nx: 1035.0 / 1280.0,
-                        ny: 325.0 / 800.0
+                        label: "Vilewick",
+                        nx: 0.885,
+                        ny: 0.520
                     }
                 ]
 
@@ -164,24 +158,14 @@ Item {
                         border.color: "#b48a58"
                         z: 20
 
-                        Column {
+                        Text {
                             id: tipCol
                             anchors.centerIn: parent
-                            spacing: 2
-
-                            Text {
-                                text: modelData.label + (pinItem.isHere ? " (You are here)" : " · Click to travel")
-                                color: "#f6e6c8"
-                                font.family: Theme.font
-                                font.pixelSize: Math.round(9.5 * root.uiScale)
-                                font.bold: true
-                            }
-                            Text {
-                                text: modelData.note
-                                color: "#c9b394"
-                                font.family: Theme.font
-                                font.pixelSize: Math.round(8.5 * root.uiScale)
-                            }
+                            text: modelData.label + (pinItem.isHere ? " · Here" : " · Travel")
+                            color: "#f6e6c8"
+                            font.family: Theme.font
+                            font.pixelSize: Math.round(9.5 * root.uiScale)
+                            font.bold: true
                         }
                     }
 

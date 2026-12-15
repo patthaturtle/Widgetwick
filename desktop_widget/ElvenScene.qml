@@ -143,6 +143,7 @@ BaseVillageScene {
         dataModule: ElvenData
         weatherService: root.weatherService
         newsService: root.newsService
+        newsProbability: root.newsChance
         realmName: "Imladris"
         bubbleItem: root.bubble
         currentHour: root.currentHour
@@ -281,6 +282,11 @@ BaseVillageScene {
                 }
 
                 onVillagerClicked: function(data, sx, sy) {
+                    if (data.id === "caelumir") {
+                        root.bubble.show(data.name, data.role + " · Scout Report", "🏹 Ranger Dispatch: Unrolling the latest free PC game drops from beyond the valley...", sx, sy);
+                        root.scoutClicked(data);
+                        return;
+                    }
                     if (elfItem.isSleeping) { root.bubble.show(data.name, data.role + " · Resting", "z Z z... Resting peacefully in starlit silence.", sx, sy); return; }
                     if (data.id === "orophin") { root.showCelestialReading(sx, sy); return; }
                     if (data.id === "elanor" || data.id === "silmariel") { root.showWellbeingStatus(data.name, data.role, sx, sy); return; }

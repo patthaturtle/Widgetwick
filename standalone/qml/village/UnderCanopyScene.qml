@@ -129,6 +129,7 @@ BaseVillageScene {
         dataModule: UnderCanopyData
         weatherService: root.weatherService
         newsService: root.newsService
+        newsProbability: root.newsChance
         realmName: "The Under-Canopy"
         bubbleItem: root.bubble
         currentHour: root.currentHour
@@ -173,6 +174,11 @@ BaseVillageScene {
                     else if (root.hoveredVillager === ucItem) root.hoveredVillager = null;
                 }
                 onVillagerClicked: function(data, sx, sy) {
+                    if (data.id === "miso") {
+                        root.bubble.show(data.name, data.role + " · Scout Report", "🐾 Guild Scout Dispatch: Checking the latest free PC game drops from the tall-folk world...", sx, sy);
+                        root.scoutClicked(data);
+                        return;
+                    }
                     if (ucItem.isSleeping) {
                         var msg = data.race === "mycelin" ? "z Z z... Curled up inside a warm leaf-quilted moss-nest."
                             : (data.race === "felyne" ? "z Z z... Purring softly inside a plush plaid cat-basket." : "z Z z... Snoozing soundly in a stitched canvas hammock.");

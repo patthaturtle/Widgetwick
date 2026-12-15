@@ -28,6 +28,14 @@ Item {
     property real moveSpeed: keyShift ? 102.0 : 66.0
     property var controlledItem: null
 
+    function clearKeys() {
+        root.keyUp = false;
+        root.keyDown = false;
+        root.keyLeft = false;
+        root.keyRight = false;
+        root.keyShift = false;
+    }
+
     function _syncControlledItem() {
         var prev = root.controlledItem;
         if (prev && (!root.active || !prev.villagerData || prev.villagerData.id !== root.targetVillagerId)) {

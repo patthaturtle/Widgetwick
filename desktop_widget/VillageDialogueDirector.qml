@@ -11,6 +11,7 @@ Item {
     property var dataModule: null
     property var weatherService: null
     property var newsService: null
+    property real newsProbability: 0.35
     property string realmName: "Widgetwick"
     property var bubbleItem: null
     property int currentHour: (new Date()).getHours()
@@ -103,11 +104,13 @@ Item {
         var ctx = SimEngine.detectContext(root.weatherService, root.currentHour);
         var raw = null;
 
-        // Share live world news across ALL villages (~22% chance when headlines are loaded)
-        if (root.newsService && root.newsService.newsCount > 0 && typeof root.newsService.generateNewsGossip === "function" && Math.random() < 0.22) {
-            var newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName);
+        // Share live world news across ALL villages (user-configurable 0%..100%, default 35%),
+        // with realm-tailored & time-of-day-aware gossip phrasing!
+        var newsProb = Math.max(0.0, Math.min(1.0, root.newsProbability));
+        if (root.newsService && root.newsService.newsCount > 0 && typeof root.newsService.generateNewsGossip === "function" && newsProb > 0 && Math.random() < newsProb) {
+            var newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName, root.currentHour);
             if (newsGossip && newsGossip.headline && newsGossip.headline === root._lastNewsHeadline && root.newsService.newsCount > 1) {
-                newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName);
+                newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName, root.currentHour);
             }
             if (newsGossip && newsGossip.line1) {
                 root._lastNewsHeadline = newsGossip.headline || "";
