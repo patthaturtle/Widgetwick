@@ -25,6 +25,10 @@ Widgetwick uses a **two-repository, one-way export model**:
 
 **Single-owner rule:** One task has one owner. All repository edits are applied locally by the primary developer (Antigravity) after owner approval.
 
+**Decision priority:** The project owner (**Patryk**) is the final decision-maker. If an explicit owner instruction, `AGENTS.md`, and `ARCHITECTURE.md` ever conflict, the owner's explicit instruction takes precedence (and the docs should be updated afterward).
+
+**Docs & promotion integrity:** Never invent metrics, performance numbers, privacy promises, or platform support claims. Any public post or community copy must accurately disclose that Patryk is the creator and follow each community's self-promotion and AI-assistance rules.
+
 ---
 
 ## 3. Source of Truth & Sync Rules
@@ -60,6 +64,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full "Shared Chassis + Signature 
   ```bash
   python3 scripts/audit_villages.py --source-only
   ```
+  > **Read-only boundary:** Taco must **never** run `audit_villages.py --runtime` in the public checkout, because `--runtime` runs `sync_qml_from_desktop_widget.py` first and writes files. Always use `--source-only` in read-only reviews.
 - **In the full local development environment (required before committing code changes):**
   ```bash
   python3 scripts/audit_villages.py --runtime
@@ -76,8 +81,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full "Shared Chassis + Signature 
 
 When Taco submits an audit, documentation draft, or change proposal through the project owner, use this concise format:
 
-1. **Goal:** What problem this solves or improves.
-2. **Output Type:** `review` | `docs` | `patch-proposal` | `research`.
-3. **Scope / Files:** Exact files referenced or proposed for change.
-4. **Assumptions & Blind Spots:** Explicitly note anything that could not be verified without `app/assets/`, `release.yml`, or the local Qt 6 / Hyprland runtime.
-5. **Verification for Antigravity:** Checks to run locally before merging (e.g., `audit_villages.py --runtime`, standalone build, visual check).
+1. **Reviewed Commit:** Exact public commit hash (e.g., `a0632de`) so feedback stays synced to a known state.
+2. **Goal:** What problem this solves or improves.
+3. **Output Type:** `review` | `docs` | `patch-proposal` | `research`.
+4. **Scope / Files:** Exact files referenced or proposed for change.
+5. **Assumptions & Blind Spots:** Explicitly note anything that could not be verified without `app/assets/`, `release.yml`, or the local Qt 6 / Hyprland runtime.
+6. **Verification for Antigravity:** Checks to run locally before merging (e.g., `audit_villages.py --runtime`, standalone build, visual check).
+
+**Feedback loop:** After changes are applied and exported to the public repository, report the outcome and the **new public commit hash** back to Taco so future reviews start from the updated baseline.

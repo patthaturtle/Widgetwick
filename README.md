@@ -25,6 +25,11 @@
 
 Widgetwick sits quietly pinned to your desktop (or expands into a full workspace window) as a cozy miniature world powered by **Qt 6 / QML**.
 
+### Quick Download (Free)
+- **Windows 10 / 11 (x64, Portable):** Download `Widgetwick-v*-Windows-x64.zip` from [Latest Release](https://github.com/patthaturtle/Widgetwick/releases/latest) → unzip → run `Widgetwick.exe`.
+- **Linux (x64, requires system Qt 6):** Download `Widgetwick-v*-Linux-x64.tar.gz` from [Latest Release](https://github.com/patthaturtle/Widgetwick/releases/latest) → extract → run `./Widgetwick`.
+- See [Download & Quick Start](#download--quick-start-free) below for SmartScreen, `layer-shell-qt`, and autostart instructions.
+
 ---
 
 ## Realms
@@ -87,14 +92,15 @@ Switch between **6 unique living biomes** from the World Map — complete with i
    - **Reset Window Position** if you disconnect a monitor.
 
 ### Linux (Hyprland, Sway, Wayland & X11)
-1. Download **`Widgetwick-vX.Y.Z-Linux-x64.tar.gz`** from [Releases](../../releases), extract it (e.g. `~/.local/share/Widgetwick/`), and run `./Widgetwick`.
-2. **True Wallpaper-Layer Pinning on Hyprland / Sway / Niri / Wayfire (Recommended):**
-   Install your distro's tiny `layer-shell-qt` package — Widgetwick automatically detects it on startup and pins directly onto the `wlr-layer-shell` **Bottom** layer behind all tiled and floating windows (with a full-monitor **Overlay** when expanded):
-   - **Arch Linux:** `sudo pacman -S layer-shell-qt`
-   - **Fedora:** `sudo dnf install layer-shell-qt`
-   - **Ubuntu / Debian:** `sudo apt install qml6-module-org-kde-layershell`
-   - *(Optional Hyprland autostart in `hyprland.conf`: `exec-once = ~/.local/share/Widgetwick/Widgetwick`)*
-   - *(Without `layer-shell-qt`, Widgetwick automatically uses Hyprland IPC (`hyprctl`) to float, position, and pin cleanly across workspaces.)*
+1. Download **`Widgetwick-vX.Y.Z-Linux-x64.tar.gz`** from [Releases](../../releases), extract it (e.g. `~/.local/share/Widgetwick/`), and run `./Widgetwick`. *(Requires system **Qt 6** libraries installed via your distro package manager.)*
+2. **Desktop Pinning Support:**
+   - **Hyprland / Sway / Niri / Wayfire (Recommended — True Wallpaper Layer):** Install your distro's tiny `layer-shell-qt` package — Widgetwick automatically detects it on startup and pins directly onto the `wlr-layer-shell` **Bottom** layer behind all tiled and floating windows (with a full-monitor **Overlay** when expanded):
+     - **Arch Linux:** `sudo pacman -S layer-shell-qt`
+     - **Fedora:** `sudo dnf install layer-shell-qt`
+     - **Ubuntu / Debian:** `sudo apt install qml6-module-org-kde-layershell`
+   - **Hyprland Fallback (without `layer-shell-qt`):** Automatically uses Hyprland IPC (`hyprctl`) to float, position, and pin cleanly across workspaces.
+   - **Other Wayland / X11 Desktops:** Runs as a standard frameless floating widget window (expandable to fullscreen with `F11`).
+   - *(Optional Hyprland autostart in `hyprland.conf`: `exec-once = ~/.local/share/Widgetwick/Widgetwick`; on other desktops, add the `./Widgetwick` binary to your desktop environment's Startup Applications.)*
 
 ### Controls
 - **Zoom:** Mouse wheel, **`PgUp` / `PgDn`**, or the Settings zoom slider (`1.0×` All – `3.0×`).
@@ -134,6 +140,33 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the **"Shared Chassis + Signature Bio
 
 ---
 
+## Privacy & Network
+
+Widgetwick has **no accounts, no analytics, and no telemetry**. Settings are stored locally via Qt `QSettings`. The only outbound network requests are optional public data feeds used by the widget:
+- **Open-Meteo** — local weather & city geocoding,
+- **BBC World News RSS** — optional villager news banter (can be set to `0%` in Settings),
+- **GamerPower API** — free PC game giveaway board,
+- **GitHub Releases API** — version check when using the in-app self-updater.
+
+---
+
+## FAQ & Troubleshooting
+
+- **Windows SmartScreen warning ("Windows protected your PC"):** Because Widgetwick is a free, unsigned solo hobby build, SmartScreen may warn on first run. Click **More info → Run anyway** only if you downloaded it directly from this repository's official Releases page.
+- **Window opened off-screen or on the wrong monitor:** Right-click the **Widgetwick system tray icon** → **Reset Window Position**.
+- **Changing your weather city:** Click the Weather indicator in the HUD (or right-click the system tray icon) and type any city name.
+- **Uninstalling:** Widgetwick is portable — simply disable *Start with Windows* (if enabled), quit the app, and delete the extracted `Widgetwick` folder.
+
+---
+
+## Source Availability & Contributing
+
+This public repository is a **source-only, one-way export** from the private development repository (excluding raw third-party commercial art packs, which are distributed only inside the compiled `assets.rcc` on Releases).
+- **Bug reports & ideas:** Feel free to open an Issue!
+- **Pull requests:** Because public commits are overwritten on each source export, PRs cannot be merged directly here — accepted contributions may be manually ported into the development repository.
+
+---
+
 ## License & Credits
 
 - **Source Code:** Licensed under the **MIT License** — see [LICENSE](LICENSE).
@@ -147,6 +180,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the **"Shared Chassis + Signature Bio
 
 ## Support
 
-I can't possibly guess why, but if you want you can give me for a coffee ☕
+I can't possibly guess why, but if you want you can buy me a coffee ☕
 
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/chelonian) — **[ko-fi.com/chelonian](https://ko-fi.com/chelonian)**
