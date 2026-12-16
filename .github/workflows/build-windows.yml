@@ -13,6 +13,10 @@ on:
       - "licenses/**"
       - ".github/workflows/build-windows.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -95,8 +99,10 @@ jobs:
           }
 
       - name: Upload Windows Artifact
-        if: ${{ hashFiles('Widgetwick-Windows-x64.zip') != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && hashFiles('Widgetwick-Windows-x64.zip') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: Widgetwick-Windows-x64
           path: Widgetwick-Windows-x64.zip
+          retention-days: 3
+          compression-level: 0

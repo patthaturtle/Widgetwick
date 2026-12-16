@@ -3,7 +3,8 @@
 
 Run after adding or editing any village:
     python3 scripts/audit_villages.py
-    python3 scripts/audit_villages.py --runtime   # also runs Qt 6 qmllint + headless offscreen boot test
+    python3 scripts/audit_villages.py --source-only  # skip app/assets checks (for public source-only checkout / CI)
+    python3 scripts/audit_villages.py --runtime      # also runs Qt 6 qmllint + headless offscreen boot test
 """
 import argparse
 import os
@@ -153,13 +154,14 @@ def check_qt6_runtime():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runtime", action="store_true", help="Also sync standalone and run Qt 6 qmllint checks.")
+    ap.add_argument("--source-only", action="store_true", help="Skip app/assets art checks (for public source-only checkouts and CI).")
     args = ap.parse_args()
 
     realms = parse_realms()
     print(f"Auditing {len(realms)} registered realms: {[r['id'] for r in realms]}")
 
     arch_errs, warnings = check_architecture_and_style()
-    art_errs = check_art_assets(realms)
+    art_errs = [] if args.source_only else check_art_assets(realms)
     rt_errs = check_qt6_runtime() if args.runtime else []
 
     all_errs = arch_errs + art_errs + rt_errs

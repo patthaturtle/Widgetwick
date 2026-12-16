@@ -19,6 +19,7 @@ OUT = os.path.join(ROOT, "dist", "public-source")
 TOP_FILES = [
     "README.md",
     "ARCHITECTURE.md",
+    "AGENTS.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     ".gitignore",

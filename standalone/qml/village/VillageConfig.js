@@ -1,6 +1,6 @@
 .pragma library
 
-// Single source of truth for asset resolution, canonical scaling, and the 5 Widgetwick realms.
+// Single source of truth for asset resolution, canonical scaling, and the 6 Widgetwick realms.
 var ASSET_ROOT = "qrc:/widgetwick/assets/";
 var ADDON_ROOT = "qrc:/widgetwick/addons/";
 
@@ -16,7 +16,7 @@ function addonUrl(relPath) {
     return ADDON_ROOT + relPath;
 }
 
-// Canonical world & pixel-art rendering constants shared across all 5 villages
+// Canonical world & pixel-art rendering constants shared across all 6 villages
 var WORLD_W = 1536.0;
 var WORLD_H = 864.0;
 var SOUTH_EXT_H = 256.0;
