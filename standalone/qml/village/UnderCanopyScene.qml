@@ -33,6 +33,10 @@ BaseVillageScene {
         { x: 640, y: 310, col: 0, row: 0, hopRange: 12, phase: 0.9 },
         { x: 1085, y: 310, col: 2, row: 1, hopRange: 14, phase: 2.7 }
     ]
+    ambientPixelFx: [
+        { name: "wisp", x: 476, y: 332, scale: 0.30, opacity: 0.76, nightOnly: true, offset: 2 },
+        { name: "frog", x: 312, y: 492, scale: 0.34, opacity: 0.90, offset: 6 }
+    ]
 
     snowExtraEntitiesFn: function() {
         var out = [];
@@ -210,10 +214,19 @@ BaseVillageScene {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
                     } else if (h >= 7 && h < 20) {
-                        var d0 = (modelData.workSpots && modelData.workSpots.length > 0 && modelData.workSpots[0].dir !== undefined) ? modelData.workSpots[0].dir : 0;
-                        var w0 = modelData.work || (modelData.workSpots && modelData.workSpots.length > 0 ? modelData.workSpots[0] : modelData.home);
-                        var sw = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(w0.x, w0.y) : w0;
-                        setLocation(sw.x, sw.y, d0);
+                        var spots0 = modelData.workSpots || [];
+                        var w0 = (spots0.length > 0) ? spots0[index % spots0.length] : (modelData.work || modelData.home);
+                        var d0 = (w0 && w0.dir !== undefined) ? w0.dir : 0;
+                        if ((index % 3 === 1) && modelData.home) {
+                            var sh0 = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(modelData.home.x, modelData.home.y) : modelData.home;
+                            setLocation(sh0.x, sh0.y, 0);
+                            var dest0 = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(w0.x, w0.y) : w0;
+                            targetFacingDir = d0;
+                            Qt.callLater(function() { navigateTo(UnderCanopyData.getPath({ x: sh0.x, y: sh0.y }, dest0)); });
+                        } else {
+                            var sw = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(w0.x, w0.y) : w0;
+                            setLocation(sw.x, sw.y, d0);
+                        }
                     } else if (h >= 20 && h < 23) {
                         if (Object.keys(root.eveningAssignments).length === 0) root.assignEveningFeast();
                         var ev = root.eveningAssignments[modelData.id];
@@ -451,40 +464,58 @@ BaseVillageScene {
         leafSkiff.startExcursion();
     }
 
-    function dispatchCanopyDelivery() {
-        if (root.activeDelivery || root.currentHour < 7 || root.currentHour >= 21) return;
-        var routes = [
-            { who: "morel",   item: 3, dest: { x: 768, y: 404, dir: 0 } },
-            { who: "bento",   item: 5, dest: { x: 768, y: 404, dir: 0 } },
-            { who: "skillet", item: 0, dest: { x: 768, y: 522, dir: 3 } },
-            { who: "cog",     item: 4, dest: { x: 686, y: 562, dir: 0 } },
-            { who: "puffkin", item: 1, dest: { x: 592, y: 388, dir: 3 } },
-            { who: "barley",  item: 5, dest: { x: 928, y: 368, dir: 3 } }
-        ];
-        var pick = routes[Math.floor(Math.random() * routes.length)];
-        var uv = root.getVillagerItem(pick.who);
-        if (!uv || uv.isSleeping || uv.isAway || uv.inDialogue || uv.isMoving || uv.busyWithEvent || uv.inBoat) return;
-        uv.carriedItemIndex = pick.item; uv.busyWithEvent = true; uv.showEmote("spark", 1800);
-        uv.targetFacingDir = pick.dest.dir;
-        uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, pick.dest));
-        root.activeDelivery = { folk: uv, dest: pick.dest, startMs: Date.now() };
-        canopyDeliveryCheckTimer.restart();
-    }
+    property var activeDeliveries: []
 
-    Timer { interval: 40000; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 21; repeat: true; onTriggered: root.dispatchCanopyDelivery() }
-    Timer {
-        id: canopyDeliveryCheckTimer; interval: 1200; repeat: true; running: false
-        onTriggered: {
-            if (!root.activeDelivery) { stop(); return; }
-            var d = root.activeDelivery; var uv = d.folk;
-            if (!uv || (!uv.isMoving && Math.hypot(uv.currentX - d.dest.x, uv.currentY - d.dest.y) < 38) || (Date.now() - d.startMs) > 25000) {
-                if (uv) { uv.carriedItemIndex = -1; uv.busyWithEvent = false; uv.showEmote("heart", 2000); }
-                root.activeDelivery = null; stop();
-            }
+    function dispatchCanopyDelivery() {
+        if (root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 21) return;
+        var routes = [
+            { who: "morel",    item: 3, dest: { x: 768, y: 404, dir: 0 } },
+            { who: "bento",    item: 5, dest: { x: 768, y: 404, dir: 0 } },
+            { who: "skillet",  item: 0, dest: { x: 768, y: 522, dir: 3 } },
+            { who: "cog",      item: 4, dest: { x: 686, y: 562, dir: 0 } },
+            { who: "puffkin",  item: 1, dest: { x: 592, y: 388, dir: 3 } },
+            { who: "barley",   item: 5, dest: { x: 928, y: 368, dir: 3 } },
+            { who: "pip",      item: 2, dest: { x: 572, y: 432, dir: 0 } },
+            { who: "sprocket", item: 4, dest: { x: 916, y: 446, dir: 0 } }
+        ];
+        var startIdx = Math.floor(Math.random() * routes.length);
+        for (var k = 0; k < routes.length; k++) {
+            var pick = routes[(startIdx + k) % routes.length];
+            var uv = root.getVillagerItem(pick.who);
+            if (!uv || uv.isSleeping || uv.isAway || uv.inDialogue || uv.busyWithEvent || uv.inBoat || uv.carriedItemIndex >= 0) continue;
+            if (Math.hypot(uv.currentX - pick.dest.x, uv.currentY - pick.dest.y) < 55) continue;
+            uv.carriedItemIndex = pick.item; uv.busyWithEvent = true; uv.showEmote("spark", 1800);
+            uv.targetFacingDir = pick.dest.dir;
+            uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, pick.dest));
+            var nxt = root.activeDeliveries.slice();
+            nxt.push({ folk: uv, dest: pick.dest, startMs: Date.now() });
+            root.activeDeliveries = nxt;
+            canopyDeliveryCheckTimer.start();
+            return;
         }
     }
 
-    Timer { interval: 55000; running: root.simRunning && root.currentHour >= 8 && root.currentHour < 19; repeat: true; onTriggered: if (!ucEffects.oreCartActive) ucEffects.triggerOreCartRun() }
+    Timer { interval: 1400; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 21; repeat: false; onTriggered: { root.dispatchCanopyDelivery(); root.dispatchCanopyDelivery(); } }
+    Timer { interval: 9800; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 21; repeat: true; onTriggered: root.dispatchCanopyDelivery() }
+    Timer {
+        id: canopyDeliveryCheckTimer; interval: 1100; repeat: true; running: false
+        onTriggered: {
+            if (root.activeDeliveries.length === 0) { stop(); return; }
+            var keep = [];
+            for (var i = 0; i < root.activeDeliveries.length; i++) {
+                var d = root.activeDeliveries[i]; var uv = d.folk;
+                if (!uv || (!uv.isMoving && Math.hypot(uv.currentX - d.dest.x, uv.currentY - d.dest.y) < 38) || (Date.now() - d.startMs) > 28000) {
+                    if (uv) { uv.carriedItemIndex = -1; uv.busyWithEvent = false; uv.showEmote("heart", 2000); }
+                } else {
+                    keep.push(d);
+                }
+            }
+            root.activeDeliveries = keep;
+            if (keep.length === 0) stop();
+        }
+    }
+
+    Timer { interval: 28000; running: root.simRunning && root.currentHour >= 8 && root.currentHour < 19; repeat: true; onTriggered: if (!ucEffects.oreCartActive) ucEffects.triggerOreCartRun() }
 
     function startNibbleLanternRounds() {
         var nib = root.getVillagerItem("nibble");

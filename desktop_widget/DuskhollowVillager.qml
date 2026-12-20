@@ -75,14 +75,19 @@ BaseVillager {
                 currentY = 718 + Math.sin(ang) * (14 + (villagerIndex % 3) * 7);
                 facingDirection = (currentY < 718) ? 0 : 3; isWorking = false;
             } else if (villagerData.workSpots && villagerData.workSpots.length > 0) {
-                var ws = villagerData.workSpots[0];
-                currentX = ws.x; currentY = ws.y; facingDirection = ws.dir || 0; isWorking = true;
+                var ws = villagerData.workSpots[villagerIndex % villagerData.workSpots.length];
+                if ((villagerIndex % 3 === 1) && villagerData.home) {
+                    currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0; isWorking = false;
+                    Qt.callLater(function() { root.chooseNextDestination(); });
+                } else {
+                    currentX = ws.x; currentY = ws.y; facingDirection = ws.dir || 0; isWorking = true;
+                }
             } else if (villagerData.home) {
                 currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0; isWorking = false;
             }
         }
         initialized = true;
-        decisionTimer.interval = 8000 + ((villagerIndex * 1130) % 16000);
+        decisionTimer.interval = 3200 + ((villagerIndex * 830) % 8500);
         decisionTimer.start();
     }
 
@@ -153,27 +158,29 @@ BaseVillager {
             }
             return;
         }
-        if (isWorking && Math.random() < 0.66) return;
+        if (isWorking && Math.random() < 0.38) return;
         var p = Math.random();
-        var dayWorkChance = (jobType === "watch") ? 0.85 : 0.64;
+        var commSpots = DuskData.COMMUNITY_SPOTS || [
+            { x: 268, y: 286, dir: 3 }, { x: 548, y: 298, dir: 3 },
+            { x: 742, y: 298, dir: 3 }, { x: 642, y: 416, dir: 0 }, { x: 892, y: 416, dir: 3 }
+        ];
+        var dayWorkChance = (jobType === "watch") ? 0.82 : 0.68;
         if (p < dayWorkChance && villagerData.workSpots && villagerData.workSpots.length > 0) {
             var spot = pickLocalSpot(villagerData.workSpots);
             goToSpot(spot.x, spot.y, spot.dir, true);
-        } else if (p < 0.88) {
-            if (Math.hypot(villagerData.home.x - currentX, villagerData.home.y - currentY) < 18) return;
-            goToSpot(villagerData.home.x, villagerData.home.y, 0, false);
         } else {
-            goToSpot(256 + ((villagerIndex % 5) - 2) * 14, 616, 0, false);
+            var cPick = commSpots[Math.floor(Math.random() * commSpots.length)];
+            goToSpot(cPick.x, cPick.y, cPick.dir !== undefined ? cPick.dir : 0, true);
         }
     }
 
     Timer {
         id: decisionTimer
-        interval: 12000
+        interval: 8000
         running: root.simRunning && !root.isAway
         repeat: true
         onTriggered: {
-            interval = 9500 + Math.floor(Math.random() * 14000);
+            interval = 5800 + Math.floor(Math.random() * 8800);
             root.chooseNextDestination();
         }
     }

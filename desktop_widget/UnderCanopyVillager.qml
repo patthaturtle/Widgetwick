@@ -26,6 +26,9 @@ BaseVillager {
     isNightWatch: isLanternWatch
     blanketColor: villagerRace === "felyne" ? "#7a3832" : (villagerRace === "goblin" ? "#685234" : "#3a5e44")
     blanketBorderColor: villagerRace === "felyne" ? "#d6a45c" : (villagerRace === "goblin" ? "#b68e50" : "#8fc48a")
+    sleepOffsetY: 6
+    sleepClipRows: 13
+    sleepCuffW: 13
 
     isSleeping: (isPossessed || isLanternWatch || (villagerData && villagerData.neverSleeps)) ? false : (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30))
     moveSpeed: (isLanternWatch ? 36 : 46) * (isRaining && !isSleeping ? 1.28 : 1.0)
@@ -76,24 +79,28 @@ BaseVillager {
     }
 
     function pickLocalWorkSpot(spots) {
+        var comm = UnderCanopyData.COMMUNITY_SPOTS || [];
+        if (comm.length > 0 && Math.random() < 0.25) {
+            return comm[Math.floor(Math.random() * comm.length)];
+        }
         if (!spots || spots.length === 0) return villagerData.work || villagerData.home;
         if (spots.length === 1) return spots[0];
-        var local = [];
+        var away = [];
         for (var i = 0; i < spots.length; i++) {
             var d = Math.hypot(spots[i].x - currentX, spots[i].y - currentY);
-            if (d > 6 && d <= 180) local.push(spots[i]);
+            if (d > 10) away.push(spots[i]);
         }
-        if (local.length > 0 && Math.random() < 0.70) return local[Math.floor(Math.random() * local.length)];
+        if (away.length > 0) return away[Math.floor(Math.random() * away.length)];
         return spots[Math.floor(Math.random() * spots.length)];
     }
 
     Timer {
         id: roamTimer
-        interval: 9000 + ((root.villagerIndex % 10) * 1800) + Math.floor(Math.random() * 8000)
+        interval: 2600 + ((root.villagerIndex % 10) * 900) + Math.floor(Math.random() * 4200)
         running: root.simRunning
         repeat: true
         onTriggered: {
-            roamTimer.interval = (root.isLanternWatch ? 16000 : 20000) + Math.floor(Math.random() * (root.isLanternWatch ? 7000 : 18000));
+            roamTimer.interval = (root.isLanternWatch ? 9500 : 8000) + Math.floor(Math.random() * (root.isLanternWatch ? 5500 : 8000));
             if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent) return;
 
             var h = root.currentHour;
@@ -149,7 +156,7 @@ BaseVillager {
                 return;
             }
             var atWork = root.isActionSpot || root.isAtAnySpot(data.workSpots, 20);
-            if (atWork && Math.random() < (root.isActionSpot ? 0.68 : 0.60)) return;
+            if (atWork && Math.random() < (root.isActionSpot ? 0.42 : 0.35)) return;
 
             if (data.workSpots && data.workSpots.length > 0) {
                 var ws = root.pickLocalWorkSpot(data.workSpots);

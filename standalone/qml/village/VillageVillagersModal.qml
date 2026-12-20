@@ -36,7 +36,10 @@ Item {
                 id: v.id,
                 name: v.name,
                 role: v.role,
-                sprite: v.sprite
+                sprite: v.sprite,
+                frameW: v.frameW || 16,
+                frameH: v.frameH || 20,
+                idleCol: v.idleCol !== undefined ? v.idleCol : ((v.frameW || 16) === 24 ? 1 : 0)
             });
         }
         root.filteredVillagers = out;
@@ -327,17 +330,20 @@ Item {
 
                                 Item {
                                     anchors.centerIn: parent
-                                    width: 16
-                                    height: 20
+                                    readonly property int fw: modelData.frameW || 16
+                                    readonly property int fh: modelData.frameH || 20
+                                    readonly property int ic: modelData.idleCol || 0
+                                    width: fw
+                                    height: fh
                                     clip: true
-                                    scale: 1.35 * root.s
+                                    scale: (fw >= 24 ? 1.15 : 1.35) * root.s
                                     transformOrigin: Item.Center
 
                                     Image {
                                         source: modelData.sprite || ""
                                         smooth: false
                                         fillMode: Image.Pad
-                                        x: 0
+                                        x: -parent.ic * parent.fw
                                         y: 0
                                     }
                                 }

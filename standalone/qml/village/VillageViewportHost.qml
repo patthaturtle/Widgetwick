@@ -7,6 +7,7 @@ import "UnderCanopyData.js" as UnderCanopyData
 import "DuskhollowData.js" as DuskhollowData
 import "KragdurData.js" as KragdurData
 import "VilewickData.js" as VilewickData
+import "MrglmireData.js" as MrglmireData
 
 // Reusable Viewport + Floating HUD / Fullscreen Bottom-Stripe Dock + Lazy Realm Loader + Modals.
 Item {
@@ -175,6 +176,7 @@ Item {
     }
 
     function _villagersListFor(realmId) {
+        if (realmId === "mrglmire") return MrglmireData.VILLAGERS;
         if (realmId === "vilewick") return VilewickData.VILLAGERS;
         if (realmId === "kragdur") return KragdurData.VILLAGERS;
         if (realmId === "duskhollow") return DuskhollowData.VILLAGERS;
@@ -373,6 +375,7 @@ Item {
             if (host.currentVillage === "duskhollow") return duskhollowComp;
             if (host.currentVillage === "kragdur") return kragdurComp;
             if (host.currentVillage === "vilewick") return vilewickComp;
+            if (host.currentVillage === "mrglmire") return mrglmireComp;
             return mainComp;
         }
         onLoaded: {
@@ -531,6 +534,32 @@ Item {
     Component {
         id: vilewickComp
         VilewickScene {
+            anchors.fill: parent
+            bottomHudInset: 0
+            freeGamesService: host.gamesService
+            weatherService: host.weatherService
+            travelService: host.travelService
+            newsService: host.newsService
+            pcHealthService: host.pcHealthService
+            simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
+            showRoofs: host.showRoofs
+            showBubbles: host.showBubbles
+            wheelZoomEnabled: host._wheelZoomEnabled
+            bubbleScale: host.effectiveBubbleScale
+            bubbleTransparency: host.bubbleTransparency
+            newsChance: host.newsChance
+            artPalette: host.artPalette
+            possessingVagrant: host.possessVagrant
+            onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
+            onScoutClicked: gamesModal.open = true
+            onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
+            onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
+        }
+    }
+
+    Component {
+        id: mrglmireComp
+        MrglmireScene {
             anchors.fill: parent
             bottomHudInset: 0
             freeGamesService: host.gamesService
@@ -1114,7 +1143,8 @@ Item {
                     readonly property bool isActive: host.currentVillage === modelData.id
                     readonly property string shortLabel: modelData.id === "undercanopy" ? "Canopy"
                         : (modelData.id === "duskhollow" ? "Dusk"
-                        : (modelData.id === "main" ? "Village" : modelData.label))
+                        : (modelData.id === "mrglmire" ? "Cove"
+                        : (modelData.id === "main" ? "Village" : modelData.label)))
 
                     width: rLbl.implicitWidth + (host.isWindowHost ? Math.round(12 * host.dockFitScale) : Math.round(8 * host.cardFitScale))
                     height: host.isWindowHost ? host.dockBtnH : host.cardChipH
@@ -1135,7 +1165,7 @@ Item {
                     Text {
                         id: rLbl
                         anchors.centerIn: parent
-                        text: (host.isWindowHost && host.dockCompactRealmLabels) ? shortLabel : modelData.label
+                        text: ((host.isWindowHost && host.dockCompactRealmLabels) || (!host.isWindowHost && host.width < 680)) ? shortLabel : modelData.label
                         color: isActive ? "#fff2df" : "#cbb49c"
                         font.family: Theme.font
                         font.pixelSize: host.isWindowHost ? Math.max(8, Math.round(10.5 * host.dockFitScale)) : host.cardBarFont

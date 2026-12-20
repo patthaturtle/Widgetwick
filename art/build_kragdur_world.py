@@ -31,6 +31,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import pixel_style as ps
+import prop_style as kps
 import craftpix_assets as ca
 from depth_layers import DepthBank, save_snow_trail_mask
 
@@ -662,50 +663,112 @@ def build_roof_for(w, h, tone_idx=0, door_x=None, is_goblin=False, is_meadhall=F
 # 3. Hand-Textured Furniture & Industrial Props
 # --------------------------------------------------------------------------
 def spr_hearth(w=26, h=22, lit=True):
+    """Weathered dwarven stone hearth with soot, charred logs & organic licking flames."""
     im, d = spr(w, h)
     ashlar_rows(d, 1, 1, w - 2, h - 2, row_h=5, block_w=8, seed=w * 3)
-    d.rectangle([1, 1, w - 2, h - 2], outline=rgba(OUTL))
-    d.rectangle([2, 2, w - 3, 5], fill=rgba(STONE["hl"]), outline=rgba(STONE["o"]))
-    d.rounded_rectangle([5, 8, w - 6, h - 3], radius=3, fill=rgba((28, 18, 20)), outline=rgba(OUTL))
+    px = im.load()
+    rng = random.Random(w * 17 + h)
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            r, g, b, a_ = px[x, y]
+            if a_ and rng.random() < 0.14:
+                px[x, y] = (max(20, r - 10), max(20, g - 10), max(22, b - 8), 255)
+    # Stone mantel ledge
+    for y in range(2, 6):
+        for x in range(2, w - 2):
+            px[x, y] = kps.STONE[3 if y == 2 else (2 if y < 5 else 1)]
+    # Arched recessed firebox
+    cx = w * 0.5
+    rx = max(4.0, (w - 11) * 0.5)
+    for y in range(8, h - 2):
+        for x in range(5, w - 5):
+            dx = (x - cx) / rx
+            if y >= 12 or dx * dx + ((y - 12) / 4.2) ** 2 <= 1.0:
+                px[x, y] = (32, 20, 22, 255) if y < h - 5 else (48, 28, 22, 255)
     if lit:
-        d.polygon([(7, h - 4), (w // 2, 10), (w - 8, h - 4)], fill=rgba((238, 92, 26)))
-        d.polygon([(9, h - 4), (w // 2, 13), (w - 10, h - 4)], fill=rgba((255, 204, 68)))
-        d.point((w // 2, h - 6), fill=rgba((255, 248, 202)))
-    return im
+        # Charred logs & organic asymmetric licking flame tongues
+        for x in range(7, w - 7):
+            px[x, h - 4] = kps.WOOD_DARK[0] if (x % 3) else kps.WOOD_DARK[1]
+        for tx, th_, tw in ((cx - 2.5, h - 14, 2.0), (cx, h - 12, 2.6), (cx + 2.5, h - 15, 1.8)):
+            th_ = max(4, int(th_))
+            for dy in range(th_):
+                yy = h - 4 - dy
+                frac = dy / float(th_)
+                sway = math.sin(frac * 3.8 + tx) * 0.8
+                hw = tw * (1.0 - frac * 0.85)
+                for xx in range(int(tx + sway - hw), int(tx + sway + hw) + 1):
+                    if 6 <= xx <= w - 7 and 9 <= yy <= h - 4:
+                        px[xx, yy] = (252, 232, 152, 255) if frac < 0.35 else ((244, 162, 54, 255) if frac < 0.72 else (208, 76, 28, 255))
+    return kps.material_outline(im, kps.OUT_COOL, 0.44)
 
 
 def spr_bed(quilt=(136, 56, 62), bw=18, bh=25):
+    """Woodgrained dwarven timber bed with folded pillow & stitched quilt texture."""
     im, d = spr(bw, bh)
-    d.rectangle([1, 1, bw - 2, bh - 2], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
+    px = im.load()
     hb = 4 if bh < 18 else 5
-    d.rectangle([2, 2, bw - 3, hb], fill=rgba(WOOD["l"]))
-    d.line([(2, 2), (bw - 3, 2)], fill=rgba(WOOD["hl"]))
+    kps.draw_wood_box(px, 2, 2, bw - 3, bh - 3, kps.WOOD_DARK, seed=bw * 5 + bh, horizontal=True)
+    for x in range(2, bw - 2):
+        px[x, 2] = kps.WOOD_OAK[3 if x < bw - 5 else 2]
     p0 = hb + 1
     p1 = max(p0 + 1, min(11, bh - 7))
-    d.rounded_rectangle([3, p0, bw - 4, p1], radius=2, fill=rgba((234, 228, 214)), outline=rgba((158, 148, 134)))
-    d.line([(4, p0 + 1), (bw - 5, p0 + 1)], fill=rgba((252, 248, 240)))
+    # Shaded linen pillow
+    for y in range(p0, p1 + 1):
+        for x in range(3, bw - 3):
+            if (x in (3, bw - 4) and y in (p0, p1)):
+                continue
+            px[x, y] = (238, 232, 218, 255) if y == p0 else ((218, 210, 194, 255) if y < p1 else (178, 168, 152, 255))
     q0 = max(p1 + 1, min(bh - 4, p1 + 2))
-    d.rectangle([2, p1 + 1, bw - 3, q0], fill=rgba((224, 214, 196)))
-    d.rectangle([2, q0, bw - 3, bh - 3], fill=rgba(quilt), outline=rgba(OUTL))
-    if q0 + 1 <= bh - 4:
-        d.line([(3, q0 + 1), (bw - 4, q0 + 1)], fill=rgba(shade(quilt, 1.26)))
-    if bh - 5 > q0 + 1:
-        d.line([(3, bh - 5), (bw - 4, bh - 5)], fill=rgba(shade(quilt, 0.74)))
-    return im
+    for x in range(3, bw - 3):
+        px[x, p1 + 1] = (212, 202, 184, 255)
+    q_dd, q_d, q_m, q_l = kps.ramp4(kps.mute_rgb(quilt, 0.56, 0.78))
+    for y in range(q0, bh - 3):
+        for x in range(3, bw - 3):
+            if y == q0:
+                px[x, y] = q_l
+            elif y == bh - 4:
+                px[x, y] = q_dd
+            elif (x + y) % 4 == 0:
+                px[x, y] = q_d
+            else:
+                px[x, y] = q_m if x < bw - 6 else q_d
+    return kps.material_outline(im, kps.OUT_WARM, 0.42)
 
 
 def spr_rug(w, h, base_col, border_col, oval=False):
+    """Woven dwarven tapestry rug with subtle fabric grain & fringe (no harsh black border)."""
     im, d = spr(w, h)
+    px = im.load()
+    b_dd, b_d, b_m, b_l = kps.ramp4(kps.mute_rgb(base_col, 0.55, 0.72))
+    r_dd, r_d, r_m, r_l = kps.ramp4(kps.mute_rgb(border_col, 0.58, 0.80))
+    cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
     if oval:
-        d.ellipse([0, 0, w - 1, h - 1], fill=rgba(base_col), outline=rgba(OUTL))
-        d.ellipse([2, 2, w - 3, h - 3], outline=rgba(border_col))
-        d.ellipse([5, 5, w - 6, h - 6], fill=rgba(shade(base_col, 1.15)), outline=rgba(border_col))
+        for y in range(h):
+            for x in range(w):
+                dist = math.hypot((x - cx) / max(1.0, w * 0.48), (y - cy) / max(1.0, h * 0.48))
+                if dist <= 1.0:
+                    if dist > 0.88:
+                        px[x, y] = b_dd
+                    elif dist > 0.74:
+                        px[x, y] = r_m if (x + y) % 2 == 0 else r_d
+                    elif dist < 0.42:
+                        px[x, y] = b_l if (x + y) % 3 else b_m
+                    else:
+                        px[x, y] = b_m if (x + y) % 2 == 0 else b_d
     else:
-        d.rectangle([0, 0, w - 1, h - 1], fill=rgba(base_col), outline=rgba(OUTL))
-        d.rectangle([2, 2, w - 3, h - 3], outline=rgba(border_col))
-        d.rectangle([5, 5, w - 6, h - 6], outline=rgba(shade(base_col, 1.22)))
-        cx, cy = w // 2, h // 2
-        d.polygon([(cx, cy - 4), (cx + 6, cy), (cx, cy + 4), (cx - 6, cy)], fill=rgba(border_col))
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if x in (1, w - 2) or y in (1, h - 2):
+                    px[x, y] = b_dd
+                elif x in (2, w - 3) or y in (2, h - 3):
+                    px[x, y] = r_m if (x + y) % 2 == 0 else r_d
+                elif abs(x - cx) / 5.0 + abs(y - cy) / 3.5 <= 1.0:
+                    px[x, y] = r_l if (x + y) % 2 == 0 else r_m
+                else:
+                    px[x, y] = b_m if (x + y) % 2 == 0 else b_d
+        # Tassel fringe on left & right short ends
+        for y in range(2, h - 2, 2):
+            px[0, y] = r_d; px[w - 1, y] = r_d
     return im
 
 
@@ -715,7 +778,7 @@ def spr_chest(w=15, h=11):
     d.rectangle([1, 1, w - 2, 4], fill=rgba(WOOD["l"]), outline=rgba(OUTL))
     d.line([(2, 5), (w - 3, 5)], fill=rgba(WOOD["o"]))
     d.rectangle([w // 2 - 1, 4, w // 2 + 1, 7], fill=rgba(BRASS["l"]), outline=rgba(OUTL))
-    return im
+    return kps.soften_black_outlines(im, kps.OUT_WARM, seed=11)
 
 
 def spr_stool():
@@ -724,7 +787,7 @@ def spr_stool():
     d.line([(7, 5), (7, 8)], fill=rgba(WOOD["d"]), width=2)
     d.ellipse([1, 1, 8, 6], fill=rgba(WOOD["l"]), outline=rgba(OUTL))
     d.line([(3, 2), (6, 2)], fill=rgba(WOOD["hl"]))
-    return im
+    return kps.soften_black_outlines(im, kps.OUT_WARM, seed=12)
 
 
 def spr_wardrobe(w=20, h=22):
@@ -736,68 +799,171 @@ def spr_wardrobe(w=20, h=22):
     d.rectangle([w // 2 + 2, 6, w - 4, h - 4], fill=rgba(WOOD["d"]), outline=rgba(WOOD["l"]))
     d.point((w // 2 - 2, h // 2), fill=rgba(BRASS["l"]))
     d.point((w // 2 + 2, h // 2), fill=rgba(BRASS["l"]))
-    return im
+    return kps.soften_black_outlines(im, kps.OUT_WARM, seed=13)
 
 
 def spr_table(w=42, h=12, items=()):
+    """Weathered plank-grained oak trestle table with delicate, properly scaled pixel-art items."""
     im, d = spr(w, h + 4)
-    d.rectangle([2, h - 1, 4, h + 3], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
-    d.rectangle([w - 5, h - 1, w - 3, h + 3], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
-    d.rectangle([1, 1, w - 2, h], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
-    d.line([(2, 2), (w - 3, 2)], fill=rgba(WOOD["hl"]))
-    d.line([(2, h - 1), (w - 3, h - 1)], fill=rgba(WOOD["d"]))
-    for kind, ix, iy in items:
-        if kind == "gold":
-            d.rectangle([ix, iy, ix + 6, iy + 4], fill=rgba((238, 192, 58)), outline=rgba(OUTL))
-            d.line([(ix + 1, iy + 1), (ix + 5, iy + 1)], fill=rgba((255, 240, 146)))
-        elif kind == "iron":
-            d.rectangle([ix, iy, ix + 6, iy + 4], fill=rgba((146, 158, 174)), outline=rgba(OUTL))
-            d.line([(ix + 1, iy + 1), (ix + 5, iy + 1)], fill=rgba((214, 224, 238)))
-        elif kind == "gem":
-            d.polygon([(ix + 3, iy - 1), (ix + 6, iy + 2), (ix + 3, iy + 5), (ix, iy + 2)], fill=rgba((86, 224, 242)), outline=rgba(OUTL))
-            d.point((ix + 2, iy + 1), fill=rgba((236, 254, 255)))
-        elif kind == "copper":
-            d.rectangle([ix, iy, ix + 6, iy + 4], fill=rgba((204, 114, 58)), outline=rgba(OUTL))
-            d.line([(ix + 1, iy + 1), (ix + 5, iy + 1)], fill=rgba((244, 174, 112)))
+    px = im.load()
+    # Trestle legs with shadow & horizontal stretcher bar
+    for lx in (3, 4, w - 5, w - 4):
+        for ly in range(h, h + 3):
+            px[lx, ly] = kps.WOOD_DARK[1 if lx in (3, w - 5) else 0]
+    for sx in range(5, w - 5):
+        px[sx, h + 1] = kps.WOOD_DARK[0]
+    # Plank-grained oak tabletop with beveled top highlight & shadowed front apron
+    kps.draw_wood_box(px, 2, 2, w - 3, h - 1, kps.WOOD_OAK, seed=w * 11 + len(items) * 7, horizontal=True)
+    for x in range(2, w - 2):
+        px[x, 2] = kps.WOOD_OAK[3 if x < w - 6 else 2]
+        px[x, h - 1] = kps.WOOD_DARK[1]
+        px[x, h] = kps.WOOD_DARK[0]
+    # Delicate, properly scaled tabletop items (no harsh black-outlined cartoon blobs!)
+    for idx, (kind, ix, iy) in enumerate(items):
+        ix = max(3, min(w - 9, ix))
+        iy = max(2, min(h - 5, iy))
+        if kind == "gem":
+            # Clustered raw crystal specimen sprig (cyan or amethyst alternating)
+            c_d, c_m, c_l = ((44, 134, 152, 255), (88, 198, 212, 255), (204, 244, 248, 255)) if idx % 2 == 0 else ((98, 56, 136, 255), (156, 102, 198, 255), (226, 196, 246, 255))
+            # Tiny rock base + 3 angled crystal points
+            px[ix + 1, iy + 3] = kps.STONE[1]; px[ix + 2, iy + 3] = kps.STONE[0]; px[ix + 3, iy + 3] = kps.STONE[1]
+            px[ix + 2, iy] = c_l; px[ix + 2, iy + 1] = c_m; px[ix + 2, iy + 2] = c_d
+            px[ix + 1, iy + 1] = c_l; px[ix + 1, iy + 2] = c_m
+            px[ix + 3, iy + 1] = c_m; px[ix + 3, iy + 2] = c_d
+            px[ix + 4, iy + 2] = c_d
+        elif kind in ("gold", "iron", "copper"):
+            ramp = kps.GOLD if kind == "gold" else (kps.IRON if kind == "iron" else kps.COPPER)
+            # Two small beveled miniature ingots stacked slightly off-center
+            for dx in range(5):
+                px[ix + dx, iy + 3] = ramp[0]
+                px[ix + dx, iy + 2] = ramp[2] if dx < 4 else ramp[1]
+                if 1 <= dx <= 3:
+                    px[ix + dx, iy + 1] = ramp[3] if dx < 3 else ramp[2]
+            # Tiny second ingot behind/angled
+            for dx in range(1, 5):
+                px[ix + dx, iy] = ramp[3] if dx < 3 else ramp[2]
         elif kind == "mug":
-            d.rectangle([ix, iy, ix + 4, iy + 5], fill=rgba(WOOD["l"]), outline=rgba(OUTL))
-            d.line([(ix + 1, iy), (ix + 3, iy)], fill=rgba((248, 244, 232)))
+            for dy in range(4):
+                px[ix + 1, iy + dy] = kps.WOOD_OAK[2] if dy > 0 else (238, 232, 214, 255)
+                px[ix + 2, iy + dy] = kps.WOOD_OAK[1] if dy > 0 else (218, 210, 192, 255)
+                px[ix + 3, iy + dy] = kps.WOOD_DARK[0] if dy > 0 else (238, 232, 214, 255)
+            px[ix + 4, iy + 1] = kps.WOOD_DARK[1]; px[ix + 4, iy + 2] = kps.WOOD_DARK[1]
         elif kind == "bread":
-            d.ellipse([ix, iy, ix + 7, iy + 5], fill=rgba((216, 154, 72)), outline=rgba(OUTL))
-            d.line([(ix + 2, iy + 1), (ix + 5, iy + 1)], fill=rgba((246, 206, 128)))
+            for dx in range(6):
+                px[ix + dx, iy + 2] = (182, 122, 56, 255)
+                px[ix + dx, iy + 3] = (128, 78, 36, 255)
+            for dx in range(1, 5):
+                px[ix + dx, iy + 1] = (224, 174, 96, 255) if dx != 3 else (156, 98, 44, 255)
         elif kind == "lantern":
-            d.rectangle([ix, iy, ix + 4, iy + 5], fill=rgba(BRASS["b"]), outline=rgba(OUTL))
-            d.rectangle([ix + 1, iy + 1, ix + 3, iy + 4], fill=rgba((255, 240, 134)))
+            px[ix + 1, iy] = kps.IRON[2]; px[ix + 2, iy] = kps.IRON[1]
+            px[ix + 1, iy + 1] = (248, 224, 128, 255); px[ix + 2, iy + 1] = (232, 174, 64, 255)
+            px[ix + 1, iy + 2] = (232, 174, 64, 255); px[ix + 2, iy + 2] = (186, 118, 42, 255)
+            px[ix + 1, iy + 3] = kps.IRON[1]; px[ix + 2, iy + 3] = kps.IRON[0]
         elif kind == "candle":
-            d.rectangle([ix, iy + 2, ix + 2, iy + 5], fill=rgba((236, 228, 206)), outline=rgba(OUTL))
-            d.point((ix + 1, iy + 1), fill=rgba((255, 224, 92)))
-    return im
+            px[ix + 1, iy] = (250, 216, 108, 255)
+            px[ix + 1, iy + 1] = (232, 224, 202, 255); px[ix + 1, iy + 2] = (206, 196, 174, 255)
+            px[ix, iy + 3] = kps.GOLD[1]; px[ix + 1, iy + 3] = kps.GOLD[2]; px[ix + 2, iy + 3] = kps.GOLD[0]
+    return kps.material_outline(im, kps.OUT_WARM, 0.42)
 
 
-def spr_anvil():
+def spr_anvil(hot_billet=True):
+    """22x18 forged-iron horn anvil on a grained oak stump with optional glowing billet."""
     im, d = spr(22, 18)
-    d.ellipse([4, 10, 17, 17], fill=rgba(LOG["d"]), outline=rgba(OUTL))
-    d.rectangle([5, 7, 16, 14], fill=rgba(LOG["b"]), outline=rgba(OUTL))
-    d.ellipse([5, 5, 16, 9], fill=rgba(END["b"]), outline=rgba(OUTL))
-    d.polygon([(1, 5), (18, 4), (20, 6), (15, 10), (6, 10)], fill=rgba((94, 102, 118)), outline=rgba(OUTL))
-    d.line([(2, 5), (17, 5)], fill=rgba((186, 196, 212)))
-    d.rectangle([7, 2, 14, 5], fill=rgba((255, 146, 48)), outline=rgba((146, 48, 24)))
-    d.line([(8, 3), (13, 3)], fill=rgba((255, 232, 128)))
-    return im
+    px = im.load()
+    # Weathered oak chopping block base
+    for y in range(7, 16):
+        for x in range(5, 17):
+            if y == 15 and x in (5, 16):
+                continue
+            col = kps.WOOD_DARK[2 if x < 11 else 1]
+            if x in (8, 12) and y > 8:
+                col = kps.WOOD_DARK[0]
+            px[x, y] = col
+    for x in range(6, 16):
+        px[x, 7] = kps.WOOD_OAK[3 if x < 12 else 2]
+    # Iron waist & heavy stepped base
+    for y in range(7, 11):
+        for x in range(7, 15):
+            px[x, y] = kps.IRON[1 if x < 12 else 0]
+    # Anvil body + tapering horn (left) and heel (right)
+    for x in range(2, 20):
+        px[x, 5] = kps.IRON[3 if x < 15 else 2]
+    for x in range(4, 19):
+        px[x, 6] = kps.IRON[2 if x < 14 else 1]
+    for x in range(6, 17):
+        px[x, 7] = kps.IRON[1]
+    px[2, 6] = kps.IRON[2]; px[3, 6] = kps.IRON[2]
+    px[7, 5] = (158, 166, 182, 255); px[11, 5] = (158, 166, 182, 255)  # hammer sheen
+    if hot_billet:
+        for x in range(8, 14):
+            px[x, 3] = (252, 212, 114, 255) if 9 <= x <= 12 else (228, 116, 42, 255)
+            px[x, 4] = (232, 128, 44, 255) if x < 13 else (164, 58, 28, 255)
+    return kps.material_outline(im, kps.OUT_COOL, 0.42)
 
 
 def spr_blast_furnace():
+    """52x38 weathered dwarven stone-and-iron blast furnace with organic licking flame & soot."""
     im, d = spr(52, 38)
     ashlar_rows(d, 4, 4, 47, 35, row_h=6, block_w=10, seed=42)
-    d.rectangle([4, 4, 47, 35], outline=rgba(OUTL), width=2)
-    d.rectangle([2, 2, 49, 7], fill=rgba(STONE["hl"]), outline=rgba(OUTL))
-    d.rounded_rectangle([12, 14, 39, 34], radius=5, fill=rgba((38, 16, 18)), outline=rgba(OUTL))
-    d.polygon([(15, 33), (25, 16), (36, 33)], fill=rgba((248, 102, 24)))
-    d.polygon([(18, 33), (25, 20), (32, 33)], fill=rgba((255, 216, 78)))
-    d.polygon([(22, 33), (25, 26), (28, 33)], fill=rgba((255, 250, 212)))
-    d.rectangle([17, 0, 34, 10], fill=rgba(STONE["dd"]), outline=rgba(OUTL))
-    d.rectangle([20, 2, 31, 6], fill=rgba((22, 18, 20)))
-    return im
+    px = im.load()
+    rng = random.Random(420)
+    # Darken stones around flue & hearth with realistic soot + warm bounce near arch
+    for y in range(4, 36):
+        for x in range(4, 48):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            if y < 14:
+                px[x, y] = (max(24, r - 18), max(24, g - 18), max(28, b - 14), 255)
+            if rng.random() < 0.14:
+                px[x, y] = (max(20, r - 10), max(20, g - 10), max(22, b - 8), 255)
+    # Stepped iron-bound mantle & riveted chimney flue
+    for y in range(2, 7):
+        for x in range(3, 49):
+            px[x, y] = kps.STONE[3 if y == 2 else (2 if y < 5 else 1)]
+    for y in range(1, 10):
+        for x in range(17, 35):
+            px[x, y] = kps.IRON[2 if x < 24 else (1 if x < 32 else 0)]
+    for rx in (19, 25, 31):
+        px[rx, 3] = kps.IRON[3]; px[rx, 7] = kps.IRON[3]
+    for y in range(2, 6):
+        for x in range(20, 32):
+            px[x, y] = (26, 24, 28, 255)
+    # Recessed arched firebox with warm firelight glow on the stone voussoirs
+    cx_f = 25.5
+    for y in range(13, 35):
+        for x in range(11, 41):
+            dx = x - cx_f
+            in_arch = (y >= 20 and abs(dx) <= 13) or (y < 20 and math.hypot(dx / 13.0, (y - 20) / 7.0) <= 1.0)
+            on_rim = (not in_arch) and ((y >= 19 and abs(dx) <= 15) or (y < 20 and math.hypot(dx / 15.0, (y - 20) / 9.0) <= 1.0))
+            if in_arch:
+                px[x, y] = (34, 18, 20, 255)
+            elif on_rim:
+                px[x, y] = (86, 62, 54, 255) if y > 22 else (72, 58, 58, 255)
+    # Glowing coal bed & organic asymmetric pixel-cluster flame (no geometric triangle!)
+    for y in range(29, 34):
+        for x in range(14, 38):
+            dist = abs(x - cx_f) / 12.0
+            if dist < 1.0:
+                px[x, y] = (212, 74, 26, 255) if (x + y) % 3 else (128, 36, 20, 255)
+                if dist < 0.55 and y >= 31:
+                    px[x, y] = (248, 152, 42, 255)
+    # 3 licking flame tongues
+    for tx, th_, tw in ((21, 10, 3.2), (26, 14, 4.4), (31, 9, 3.0)):
+        for dy in range(th_):
+            yy = 32 - dy
+            frac = dy / float(th_)
+            sway = math.sin(frac * 4.2 + tx) * 1.3
+            hw = tw * (1.0 - frac * 0.85)
+            for xx in range(int(tx + sway - hw), int(tx + sway + hw) + 1):
+                if 13 <= xx <= 38 and 15 <= yy <= 33:
+                    if frac < 0.35 and abs(xx - (tx + sway)) < hw * 0.5:
+                        px[xx, yy] = (252, 236, 168, 255)
+                    elif frac < 0.68:
+                        px[xx, yy] = (248, 174, 56, 255)
+                    else:
+                        px[xx, yy] = (224, 92, 32, 255)
+    return kps.material_outline(im, kps.OUT_COOL, 0.44)
 
 
 def spr_barrel(w=12, h=14):
@@ -806,19 +972,24 @@ def spr_barrel(w=12, h=14):
     d.line([(2, 4), (w - 3, 4)], fill=rgba((62, 68, 78)))
     d.line([(2, h - 5), (w - 3, h - 5)], fill=rgba((62, 68, 78)))
     d.ellipse([2, 2, w - 3, 5], fill=rgba(WOOD["hl"]))
-    return im
+    return kps.soften_black_outlines(im, kps.OUT_WARM, seed=w * 7 + h)
 
 
 def spr_ore_crate(ore_col=(168, 178, 194)):
+    """16x16 plank-grained ore crate with iron corners and faceted ore chunks."""
     im, d = spr(16, 16)
-    d.rectangle([1, 5, 14, 14], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
-    d.line([(2, 8), (13, 8)], fill=rgba(WOOD["d"]))
-    d.line([(2, 11), (13, 11)], fill=rgba(WOOD["d"]))
-    d.line([(2, 6), (13, 6)], fill=rgba(WOOD["hl"]))
-    for ox, oy in [(3, 2), (7, 1), (10, 2), (5, 3), (8, 3)]:
-        d.rectangle([ox, oy, ox + 2, oy + 2], fill=rgba(ore_col), outline=rgba(OUTL))
-        d.point((ox, oy), fill=rgba(shade(ore_col, 1.25)))
-    return im
+    px = im.load()
+    kps.draw_wood_box(px, 2, 6, 13, 14, kps.WOOD_OAK, seed=sum(ore_col), horizontal=True)
+    # Iron corner straps
+    for sx in (2, 13):
+        for sy in (6, 7, 13, 14):
+            px[sx, sy] = kps.IRON[1]
+    # Irregular faceted ore chunks mounded at top
+    o_dd, o_d, o_m, o_l = kps.ramp4(ore_col)
+    for cx_o, cy_o in [(4, 4), (7, 3), (10, 4), (6, 5), (9, 5), (11, 5)]:
+        px[cx_o, cy_o] = o_l; px[cx_o + 1, cy_o] = o_m
+        px[cx_o, cy_o + 1] = o_m; px[cx_o + 1, cy_o + 1] = o_d
+    return kps.material_outline(im, kps.OUT_WARM, 0.42)
 
 
 def spr_log_stack(w=46, h=18):
@@ -864,11 +1035,10 @@ def spr_crystal_cluster(col_m=(72, 212, 234), col_l=(186, 250, 255), big=True):
     col_d = shade(col_m, 0.50)
     col_dd = shade(col_m, 0.32)
     cx = w // 2
-    # Irregular dark basalt crystal-bed base
-    d.polygon([
-        (3, h - 3), (6, h - 9), (cx - 4, h - 11), (cx + 6, h - 10), (w - 5, h - 7), (w - 3, h - 3)
-    ], fill=rgba(STONE["dd"]), outline=rgba(OUTL))
-    d.polygon([(6, h - 8), (cx - 2, h - 10), (cx + 4, h - 7), (8, h - 5)], fill=rgba(STONE["d"]))
+    # Natural mossy rock root tucked tightly at crystal base (no flat rectangular pedestal!)
+    kps.soft_ground_shadow(im, 5, h - 7, w - 5, h - 2, 85)
+    d.ellipse([7, h - 9, w - 7, h - 3], fill=rgba((52, 56, 64)))
+    d.ellipse([9, h - 8, w - 9, h - 4], fill=rgba((68, 74, 82)))
 
     def _draw_prism(bx, by, tx, ty, hw):
         # 5-point hexagonal crystal prism (left shoulder -> tip -> right shoulder -> base)
@@ -904,29 +1074,50 @@ def spr_crystal_cluster(col_m=(72, 212, 234), col_l=(186, 250, 255), big=True):
         _draw_prism(cx + 1, h - 5, cx + 2, 4, 3.6)
         _draw_prism(cx + 5, h - 5, cx + 9, 11, 2.4)
     # Moss tufts & tiny stone chips hugging crystal roots
-    for mx_r in (cx - 10, cx + 2, cx + 9):
-        if 3 < mx_r < w - 4:
-            d.rectangle([mx_r, h - 6, mx_r + 2, h - 5], fill=rgba((66, 108, 52)))
-    return im
+    for mx_r in (cx - 8, cx + 1, cx + 7):
+        if 4 < mx_r < w - 5:
+            d.rectangle([mx_r, h - 6, mx_r + 2, h - 5], fill=rgba((64, 104, 54)))
+    return kps.soften_black_outlines(im, kps.OUT_COOL, seed=w)
 
 
 def spr_ore_wagon():
+    """50x32 weathered timber ore wagon with spoked iron-rimmed wheels & shaded coal/ore heap."""
     im, d = spr(50, 32)
-    for wx in (11, 36):
-        d.ellipse([wx - 6, 20, wx + 6, 31], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
-        d.ellipse([wx - 3, 23, wx + 3, 28], fill=rgba(STONE["b"]), outline=rgba(OUTL))
-        d.point((wx, 25), fill=rgba(BRASS["l"]))
-    d.rectangle([4, 9, 43, 23], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
-    d.line([(5, 10), (42, 10)], fill=rgba(WOOD["hl"]))
-    d.line([(5, 15), (42, 15)], fill=rgba(WOOD["d"]))
-    d.line([(5, 20), (42, 20)], fill=rgba(WOOD["d"]))
-    for ix in (10, 24, 37):
-        d.line([(ix, 10), (ix, 22)], fill=rgba(STONE["dd"]), width=2)
-    d.polygon([(8, 9), (15, 2), (31, 1), (39, 9)], fill=rgba((58, 64, 74)), outline=rgba(OUTL))
-    for ox, oy, c in [(13, 4, (242, 196, 68)), (21, 3, (186, 198, 214)), (29, 4, (242, 196, 68)), (18, 6, (96, 228, 246)), (26, 7, (214, 126, 64))]:
-        d.rectangle([ox, oy, ox + 3, oy + 2], fill=rgba(c), outline=rgba(OUTL))
-    d.line([(43, 18), (49, 18)], fill=rgba(WOOD["l"]), width=2)
-    return im
+    px = im.load()
+    rng = random.Random(5032)
+    # Shaded coal & glinting ore mound heaped inside bed
+    for y in range(2, 11):
+        t = (y - 2) / 8.0
+        hw = int(8 + t * 11)
+        for x in range(23 - hw, 24 + hw):
+            if 5 <= x <= 42:
+                v = (x + y * 3) % 7
+                c = kps.IRON[1] if v < 3 else (kps.IRON[0] if v < 5 else kps.IRON[2])
+                if rng.random() < 0.08:
+                    c = kps.GOLD[2] if (x % 2 == 0) else (104, 186, 198, 255)
+                px[x, y] = c
+    # Plank-grained oak wagon bed + iron straps
+    kps.draw_wood_box(px, 5, 10, 42, 22, kps.WOOD_OAK, seed=50, horizontal=True)
+    for ix in (10, 23, 37):
+        for y in range(10, 23):
+            px[ix, y] = kps.IRON[1]; px[ix + 1, y] = kps.IRON[0]
+    # Hitch tongue on right
+    for x in range(43, 49):
+        px[x, 17] = kps.WOOD_OAK[2]; px[x, 18] = kps.WOOD_DARK[0]
+    # Spoked iron-rimmed wooden wheels
+    for wx in (12, 35):
+        wy = 25
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                dist = math.hypot(dx, dy)
+                if 4.0 <= dist <= 5.4:
+                    px[wx + dx, wy + dy] = kps.IRON[2 if (-dx - dy) > 0 else 0]
+                elif 2.0 <= dist < 4.0:
+                    if abs(dx) <= 1 or abs(dy) <= 1:
+                        px[wx + dx, wy + dy] = kps.WOOD_OAK[2 if (-dx - dy) > 0 else 1]
+                elif dist < 2.0:
+                    px[wx + dx, wy + dy] = kps.GOLD[2] if dist < 1.0 else kps.IRON[1]
+    return kps.material_outline(im, kps.OUT_WARM, 0.42)
 
 
 def spr_carved_stone_block(w=28, h=18, runic=False):
@@ -1073,9 +1264,9 @@ def build_foundry():
     im = place(im, oga_prop("wall_axe"), 36, 6, shadow=False)
     im = place(im, oga_prop("wall_sword"), 118, 7, shadow=False)
     im = place(im, oga_prop("torch_wall"), 148, 6, shadow=False)
-    im = place(im, spr_anvil(), 22, 58)
-    im = place(im, spr_anvil(), 74, 62)
-    im = place(im, spr_anvil(), 124, 58)
+    im = place(im, spr_anvil(hot_billet=True), 22, 58)
+    im = place(im, spr_anvil(hot_billet=False), 74, 62)
+    im = place(im, spr_anvil(hot_billet=True), 124, 58)
     im = place(im, spr_ore_crate((242, 196, 68)), 138, 24)
     im = place(im, spr_barrel(), 140, 78)
     im = place(im, spr_chest(), 14, 80)
@@ -2224,26 +2415,49 @@ def draw_northside_mines(ground, depth, th):
     d.line([(146, 168), (154, 182)], fill=rgba(WOOD["b"]), width=2)
     d.arc([142, 164, 152, 172], 190, 350, fill=rgba(st["hl"]), width=2)
 
-    # 3. Sculpted Stepped Basalt Runic Beacon Pedestal & Ornate Coal Brazier (NOT a flat block!)
-    # Wide chamfered base plinth
-    d.polygon([(46, 194), (50, 188), (80, 188), (84, 194)], fill=rgba(st["d"]), outline=rgba(OUTL))
-    # Tapered carved basalt body with corner bevels & warm recessed golden rune
-    d.polygon([(50, 188), (52, 167), (78, 167), (80, 188)], fill=rgba(st["b"]), outline=rgba(OUTL))
-    d.line([(53, 168), (51, 187)], fill=rgba(st["hl"]), width=2)
-    d.line([(77, 168), (79, 187)], fill=rgba(st["dd"]), width=2)
-    d.line([(52, 177), (78, 177)], fill=rgba(st["mortar"]))
-    # Carved glowing Dwarven rune
-    d.line([(65, 170), (65, 185)], fill=rgba(BRASS["b"]), width=2)
-    d.line([(60, 174), (65, 179), (70, 174)], fill=rgba(BRASS["l"]), width=1)
-    d.line([(61, 182), (65, 179), (69, 182)], fill=rgba(BRASS["d"]), width=1)
-    # Flared carved stone capital + curved wrought-iron fire bowl
-    d.polygon([(47, 167), (50, 161), (80, 161), (83, 167)], fill=rgba(st["l"]), outline=rgba(OUTL))
-    d.line([(50, 162), (79, 162)], fill=rgba(st["hl"]))
-    d.polygon([(50, 154), (80, 154), (76, 162), (54, 162)], fill=rgba((40, 44, 54)), outline=rgba(OUTL))
-    d.ellipse([50, 149, 80, 158], fill=rgba((62, 24, 16)), outline=rgba(OUTL))
-    # Glowing coal ember bed (live animated CraftPix flame renders cleanly on top in KragdurScene.qml!)
-    for ex_b, ey_b in [(56, 153), (62, 154), (68, 153), (73, 154)]:
-        d.rectangle([ex_b, ey_b, ex_b + 3, ey_b + 2], fill=rgba((242, 86, 22)))
+    # 3. Hand-Crafted Weathered Granite Runic Brazier (replaces flat grey trapezoid & 4 orange squares!)
+    braz = Image.new("RGBA", (42, 54), (0, 0, 0, 0))
+    bpx = braz.load()
+    _brng = random.Random(2370)
+    S_DD, S_D, S_M, S_L = kps.STONE
+    I_DD, I_D, I_M, I_L = kps.IRON
+    # Stepped weathered stone plinth & tapered masonry pillar
+    for y in range(20, 48):
+        hw = 17 if y >= 43 else (14 if y >= 24 else 16)
+        for x in range(21 - hw, 21 + hw):
+            if y in (24, 31, 38, 43) or (y >= 24 and (x + (y // 7) * 5) % 11 == 0):
+                bpx[x, y] = S_DD
+            else:
+                c = S_L if x < 14 else (S_M if x < 28 else S_D)
+                if _brng.random() < 0.14:
+                    c = S_D
+                bpx[x, y] = c
+    # Subtle chiseled recessed dwarven rune inlaid with tarnished gold
+    for ry in range(28, 40):
+        bpx[20, ry] = S_DD; bpx[21, ry] = kps.GOLD[2]
+    for dx in (1, 2, 3):
+        bpx[21 - dx, 33 - dx] = kps.GOLD[2]; bpx[21 + dx, 33 - dx] = kps.GOLD[1]
+        bpx[21 - dx, 35 + dx] = kps.GOLD[1]; bpx[21 + dx, 35 + dx] = kps.GOLD[0]
+    # Riveted wrought-iron fire bowl
+    for y in range(12, 21):
+        hw = int(14 - (y - 12) * 0.45)
+        for x in range(21 - hw, 21 + hw):
+            bpx[x, y] = I_L if x < 14 else (I_M if x < 26 else I_D)
+    for rx in (11, 17, 23, 29):
+        bpx[rx, 15] = I_L; bpx[rx, 16] = I_DD
+    # Dithered glowing ember coal heap
+    for y in range(8, 15):
+        for x in range(9, 33):
+            dist = math.hypot((x - 20.5) / 12.0, (y - 11.5) / 3.6)
+            if dist <= 1.0:
+                if dist < 0.45:
+                    bpx[x, y] = (246, 178, 62, 255) if (x + y) % 2 == 0 else (228, 102, 30, 255)
+                elif dist < 0.78:
+                    bpx[x, y] = (188, 64, 24, 255) if _brng.random() < 0.65 else (92, 34, 22, 255)
+                else:
+                    bpx[x, y] = (48, 32, 28, 255)
+    braz = kps.material_outline(braz, kps.OUT_COOL, 0.44)
+    layer_a.alpha_composite(braz, (44, 144))
     ca.paste_bottom_center(layer_a, ca.get_dungeon_object("barrel_crate_sack", trim=True, scale=0.85), 44, 206)
     ca.paste_bottom_center(layer_a, ca.get_dungeon_object("sacks_cluster_a", trim=True, scale=0.85), 148, 198)
     _composite_clipped(ground, layer_a, 76, DY_M)
@@ -2742,6 +2956,10 @@ def draw_waterfall_and_stamp_mill(ground, th, depth=None):
     d.line([(cx - 18, cy + 24), (cx + 16, cy + 24)], fill=rgba(wt["foam"], 230), width=2)
     for sx, sy in [(cx - 14, cy + 20), (cx - 4, cy + 22), (cx + 8, cy + 21), (cx + 18, cy + 23), (cx - 18, cy + 15)]:
         d.rectangle([sx, sy, sx + 2, sy + 1], fill=rgba((244, 252, 255), 220))
+    # Soften harsh black outlines & add subtle weathered grain across the stamp-millhouse & waterwheel
+    mill_crop = mill_layer.crop((860, 90, 966, 192))
+    mill_crop = kps.soften_black_outlines(mill_crop, kps.OUT_WARM, seed=892)
+    mill_layer.paste(mill_crop, (860, 90))
     _composite_clipped(ground, mill_layer, 0, DY_M)
     # Reconsidered 3D Depth: Y-sort Stamp-Millhouse (base_y=230) so it stands proudly in front of mountain cutaway!
     if depth is not None:
@@ -2994,19 +3212,47 @@ def draw_ore_trade_plaza(ground, depth, th):
         blade_cols=(th["blade_dark"], th["blade_mid"], th["blade_hi"]),
         center_xy=(cx, cy), center_r=19, warm_glow=True, seed=19,
     )
+    # Hand-crafted rough-hewn dwarven hearth fire pit (replaces 9 identical grey ovals!)
+    _frng = random.Random(2997)
+    gpx = ground.load()
+    for yy in range(cy - 18, cy + 19):
+        for xx in range(cx - 24, cx + 25):
+            dx, dy = xx - cx, yy - cy
+            d_o = math.hypot(dx / 21.5, dy / 15.0)
+            d_i = math.hypot(dx / 13.0, dy / 8.8)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.70, dx)
+                if d_o > 0.94:
+                    gpx[xx, yy] = (38, 40, 46, 255)
+                elif d_i > 1.0:
+                    # Irregular radial hearth stones with mortar gaps & warm inner firelight bounce
+                    seg = int((ang + math.pi) / (math.pi / 6.5))
+                    seg_n = int((math.atan2((dy + 1) / 0.70, dx + 1) + math.pi) / (math.pi / 6.5))
+                    if seg != seg_n:
+                        gpx[xx, yy] = (40, 40, 46, 255)
+                    else:
+                        lit = (-dx * 0.6 - dy) > 0
+                        base = 114 if lit else 86
+                        base += ((seg * 7) % 15) - 7
+                        if d_i < 1.18:
+                            # Warm firelight glow on inner stone rim
+                            gpx[xx, yy] = (min(255, base + 42), min(255, base + 12), max(0, base - 14), 255)
+                        else:
+                            gpx[xx, yy] = (base, base + 2, base + 6, 255)
+                else:
+                    # Ash bed & glowing dithered ember core
+                    if d_i < 0.45:
+                        gpx[xx, yy] = (232, 114, 34, 255) if (xx + yy) % 2 == 0 else (188, 64, 22, 255)
+                    elif d_i < 0.75:
+                        gpx[xx, yy] = (116, 40, 22, 255) if _frng.random() < 0.55 else (56, 30, 24, 255)
+                    else:
+                        gpx[xx, yy] = (46, 38, 36, 255) if _frng.random() < 0.7 else (72, 62, 58, 255)
     d = ImageDraw.Draw(ground, "RGBA")
-    d.ellipse([cx - 21, cy - 15, cx + 21, cy + 15], fill=rgba(STONE["d"]), outline=rgba(STONE["o"]), width=2)
-    for i_b, ang in enumerate(range(0, 360, 40)):
-        sx, sy = cx + int(17 * math.cos(math.radians(ang))), cy + int(12 * math.sin(math.radians(ang)))
-        sc = STONE["hl"] if i_b % 2 == 0 else STONE["l"]
-        d.ellipse([sx - 4, sy - 3, sx + 4, sy + 3], fill=rgba(sc), outline=rgba(STONE["o"]))
-        d.point((sx - 1, sy - 1), fill=rgba((238, 192, 128)))
-    d.ellipse([cx - 12, cy - 8, cx + 12, cy + 8], fill=rgba((48, 24, 20)))
-    # Charred cross-logs & glowing ember coals (live animated CraftPix flame renders cleanly on top in KragdurScene.qml!)
-    d.line([(cx - 8, cy + 2), (cx + 8, cy - 2)], fill=rgba(WOOD["dd"]), width=2)
-    d.line([(cx - 8, cy - 2), (cx + 8, cy + 2)], fill=rgba(WOOD["dd"]), width=2)
-    d.ellipse([cx - 7, cy - 4, cx + 7, cy + 4], fill=rgba((186, 56, 20)))
-    d.ellipse([cx - 4, cy - 2, cx + 4, cy + 2], fill=rgba((242, 124, 32)))
+    # Charred crossed timber logs with bark highlights
+    d.line([(cx - 10, cy + 3), (cx + 9, cy - 3)], fill=rgba((52, 34, 26)), width=2)
+    d.line([(cx - 9, cy - 3), (cx + 10, cy + 3)], fill=rgba((68, 44, 30)), width=2)
+    for ex, ey, ec in [(cx - 3, cy, (248, 178, 62)), (cx + 2, cy - 1, (244, 146, 44)), (cx, cy + 2, (252, 212, 104)), (cx + 5, cy + 1, (214, 82, 28))]:
+        d.point((ex, ey), fill=rgba(ec))
 
     for sx, sy, c1, items in [
         (px0 + 8,  py0 + 8,  (56, 126, 78),  [("iron", 4, 2), ("gold", 16, 2), ("lantern", 30, 2)]),

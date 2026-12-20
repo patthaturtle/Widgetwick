@@ -117,16 +117,21 @@ BaseVillager {
                 currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0;
                 isWorking = (jobType === "bake" || jobType === "tavern");
             } else if (villagerData.workSpots && villagerData.workSpots.length > 0) {
-                var ws = villagerData.workSpots[0];
+                var ws = villagerData.workSpots[villagerIndex % villagerData.workSpots.length];
                 if (ws.inMine && villagerData.workSpots.length > 1) ws = villagerData.workSpots[villagerData.workSpots.length - 1];
-                currentX = ws.x; currentY = ws.y; facingDirection = ws.dir || 0;
-                isWorking = true; isInsideMine = !!ws.inMine; activeMineLabel = ws.mineLabel || "";
+                if ((villagerIndex % 3 === 1) && villagerData.home) {
+                    currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0; isWorking = false;
+                    Qt.callLater(function() { root.chooseNextDestination(); });
+                } else {
+                    currentX = ws.x; currentY = ws.y; facingDirection = ws.dir || 0;
+                    isWorking = true; isInsideMine = !!ws.inMine; activeMineLabel = ws.mineLabel || "";
+                }
             } else if (villagerData.home) {
                 currentX = villagerData.home.x; currentY = villagerData.home.y;
             }
         }
         initialized = true;
-        decisionTimer.interval = 6500 + ((villagerIndex * 980) % 13000);
+        decisionTimer.interval = 3200 + ((villagerIndex * 820) % 8500);
         decisionTimer.start();
     }
 
@@ -216,8 +221,12 @@ BaseVillager {
             goToSpot(hpt.x, hpt.y, hpt.dir !== undefined ? hpt.dir : 3, keepWork, false, "");
             return;
         }
-        if (isWorking && Math.random() < (isInsideMine ? 0.45 : (isNightWatch ? 0.32 : 0.65))) return;
-        if (Math.random() < 0.88 && villagerData.workSpots && villagerData.workSpots.length > 0) {
+        if (isWorking && Math.random() < (isInsideMine ? 0.38 : (isNightWatch ? 0.28 : 0.40))) return;
+        var kComm = KragData.COMMUNITY_SPOTS || [];
+        if (kComm.length > 0 && Math.random() < 0.24) {
+            var kc = kComm[Math.floor(Math.random() * kComm.length)];
+            goToSpot(kc.x, kc.y, kc.dir !== undefined ? kc.dir : 0, true, false, "");
+        } else if (Math.random() < 0.88 && villagerData.workSpots && villagerData.workSpots.length > 0) {
             var ws = pickLocalSpot(villagerData.workSpots);
             goToSpot(ws.x, ws.y, ws.dir, true, !!ws.inMine, ws.mineLabel || "");
         } else if (villagerData.lunch) {
@@ -227,11 +236,11 @@ BaseVillager {
 
     Timer {
         id: decisionTimer
-        interval: 12000
+        interval: 8000
         running: root.simRunning && !root.isAway
         repeat: true
         onTriggered: {
-            interval = 9000 + Math.floor(Math.random() * 14000);
+            interval = 5800 + Math.floor(Math.random() * 8800);
             root.chooseNextDestination();
         }
     }

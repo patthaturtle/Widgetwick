@@ -28,6 +28,10 @@ BaseVillageScene {
         { x: 722, y: 344, col: 0, row: 0, hopRange: 10, phase: 0.5 },
         { x: 1026, y: 728, col: 1, row: 0, hopRange: 12, phase: 1.9 }
     ]
+    ambientPixelFx: [
+        { name: "crystal_shard", x: 1248, y: 184, scale: 0.38, opacity: 0.85, offset: 0 },
+        { name: "crystal_shard", x: 1188, y: 196, scale: 0.28, opacity: 0.72, mirrorX: true, offset: 11 }
+    ]
 
     snowExtraEntitiesFn: function() {
         var out = [];

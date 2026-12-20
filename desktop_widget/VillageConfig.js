@@ -1,6 +1,6 @@
 .pragma library
 
-// Single source of truth for asset resolution, canonical scaling, and the 6 Widgetwick realms.
+// Single source of truth for asset resolution, canonical scaling, and the 7 Widgetwick realms.
 var ASSET_ROOT = "file:///home/turtyl/Village/app/assets/";
 var ADDON_ROOT = "file:///home/turtyl/Village/app/addons/";
 
@@ -16,7 +16,7 @@ function addonUrl(relPath) {
     return ADDON_ROOT + relPath;
 }
 
-// Canonical world & pixel-art rendering constants shared across all 6 villages
+// Canonical world & pixel-art rendering constants shared across all 7 villages
 var WORLD_W = 1536.0;
 var WORLD_H = 864.0;
 var SOUTH_EXT_H = 256.0;
@@ -76,6 +76,14 @@ var LIGHTING_PROFILES = {
         midnightRgb: [10, 12, 16],
         eveningAlpha: 0.34,
         midnightAlpha: 0.44
+    },
+    mrglmire: {
+        dawnRgb: [16, 34, 48],
+        sunsetRgb: [232, 120, 46],
+        eveningRgb: [10, 26, 44],
+        midnightRgb: [6, 18, 34],
+        eveningAlpha: 0.50,
+        midnightAlpha: 0.62
     }
 };
 
@@ -132,7 +140,7 @@ var REALMS = [
         windowTitle: "Duskhollow Village",
         modalTitle: "Duskhollow Pack",
         assetPrefix: "duskhollow",
-        defaultCamera: { cx: 260, cy: 140 },
+        defaultCamera: { cx: 168, cy: 132 },
         hasMineCutaway: false,
         possessTargetId: "vagrant",
         vagrantSpawn: { x: 274, y: 292 },
@@ -161,6 +169,18 @@ var REALMS = [
         hasMineCutaway: false,
         possessTargetId: "malkor",
         vagrantSpawn: { x: 700, y: 336 },
+        districts: BASIC_DISTRICTS
+    },
+    {
+        id: "mrglmire",
+        label: "Mrglmire",
+        windowTitle: "Mrglmire Cove",
+        modalTitle: "Mrglmire Tribes",
+        assetPrefix: "mrglmire",
+        defaultCamera: { cx: 496, cy: 204 },
+        hasMineCutaway: false,
+        possessTargetId: "rrlglug",
+        vagrantSpawn: { x: 752, y: 444 },
         districts: BASIC_DISTRICTS
     }
 ];

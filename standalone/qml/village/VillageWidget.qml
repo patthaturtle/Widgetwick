@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Window
 import "../Singletons"
 import "VillageConfig.js" as Config
@@ -28,7 +29,7 @@ Item {
     property bool realmBarCollapsed: false
     property bool possessVagrant: false
     property string artPalette: "glade" // "glade" | "sunlit"
-    property string currentVillage: "main" // "main" | "elven" | "undercanopy" | "duskhollow" | "kragdur" | "vilewick"
+    property string currentVillage: "main" // "main" | "elven" | "undercanopy" | "duskhollow" | "kragdur" | "vilewick" | "mrglmire"
     property bool openRealmInAllView: false
     property bool _stateLoaded: false
     property bool externalWindowHost: false
@@ -263,28 +264,50 @@ Item {
     // 16:9 pixel map (960x540) full edge-to-edge viewport
     implicitWidth: 600 * root.s
     implicitHeight: Math.round(338 * root.s)
+    readonly property int cardRadius: Math.max(8, Math.min(18, Math.round(Theme.radiusWidget * Math.min(1.3, root.s))))
+    readonly property int viewportRadius: Math.max(5, root.cardRadius - 3)
 
     HoverHandler { id: hover }
 
     // ── 1. Card Backing ─────────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radiusWidget * root.s
+        radius: root.cardRadius
         color: "#181412"
         border.width: 1
         border.color: hover.hovered ? "#c2935e" : "#423024"
     }
 
-    // ── 2. Inline Desktop Widget Viewport ───────────────────────────────────
+    // ── 2. Inline Desktop Widget Viewport (True GPU Rounded-Corner Mask, Resize-Aware) ──
+    Item {
+        id: viewportMaskSource
+        anchors.fill: viewportBox
+        layer.enabled: true
+        visible: false
+
+        Rectangle {
+            anchors.fill: parent
+            radius: root.viewportRadius
+            color: "#ffffff"
+            antialiasing: true
+        }
+    }
+
     Rectangle {
         id: viewportBox
         anchors.fill: parent
         anchors.margins: 3
-        radius: (Theme.radiusWidget - 4) * root.s
+        radius: root.viewportRadius
         clip: true
         color: "#080c10"
-        border.width: 1
-        border.color: "#28845e3c"
+        layer.enabled: !root.isWindowed
+        layer.smooth: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: viewportMaskSource
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
 
         VillageViewportHost {
             id: cardHost
@@ -331,6 +354,16 @@ Item {
             onToggleRealmBarCollapsedRequested: root.realmBarCollapsed = !root.realmBarCollapsed
             onQuitAppRequested: root.quitStandaloneApp()
         }
+    }
+
+    // Crisp rounded inner brass rim drawn over the masked viewport corners
+    Rectangle {
+        anchors.fill: viewportBox
+        radius: root.viewportRadius
+        color: "transparent"
+        border.width: 1
+        border.color: hover.hovered ? "#68c2935e" : "#38845e3c"
+        z: 10
     }
 
     // ── 3. Togglable Expanded Workspace Window ──────────────────────────────

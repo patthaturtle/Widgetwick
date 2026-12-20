@@ -27,10 +27,13 @@ Item {
     signal visitorTradeChatter(var trip, real sx, real sy)
     signal visitorDeparted(var trip)
 
+    readonly property int frameW: (root.tripData && root.tripData.frameW) ? root.tripData.frameW : 16
+    readonly property int frameH: (root.tripData && root.tripData.frameH) ? root.tripData.frameH : 20
+
     x: currentX - width / 2
     y: currentY - height + 4
-    width: 20
-    height: 24
+    width: Math.round(frameW * 1.25)
+    height: Math.round(frameH * 1.25)
     z: Math.round(currentY)
 
     function navigateToPoint(destPt, dir) {
@@ -89,8 +92,8 @@ Item {
     }
 
     Item {
-        width: 16
-        height: 20
+        width: root.frameW
+        height: root.frameH
         anchors.centerIn: parent
         clip: true
         scale: 1.25
@@ -100,8 +103,8 @@ Item {
             source: root.tripData ? root.tripData.sprite : ""
             smooth: false
             fillMode: Image.Pad
-            x: -root.currentFrame * 16
-            y: -root.facingDirection * 20
+            x: -root.currentFrame * root.frameW
+            y: -root.facingDirection * root.frameH
         }
     }
 

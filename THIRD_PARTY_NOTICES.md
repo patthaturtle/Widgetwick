@@ -61,6 +61,11 @@ standalone assets.
   - Source: https://opengameart.org/content/winter-birds
   - License: **CC0 1.0 Public Domain**
 
+### pixelfx Animated Ambient Overlays (MIT License)
+- **pixelfx** — Created by **Patch** and **Hugo Duprez**
+  - License: **MIT License** (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez; full text packaged at `app/assets/pixelfx/LICENSE.txt` inside `assets.rcc`).
+  - Curated subset of 10 ambient sprite strips (`bat`, `crystal_shard`, `fish_school`, `frog`, `ghost`, `jellyfish`, `rune_circle`, `spark_arc`, `spirit_flame`, `wisp`) used across the 7 realms.
+
 ---
 
 ## 3. Live Weather, News & Deals Data Feeds

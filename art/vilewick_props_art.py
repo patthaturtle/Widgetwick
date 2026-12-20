@@ -16,6 +16,13 @@ from PIL import Image, ImageDraw
 
 OUT = (16, 17, 20, 255)
 
+try:
+    from character_style import selective_outline
+    import prop_style as ps
+except ImportError:  # imported as art.vilewick_props_art
+    from art.character_style import selective_outline
+    from art import prop_style as ps
+
 
 def _shadow_ellipse(d, box, alpha=135):
     d.ellipse(box, fill=(10, 11, 14, alpha))
@@ -108,106 +115,198 @@ def draw_treasure_chest(open_gold=False):
 
 
 def draw_gold_hoard(size="big"):
-    """Rich 3D shaded gold-coin mound studded with coins, gems & chalices (replaces flat triangles!)."""
+    """Hand-pixelled asymmetric gold coin mound with dithered shading, stray floor coins & subtle gems."""
+    import random as _r
     w, h = (42, 26) if size == "big" else (28, 19)
+    rng = _r.Random(101 if size == "big" else 202)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [1, h - 9, w - 2, h - 1], 145)
+    px = im.load()
+    ps.soft_ground_shadow(im, 2, h - 8, w - 3, h - 1, 115)
 
-    g_sh = (138, 92, 22, 255)
-    g_mid = (206, 154, 42, 255)
-    g_hi = (248, 212, 86, 255)
-    g_sp = (255, 246, 186, 255)
+    G_DD, G_D, G_M, G_L = ps.GOLD
+    G_SP = (248, 232, 162, 255)
+    cx = w * 0.48
+    peak_y = 4 if size == "big" else 4
+    base_y = h - 4
 
-    # Stepped coin-pile silhouette
-    d.polygon([(3, h - 4), (w // 4, 7), (w // 2, 3), (w * 3 // 4, 8), (w - 4, h - 4)], fill=g_sh, outline=OUT)
-    d.polygon([(6, h - 5), (w // 4 + 2, 9), (w // 2, 5), (w * 3 // 4 - 2, 10), (w - 7, h - 5)], fill=g_mid)
-    # Textured individual overlapping coins with top highlights
-    step = 4
-    for row_y in range(8, h - 5, 3):
-        frac = (row_y - 4) / max(1, (h - 8))
-        span = int((w // 2 - 4) * min(1.0, frac + 0.25))
-        for cx in range(w // 2 - span, w // 2 + span, step):
-            col = g_hi if ((cx + row_y) % 3 != 0) else g_mid
-            d.ellipse([cx - 2, row_y - 1, cx + 2, row_y + 1], fill=col, outline=g_sh)
-            if (cx * 7 + row_y * 3) % 5 == 0:
-                d.point((cx - 1, row_y - 1), fill=g_sp)
+    # Asymmetric organic coin pile silhouette + top-left lit dithered coin clusters
+    for y in range(peak_y, base_y + 1):
+        t = (y - peak_y) / max(1.0, base_y - peak_y)
+        half_w = (w * 0.44) * (t ** 0.72) + 2.0
+        skew = math.sin(t * 4.5) * 1.6 + (1.2 if t > 0.5 else -0.6)
+        x0 = max(2, int(cx - half_w + skew))
+        x1 = min(w - 3, int(cx + half_w + skew * 0.6))
+        for x in range(x0, x1 + 1):
+            # Bumpiness along top edge
+            if y == peak_y and abs(x - cx) > 2:
+                continue
+            nx = (x - cx) / max(1.0, half_w)
+            light = -0.55 * nx - 0.55 * (t - 0.4) + ps.bayer2(x, y) * 0.25
+            # Coin-sized sparkle clusters
+            coin_hi = ((x * 3 + y * 5) % 7 == 0)
+            if light > 0.36 or (coin_hi and light > 0.05):
+                c = G_L
+            elif light > -0.06:
+                c = G_M
+            elif light > -0.42:
+                c = G_D
+            else:
+                c = G_DD
+            if rng.random() < 0.06 and light > 0.1:
+                c = G_SP
+            px[x, y] = c
 
-    # Embedded ruby, emerald & sapphire jewels + gleaming goblet on big mounds
-    d.rectangle([w // 2 - 6, h - 11, w // 2 - 4, h - 9], fill=(224, 46, 68, 255), outline=OUT)
-    d.point((w // 2 - 5, h - 11), fill=(255, 198, 206, 255))
-    d.rectangle([w // 2 + 4, h - 10, w // 2 + 6, h - 8], fill=(54, 218, 126, 255), outline=OUT)
-    d.point((w // 2 + 5, h - 10), fill=(214, 255, 228, 255))
+    # Subtle stray coins spilled onto floor around the mound
+    for sx, sy in ([(4, base_y), (7, base_y + 1), (w - 6, base_y), (w - 9, base_y + 1), (13, base_y + 1)]
+                   if size == "big" else [(3, base_y), (w - 5, base_y), (w - 8, base_y + 1)]):
+        if 1 <= sx < w - 1 and 1 <= sy < h - 1:
+            px[sx, sy] = G_M
+            px[sx + 1, sy] = G_D
+
+    # Subtle faceted jewels (muted crimson/emerald/sapphire, no harsh black box)
+    def gem(gx, gy, d_col, m_col, l_col):
+        if 2 <= gx < w - 2 and 2 <= gy < h - 2:
+            px[gx, gy] = l_col; px[gx + 1, gy] = m_col
+            px[gx, gy + 1] = m_col; px[gx + 1, gy + 1] = d_col
+
+    gem(w // 2 - 6, h - 10, (108, 28, 38, 255), (176, 48, 62, 255), (236, 152, 160, 255))
+    gem(w // 2 + 4, h - 9, (28, 96, 62, 255), (56, 158, 98, 255), (168, 228, 186, 255))
     if size == "big":
-        d.rectangle([w // 2 - 1, 5, w // 2 + 2, 8], fill=(74, 174, 248, 255), outline=OUT)
-        d.point((w // 2, 5), fill=(220, 244, 255, 255))
-        # Tiny tipped golden chalice on left slope
-        d.rectangle([9, 12, 13, 16], fill=g_hi, outline=OUT)
-        d.line([10, 13, 12, 13], fill=g_sp)
-    return im
+        gem(w // 2 - 1, 7, (34, 72, 126, 255), (68, 128, 196, 255), (186, 218, 246, 255))
+        # Tipped gold chalice nestled on left slope
+        for dy in range(4):
+            for dx in range(4):
+                px[9 + dx, 13 + dy] = G_L if dy == 0 else (G_M if dx < 3 else G_D)
+        px[10, 14] = G_SP
+    return ps.material_outline(im, ps.OUT_WARM, 0.42)
 
 
 def draw_gold_bullion_pallet():
-    """30x22 stacked shiny gold bullion bars on a reinforced oak pallet."""
+    """30x22 weathered oak pallet with slightly uneven stack of shaded gold ingots."""
     im = Image.new("RGBA", (30, 22), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [1, 14, 28, 21], 145)
-    # Oak pallet base
-    d.rectangle([2, 13, 27, 19], fill=(102, 66, 36, 255), outline=OUT)
-    d.line([3, 15, 26, 15], fill=(142, 96, 54, 255))
-    d.rectangle([4, 17, 7, 20], fill=(74, 46, 24, 255), outline=OUT)
-    d.rectangle([22, 17, 25, 20], fill=(74, 46, 24, 255), outline=OUT)
+    px = im.load()
+    ps.soft_ground_shadow(im, 2, 15, 27, 21, 110)
 
-    def draw_bar(bx, by):
-        d.polygon([(bx, by + 4), (bx + 2, by), (bx + 9, by), (bx + 11, by + 4)], fill=(212, 162, 46, 255), outline=OUT)
-        d.line([bx + 2, by + 1, bx + 8, by + 1], fill=(255, 236, 136, 255))
-        d.line([bx + 1, by + 3, bx + 10, by + 3], fill=(154, 108, 26, 255))
+    W_DD, W_D, W_M, W_L = ps.WOOD_DARK
+    ps.draw_wood_box(px, 3, 14, 26, 18, ps.WOOD_DARK, seed=31, horizontal=True)
+    # Pallet feet
+    for fx in (4, 5, 6, 23, 24, 25):
+        px[fx, 19] = W_DD; px[fx, 20] = W_DD
+    px[5, 19] = W_D; px[24, 19] = W_D
 
-    # Bottom row of 2 bars + middle row + crown bar on top
-    draw_bar(4, 10)
-    draw_bar(15, 10)
-    draw_bar(7, 6)
-    draw_bar(13, 6)
-    draw_bar(10, 2)
-    return im
+    G_DD, G_D, G_M, G_L = ps.GOLD
+    G_SP = (248, 234, 168, 255)
+
+    def ingot(bx, by):
+        for y in range(by, by + 5):
+            inset = max(0, 2 - (y - by))
+            for x in range(bx + inset, bx + 11 - inset):
+                if y == by:
+                    px[x, y] = G_SP if x < bx + 6 else G_L
+                elif y == by + 1:
+                    px[x, y] = G_L if x < bx + 8 else G_M
+                elif y == by + 4:
+                    px[x, y] = G_DD
+                else:
+                    px[x, y] = G_M if x < bx + 8 else G_D
+
+    ingot(4, 10); ingot(15, 10)
+    ingot(6, 6); ingot(14, 6)
+    ingot(10, 2)
+    return ps.material_outline(im, ps.OUT_WARM, 0.42)
 
 
 def draw_velvet_pedestal(relic="crown"):
-    """24x32 carved stone & crimson-gold velvet-draped display pedestal holding a dark-overlord relic."""
+    """24x32 carved stone plinth with folded crimson velvet drape and shaded dark-overlord relic."""
     im = Image.new("RGBA", (24, 32), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [2, 24, 21, 31], 150)
-    # Stepped granite plinth
-    d.rectangle([3, 23, 20, 28], fill=(76, 80, 86, 255), outline=OUT)
-    d.line([4, 24, 19, 24], fill=(118, 124, 134, 255))
-    d.rectangle([5, 13, 18, 24], fill=(64, 68, 74, 255), outline=OUT)
-    d.line([7, 14, 7, 23], fill=(98, 104, 114, 255))
-    # Crimson velvet cushion drape with gold tassels
-    d.polygon([(4, 10), (19, 10), (20, 17), (16, 21), (7, 21), (3, 17)], fill=(152, 34, 48, 255), outline=OUT)
-    d.polygon([(6, 11), (17, 11), (17, 16), (6, 16)], fill=(192, 52, 66, 255))
-    d.line([5, 17, 18, 17], fill=(236, 192, 74, 255))
-    d.point((7, 20), fill=(246, 214, 108, 255))
-    d.point((16, 20), fill=(246, 214, 108, 255))
+    px = im.load()
+    ps.soft_ground_shadow(im, 3, 24, 20, 31, 115)
+
+    S_DD, S_D, S_M, S_L = ps.STONE
+    C_DD, C_D, C_M, C_L = ps.CRIMSON
+    G_DD, G_D, G_M, G_L = ps.GOLD
+
+    # Stepped carved granite plinth with chiseled bevels & subtle wear
+    for y in range(23, 29):
+        for x in range(4, 20):
+            if y == 23:
+                px[x, y] = S_L if x < 14 else S_M
+            elif y == 28:
+                px[x, y] = S_DD
+            else:
+                px[x, y] = S_M if x < 12 else S_D
+    px[6, 26] = S_DD; px[17, 25] = S_DD  # stone pits
+    for y in range(14, 23):
+        for x in range(6, 18):
+            if x == 6 or x == 7:
+                px[x, y] = S_L if y < 18 else S_M
+            elif x >= 16:
+                px[x, y] = S_DD
+            else:
+                px[x, y] = S_M if (x + y) % 5 else S_D
+
+    # Draped crimson velvet cushion with vertical cloth folds & aged gold trim
+    for y in range(10, 21):
+        hw = 7 if y < 16 else max(4, 7 - (y - 15))
+        for x in range(12 - hw, 12 + hw):
+            fold = math.sin((x - 5) * 1.1)
+            if y == 10:
+                px[x, y] = C_L if x < 14 else C_M
+            elif y == 17:
+                px[x, y] = G_L if x < 12 else G_M
+            elif y == 18:
+                px[x, y] = G_D
+            else:
+                if fold > 0.35 and x < 15:
+                    px[x, y] = C_L
+                elif fold < -0.35 or x > 15:
+                    px[x, y] = C_DD if y > 15 else C_D
+                else:
+                    px[x, y] = C_M
+    # Gold corner tassels
+    px[7, 20] = G_L; px[7, 21] = G_D
+    px[16, 20] = G_M; px[16, 21] = G_DD
 
     if relic == "crown":
-        # Spiked dark-gold Overlord Crown with glowing ruby
-        d.polygon([(6, 11), (6, 4), (9, 8), (12, 2), (15, 8), (18, 4), (18, 11)], fill=(224, 174, 52, 255), outline=OUT)
-        d.line([7, 10, 17, 10], fill=(255, 234, 132, 255))
-        d.rectangle([11, 7, 13, 9], fill=(232, 48, 72, 255))
-        d.point((12, 7), fill=(255, 204, 214, 255))
+        for x in range(7, 17):
+            px[x, 10] = G_D; px[x, 9] = G_M; px[x, 8] = G_L if x < 13 else G_M
+        for sx, h_ in [(7, 4), (11, 6), (12, 6), (16, 4)]:
+            for yy in range(9 - h_, 9):
+                px[sx, yy] = G_L if sx < 13 else G_M
+        px[8, 7] = G_M; px[15, 7] = G_D
+        # Ruby center
+        px[11, 8] = (212, 64, 78, 255); px[12, 8] = (148, 32, 46, 255); px[11, 7] = (244, 174, 180, 255)
     elif relic == "orb":
-        # Glowing emerald arcane orb in brass claw mount
-        d.ellipse([7, 3, 16, 12], fill=(42, 168, 104, 255), outline=OUT)
-        d.ellipse([8, 4, 15, 11], fill=(82, 236, 148, 255))
-        d.ellipse([9, 5, 12, 8], fill=(210, 255, 224, 255))
-        d.line([8, 12, 15, 12], fill=(224, 178, 62, 255))
+        # Lit jade/emerald orb in iron prongs
+        for y in range(3, 11):
+            for x in range(8, 16):
+                nx, ny = (x - 11.5) / 3.8, (y - 6.8) / 3.8
+                if nx * nx + ny * ny <= 1.0:
+                    l = -0.6 * nx - 0.7 * ny
+                    if l > 0.55:
+                        px[x, y] = (196, 238, 206, 255)
+                    elif l > 0.1:
+                        px[x, y] = (92, 186, 132, 255)
+                    elif l > -0.35:
+                        px[x, y] = (48, 128, 86, 255)
+                    else:
+                        px[x, y] = (28, 74, 54, 255)
+        for x in range(9, 15):
+            px[x, 11] = G_M
+        px[9, 10] = G_L; px[14, 10] = G_D
     else:
-        # Jeweled royal ruby scepter resting at an angle
-        d.line([6, 12, 17, 3], fill=OUT, width=4)
-        d.line([6, 12, 17, 3], fill=(224, 174, 52, 255), width=2)
-        d.ellipse([14, 1, 20, 7], fill=(226, 48, 72, 255), outline=OUT)
-        d.point((16, 3), fill=(255, 214, 222, 255))
-    return im
+        # Angled scepter
+        for i in range(10):
+            sx, sy = 7 + i, 11 - i
+            px[sx, sy] = G_L if i < 6 else G_M
+            if sy + 1 < 13:
+                px[sx, sy + 1] = G_D
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if abs(dx) + abs(dy) <= 1:
+                    px[16 + dx, 3 + dy] = (178, 48, 62, 255)
+        px[15, 2] = (238, 164, 172, 255)
+    return ps.material_outline(im, ps.OUT_COOL, 0.44)
 
 
 def draw_candelabra():
@@ -515,34 +614,47 @@ def draw_round_table(style="dorm", size=24):
 
 
 def draw_cloak_rack():
-    """58x26 carved oak wall cloak rack with 4 shaded draped hooded cloaks & silver clasps."""
-    im = Image.new("RGBA", (58, 26), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    # Wall timber bar & iron brackets
-    d.rectangle([1, 2, 56, 6], fill=(116, 76, 42, 255), outline=OUT)
-    d.line([2, 3, 55, 3], fill=(162, 112, 66, 255))
-    for bx in (4, 51):
-        d.rectangle([bx, 1, bx + 2, 7], fill=(78, 84, 94, 255), outline=OUT)
+    """68x32 weathered timber rack draped with 4 folded, muted-tone minion cloaks."""
+    im = Image.new("RGBA", (68, 32), (0, 0, 0, 0))
+    px = im.load()
+    ps.soft_ground_shadow(im, 4, 26, 63, 31, 95)
 
+    W_DD, W_D, W_M, W_L = ps.WOOD_OAK
+    # Top rail & wall brackets
+    ps.draw_wood_box(px, 4, 4, 63, 6, ps.WOOD_OAK, seed=41, horizontal=True)
+    for bx in (7, 58):
+        for y in range(2, 10):
+            px[bx, y] = W_D; px[bx + 1, y] = W_M; px[bx + 2, y] = W_DD
+
+    # 4 muted minion cloaks with soft vertical cloth folds
     cloaks = [
-        (204, 54, 68),   # Midnight Crimson
-        (164, 68, 210),  # Abyssal Violet
-        (58, 184, 114),  # Slime Emerald
-        (60, 176, 224),  # Arcane Cyan
+        (11, (148, 46, 54)),
+        (25, (108, 62, 138)),
+        (39, (56, 122, 74)),
+        (53, (56, 106, 148)),
     ]
-    for ci, (r, g, b) in enumerate(cloaks):
-        cx = 6 + ci * 13
-        dark = (max(0, r - 64), max(0, g - 64), max(0, b - 64), 255)
-        hi = (min(255, r + 52), min(255, g + 52), min(255, b + 52), 255)
-        # Wooden peg
-        d.rectangle([cx + 4, 4, cx + 6, 7], fill=(162, 114, 66, 255), outline=OUT)
-        # Draped trapezoidal hooded cloak with fold shading!
-        d.polygon([(cx + 2, 7), (cx + 8, 7), (cx + 10, 23), (cx, 23)], fill=(r, g, b, 255), outline=OUT)
-        d.polygon([(cx + 6, 8), (cx + 8, 8), (cx + 9, 22), (cx + 6, 22)], fill=dark)
-        d.line([cx + 3, 9, cx + 2, 21], fill=hi)
-        # Silver cloak clasp at collar
-        d.rectangle([cx + 4, 8, cx + 6, 9], fill=(224, 230, 240, 255))
-    return im
+    for idx, (cx, rgb) in enumerate(cloaks):
+        dd, d, m, l = ps.ramp4(rgb)
+        # Brass peg
+        px[cx, 3] = ps.GOLD[3]; px[cx + 1, 3] = ps.GOLD[1]
+        hem = 26 + (idx % 2)
+        for y in range(7, hem):
+            t = (y - 7) / max(1.0, hem - 7)
+            hw = int(2 + t * 3.5)
+            for x in range(cx - hw, cx + hw + 1):
+                if y == hem - 1:
+                    px[x, y] = dd
+                elif x <= cx - hw + 1:
+                    px[x, y] = l if y < hem - 4 else m
+                elif x >= cx + hw - 1:
+                    px[x, y] = dd
+                elif (x - cx) == 1:
+                    px[x, y] = d
+                else:
+                    px[x, y] = m if (x + y) % 5 else d
+        # Gold clasp at collar
+        px[cx, 8] = ps.GOLD[3]; px[cx + 1, 8] = ps.GOLD[2]
+    return ps.material_outline(im, ps.OUT_WARM, 0.42)
 
 
 def draw_spike_pad():
@@ -574,62 +686,163 @@ def draw_spike_pad():
 # EXISTING HAND-CRAFTED PROPS (ENHANCED SHADING & STRUCTURE!)
 # =========================================================================
 
+def _bayer2(x, y):
+    return ((0, 2, 3, 1)[(x & 1) + 2 * (y & 1)]) / 4.0 - 0.375
+
+
 def draw_grand_cauldron():
-    """64x54 hammered cast-iron cauldron over glowing red-orange hearth coals with swirling brew & ladle."""
-    im = Image.new("RGBA", (64, 54), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    """64x54 hand-shaded cast-iron doom cauldron.
 
-    # 1. Grounded ash & glowing coal hearth ring beneath legs
-    d.ellipse([6, 36, 57, 52], fill=(24, 22, 24, 255), outline=OUT)
-    d.ellipse([12, 39, 51, 49], fill=(92, 34, 18, 255))
-    d.line([14, 42, 48, 47], fill=(56, 34, 22, 255), width=3)
-    d.line([16, 47, 46, 41], fill=(68, 42, 26, 255), width=3)
-    for ex, ey, col in [
-        (20, 44, (238, 92, 28, 255)), (27, 45, (255, 168, 44, 255)),
-        (34, 44, (255, 214, 78, 255)), (41, 45, (238, 102, 32, 255)),
-        (24, 41, (255, 134, 34, 255)), (37, 42, (255, 152, 42, 255)),
-    ]:
-        d.ellipse([ex - 3, ey - 2, ex + 3, ey + 2], fill=col)
+    Built from a lit sphere-normal model (key light top-left, ember bounce from below) quantised
+    to a 5-tone iron ramp with ordered dither, then given deliberate flaws: a lopsided belly,
+    a dented + rust-patched side, uneven rivets, a chipped rim, a rope-wrapped handle opposite
+    a snapped one, mismatched legs, soot streaks and a crooked ladle."""
+    import random as _r
+    import numpy as np
+    rng = _r.Random(66)
+    W, H = 64, 54
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    IRON = [(18, 19, 25), (33, 35, 45), (52, 56, 69), (80, 87, 102), (126, 136, 152)]
+    EMBER = [(120, 38, 20), (214, 82, 26), (255, 150, 40), (255, 214, 96)]
 
-    # 2. Sturdy curved cast-iron legs
-    d.polygon([(15, 38), (20, 38), (18, 47), (13, 47)], fill=(44, 46, 52, 255), outline=OUT)
-    d.polygon([(44, 38), (49, 38), (51, 47), (46, 47)], fill=(44, 46, 52, 255), outline=OUT)
-    d.polygon([(30, 40), (34, 40), (34, 49), (30, 49)], fill=(36, 38, 44, 255), outline=OUT)
+    def put(x, y, c):
+        if 0 <= x < W and 0 <= y < H:
+            px[x, y] = (*c[:3], 255)
 
-    # 3. Heavy bolted side ring-handles
-    d.arc([3, 18, 14, 30], 70, 290, fill=(96, 102, 112, 255), width=2)
-    d.arc([50, 18, 61, 30], 250, 110, fill=(96, 102, 112, 255), width=2)
+    # --- hearth: scorched stones + irregular log pile + embers (not a clean ellipse) ---
+    for y in range(36, 53):
+        for x in range(4, 60):
+            nx, ny = (x - 31.5) / 27.5, (y - 45) / 8.0
+            r = nx * nx + ny * ny + 0.12 * math.sin(x * 0.9) + 0.08 * math.sin(y * 1.7 + x * 0.3)
+            if r < 1.0:
+                tone = (30, 27, 28) if r < 0.55 else (52, 48, 46)
+                if rng.random() < 0.12:
+                    tone = (70, 64, 60)
+                put(x, y, tone)
+    for lx0, ly0, lx1, ly1 in [(14, 47, 30, 43), (34, 43, 49, 47), (22, 49, 42, 49)]:
+        n = max(abs(lx1 - lx0), abs(ly1 - ly0))
+        for i in range(n + 1):
+            x = lx0 + (lx1 - lx0) * i // n; y = ly0 + (ly1 - ly0) * i // n
+            put(x, y, (74, 46, 28)); put(x, y + 1, (44, 28, 20))
+            if i % 3 == 0:
+                put(x, y - 1, (104, 66, 38))
+    for ex, ey in [(19, 46), (26, 47), (33, 45), (40, 47), (45, 45), (29, 50), (37, 49), (23, 44)]:
+        c = EMBER[rng.randint(0, 3)]
+        put(ex, ey, c); put(ex + 1, ey, EMBER[max(0, EMBER.index(c) - 1)])
+        if rng.random() < 0.5:
+            put(ex, ey - 1, EMBER[min(3, EMBER.index(c) + 1)])
 
-    # 4. Rounded cast-iron belly with 3-tone metallic shading + warm firelight bounce at bottom
-    d.ellipse([8, 12, 55, 44], fill=(38, 40, 46, 255), outline=OUT, width=2)
-    d.ellipse([11, 14, 47, 40], fill=(54, 58, 66, 255))
-    d.ellipse([13, 16, 33, 33], fill=(74, 80, 90, 255))
-    d.arc([13, 18, 30, 34], 140, 225, fill=(116, 124, 138, 255), width=2)
-    d.arc([14, 29, 49, 42], 20, 160, fill=(198, 92, 34, 255), width=2)
-    d.arc([10, 15, 53, 27], 10, 170, fill=(28, 30, 36, 255), width=2)
-    for rx in range(15, 50, 6):
-        ry = 24 + int(math.sin((rx - 12) / 38.0 * math.pi) * 3)
-        d.rectangle([rx, ry, rx + 1, ry + 1], fill=(124, 132, 146, 255))
+    # --- legs: three uneven cast stubs, one cracked + shimmed with a stone ---
+    for lx, ly0, ly1, wdt in [(15, 37, 46, 4), (45, 38, 47, 4), (29, 40, 49, 4)]:
+        for y in range(ly0, ly1):
+            for dx in range(wdt - (1 if y > ly1 - 3 else 0)):
+                put(lx + dx + (1 if y > ly1 - 3 else 0) * (-1 if lx < 30 else 1), y, IRON[1] if dx else IRON[2])
+        put(lx, ly1 - 1, IRON[0]); put(lx + wdt - 1, ly1 - 1, IRON[0])
+    put(46, 44, IRON[0]); put(46, 45, IRON[0])      # crack
+    for sx in (44, 45, 46, 47):
+        put(sx, 47, (96, 92, 88)); put(sx, 48, (62, 58, 56))   # shim stone
 
-    # 5. Thick rolled cast-iron rim
-    d.ellipse([7, 6, 56, 24], fill=(64, 68, 76, 255), outline=OUT, width=2)
-    d.ellipse([10, 8, 53, 21], fill=(28, 32, 34, 255), outline=(96, 104, 114, 255))
+    # --- belly: lit sphere, lopsided (heavier on the right), dithered 5-tone ramp ---
+    cx, cy, rx, ry = 31.0, 28.0, 23.0, 15.5
+    light = np.array([-0.55, -0.65, 0.52]); light /= np.linalg.norm(light)
+    belly = {}
+    for y in range(12, 45):
+        for x in range(7, 58):
+            sk = 0.9 * math.sin(y * 0.35)                # hammered-wobble
+            nx = (x - cx - sk) / (rx + (1.5 if x > cx else -0.5))
+            ny = (y - cy) / ry
+            rr = nx * nx + ny * ny
+            if rr > 1.0:
+                continue
+            nz = math.sqrt(max(0.0, 1.0 - rr))
+            n = np.array([nx, ny, nz])
+            lam = float(np.dot(n, light))
+            bounce = max(0.0, ny) ** 1.5 * 0.55
+            v = 0.46 + 0.62 * lam + bounce * 0.10
+            v += _bayer2(x, y) * 0.07
+            idx = int(max(0, min(4, round(v * 4.0 - 0.1))))
+            c = IRON[idx]
+            if bounce > 0.28 and idx <= 2:
+                c = tuple(min(255, int(c[i] + (60, 22, 4)[i] * bounce * 2.4)) for i in range(3))
+            belly[(x, y)] = c
+            put(x, y, c)
+    # dented, rust-patched left shoulder (ragged blobs, not squares)
+    for (rx0, ry0, rr_) in [(17, 27, 4.2), (22, 35, 3.2)]:
+        for y in range(int(ry0 - 6), int(ry0 + 7)):
+            for x in range(int(rx0 - 6), int(rx0 + 7)):
+                d_ = math.hypot(x - rx0, y - ry0) + 1.3 * math.sin(x * 1.9 + y * 1.3)
+                if d_ < rr_ and (x, y) in belly:
+                    put(x, y, (132, 72, 36) if d_ < rr_ * 0.55 and (x + y) % 3 else (92, 48, 28))
+    for x, y in [(37, 33), (40, 36), (44, 31), (28, 39), (14, 31), (35, 38), (46, 35)]:
+        if (x, y) in belly:
+            put(x, y, (126, 66, 34))
+    # dark dent crescent
+    for x, y in [(39, 24), (40, 23), (41, 23), (42, 24)]:
+        put(x, y, IRON[1])
+    for x, y in [(39, 25), (40, 25), (41, 25)]:
+        put(x, y, IRON[4])
+    # soot streaks climbing from the fire
+    for sx0, sy0, ln in [(25, 43, 9), (36, 44, 12), (47, 42, 6), (31, 44, 5)]:
+        for k in range(ln):
+            if (sx0, sy0 - k) in belly:
+                put(sx0 + (k // 5), sy0 - k, IRON[0] if k % 3 else IRON[1])
+    # rivet band: uneven spacing, one missing, one popped
+    band_y = lambda x: 25 + int(round(2.2 * math.sin((x - 8) / 50.0 * math.pi)))
+    for x in (11, 15, 20, 24, 30, 36, 39, 44, 50):
+        y = band_y(x)
+        put(x, y, IRON[4] if x != 39 else IRON[0]); put(x, y + 1, IRON[0])
+    for x in range(9, 56):
+        put(x, band_y(x) - 1, IRON[1])
 
-    # 6. Swirling multi-tone bubbling emerald-lime brew
-    d.ellipse([12, 9, 51, 20], fill=(56, 168, 52, 255))
-    d.ellipse([15, 10, 48, 18], fill=(92, 224, 68, 255))
-    d.arc([18, 11, 44, 17], 15, 240, fill=(158, 255, 106, 255), width=2)
-    for bx, by, br in [(22, 13, 2), (34, 15, 3), (42, 13, 2), (28, 11, 2)]:
-        d.ellipse([bx - br, by - br, bx + br, by + br], fill=(178, 255, 128, 255), outline=(54, 148, 48, 255))
-        d.point((bx - 1, by - 1), fill=(242, 255, 224, 255))
-
-    # 7. Carved wooden stirring ladle poking out of the right side
-    d.line([36, 14, 52, 2], fill=OUT, width=5)
-    d.line([36, 14, 52, 2], fill=(138, 92, 52, 255), width=3)
-    d.line([37, 13, 51, 2], fill=(178, 126, 74, 255), width=1)
-    d.line([20, 22, 20, 28], fill=(116, 244, 84, 255), width=2)
-    d.point((20, 29), fill=(178, 255, 128, 255))
-    return im
+    # --- rim: thick rolled lip with a chip taken out ---
+    rim_c, rim_rx, rim_ry = (31.0, 11.5), 25.0, 8.5
+    for y in range(3, 20):
+        for x in range(5, 60):
+            nx = (x - rim_c[0]) / rim_rx; ny = (y - rim_c[1]) / rim_ry
+            rr = nx * nx + ny * ny
+            if 0.62 < rr <= 1.0:
+                lam = -0.7 * nx - 0.8 * ny
+                idx = 2 + (1 if lam > 0.35 else 0) + (1 if lam > 0.8 else 0) - (1 if lam < -0.5 else 0)
+                put(x, y, IRON[max(0, min(4, idx))])
+    for x, y in [(49, 9), (50, 9), (50, 10), (49, 10), (51, 11)]:
+        put(x, y, IRON[0]); 
+    for x, y in [(48, 9), (51, 10)]:
+        put(x, y, IRON[4])
+    # --- brew surface ---
+    for y in range(5, 18):
+        for x in range(8, 56):
+            nx = (x - rim_c[0]) / (rim_rx * 0.80); ny = (y - rim_c[1]) / (rim_ry * 0.80)
+            rr = nx * nx + ny * ny + 0.05 * math.sin(x * 0.8 + y)
+            if rr <= 1.0:
+                glow = 1.0 - rr
+                tone = [(32, 96, 40), (52, 152, 52), (92, 214, 64), (168, 250, 104)][min(3, int(glow * 3.4 + 0.2 + 0.35 * math.sin(x * 0.45 + y * 0.9)))]
+                put(x, y, tone)
+    for bx, by in [(23, 11), (34, 13), (41, 10), (29, 9), (45, 13), (20, 13)]:
+        r = rng.choice([1, 1, 2])
+        put(bx, by, (206, 255, 150)); put(bx + 1, by, (120, 226, 84)); put(bx, by + 1, (60, 150, 56))
+        if r == 2:
+            put(bx - 1, by, (120, 226, 84)); put(bx, by - 1, (206, 255, 150)); put(bx + 1, by + 1, (60, 150, 56))
+    for x, y in [(14, 12), (15, 11), (47, 8), (46, 7)]:   # foam crust at the edge
+        put(x, y, (214, 255, 190))
+    # --- handles: rope-wrapped ring (left) vs snapped stub with chain (right) ---
+    for y in range(17, 31):
+        t = (y - 17) / 13.0
+        x = int(round(4 + 3.5 * math.sin(t * math.pi)))
+        put(x, y, IRON[3]); put(x + 1, y, IRON[1])
+        if y % 3 == 0 and 19 <= y <= 28:
+            put(x, y, (164, 126, 72)); put(x + 1, y, (108, 78, 44))
+    for x, y in [(57, 21), (58, 21), (58, 22), (59, 23), (59, 25), (58, 26), (59, 28)]:
+        put(x, y, IRON[3] if (x + y) % 2 else IRON[1])
+    # --- crooked ladle with a bent haft ---
+    pts = [(36, 12), (39, 10), (42, 8), (45, 5), (47, 3), (48, 2)]
+    for (x, y) in pts:
+        put(x, y, (146, 98, 56)); put(x + 1, y, (96, 62, 36)); put(x, y - 1, (190, 140, 84))
+    put(36, 13, (96, 62, 36)); put(35, 12, (96, 62, 36)); put(36, 12, (196, 255, 150))
+    # drip from the lip
+    for k in range(6):
+        put(19, 19 + k, (110, 236, 80) if k < 5 else (190, 255, 140))
+    return selective_outline(im)
 
 
 def draw_dye_vat(dye_rgb):
@@ -660,27 +873,56 @@ def draw_dye_vat(dye_rgb):
 
 
 def draw_alchemy_vat(fluid_rgb):
-    """20x30 glass alchemy specimen cylinder with brass end-caps, copper pipe & rising bubbles."""
+    """20x30 hand-shaded glass specimen cylinder with muted fluid gradient, brass collars & copper pipe."""
     im = Image.new("RGBA", (20, 30), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    r, g, b = fluid_rgb
-    f_dark = (max(0, r - 64), max(0, g - 64), max(0, b - 64), 255)
-    f_hi = (min(255, r + 72), min(255, g + 72), min(255, b + 72), 255)
+    px = im.load()
+    ps.soft_ground_shadow(im, 2, 25, 17, 29, 105)
+    f_dd, f_d, f_m, f_l = ps.ramp4(ps.mute_rgb(fluid_rgb, 0.56, 0.78))
+    G_DD, G_D, G_M, G_L = ps.GOLD
+    C_DD, C_D, C_M, C_L = ps.COPPER
 
-    _shadow_ellipse(d, [1, 25, 18, 29], 130)
-    d.line([16, 6, 18, 6, 18, 24, 16, 24], fill=(176, 112, 58, 255), width=2)
-    d.rectangle([3, 5, 15, 24], fill=f_dark, outline=OUT)
-    d.rectangle([4, 7, 14, 23], fill=(*fluid_rgb, 255))
-    d.ellipse([7, 13, 11, 17], fill=f_hi)
-    d.point((9, 15), fill=OUT)
-    d.ellipse([6, 9, 8, 11], fill=(238, 255, 255, 255))
-    d.point((11, 20), fill=(238, 255, 255, 255))
-    d.line([5, 6, 5, 23], fill=(224, 246, 255, 190))
-    d.rounded_rectangle([2, 1, 16, 6], radius=2, fill=(184, 142, 56, 255), outline=OUT)
-    d.line([4, 2, 14, 2], fill=(236, 198, 98, 255))
-    d.rounded_rectangle([1, 23, 17, 28], radius=2, fill=(148, 110, 44, 255), outline=OUT)
-    d.line([3, 24, 15, 24], fill=(214, 172, 78, 255))
-    return im
+    # Patinated copper side pipe with elbow joints
+    for y in range(6, 25):
+        px[17, y] = C_M if y % 4 else C_L
+        px[18, y] = C_D
+    for x in (15, 16, 17):
+        px[x, 6] = C_L; px[x, 7] = C_D
+        px[x, 23] = C_M; px[x, 24] = C_DD
+
+    # Curved glass cylinder body with cylindrical shading + floating bubbles
+    for y in range(6, 24):
+        for x in range(4, 15):
+            nx = (x - 9.0) / 5.5
+            if x == 4 or x == 14:
+                px[x, y] = f_dd
+            elif x == 5:
+                px[x, y] = (206, 226, 232, 255) if y % 3 else f_l  # glass specular rim
+            elif nx < -0.15:
+                px[x, y] = f_l if (x + y) % 3 == 0 else f_m
+            elif nx > 0.45:
+                px[x, y] = f_d if y < 20 else f_dd
+            else:
+                px[x, y] = f_m if y < 19 else f_d
+    # Subtle suspended specimen orb & rising bubbles
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if abs(dx) + abs(dy) <= 1:
+                px[9 + dx, 15 + dy] = f_l
+    px[9, 15] = f_dd
+    px[7, 10] = (224, 242, 244, 255); px[11, 19] = (218, 238, 240, 255)
+
+    # Riveted brass top & bottom end-caps
+    for y0, y1 in ((2, 6), (23, 27)):
+        for y in range(y0, y1 + 1):
+            for x in range(3, 16):
+                if y == y0:
+                    px[x, y] = G_L if x < 11 else G_M
+                elif y == y1:
+                    px[x, y] = G_DD
+                else:
+                    px[x, y] = G_M if x < 12 else G_D
+        px[5, y0 + 2] = G_L; px[13, y0 + 2] = G_DD
+    return ps.material_outline(im, ps.OUT_COOL, 0.44)
 
 
 def draw_baroque_mirror():
@@ -704,31 +946,67 @@ def draw_baroque_mirror():
 
 
 def draw_doomsday_gong():
-    """52x50 curved dark-timber pagoda gong frame with hanging ropes, hammered bronze rings & mallet."""
-    im = Image.new("RGBA", (52, 50), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [4, 42, 47, 49], 150)
-    d.rectangle([5, 41, 15, 47], fill=(82, 54, 34, 255), outline=OUT)
-    d.rectangle([36, 41, 46, 47], fill=(82, 54, 34, 255), outline=OUT)
-    d.rectangle([8, 10, 13, 44], fill=(104, 68, 42, 255), outline=OUT)
-    d.rectangle([38, 10, 43, 44], fill=(104, 68, 42, 255), outline=OUT)
-    d.line([9, 11, 9, 43], fill=(138, 94, 58, 255))
-    d.line([39, 11, 39, 43], fill=(138, 94, 58, 255))
-    d.polygon([(2, 7), (7, 4), (44, 4), (49, 7), (46, 12), (5, 12)], fill=(96, 62, 38, 255), outline=OUT)
-    d.line([6, 6, 45, 6], fill=(146, 100, 62, 255))
-    d.rectangle([8, 8, 13, 12], fill=(74, 78, 88, 255), outline=OUT)
-    d.rectangle([38, 8, 43, 12], fill=(74, 78, 88, 255), outline=OUT)
-    d.line([19, 12, 21, 18], fill=(176, 54, 58, 255), width=2)
-    d.line([32, 12, 30, 18], fill=(176, 54, 58, 255), width=2)
-    d.ellipse([14, 16, 37, 39], fill=(154, 108, 36, 255), outline=OUT, width=2)
-    d.ellipse([16, 18, 35, 37], fill=(208, 156, 54, 255), outline=(124, 84, 28, 255))
-    d.ellipse([19, 21, 32, 34], fill=(236, 188, 76, 255), outline=(154, 108, 36, 255))
-    d.ellipse([23, 25, 28, 30], fill=(255, 228, 134, 255), outline=(168, 118, 42, 255))
-    d.arc([17, 19, 33, 35], 195, 265, fill=(255, 242, 182, 255))
-    d.line([44, 26, 49, 44], fill=OUT, width=4)
-    d.line([44, 26, 49, 44], fill=(148, 104, 62, 255), width=2)
-    d.ellipse([41, 22, 47, 28], fill=(196, 58, 58, 255), outline=OUT)
-    return im
+    """56x48 weathered timber pagoda gong stand with hammered bronze disc, patina & mallet."""
+    im = Image.new("RGBA", (56, 48), (0, 0, 0, 0))
+    px = im.load()
+    ps.soft_ground_shadow(im, 4, 39, 51, 47, 115)
+
+    # Timber feet, posts, and curved top beam
+    ps.draw_wood_box(px, 6, 40, 17, 44, ps.WOOD_DARK, seed=51, horizontal=True)
+    ps.draw_wood_box(px, 38, 40, 49, 44, ps.WOOD_DARK, seed=52, horizontal=True)
+    ps.draw_wood_box(px, 10, 8, 13, 40, ps.WOOD_OAK, seed=53, horizontal=False)
+    ps.draw_wood_box(px, 42, 8, 45, 40, ps.WOOD_OAK, seed=54, horizontal=False)
+    ps.draw_wood_box(px, 5, 4, 50, 8, ps.WOOD_OAK, seed=55, horizontal=True)
+    # Upturned pagoda eaves
+    for ex, dx in ((3, -1), (4, -1), (51, 1), (52, 1)):
+        for y in range(3, 7):
+            px[ex, y] = ps.WOOD_OAK[2 if y < 5 else 1]
+    # Iron corner brackets
+    for bx in (10, 42):
+        for y in range(8, 11):
+            px[bx, y] = ps.IRON[2]; px[bx + 3, y] = ps.IRON[1]
+
+    # Suspension cords
+    for rx in (22, 33):
+        for y in range(9, 15):
+            px[rx, y] = ps.CRIMSON[2 if y % 2 else 1]
+
+    # Hammered bronze gong disc (lit top-left, concentric lathe rings + subtle verdigris)
+    B_DD, B_D, B_M, B_L = ps.GOLD
+    B_HI = (246, 224, 146, 255)
+    gcx, gcy, gr = 27.5, 25.0, 12.2
+    for y in range(12, 39):
+        for x in range(14, 42):
+            dx, dy = x - gcx, y - gcy
+            dist = math.hypot(dx, dy)
+            if dist <= gr:
+                nx, ny = dx / gr, dy / gr
+                lam = -0.6 * nx - 0.6 * ny + ps.bayer2(x, y) * 0.14
+                ring = 0.16 * math.sin(dist * 1.4)
+                if dist < 3.6:
+                    # Raised central boss
+                    c = B_HI if lam > 0.1 else (B_L if lam > -0.3 else B_M)
+                elif dist > gr - 1.6:
+                    c = B_D if lam > 0 else B_DD
+                else:
+                    v = lam + ring
+                    c = B_L if v > 0.35 else (B_M if v > -0.15 else (B_D if v > -0.55 else B_DD))
+                # Subtle patina fleck on lower right
+                if dx > 5 and dy > 4 and (x + y) % 5 == 0:
+                    c = (94, 126, 98, 255)
+                px[x, y] = c
+
+    # Angled wooden mallet leaning on right post
+    for i in range(18):
+        mx = 46 + i // 3
+        my = 24 + i
+        if 0 <= mx < 56 and 0 <= my < 48:
+            px[mx, my] = ps.WOOD_OAK[2]; px[mx + 1, my] = ps.WOOD_OAK[1]
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            if dx * dx + dy * dy <= 5:
+                px[46 + dx, 23 + dy] = ps.CRIMSON[3 if dy < 0 else (2 if dx <= 0 else 1)]
+    return ps.material_outline(im, ps.OUT_WARM, 0.44)
 
 
 def draw_chalkboard():
@@ -756,47 +1034,106 @@ def draw_chalkboard():
 
 
 def draw_fireplace_hearth(flame_rgb=(248, 138, 42)):
-    """32x28 carved cobblestone & keystone-arched dungeon fireplace (placed ONLY on solid walls!)."""
+    """32x28 weathered cobblestone dungeon fireplace with organic licking flames & timber mantel."""
+    import random as _r
+    rng = _r.Random(3228)
     im = Image.new("RGBA", (32, 28), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rectangle([2, 0, 29, 25], fill=(74, 76, 80, 255), outline=OUT)
-    for ry in (5, 11, 17):
-        d.line([3, ry, 28, ry], fill=(42, 44, 48, 255))
-    for rx in (9, 17, 24):
-        d.line([rx, 1, rx, 5], fill=(42, 44, 48, 255))
-    d.rectangle([0, 6, 31, 10], fill=(118, 78, 44, 255), outline=OUT)
-    d.line([1, 7, 30, 7], fill=(158, 110, 66, 255))
-    d.rectangle([4, 2, 6, 6], fill=(238, 228, 198, 255))
-    d.point((5, 1), fill=(255, 206, 78, 255))
-    d.rectangle([24, 3, 27, 6], fill=(176, 128, 54, 255), outline=OUT)
-    d.rounded_rectangle([7, 12, 24, 25], radius=6, fill=(22, 18, 18, 255), outline=(44, 46, 52, 255))
-    d.rectangle([3, 24, 28, 27], fill=(96, 98, 102, 255), outline=OUT)
-    d.line([4, 25, 27, 25], fill=(128, 132, 138, 255))
-    d.line([9, 23, 22, 21], fill=(82, 48, 26, 255), width=2)
-    d.line([10, 21, 21, 23], fill=(66, 38, 20, 255), width=2)
-    d.polygon([(11, 22), (16, 14), (21, 22)], fill=(*flame_rgb, 255))
-    d.polygon([(13, 22), (16, 17), (19, 22)], fill=(255, 236, 144, 255))
-    return im
+    px = im.load()
+    S_DD, S_D, S_M, S_L = ps.STONE
+
+    # Staggered weathered stone chimney breast
+    for y in range(1, 25):
+        for x in range(3, 29):
+            row_i = y // 5
+            off = (row_i % 2) * 4
+            if y % 5 == 0 or (x + off) % 8 == 0:
+                px[x, y] = S_DD
+            else:
+                v = S_M if (x < 18 and y < 14) else S_D
+                if rng.random() < 0.16:
+                    v = S_L if x < 14 else S_DD
+                px[x, y] = v
+
+    # Grained oak mantel shelf + candle & brass mug
+    ps.draw_wood_box(px, 1, 7, 30, 10, ps.WOOD_OAK, seed=71, horizontal=True)
+    for y in range(3, 7):
+        px[5, y] = ps.PARCHMENT[3]; px[6, y] = ps.PARCHMENT[2]
+    px[5, 2] = (248, 206, 104, 255)
+    for y in range(4, 7):
+        px[25, y] = ps.GOLD[2]; px[26, y] = ps.GOLD[1]
+
+    # Recessed soot-darkened firebox arch with warm firelight on inner bricks
+    for y in range(12, 25):
+        for x in range(8, 24):
+            dx = x - 15.5
+            in_arch = (y >= 16) or (math.hypot(dx / 7.5, (y - 16) / 4.2) <= 1.0)
+            if in_arch:
+                px[x, y] = (30, 20, 22, 255) if y < 22 else (44, 26, 22, 255)
+    # Stone hearth apron
+    for y in range(24, 27):
+        for x in range(3, 29):
+            px[x, y] = S_L if y == 24 and x < 22 else (S_M if y == 25 else S_D)
+
+    # Charred logs & organic asymmetric licking flame tongues
+    for i in range(11):
+        px[10 + i, 23 - (i // 5)] = ps.WOOD_DARK[0]
+        px[11 + i, 22 + (i // 6)] = ps.WOOD_DARK[1]
+    fl_d, fl_m, fl_l = (196, 68, 26, 255), (*ps.mute_rgb(flame_rgb, 0.72, 0.90), 255), (250, 226, 138, 255)
+    for tx, th_, tw in ((13, 6, 2.0), (16, 8, 2.6), (19, 5, 1.8)):
+        for dy in range(th_):
+            yy = 22 - dy
+            frac = dy / float(th_)
+            hw = tw * (1.0 - frac * 0.85)
+            sway = math.sin(frac * 3.8 + tx) * 0.8
+            for xx in range(int(tx + sway - hw), int(tx + sway + hw) + 1):
+                if 9 <= xx <= 22 and 13 <= yy <= 23:
+                    px[xx, yy] = fl_l if frac < 0.35 else (fl_m if frac < 0.72 else fl_d)
+    return ps.material_outline(im, ps.OUT_COOL, 0.44)
 
 
 def draw_forge_and_anvil():
-    """44x32 blacksmith coal forge with glowing ember bed + horned wrought-iron anvil on oak stump."""
+    """44x32 weathered stone coal forge with dithered glowing coals + horned anvil on oak stump."""
+    import random as _r
+    rng = _r.Random(4432)
     im = Image.new("RGBA", (44, 32), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [27, 25, 42, 31], 140)
-    d.rectangle([1, 4, 24, 27], fill=(68, 70, 74, 255), outline=OUT)
-    d.line([2, 5, 23, 5], fill=(104, 108, 114, 255))
-    d.rectangle([3, 6, 22, 18], fill=(32, 28, 28, 255), outline=(46, 48, 52, 255))
-    d.ellipse([5, 8, 20, 17], fill=(196, 52, 24, 255))
-    d.ellipse([8, 10, 18, 16], fill=(255, 148, 38, 255))
-    d.ellipse([11, 11, 15, 15], fill=(255, 236, 132, 255))
-    d.rounded_rectangle([29, 18, 41, 29], radius=2, fill=(116, 78, 44, 255), outline=OUT)
-    d.line([31, 20, 31, 28], fill=(82, 52, 28, 255))
-    d.line([36, 20, 36, 28], fill=(144, 98, 56, 255))
-    d.ellipse([29, 17, 41, 21], fill=(158, 114, 68, 255), outline=OUT)
-    d.polygon([(26, 14), (31, 12), (42, 12), (42, 16), (39, 19), (31, 19), (29, 16)], fill=(72, 78, 88, 255), outline=OUT)
-    d.line([31, 13, 41, 13], fill=(168, 178, 192, 255))
-    return im
+    px = im.load()
+    ps.soft_ground_shadow(im, 27, 25, 42, 31, 105)
+    S_DD, S_D, S_M, S_L = ps.STONE
+    I_DD, I_D, I_M, I_L = ps.IRON
+
+    # Stone forge hearth base with staggered blocks & soot
+    for y in range(4, 27):
+        for x in range(2, 24):
+            if y == 4:
+                px[x, y] = S_L if x < 16 else S_M
+            elif y % 5 == 0 or (x + (y // 5) * 3) % 7 == 0:
+                px[x, y] = S_DD
+            else:
+                px[x, y] = S_M if x < 14 else S_D
+    # Recessed coal trough with glowing dithered embers (no concentric target ovals!)
+    for y in range(7, 19):
+        for x in range(4, 22):
+            dist = math.hypot((x - 12.5) / 8.5, (y - 12.5) / 5.5)
+            if dist < 0.38:
+                px[x, y] = (248, 214, 114, 255) if (x + y) % 2 == 0 else (238, 134, 42, 255)
+            elif dist < 0.72:
+                px[x, y] = (214, 78, 28, 255) if rng.random() < 0.65 else (118, 38, 22, 255)
+            else:
+                px[x, y] = (46, 36, 36, 255) if rng.random() < 0.7 else (78, 42, 32, 255)
+
+    # Oak chopping stump & horned wrought-iron anvil on right
+    ps.draw_wood_box(px, 29, 19, 40, 28, ps.WOOD_OAK, seed=44, horizontal=False)
+    for x in range(30, 40):
+        px[x, 18] = ps.WOOD_OAK[3 if x < 36 else 2]
+    for y in range(15, 19):
+        for x in range(31, 39):
+            px[x, y] = I_D if x < 36 else I_DD
+    for x in range(27, 42):
+        px[x, 13] = I_L if x < 37 else I_M
+    for x in range(29, 41):
+        px[x, 14] = I_M if x < 37 else I_D
+    px[26, 13] = I_M; px[27, 14] = I_D
+    return ps.material_outline(im, ps.OUT_COOL, 0.44)
 
 
 def draw_brewing_keg():
@@ -820,56 +1157,94 @@ def draw_brewing_keg():
 
 
 def draw_slime_trough():
-    """34x18 slatted oak feeding trough with iron corner brackets, drop shadow & shimmering moss pellets."""
+    """34x18 weathered oak feeding trough with iron straps & organic moss-clump slime feed."""
+    import random as _r
+    rng = _r.Random(3418)
     im = Image.new("RGBA", (34, 18), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    _shadow_ellipse(d, [1, 11, 32, 17], 140)
-    d.rectangle([1, 2, 32, 15], fill=(104, 70, 40, 255), outline=OUT)
-    d.line([2, 3, 31, 3], fill=(154, 108, 62, 255))
-    d.rectangle([3, 4, 30, 10], fill=(38, 46, 36, 255), outline=(66, 44, 26, 255))
-    for px, py, col, hi in [
-        (6, 7, (118, 236, 94, 255), (218, 255, 198, 255)),
-        (10, 8, (88, 214, 232, 255), (208, 248, 255, 255)),
-        (14, 6, (162, 255, 118, 255), (236, 255, 218, 255)),
-        (18, 8, (118, 236, 94, 255), (218, 255, 198, 255)),
-        (22, 7, (238, 178, 68, 255), (255, 238, 168, 255)),
-        (26, 8, (88, 214, 232, 255), (208, 248, 255, 255)),
-    ]:
-        d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=col)
-        d.point((px - 1, py - 1), fill=hi)
-    d.line([2, 12, 31, 12], fill=(74, 46, 26, 255))
+    px = im.load()
+    ps.soft_ground_shadow(im, 2, 12, 31, 17, 100)
+    ps.draw_wood_box(px, 2, 3, 31, 14, ps.WOOD_OAK, seed=81, horizontal=True)
+    # Recessed damp moss & cave-mushroom feed bed (muted organic greens/ambers, no neon dots!)
+    for y in range(5, 10):
+        for x in range(4, 29):
+            r_ = rng.random()
+            if r_ < 0.32:
+                px[x, y] = (68, 124, 62, 255)
+            elif r_ < 0.58:
+                px[x, y] = (96, 158, 78, 255)
+            elif r_ < 0.72:
+                px[x, y] = (146, 186, 98, 255)
+            else:
+                px[x, y] = (46, 72, 46, 255)
+    # A couple of muted blue/amber mineral moss puffs
+    for mx, my, col in [(9, 7, (96, 168, 178, 255)), (21, 7, (194, 148, 72, 255)), (15, 6, (132, 192, 92, 255))]:
+        px[mx, my] = col; px[mx + 1, my] = col
     # Iron corner straps
-    for ix in (2, 30):
-        d.rectangle([ix, 3, ix + 1, 14], fill=(82, 88, 98, 255))
-    return im
+    for ix in (2, 3, 30, 31):
+        for iy in range(4, 14):
+            px[ix, iy] = ps.IRON[2 if ix in (2, 30) else 1]
+    return ps.material_outline(im, ps.OUT_WARM, 0.42)
 
 
 def draw_brick_oven():
-    """38x34 domed brick & stone dungeon bakery oven with glowing arched mouth, baking pie & baker's peel."""
+    """38x34 staggered-brick bakery dome with soot, organic oven flame, crusty loaf & oak peel."""
+    import random as _r
+    rng = _r.Random(3834)
     im = Image.new("RGBA", (38, 34), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rectangle([14, 0, 23, 8], fill=(74, 76, 80, 255), outline=OUT)
-    d.line([16, 1, 16, 7], fill=(108, 112, 120, 255))
-    d.rounded_rectangle([3, 6, 33, 30], radius=9, fill=(138, 66, 48, 255), outline=OUT)
-    d.arc([5, 7, 30, 18], 200, 320, fill=(176, 96, 72, 255))
-    for by in (11, 16, 21):
-        d.line([5, by, 31, by], fill=(82, 38, 28, 255))
-    for bx in (10, 18, 26):
-        d.line([bx, 7, bx, 11], fill=(82, 38, 28, 255))
-        d.line([bx - 3, 12, bx - 3, 16], fill=(82, 38, 28, 255))
-    d.rectangle([2, 24, 34, 32], fill=(84, 86, 90, 255), outline=OUT)
-    d.line([3, 25, 33, 25], fill=(118, 122, 128, 255))
-    d.rectangle([8, 27, 28, 31], fill=(28, 22, 20, 255))
-    for lx in (11, 16, 21, 25):
-        d.ellipse([lx - 2, 28, lx + 2, 31], fill=(124, 82, 46, 255), outline=OUT)
-    d.rounded_rectangle([9, 13, 27, 25], radius=6, fill=(44, 18, 14, 255), outline=(64, 66, 72, 255))
-    d.ellipse([11, 15, 25, 24], fill=(224, 96, 28, 255))
-    d.ellipse([13, 17, 23, 23], fill=(255, 188, 64, 255))
-    d.ellipse([14, 20, 22, 24], fill=(196, 128, 48, 255), outline=(92, 44, 18, 255))
-    d.line([34, 10, 35, 32], fill=OUT, width=3)
-    d.line([34, 10, 35, 32], fill=(154, 108, 62, 255), width=1)
-    d.rounded_rectangle([31, 6, 37, 13], radius=2, fill=(176, 128, 76, 255), outline=OUT)
-    return im
+    px = im.load()
+    B_DD, B_D, B_M, B_L = ps.ramp4((142, 72, 52))
+    S_DD, S_D, S_M, S_L = ps.STONE
+
+    # Chimney flue
+    for y in range(1, 8):
+        for x in range(14, 23):
+            px[x, y] = S_L if x < 17 else (S_M if x < 21 else S_D)
+    # Domed staggered terracotta brickwork
+    for y in range(6, 25):
+        for x in range(4, 33):
+            dx = (x - 18.0) / 14.5
+            dy = (y - 16.5) / 10.5
+            if y >= 15 or dx * dx + dy * dy <= 1.0:
+                row_i = y // 4
+                off = (row_i % 2) * 3
+                if y % 4 == 0 or (x + off) % 6 == 0:
+                    px[x, y] = B_DD
+                else:
+                    lit = (-dx * 0.6 - dy * 0.5)
+                    c = B_L if lit > 0.3 else (B_M if lit > -0.25 else B_D)
+                    if rng.random() < 0.14:
+                        c = B_D
+                    px[x, y] = c
+    # Stone hearth base & firewood cubby
+    for y in range(24, 32):
+        for x in range(3, 34):
+            px[x, y] = S_L if y == 24 and x < 26 else (S_M if y < 28 else S_D)
+    for y in range(27, 31):
+        for x in range(8, 28):
+            px[x, y] = (32, 24, 22, 255)
+    for lx in (10, 14, 19, 24):
+        for dy in (0, 1):
+            px[lx, 29 + dy] = ps.WOOD_OAK[2]; px[lx + 1, 29 + dy] = ps.WOOD_OAK[1]
+    # Recessed oven mouth with soot lip, organic flame & baking loaf
+    for y in range(14, 24):
+        for x in range(10, 27):
+            dx = (x - 18.0) / 8.2
+            if y >= 19 or dx * dx + ((y - 19) / 5.2) ** 2 <= 1.0:
+                px[x, y] = (38, 20, 18, 255)
+    for y in range(15, 22):
+        for x in range(12, 25):
+            if math.hypot((x - 18.0) / 6.0, (y - 20.5) / 4.2) < 1.0:
+                px[x, y] = (242, 168, 62, 255) if y > 18 and abs(x - 18) < 4 else (208, 86, 30, 255)
+    # Crusty loaf silhouette in front of coals
+    for x in range(15, 22):
+        px[x, 22] = (182, 118, 52, 255); px[x, 23] = (124, 74, 34, 255)
+    for x in range(16, 21):
+        px[x, 21] = (218, 158, 82, 255)
+    # Baker's peel leaning on right
+    for y in range(12, 32):
+        px[34, y] = ps.WOOD_OAK[2]
+    ps.draw_wood_box(px, 32, 6, 36, 12, ps.WOOD_OAK, seed=38, horizontal=False)
+    return ps.material_outline(im, ps.OUT_WARM, 0.44)
 
 
 def draw_kitchen_stove():
@@ -1005,19 +1380,31 @@ def draw_bone_table():
 
 
 def draw_skull_alcove():
-    """28x24 arched dark catacomb wall niche stacked with shaded ivory skulls & emerald soul-candle."""
+    """28x24 arched catacomb wall niche with varied shaded weathered skulls & tiny soul-candle."""
     im = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([1, 1, 26, 22], radius=8, fill=(64, 68, 74, 255), outline=OUT)
-    d.arc([2, 2, 25, 16], 195, 345, fill=(104, 108, 118, 255))
-    d.rounded_rectangle([4, 4, 23, 21], radius=6, fill=(20, 22, 26, 255))
-    for sx, sy in [(8, 15), (14, 15), (20, 15), (11, 9), (17, 9)]:
-        d.ellipse([sx - 3, sy - 3, sx + 3, sy + 2], fill=(228, 220, 198, 255), outline=OUT)
-        d.point((sx - 1, sy - 2), fill=(252, 248, 232, 255))
-        d.point((sx - 1, sy - 1), fill=(26, 24, 30, 255))
-        d.point((sx + 1, sy - 1), fill=(26, 24, 30, 255))
-    d.point((14, 19), fill=(96, 248, 178, 255))
-    return im
+    px = im.load()
+    S_DD, S_D, S_M, S_L = ps.STONE
+    for y in range(2, 22):
+        for x in range(2, 26):
+            dx = (x - 13.5) / 11.5
+            if y >= 11 or dx * dx + ((y - 11) / 9.2) ** 2 <= 1.0:
+                inner = (y >= 11 and 5 <= x <= 22 and y <= 19) or (y < 11 and ((x - 13.5) / 8.5) ** 2 + ((y - 11) / 6.5) ** 2 <= 1.0)
+                if inner:
+                    px[x, y] = (28, 26, 32, 255)
+                else:
+                    px[x, y] = S_L if (y < 10 and x < 14) else (S_M if x < 18 else S_D)
+    # 5 varied weathered bone skulls stacked inside niche
+    B_L, B_M, B_D = (218, 208, 186, 255), (178, 168, 148, 255), (124, 114, 102, 255)
+    for sx, sy in [(8, 14), (13, 14), (18, 14), (10, 9), (16, 9)]:
+        for dy in range(4):
+            for dx in range(4):
+                if (dx in (0, 3) and dy in (0, 3)):
+                    continue
+                px[sx + dx, sy + dy] = B_L if (dy == 0 or dx == 0) else (B_M if dy < 3 else B_D)
+        px[sx + 1, sy + 2] = (34, 30, 34, 255); px[sx + 2, sy + 2] = (34, 30, 34, 255)
+    # Tiny emerald candle on sill
+    px[13, 18] = (206, 198, 174, 255); px[13, 17] = (108, 204, 148, 255)
+    return ps.material_outline(im, ps.OUT_COOL, 0.44)
 
 
 def draw_bone_pile():
@@ -1033,3 +1420,30 @@ def draw_bone_pile():
         d.point((sx - 1, sy - 1), fill=(24, 22, 28, 255))
         d.point((sx + 1, sy - 1), fill=(24, 22, 28, 255))
     return im
+
+
+# Harmonize every custom prop so none retain harsh pitch-black sticker borders or flat MS-Paint fills
+_SKIP_HARMONIZE = {"draw_grand_cauldron", "draw_gold_hoard", "draw_gold_bullion_pallet",
+                   "draw_velvet_pedestal", "draw_cloak_rack", "draw_doomsday_gong",
+                   "draw_alchemy_vat", "draw_fireplace_hearth", "draw_forge_and_anvil",
+                   "draw_slime_trough", "draw_brick_oven", "draw_skull_alcove"}
+_COOL_PROPS = {"draw_alchemy_vat", "draw_fireplace_hearth", "draw_forge_and_anvil",
+               "draw_brick_oven", "draw_kitchen_stove", "draw_pot_rack", "draw_wash_sink",
+               "draw_bone_table", "draw_skull_alcove", "draw_bone_pile", "draw_spike_pad",
+               "draw_baroque_mirror"}
+
+
+def _wrap_harmonize(fn, cool, seed_val):
+    def _wrapped(*args, **kwargs):
+        res = fn(*args, **kwargs)
+        if isinstance(res, Image.Image):
+            return ps.soften_black_outlines(res, ps.OUT_COOL if cool else ps.OUT_WARM, seed=seed_val)
+        return res
+    _wrapped.__name__ = fn.__name__
+    _wrapped.__doc__ = fn.__doc__
+    return _wrapped
+
+
+for _idx, (_name, _obj) in enumerate(list(globals().items())):
+    if _name.startswith("draw_") and callable(_obj) and _name not in _SKIP_HARMONIZE:
+        globals()[_name] = _wrap_harmonize(_obj, _name in _COOL_PROPS, 700 + _idx)

@@ -2,7 +2,7 @@ import QtQuick
 import "VillageSimEngine.js" as SimEngine
 
 // Reusable Data-Driven Villager extending BaseVillager for new biomes.
-// Handles standard daily sleep / work / evening gathering routines out of the box
+// Handles brisk daily sleep / work / community-errand / evening gathering routines out of the box
 // while allowing bespoke biomes to override or add custom animations & schedules.
 BaseVillager {
     id: root
@@ -22,10 +22,15 @@ BaseVillager {
             : (currentHour >= sleepStartHour && currentHour < sleepEndHour))
 
     isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
-    moveSpeed: (isNightWatch ? 34 : 44) * (isRaining && !isSleeping ? 1.25 : 1.0)
+    moveSpeed: (isNightWatch ? 36 : 46) * (isRaining && !isSleeping ? 1.25 : 1.0)
 
     onReachedDestination: {
-        if (pendingWorkOnArrival) isWorking = true;
+        if (pendingWorkOnArrival) {
+            isWorking = true;
+            if (villagerData && villagerData.workEmote && Math.random() < 0.36) {
+                showEmote(villagerData.workEmote, 1900);
+            }
+        }
         pendingWorkOnArrival = false;
     }
 
@@ -36,20 +41,46 @@ BaseVillager {
     }
 
     Component.onCompleted: {
+        var walkImmediately = false;
         if (villagerData) {
             if (isSleeping && villagerData.bed) {
                 setLocation(villagerData.bed.x, villagerData.bed.y, 0);
             } else if (villagerData.workSpots && villagerData.workSpots.length > 0) {
-                var ws = villagerData.workSpots[0];
-                setLocation(ws.x, ws.y, ws.dir !== undefined ? ws.dir : 0);
-                isWorking = true;
+                var idx0 = villagerIndex % villagerData.workSpots.length;
+                var ws = villagerData.workSpots[idx0];
+                if ((villagerIndex % 3 === 1) && villagerData.home) {
+                    setLocation(villagerData.home.x, villagerData.home.y, 0);
+                    walkImmediately = true;
+                } else {
+                    setLocation(ws.x, ws.y, ws.dir !== undefined ? ws.dir : 0);
+                    isWorking = true;
+                }
             } else if (villagerData.home) {
                 setLocation(villagerData.home.x, villagerData.home.y, 0);
             }
         }
         initialized = true;
-        scheduleTimer.interval = 7000 + ((villagerIndex * 1050) % 14000);
+        if (walkImmediately) {
+            Qt.callLater(function() { root.chooseNextDestination(); });
+        }
+        scheduleTimer.interval = 3200 + ((villagerIndex * 790) % 8500);
         scheduleTimer.start();
+    }
+
+    function pickCommunityOrWorkSpot() {
+        var comm = (dataModule && dataModule.COMMUNITY_SPOTS) ? dataModule.COMMUNITY_SPOTS : null;
+        if (comm && comm.length > 0 && Math.random() < 0.24) {
+            return comm[Math.floor(Math.random() * comm.length)];
+        }
+        var spots = (villagerData && villagerData.workSpots) ? villagerData.workSpots : [];
+        if (spots.length > 1) {
+            var cands = [];
+            for (var i = 0; i < spots.length; i++) {
+                if (Math.hypot(spots[i].x - currentX, spots[i].y - currentY) > 12) cands.push(spots[i]);
+            }
+            if (cands.length > 0) return cands[Math.floor(Math.random() * cands.length)];
+        }
+        return pickWorkSpot();
     }
 
     function chooseNextDestination() {
@@ -70,9 +101,13 @@ BaseVillager {
             }
             return;
         }
-        if (isWorking && Math.random() < 0.62) return;
-        if (villagerData.workSpots && villagerData.workSpots.length > 0) {
-            var ws = pickWorkSpot();
+        if (isWorking && Math.random() < 0.38) {
+            if (villagerData.workEmote && Math.random() < 0.32) showEmote(villagerData.workEmote, 1800);
+            return;
+        }
+        if ((villagerData.workSpots && villagerData.workSpots.length > 0) || (dataModule && dataModule.COMMUNITY_SPOTS)) {
+            var ws = pickCommunityOrWorkSpot();
+            isWorking = false;
             pendingWorkOnArrival = true;
             navigateTo(ws.x, ws.y, ws.dir !== undefined ? ws.dir : 0);
         } else if (villagerData.home) {
@@ -83,11 +118,11 @@ BaseVillager {
 
     Timer {
         id: scheduleTimer
-        interval: 12000
+        interval: 8000
         running: root.simRunning && !root.isAway
         repeat: true
         onTriggered: {
-            interval = 9000 + Math.floor(Math.random() * 14000);
+            interval = 5800 + Math.floor(Math.random() * 8800);
             root.chooseNextDestination();
         }
     }

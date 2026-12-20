@@ -77,6 +77,14 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full "Shared Chassis + Signature 
 
 ---
 
+## 5.1 Token-Efficiency Guardrails
+
+- **Automatic handoff:** `.agents/hooks.json` saves `.agents/HANDOFF.md` at **0 LLM tokens** when each turn stops (including quota/error stops) and injects it once on new session start. Use it only when continuing prior work.
+- **Large files & images:** For 50 KB+ files, read targeted line ranges and patch with `edit_file` (avoid full-file `write_file` rewrites). Avoid re-reading identical PNGs; prefer a single contact sheet for visual checks.
+- **Fresh chats on model switch:** When switching models (e.g., Claude → Gemini), start a new chat instead of switching mid-thread on a large context.
+
+---
+
 ## 6. Task Handoff Protocol (Human-in-the-Loop)
 
 When Taco submits an audit, documentation draft, or change proposal through the project owner, use this concise format:

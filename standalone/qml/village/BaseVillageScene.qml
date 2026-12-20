@@ -92,6 +92,7 @@ Item {
     property var ambientButterflies: []
     property var ambientSongbirds: []
     property var ambientCampfires: []
+    property var ambientPixelFx: []
     property var snowExtraEntitiesFn: null
 
     // Extension slots for biome-specific entities, lighting, effects, and directors
@@ -115,6 +116,7 @@ Item {
     signal travelToDuskhollow()
     signal travelToKragdur()
     signal travelToVilewick()
+    signal travelToMrglmire()
 
     // Shared scene methods (zero duplication across the 6 villages!)
     function setZoom(targetZoom, anchorScreenX, anchorScreenY) {
@@ -477,6 +479,7 @@ Item {
             butterflies: root.ambientButterflies
             songbirds: root.ambientSongbirds
             campfires: root.ambientCampfires
+            pixelFx: root.ambientPixelFx
         }
 
         // 5. Unified Rain & Snow Precipitation (disabled automatically for underground realms)

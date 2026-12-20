@@ -5,7 +5,7 @@
 <h1 align="center">Widgetwick</h1>
 
 <p align="center">
-  <strong>A living pixel-art desktop village widget with 6 handcrafted realms, real-time weather &amp; daylight, interactive villagers, and gentle ambient life.</strong>
+  <strong>A living pixel-art desktop village widget with 7 handcrafted realms, real-time weather &amp; daylight, interactive villagers, and gentle ambient life.</strong>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ Widgetwick sits quietly pinned to your desktop (or expands into a full workspace
 
 ## Realms
 
-Switch between **6 unique living biomes** from the World Map — complete with inter-realm travelers and distinct daily routines:
+Switch between **7 unique living biomes** from the World Map — complete with inter-realm travelers and distinct daily routines:
 
 | Preview | Realm |
 | :---: | :--- |
@@ -44,6 +44,7 @@ Switch between **6 unique living biomes** from the World Map — complete with i
 | <img src="docs/media/realm_duskhollow.png" alt="Duskhollow Village" width="320" /> | **4. Duskhollow Village**<br/>Misty alpine timber village with cobbled lanes, glowing signal braziers, and night-smithy — whose villagers shift into werewolves under the full moon. |
 | <img src="docs/media/realm_kragdur.png" alt="Kragdûr Mining Village" width="320" /> | **5. Kragdûr Mining Village**<br/>Dwarven mountain hold carved beneath a towering waterfall gate, featuring minecart rails, crystal caverns, cutaway subterranean mines, mountain goats, and lively Mead Hall feasts. |
 | <img src="docs/media/realm_vilewick.png" alt="Vilewick — The Under-Lair" width="320" /> | **6. Vilewick — The Under-Lair**<br/>Cheeky subterranean villain headquarters packed with caped minions, bubbling cauldron, summoning circle, skeleton labs, bouncing dungeon slimes, snapping flytraps, and mad-science coils. |
+| <img src="docs/media/realm_mrglmire.png" alt="Mrglmire Cove" width="320" /> | **7. Mrglmire Cove**<br/>Swamp archipelago and sandy coastline home to 29 tribal finfolk across stilt huts, boardwalks, and caravel shipwreck bunks — featuring open-water swimming shortcuts, spawning pools, a giant shell-gong, and bioluminescent night tides. |
 
 ---
 
@@ -70,9 +71,10 @@ Switch between **6 unique living biomes** from the World Map — complete with i
 - **Real-Time Daylight, Twilight & Lunar Cycle:** Smooth astronomical day/night lighting, progressive dusk lamplighting, sleeping-house dimming, mist, fireflies, and a live **Moon Phase & Sunrise/Sunset** strip inside the Weather popup in every realm.
 - **Live Local Weather & +8h Forecast Scrubber:** Syncs rain, storms, clouds, snow, and ground snow trails to your city via Open-Meteo (set your city directly inside the Weather popup or system tray!).
 - **Interactive Villagers & Wildlife:** Hover/click villagers to chat, drag-and-drop them around town, toss breadcrumbs into Widgetwick Lake for Pip & Dilly to swim over and eat, or toggle **Walk / Possession Mode (`🎮`)** to explore on foot.
-- **Unified Desktop Perks Across All 6 Realms:**
+- **Curated Ambient Life & Effects:** Biome-matched animated butterflies, songbirds, campfires, plus subtle **MIT-licensed `pixelfx`** overlays (wisps, spirit flames, fish schools, glowing jellyfish, frogs, bats, ghosts, rune circles, spark arcs, and crystal shards).
+- **Unified Desktop Perks Across All 7 Realms:**
   - **Live PC Health (CPU / RAM / Temps)** inside Settings in every realm — plus reactive forge & boiler visuals in Under-Canopy and Vilewick.
-  - **Free PC Games Board** (via GamerPower): click any realm's designated Scout/Courier (*Ragnar, Caelumir, Miso, Corvus, Vermund, Pips*) or open **`🎁 Games`** in Settings.
+  - **Free PC Games Board** (via GamerPower): click any realm's designated Scout/Courier (*Ragnar, Caelumir, Miso, Corvus, Vermund, Pips, Fizzfin*) or open **`🎁 Games`** in Settings.
   - **Eco / Battery-Aware Pause** toggle.
 - **Native Desktop Widget Integration:** Frameless draggable/resizable card, pin-to-desktop mode (stays behind normal windows), position lock, system tray controls, **Start with Windows** option, and a **one-click self-updater** (Windows & Linux) inside Settings.
 
@@ -174,7 +176,7 @@ This public repository is a **source-only, one-way export** from the private dev
   - Uses **Qt 6** dynamically linked under **LGPLv3**.
   - Weather & geocoding data by **[Open-Meteo.com](https://open-meteo.com/)** (CC BY 4.0).
   - Free PC game giveaways via **[GamerPower](https://www.gamerpower.com/)**.
-  - Incorporates licensed pixel art from **Super Retro World (Gif)**, **CraftPix.net**, and **OpenGameArt** inside the compiled `assets.rcc` release bundle (not for standalone extraction or redistribution).
+  - Incorporates licensed pixel art from **Super Retro World (Gif)**, **CraftPix.net**, **OpenGameArt**, and **pixelfx (MIT)** inside the compiled `assets.rcc` release bundle (not for standalone extraction or redistribution).
 
 ---
 

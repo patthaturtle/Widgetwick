@@ -9,6 +9,9 @@ BaseVillager {
     id: root
 
     idleCol: 1
+    sleepOffsetY: 6
+    sleepClipRows: 12
+    sleepCuffW: 11
     actionSpriteSource: (villagerData && villagerData.actionSprite) ? villagerData.actionSprite : ""
     property bool pendingWorkOnArrival: false
     property bool initialized: false

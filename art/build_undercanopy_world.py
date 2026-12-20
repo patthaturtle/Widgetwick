@@ -30,6 +30,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import pixel_style as ps
+import prop_style as ups
 from depth_layers import DepthBank, OffsetDraw, save_snow_trail_mask
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -407,120 +408,289 @@ def _draw_gnarled_bark(d, x0, y0, x1, y1, rnd):
 # High-Craft Miniature Interior Furniture (Matching build_elven_world.py!)
 # --------------------------------------------------------------------------
 def draw_ornate_rug(d, cx, cy, rw, rh, base_c, border_c, center_c, oval=True):
-    x0, y0, x1, y1 = cx - rw // 2, cy - rh // 2, cx + rw // 2, cy + rh // 2
+    """Woven 16-bit tapestry rug with muted dyes, subtle fabric weave & fringe (no flat fills)."""
+    im = d._image
+    px = im.load()
+    W_i, H_i = im.size
+    b_dd, b_d, b_m, b_l = ups.ramp4(ups.mute_rgb(base_c, 0.56, 0.74))
+    r_dd, r_d, r_m, r_l = ups.ramp4(ups.mute_rgb(border_c, 0.56, 0.80))
+    c_m = (*ups.mute_rgb(center_c, 0.55, 0.86), 255)
+    x0, y0 = cx - rw // 2, cy - rh // 2
+    x1, y1 = x0 + rw - 1, y0 + rh - 1
     if oval:
-        d.ellipse([x0, y0, x1, y1], fill=rgba(border_c), outline=rgba(shade(base_c, 0.55)))
-        d.ellipse([x0 + 3, y0 + 2, x1 - 3, y1 - 2], fill=rgba(base_c))
-        d.ellipse([x0 + 6, y0 + 4, x1 - 6, y1 - 4], outline=rgba(border_c))
+        rx, ry = max(1.0, rw * 0.5), max(1.0, rh * 0.5)
+        for yy in range(max(0, y0), min(H_i, y1 + 1)):
+            for xx in range(max(0, x0), min(W_i, x1 + 1)):
+                dist = math.hypot((xx - cx) / rx, (yy - cy) / ry)
+                if dist <= 1.0:
+                    if dist > 0.90:
+                        px[xx, yy] = b_dd
+                    elif dist > 0.76:
+                        px[xx, yy] = r_m if (xx + yy) % 2 == 0 else r_d
+                    elif dist < 0.28 and abs(xx - cx) + abs(yy - cy) <= 4:
+                        px[xx, yy] = c_m
+                    else:
+                        px[xx, yy] = b_m if (xx + yy) % 2 == 0 else b_d
     else:
-        d.rectangle([x0, y0, x1, y1], fill=rgba(border_c), outline=rgba(shade(base_c, 0.55)))
-        d.rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], fill=rgba(base_c))
-        d.rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], outline=rgba(border_c))
-    # Tiny central diamond motif
-    d.polygon([(cx, cy - 3), (cx + 4, cy), (cx, cy + 3), (cx - 4, cy)], fill=rgba(center_c))
+        for yy in range(max(0, y0), min(H_i, y1 + 1)):
+            for xx in range(max(0, x0), min(W_i, x1 + 1)):
+                if xx in (x0, x1) or yy in (y0, y1):
+                    px[xx, yy] = b_dd
+                elif xx in (x0 + 1, x1 - 1) or yy in (y0 + 1, y1 - 1):
+                    px[xx, yy] = r_m if (xx + yy) % 2 == 0 else r_d
+                elif abs(xx - cx) + abs(yy - cy) <= 3:
+                    px[xx, yy] = c_m
+                else:
+                    px[xx, yy] = b_m if (xx + yy) % 2 == 0 else b_d
+        for yy in range(y0 + 2, y1 - 1, 2):
+            if 0 <= x0 - 1 < W_i and 0 <= yy < H_i:
+                px[x0 - 1, yy] = r_d
+            if 0 <= x1 + 1 < W_i and 0 <= yy < H_i:
+                px[x1 + 1, yy] = r_d
 
 
 def draw_moss_nest(d, x, y, quilt=(196, 62, 52)):
-    """Finely shaded round leaf-quilted moss-nest bed for Mycelin."""
-    d.ellipse([x, y + 1, x + 21, y + 20], fill=(18, 22, 16, 95))
-    d.ellipse([x, y, x + 20, y + 18], fill=rgba(IVY['d']), outline=rgba(OUTL))
-    d.ellipse([x + 2, y + 1, x + 18, y + 16], fill=rgba(IVY['b']))
-    d.ellipse([x + 3, y + 2, x + 15, y + 13], fill=rgba(IVY['l']))
-    # Plump pillow + shaded leaf blanket
-    d.rounded_rectangle([x + 5, y + 3, x + 15, y + 8], radius=2, fill=rgba((246, 238, 214)), outline=rgba((144, 130, 104)))
-    d.line([(x + 6, y + 4), (x + 14, y + 4)], fill=rgba((255, 252, 240)))
-    d.ellipse([x + 3, y + 7, x + 17, y + 16], fill=rgba(quilt), outline=rgba(shade(quilt, 0.55)))
-    d.arc([x + 5, y + 8, x + 15, y + 14], 190, 350, fill=rgba(shade(quilt, 1.24)))
+    """Hand-shaded mossy leaf-nest bed with layered notched leaves, plump pillow & dithered quilt."""
+    im = d._image
+    nest = Image.new("RGBA", (24, 22), (0, 0, 0, 0))
+    npx = nest.load()
+    ups.soft_ground_shadow(nest, 2, 4, 22, 21, 80)
+    q_dd, q_d, q_m, q_l = ups.ramp4(ups.mute_rgb(quilt, 0.58, 0.78))
+    # Layered leafy moss rim with notched organic perimeter
+    cx_, cy_ = 11.5, 10.0
+    for yy in range(1, 20):
+        for xx in range(1, 23):
+            dx, dy = xx - cx_, yy - cy_
+            ang = math.atan2(dy, dx)
+            wob = 1.0 + 0.08 * math.sin(ang * 6 + 0.5)
+            dist = math.hypot(dx / (10.0 * wob), dy / (8.8 * wob))
+            if dist <= 1.0:
+                if dist > 0.74:
+                    lit = (-dx - dy) > 0
+                    npx[xx, yy] = (*IVY['l'], 255) if (lit and (xx + yy) % 2 == 0) else ((*IVY['b'], 255) if lit else (*IVY['d'], 255))
+                else:
+                    npx[xx, yy] = (*IVY['d'], 255)
+    # Plump linen pillow at top
+    for yy in range(4, 9):
+        for xx in range(6, 17):
+            if (xx in (6, 16) and yy in (4, 8)):
+                continue
+            npx[xx, yy] = (242, 236, 220, 255) if yy == 4 else ((224, 216, 198, 255) if yy < 8 else (182, 172, 154, 255))
+    # Dithered quilted petal blanket tucked over lower half
+    for yy in range(8, 17):
+        for xx in range(4, 19):
+            dist = math.hypot((xx - cx_) / 7.2, (yy - 12.2) / 4.6)
+            if dist <= 1.0:
+                lam = (-0.5 * (xx - cx_) / 7.0 - 0.6 * (yy - 12.0) / 4.5) + ups.bayer2(xx, yy) * 0.16
+                npx[xx, yy] = q_l if lam > 0.25 else (q_m if lam > -0.2 else (q_d if lam > -0.55 else q_dd))
+    nest = ups.material_outline(nest, ups.OUT_WARM, 0.42)
+    im.alpha_composite(nest, (x - 1, y - 1))
 
 
 def draw_cat_basket(d, x, y, cushion=(196, 66, 56), small=False):
-    """Braided wicker round cat-basket with shaded plaid pillow for Felynes."""
+    """Braided wicker round cat-basket with plush quilted cushion & linen pillow (no flat + cross!)."""
+    im = d._image
     bw = 16 if small else 20
     bh = 15 if small else 18
-    d.ellipse([x, y + 1, x + bw + 1, y + bh + 1], fill=(24, 18, 14, 90))
-    d.ellipse([x, y, x + bw, y + bh], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    d.ellipse([x + 1, y + 1, x + bw - 1, y + bh - 1], outline=rgba(TIMBER['hl']))
-    # Wicker weave ticks around rim
-    for a in range(0, 360, 45):
-        rad = math.radians(a)
-        wx = int(x + bw / 2 + math.cos(rad) * (bw / 2 - 1))
-        wy = int(y + bh / 2 + math.sin(rad) * (bh / 2 - 1))
-        d.point((wx, wy), fill=rgba(TIMBER['dd']))
-    d.ellipse([x + 3, y + 3, x + bw - 3, y + bh - 3], fill=rgba(cushion), outline=rgba(shade(cushion, 0.6)))
-    mx, my = x + bw // 2, y + bh // 2 + 1
-    d.line([(x + 4, my), (x + bw - 4, my)], fill=rgba((246, 232, 198)))
-    d.line([(mx, y + 4), (mx, y + bh - 4)], fill=rgba((246, 232, 198)))
-    d.rounded_rectangle([x + 5, y + 3, x + bw - 5, y + 7], radius=2, fill=rgba((252, 246, 230)), outline=rgba((168, 152, 126)))
+    bsk = Image.new("RGBA", (bw + 4, bh + 4), (0, 0, 0, 0))
+    bpx = bsk.load()
+    cx_, cy_ = (bw + 3) * 0.5, (bh + 3) * 0.5
+    rx, ry = bw * 0.48, bh * 0.48
+    ups.soft_ground_shadow(bsk, 2, 4, bw + 2, bh + 3, 80)
+    W_DD, W_D, W_M, W_L = ups.WOOD_OAK
+    c_dd, c_d, c_m, c_l = ups.ramp4(ups.mute_rgb(cushion, 0.56, 0.78))
+    # Braided wicker rim (alternating diagonal woven reed segments)
+    for yy in range(1, bh + 3):
+        for xx in range(1, bw + 3):
+            dx, dy = xx - cx_, yy - cy_
+            dist = math.hypot(dx / rx, dy / ry)
+            if dist <= 1.0:
+                if dist > 0.70:
+                    ang = math.atan2(dy / (ry / rx), dx)
+                    weave = int((ang + math.pi) / (math.pi / 8.0))
+                    lit = (-dx * 0.6 - dy) > 0
+                    if (weave + yy) % 2 == 0:
+                        bpx[xx, yy] = W_L if lit else W_M
+                    else:
+                        bpx[xx, yy] = W_D if lit else W_DD
+                else:
+                    # Plush quilted cushion with subtle stitched tuft dimples
+                    lam = (-dx * 0.5 / rx - dy * 0.6 / ry) + ups.bayer2(xx, yy) * 0.14
+                    col = c_l if lam > 0.25 else (c_m if lam > -0.2 else (c_d if lam > -0.55 else c_dd))
+                    if (int(abs(dx)) == 3 and int(abs(dy)) == 2):
+                        col = c_dd  # quilted tuft button dimple
+                    bpx[xx, yy] = col
+    # Soft cream linen pillow nestled at top of basket
+    pw = 4 if small else 5
+    for yy in range(int(cy_ - ry * 0.58), int(cy_ - ry * 0.12) + 1):
+        for xx in range(int(cx_ - pw), int(cx_ + pw) + 1):
+            if 2 <= xx < bw + 2 and 2 <= yy < bh + 2:
+                bpx[xx, yy] = (242, 236, 222, 255) if yy == int(cy_ - ry * 0.58) else ((224, 216, 198, 255) if yy < int(cy_ - ry * 0.12) else (182, 172, 154, 255))
+    bsk = ups.material_outline(bsk, ups.OUT_WARM, 0.42)
+    im.alpha_composite(bsk, (x - 1, y - 1))
 
 
 def draw_goblin_hammock(d, x, y, cloth=(172, 118, 66), small=False):
-    """Stitched canvas goblin hammock slung between sturdy timber posts."""
+    """Weathered timber-framed goblin cot with slung stitched patchwork quilt & plump pillow."""
+    im = d._image
     hw = 17 if small else 22
-    d.rectangle([x, y + 2, x + hw, y + 16], fill=(22, 16, 14, 75))
-    # Corner posts with brass nails
-    for px in (x, x + hw - 3):
-        d.rectangle([px, y, px + 3, y + 15], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
-        d.point((px + 1, y + 1), fill=rgba(GOLD['hl']))
-    # Slung shaded cloth body
-    d.rounded_rectangle([x + 2, y + 3, x + hw - 2, y + 13], radius=3, fill=rgba(cloth), outline=rgba(OUTL))
-    d.line([(x + 4, y + 4), (x + hw - 4, y + 4)], fill=rgba(shade(cloth, 1.22)))
-    d.line([(x + 4, y + 12), (x + hw - 4, y + 12)], fill=rgba(shade(cloth, 0.72)))
-    # Patchwork square & pillow
-    d.rounded_rectangle([x + 4, y + 5, x + 9, y + 10], radius=1, fill=rgba((244, 232, 200)), outline=rgba((136, 122, 94)))
-    d.rectangle([x + hw - 9, y + 6, x + hw - 4, y + 11], fill=rgba((86, 134, 96)), outline=rgba((46, 78, 54)))
+    cot = Image.new("RGBA", (hw + 4, 19), (0, 0, 0, 0))
+    cpx = cot.load()
+    ups.soft_ground_shadow(cot, 2, 4, hw + 2, 18, 75)
+    c_dd, c_d, c_m, c_l = ups.ramp4(ups.mute_rgb(cloth, 0.54, 0.76))
+    # Corner timber posts with rope lashings
+    for px_ in (1, hw - 1):
+        for yy in range(2, 16):
+            cpx[px_, yy] = ups.WOOD_DARK[2 if yy < 6 else 1]
+            cpx[px_ + 1, yy] = ups.WOOD_DARK[1 if yy < 12 else 0]
+        cpx[px_, 2] = ups.GOLD[3]
+    # Slung shaded canvas blanket with stitched patch
+    for yy in range(4, 15):
+        for xx in range(3, hw - 1):
+            if yy == 4:
+                cpx[xx, yy] = c_l
+            elif yy == 14:
+                cpx[xx, yy] = c_dd
+            elif (xx + yy) % 5 == 0:
+                cpx[xx, yy] = c_d
+            else:
+                cpx[xx, yy] = c_m if yy < 11 else c_d
+    # Plump pillow on left + olive stitched patch on right
+    for yy in range(6, 12):
+        for xx in range(4, 9):
+            cpx[xx, yy] = (238, 230, 208, 255) if yy == 6 else ((218, 208, 186, 255) if yy < 11 else (174, 164, 144, 255))
+    for yy in range(7, 13):
+        for xx in range(hw - 7, hw - 2):
+            cpx[xx, yy] = (92, 132, 88, 255) if (xx + yy) % 2 == 0 else (68, 102, 68, 255)
+    cot = ups.material_outline(cot, ups.OUT_WARM, 0.42)
+    im.alpha_composite(cot, (x - 1, y - 1))
 
 
 def draw_furniture_table(d, x, y, w, h, items=()):
-    d.rectangle([x + 1, y + 2, x + w + 1, y + h + 2], fill=(20, 16, 14, 85))
-    d.rectangle([x, y, x + w, y + h], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    d.rectangle([x + 1, y + 1, x + w - 1, y + h - 3], fill=rgba(TIMBER['l']))
-    d.line([(x + 1, y + 1), (x + w - 1, y + 1)], fill=rgba(TIMBER['hl']))
-    d.line([(x + 1, y + h - 2), (x + w - 1, y + h - 2)], fill=rgba(TIMBER['d']))
-    for ix, iy, col in items:
-        d.ellipse([x + ix, y + iy, x + ix + 4, y + iy + 4], fill=rgba(col), outline=rgba(OUTL))
-        d.point((x + ix + 1, y + iy + 1), fill=rgba(shade(col, 1.3)))
+    """Plank-grained oak table holding delicate pixel-art bowls, potions & candles (no flat colored dots!)."""
+    im = d._image
+    tbl = Image.new("RGBA", (w + 4, h + 5), (0, 0, 0, 0))
+    tpx = tbl.load()
+    ups.soft_ground_shadow(tbl, 2, 4, w + 2, h + 3, 75)
+    # Table legs
+    for lx in (3, w - 2):
+        for ly in range(h - 1, h + 3):
+            tpx[lx, ly] = ups.WOOD_DARK[0]
+    ups.draw_wood_box(tpx, 2, 2, w, h - 1, ups.WOOD_OAK, seed=w * 13 + len(items) * 5, horizontal=True)
+    for xx in range(2, w + 1):
+        tpx[xx, 2] = ups.WOOD_OAK[3 if xx < w - 3 else 2]
+        tpx[xx, h - 1] = ups.WOOD_DARK[1]
+        tpx[xx, h] = ups.WOOD_DARK[0]
+    # Delicate shaded tabletop props (mini glazed bowl, corked vial, brass candle/mug)
+    for idx, (ix, iy, col) in enumerate(items):
+        ix_ = max(3, min(w - 5, ix + 1))
+        iy_ = max(2, min(h - 5, iy + 1))
+        _, c_d, c_m, c_l = ups.ramp4(ups.mute_rgb(col, 0.58, 0.80))
+        if idx % 3 == 0:
+            # Tiny glazed ceramic bowl
+            tpx[ix_ + 1, iy_] = c_l; tpx[ix_ + 2, iy_] = c_l
+            tpx[ix_, iy_ + 1] = c_m; tpx[ix_ + 1, iy_ + 1] = (232, 198, 118, 255); tpx[ix_ + 2, iy_ + 1] = c_m; tpx[ix_ + 3, iy_ + 1] = c_d
+            tpx[ix_ + 1, iy_ + 2] = c_d; tpx[ix_ + 2, iy_ + 2] = c_d
+        elif idx % 3 == 1:
+            # Tiny corked glass potion vial
+            tpx[ix_ + 1, iy_] = ups.WOOD_OAK[2]
+            tpx[ix_, iy_ + 1] = c_l; tpx[ix_ + 1, iy_ + 1] = c_m; tpx[ix_ + 2, iy_ + 1] = c_d
+            tpx[ix_, iy_ + 2] = c_m; tpx[ix_ + 1, iy_ + 2] = c_d; tpx[ix_ + 2, iy_ + 2] = c_d
+        else:
+            # Tiny ceramic mug or brass candle
+            tpx[ix_ + 1, iy_] = (246, 224, 134, 255)
+            tpx[ix_ + 1, iy_ + 1] = c_l; tpx[ix_ + 2, iy_ + 1] = c_m
+            tpx[ix_ + 1, iy_ + 2] = c_m; tpx[ix_ + 2, iy_ + 2] = c_d
+    tbl = ups.material_outline(tbl, ups.OUT_WARM, 0.42)
+    im.alpha_composite(tbl, (x - 1, y - 1))
 
 
 def draw_furniture_hearth(d, x, y, glow=(252, 168, 54)):
-    d.rectangle([x, y, x + 22, y + 15], fill=rgba(ROCK['b']), outline=rgba(OUTL))
-    d.line([(x + 1, y + 1), (x + 21, y + 1)], fill=rgba(ROCK['hl']))
-    d.rectangle([x + 4, y + 4, x + 18, y + 13], fill=rgba((38, 24, 20)), outline=rgba(OUTL))
-    d.ellipse([x + 6, y + 5, x + 16, y + 12], fill=rgba(glow))
-    d.ellipse([x + 8, y + 7, x + 14, y + 11], fill=rgba((255, 246, 184)))
+    """Weathered stone miniature hearth with soot-stained arch & organic licking flames."""
+    im = d._image
+    hr = Image.new("RGBA", (26, 19), (0, 0, 0, 0))
+    hpx = hr.load()
+    S_DD, S_D, S_M, S_L = ups.STONE
+    for yy in range(2, 17):
+        for xx in range(2, 24):
+            if yy == 2:
+                hpx[xx, yy] = S_L if xx < 18 else S_M
+            elif yy % 4 == 0 or (xx + (yy // 4) * 3) % 6 == 0:
+                hpx[xx, yy] = S_DD
+            else:
+                hpx[xx, yy] = S_M if xx < 16 else S_D
+    for yy in range(6, 16):
+        for xx in range(6, 20):
+            if yy >= 10 or ((xx - 12.5) / 6.5) ** 2 + ((yy - 10) / 3.8) ** 2 <= 1.0:
+                hpx[xx, yy] = (34, 20, 20, 255)
+    # Organic licking flame tongues
+    for tx, th_, tw in ((10, 5, 1.5), (13, 7, 2.2), (16, 4, 1.4)):
+        for dy in range(th_):
+            yy = 14 - dy
+            frac = dy / float(th_)
+            hw = tw * (1.0 - frac * 0.8)
+            for xx in range(int(tx - hw), int(tx + hw) + 1):
+                if 7 <= xx <= 18 and 7 <= yy <= 14:
+                    hpx[xx, yy] = (252, 236, 162, 255) if frac < 0.35 else ((*ups.mute_rgb(glow, 0.72, 0.92), 255) if frac < 0.7 else (208, 76, 28, 255))
+    hr = ups.material_outline(hr, ups.OUT_COOL, 0.44)
+    im.alpha_composite(hr, (x - 1, y - 1))
 
 
 def draw_furniture_shelf(d, x, y, w, cols):
-    d.rectangle([x, y, x + w, y + 13], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
-    d.line([(x + 1, y + 1), (x + w - 1, y + 1)], fill=rgba(TIMBER['hl']))
-    d.line([(x + 1, y + 6), (x + w - 1, y + 6)], fill=rgba(TIMBER['b']))
+    """Woodgrained timber bookshelf stocked with varied books & jars."""
+    im = d._image
+    sh = Image.new("RGBA", (w + 4, 17), (0, 0, 0, 0))
+    spx = sh.load()
+    ups.draw_wood_box(spx, 2, 2, w, 14, ups.WOOD_DARK, seed=w * 9, horizontal=True)
+    for xx in range(3, w):
+        spx[xx, 2] = ups.WOOD_OAK[3]
+        spx[xx, 7] = ups.WOOD_OAK[2]
+        spx[xx, 8] = ups.WOOD_DARK[0]
     for i, c in enumerate(cols):
-        bx = x + 3 + i * 5
-        if bx + 3 < x + w - 1:
-            d.rectangle([bx, y + 2, bx + 3, y + 5], fill=rgba(c), outline=rgba(shade(c, 0.5)))
+        bx = 4 + i * 5
+        if bx + 3 < w:
+            _, c_d, c_m, c_l = ups.ramp4(ups.mute_rgb(c, 0.56, 0.76))
+            for yy in range(3, 7):
+                spx[bx, yy] = c_l; spx[bx + 1, yy] = c_m; spx[bx + 2, yy] = c_d
             c2 = cols[(i + 2) % len(cols)]
-            d.rectangle([bx, y + 7, bx + 3, y + 11], fill=rgba(c2), outline=rgba(shade(c2, 0.5)))
+            _, d2, m2, l2 = ups.ramp4(ups.mute_rgb(c2, 0.56, 0.76))
+            for yy in range(9, 13):
+                spx[bx, yy] = l2; spx[bx + 1, yy] = m2; spx[bx + 2, yy] = d2
+    sh = ups.material_outline(sh, ups.OUT_WARM, 0.42)
+    im.alpha_composite(sh, (x - 1, y - 1))
 
 
 def draw_furniture_barrel(d, x, y, w=9, h=11):
-    d.ellipse([x, y + 1, x + w + 1, y + h + 1], fill=(20, 16, 14, 80))
-    d.rounded_rectangle([x, y, x + w, y + h], radius=3, fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    d.line([(x + 2, y + 1), (x + 2, y + h - 1)], fill=rgba(TIMBER['hl']))
-    d.line([(x + 1, y + 3), (x + w - 1, y + 3)], fill=rgba((74, 82, 94)))
-    d.line([(x + 1, y + h - 3), (x + w - 1, y + h - 3)], fill=rgba((74, 82, 94)))
-    d.ellipse([x + 2, y + 1, x + w - 2, y + 3], fill=rgba(TIMBER['l']))
+    im = d._image
+    br = Image.new("RGBA", (w + 4, h + 4), (0, 0, 0, 0))
+    bpx = br.load()
+    ups.soft_ground_shadow(br, 2, 4, w + 2, h + 3, 70)
+    ups.draw_wood_box(bpx, 2, 2, w, h, ups.WOOD_OAK, seed=w * 5 + h, horizontal=False)
+    for xx in range(2, w + 1):
+        bpx[xx, 4] = ups.IRON[1]; bpx[xx, h - 2] = ups.IRON[1]
+        bpx[xx, 2] = ups.WOOD_OAK[3 if xx < w - 2 else 2]
+    br = ups.material_outline(br, ups.OUT_WARM, 0.42)
+    im.alpha_composite(br, (x - 1, y - 1))
 
 
 def draw_potted_fern(d, x, y, glow=False):
-    d.ellipse([x + 1, y + 6, x + 10, y + 12], fill=(18, 16, 14, 75))
-    d.rectangle([x + 2, y + 5, x + 8, y + 10], fill=rgba((158, 86, 52)), outline=rgba(OUTL))
-    d.line([(x + 3, y + 6), (x + 7, y + 6)], fill=rgba((198, 118, 76)))
-    d.ellipse([x, y + 1, x + 10, y + 7], fill=rgba(IVY['b']), outline=rgba(IVY['d']))
-    d.ellipse([x + 1, y, x + 8, y + 5], fill=rgba(IVY['l']))
-    if glow:
-        d.point((x + 3, y + 2), fill=rgba((126, 248, 246)))
-        d.point((x + 6, y + 3), fill=rgba((168, 254, 246)))
-    else:
-        d.point((x + 4, y + 2), fill=rgba((248, 214, 84)))
+    im = d._image
+    pf = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+    ppx = pf.load()
+    ups.soft_ground_shadow(pf, 3, 8, 11, 13, 65)
+    # Terracotta pot
+    for yy in range(7, 12):
+        for xx in range(4, 10):
+            ppx[xx, yy] = (182, 106, 68, 255) if xx < 7 else (132, 72, 46, 255)
+    for xx in range(3, 11):
+        ppx[xx, 6] = (196, 122, 78, 255) if xx < 8 else (142, 78, 50, 255)
+    # Irregular leafy fern fronds
+    for fx, fy, fc in [(6, 2, IVY['l']), (4, 3, IVY['l']), (8, 3, IVY['b']), (3, 4, IVY['b']), (5, 4, IVY['l']),
+                       (7, 4, IVY['b']), (9, 4, IVY['d']), (4, 5, IVY['d']), (6, 5, IVY['b']), (8, 5, IVY['d'])]:
+        ppx[fx, fy] = (*fc, 255)
+    ppx[5, 3] = (134, 218, 216, 255) if glow else (232, 198, 92, 255)
+    pf = ups.material_outline(pf, ups.OUT_WARM, 0.42)
+    im.alpha_composite(pf, (x - 1, y - 1))
 
 
 # --------------------------------------------------------------------------
@@ -1626,30 +1796,50 @@ def draw_great_kettle_plaza(im, cx=768, cy=465):
         pts = [(cx + math.cos(math.radians(a)) * 84, cy + math.sin(math.radians(a)) * 66) for a in range(a0, a1 + 1, 6)]
         pts_sh = [(p[0] + 2, p[1] + 3) for p in pts]
         d.line(pts_sh, fill=(24, 22, 18, 90), width=9)
-        d.line(pts, fill=rgba(OUTL), width=10)
+        d.line(pts, fill=rgba((52, 36, 26)), width=10)
         d.line(pts, fill=rgba(TIMBER['b']), width=7)
         d.line(pts, fill=rgba(TIMBER['hl']), width=3)
 
-    # 3. Four Beveled Salvaged Brass-Button Picnic Tables with Ceramic Stew Bowls, Mugs & Stools!
-    bowl_cols = ((216, 78, 66), (76, 178, 182), (228, 174, 62), (146, 114, 168))
+    # 3. Four Aged-Brass Button Picnic Tables (soft material-tinted rims, dithered sheen, delicate bowls & stools!)
+    bowl_cols = ((172, 68, 58), (68, 138, 146), (194, 146, 56), (124, 92, 144))
     for ti, (tx, ty) in enumerate(((cx - 56, cy - 30), (cx + 56, cy - 30), (cx - 56, cy + 32), (cx + 56, cy + 32))):
-        d.ellipse([tx - 14, ty - 9, tx + 16, ty + 13], fill=(24, 20, 16, 90))
-        d.ellipse([tx - 15, ty - 11, tx + 15, ty + 11], fill=rgba(GOLD['d']), outline=rgba(OUTL))
-        d.ellipse([tx - 13, ty - 9, tx + 13, ty + 9], fill=rgba(GOLD['b']))
-        d.ellipse([tx - 10, ty - 7, tx + 9, ty + 6], fill=rgba(GOLD['l']))
-        d.arc([tx - 12, ty - 8, tx + 12, ty + 8], 190, 320, fill=rgba(GOLD['hl']))
-        for bx, by in ((-3, -2), (3, -2), (-3, 2), (3, 2)):
-            d.ellipse([tx + bx - 1, ty + by - 1, tx + bx + 1, ty + by + 1], fill=rgba(GOLD['o']))
-        # Tiny ceramic stew bowl & golden cider mug sitting on each button table!
-        bc = bowl_cols[ti % len(bowl_cols)]
-        d.ellipse([tx - 10, ty - 5, tx - 4, ty], fill=rgba(bc), outline=rgba(OUTL))
-        d.point((tx - 7, ty - 3), fill=rgba((248, 224, 128)))
-        d.rectangle([tx + 5, ty - 4, tx + 9, ty + 1], fill=rgba((240, 232, 206)), outline=rgba(OUTL))
-        d.point((tx + 6, ty - 3), fill=rgba((255, 255, 246)))
-        for sx, sy in ((-19, 0), (19, 0)):
-            d.ellipse([tx + sx - 4, ty + sy - 2, tx + sx + 5, ty + sy + 4], fill=(24, 20, 16, 75))
-            d.ellipse([tx + sx - 4, ty + sy - 3, tx + sx + 4, ty + sy + 3], fill=rgba(TIMBER['l']), outline=rgba(OUTL))
-            d.point((tx + sx - 1, ty + sy - 1), fill=rgba(TIMBER['hl']))
+        bt = Image.new("RGBA", (50, 30), (0, 0, 0, 0))
+        bpx = bt.load()
+        ox_, oy_ = 25, 14
+        ups.soft_ground_shadow(bt, 9, 6, 41, 27, 80)
+        # Stools flanking the table
+        for sx in (-19, 19):
+            ups.soft_ground_shadow(bt, ox_ + sx - 4, oy_ - 1, ox_ + sx + 5, oy_ + 5, 65)
+            for dy in range(-3, 4):
+                for dx in range(-4, 5):
+                    if (dx / 4.0) ** 2 + (dy / 3.0) ** 2 <= 1.0:
+                        bpx[ox_ + sx + dx, oy_ + dy] = ups.WOOD_OAK[3 if (-dx - dy) > 1.5 else (2 if dy < 1 else 1)]
+        # Aged brass button table (lit top-left with beveled rim & 4 recessed thread holes)
+        G_DD, G_D, G_M, G_L = ups.GOLD
+        for dy in range(-10, 11):
+            for dx in range(-14, 15):
+                dist = math.hypot(dx / 14.0, dy / 10.0)
+                if dist <= 1.0:
+                    if dist > 0.82:
+                        bpx[ox_ + dx, oy_ + dy] = G_M if (-dx - dy) > 0 else G_DD
+                    else:
+                        lam = (-dx * 0.6 - dy * 0.7) / 12.0 + ups.bayer2(dx, dy) * 0.14
+                        bpx[ox_ + dx, oy_ + dy] = G_L if lam > 0.25 else (G_M if lam > -0.25 else G_D)
+        for hx, hy_ in ((-3, -2), (3, -2), (-3, 2), (3, 2)):
+            bpx[ox_ + hx, oy_ + hy_] = G_DD; bpx[ox_ + hx + 1, oy_ + hy_] = G_DD
+            bpx[ox_ + hx, oy_ + hy_ + 1] = G_D
+        # Delicate glazed stew bowl & wooden cider mug
+        bc_dd, bc_d, bc_m, bc_l = ups.ramp4(bowl_cols[ti % len(bowl_cols)])
+        for dy in range(-2, 3):
+            for dx in range(-3, 4):
+                if (dx / 3.0) ** 2 + (dy / 2.2) ** 2 <= 1.0:
+                    bpx[ox_ - 7 + dx, oy_ - 2 + dy] = (232, 186, 86, 255) if abs(dx) <= 1 and dy <= 0 else (bc_l if dx < 0 else bc_d)
+        for dy in range(-2, 2):
+            bpx[ox_ + 6, oy_ - 1 + dy] = ups.PARCHMENT[3 if dy == -2 else 2]
+            bpx[ox_ + 7, oy_ - 1 + dy] = ups.PARCHMENT[2 if dy == -2 else 1]
+            bpx[ox_ + 8, oy_ - 1 + dy] = ups.PARCHMENT[1]
+        bt = ups.material_outline(bt, ups.OUT_WARM, 0.42)
+        im.alpha_composite(bt, (tx - ox_, ty - oy_))
 
     # 3b. Cozy firewood stack & spice barrel tucked neatly beside the kettle hearth!
     for l_off in (0, 3, 6):
@@ -1657,33 +1847,98 @@ def draw_great_kettle_plaza(im, cx=768, cy=465):
         d.point((cx - 30, cy + 5 + l_off), fill=rgba(TIMBER['hl']))
     draw_furniture_barrel(d, cx + 31, cy - 2, w=9, h=11)
 
-    # 4. Hero Volumetric Copper Soup Cauldron & Glowing Stone Hearth!
+    # 4. Hand-Shaded Hammered Copper Soup Cauldron & Rough-Hewn Hearth Ring!
     hy = cy - 6
-    d.ellipse([cx - 27, hy - 12, cx + 27, hy + 22], fill=(20, 18, 16, 95))
-    for a in range(0, 360, 30):
-        rad = math.radians(a)
-        rx, ry = int(cx + math.cos(rad) * 22), int(hy + 4 + math.sin(rad) * 14)
-        d.ellipse([rx - 5, ry - 4, rx + 5, ry + 4], fill=rgba(ROCK['b']), outline=rgba(OUTL))
-        d.point((rx - 2, ry - 1), fill=rgba(ROCK['hl']))
-    d.ellipse([cx - 18, hy - 5, cx + 18, hy + 13], fill=rgba((232, 96, 34)))
-    d.ellipse([cx - 13, hy - 2, cx + 13, hy + 10], fill=rgba((254, 198, 68)))
-    # Burnished 5-tone volumetric copper cauldron!
-    d.ellipse([cx - 22, hy - 22, cx + 22, hy + 12], fill=rgba((104, 48, 24)), outline=rgba(OUTL))
-    d.ellipse([cx - 20, hy - 20, cx + 19, hy + 9], fill=rgba((158, 78, 38)))
-    d.ellipse([cx - 17, hy - 18, cx + 12, hy + 4], fill=rgba((206, 114, 58)))
-    d.ellipse([cx - 13, hy - 16, cx + 2, hy - 3], fill=rgba((242, 164, 96)))
-    # Side iron kettle handles
-    d.arc([cx - 25, hy - 15, cx - 19, hy - 7], 90, 270, fill=rgba(OUTL), width=2)
-    d.arc([cx + 19, hy - 15, cx + 25, hy - 7], 270, 90, fill=rgba(OUTL), width=2)
-    # Simmering golden mushroom-veggie stew inside!
-    d.ellipse([cx - 17, hy - 21, cx + 17, hy - 9], fill=rgba((78, 40, 22)), outline=rgba(OUTL))
-    d.ellipse([cx - 14, hy - 19, cx + 14, hy - 11], fill=rgba((232, 174, 56)))
-    d.ellipse([cx - 8, hy - 17, cx + 6, hy - 12], fill=rgba((252, 224, 118)))
-    d.point((cx - 7, hy - 15), fill=rgba((206, 58, 48)))
-    d.point((cx + 6, hy - 15), fill=rgba((78, 162, 64)))
-    d.point((cx + 1, hy - 14), fill=rgba((248, 240, 212)))
-    d.line([(cx + 5, hy - 16), (cx + 16, hy - 31)], fill=rgba(OUTL), width=4)
-    d.line([(cx + 5, hy - 16), (cx + 16, hy - 31)], fill=rgba(TIMBER['hl']), width=2)
+    _crng = random.Random(1660)
+    caul_im = Image.new("RGBA", (62, 64), (0, 0, 0, 0))
+    cpx = caul_im.load()
+    ox_c, oy_c = 31, 36
+    ups.soft_ground_shadow(caul_im, 3, 28, 58, 58, 95)
+
+    # Irregular mossy hearth stones encircling the glowing ember bed (replaces 12 identical grey ovals!)
+    for yy in range(25, 56):
+        for xx in range(5, 57):
+            dx, dy = xx - ox_c, yy - (oy_c + 4)
+            d_o = math.hypot(dx / 25.0, dy / 15.5)
+            d_i = math.hypot(dx / 17.5, dy / 10.5)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.62, dx)
+                if d_i > 1.0:
+                    seg = int((ang + math.pi) / (math.pi / 6.0))
+                    seg_n = int((math.atan2((dy + 1) / 0.62, dx + 1) + math.pi) / (math.pi / 6.0))
+                    if seg != seg_n:
+                        cpx[xx, yy] = (46, 44, 42, 255)
+                    else:
+                        lit = (-dx * 0.6 - dy) > 0
+                        base = 114 if lit else 86
+                        base += ((seg * 11) % 15) - 7
+                        if d_i < 1.16:
+                            cpx[xx, yy] = (min(255, base + 42), min(255, base + 12), max(0, base - 16), 255)
+                        else:
+                            cpx[xx, yy] = (base, base - 2, base - 4, 255)
+                else:
+                    # Glowing ember bed & charred twigs
+                    if d_i < 0.65:
+                        cpx[xx, yy] = (238, 128, 40, 255) if (xx + yy) % 2 == 0 else (196, 68, 24, 255)
+                    else:
+                        cpx[xx, yy] = (68, 34, 22, 255) if _crng.random() < 0.65 else (138, 48, 22, 255)
+
+    # Hammered 5-tone copper kettle belly (lit sphere-normal + Bayer dither + firelight bounce + rivets!)
+    COP = [(58, 28, 20), (104, 48, 28), (154, 78, 42), (202, 118, 66), (238, 174, 114)]
+    lx, ly, lz = -0.52, -0.62, 0.58
+    for yy in range(oy_c - 22, oy_c + 12):
+        for xx in range(ox_c - 21, ox_c + 22):
+            nx = (xx - ox_c) / 20.5
+            ny = (yy - (oy_c - 5.5)) / 16.0
+            rr = nx * nx + ny * ny
+            if rr > 1.0:
+                continue
+            nz = math.sqrt(max(0.0, 1.0 - rr))
+            lam = nx * lx + ny * ly + nz * lz
+            bounce = max(0.0, ny) ** 1.6 * 0.45
+            v = 0.45 + 0.58 * lam + bounce * 0.14 + ups.bayer2(xx, yy) * 0.08
+            idx = int(max(0, min(4, round(v * 4.0 - 0.15))))
+            col = COP[idx]
+            if bounce > 0.25 and idx <= 2:
+                col = (min(255, col[0] + int(bounce * 88)), min(255, col[1] + int(bounce * 36)), col[2])
+            cpx[xx, yy] = (*col, 255)
+    # Riveted copper belly seam & subtle patina flecks
+    for xx in range(ox_c - 19, ox_c + 20):
+        sy = oy_c - 7 + int(round(2.0 * math.sin((xx - ox_c + 19) / 38.0 * math.pi)))
+        cpx[xx, sy] = (*COP[1], 255)
+        if (xx - ox_c) % 6 == 0:
+            cpx[xx, sy + 1] = (*COP[4], 255)
+    for px_v, py_v in ((ox_c + 11, oy_c - 10), (ox_c + 13, oy_c - 8), (ox_c - 14, oy_c - 4)):
+        cpx[px_v, py_v] = (92, 134, 102, 255)
+    # Rolled copper rim & simmering mushroom-herb stew
+    for yy in range(oy_c - 22, oy_c - 8):
+        for xx in range(ox_c - 18, ox_c + 19):
+            nx, ny = (xx - ox_c) / 17.5, (yy - (oy_c - 15.0)) / 6.2
+            rr = nx * nx + ny * ny
+            if 0.62 < rr <= 1.0:
+                cpx[xx, yy] = (*(COP[4] if (-nx - ny) > 0.35 else (COP[3] if (-nx - ny) > -0.2 else COP[1])), 255)
+            elif rr <= 0.62:
+                sw = math.sin(xx * 0.5 + yy * 0.8)
+                stew = (232, 184, 82, 255) if (rr < 0.28 or sw > 0.4) else (196, 136, 46, 255)
+                cpx[xx, yy] = stew
+    # Floating mushroom cap, carrot slice & herb leaf in the stew
+    cpx[ox_c - 6, oy_c - 15] = (196, 72, 46, 255); cpx[ox_c - 5, oy_c - 15] = (232, 118, 66, 255)
+    cpx[ox_c + 5, oy_c - 14] = (86, 148, 66, 255); cpx[ox_c + 6, oy_c - 15] = (122, 182, 84, 255)
+    cpx[ox_c, oy_c - 13] = (238, 226, 198, 255); cpx[ox_c + 1, oy_c - 13] = (198, 184, 152, 255)
+    # Wrought-iron side handles
+    for yy in range(oy_c - 15, oy_c - 6):
+        t = (yy - (oy_c - 15)) / 8.0
+        off = int(round(3.0 * math.sin(t * math.pi)))
+        cpx[ox_c - 21 - off, yy] = ups.IRON[2]; cpx[ox_c - 20 - off, yy] = ups.IRON[1]
+        cpx[ox_c + 21 + off, yy] = ups.IRON[1]; cpx[ox_c + 20 + off, yy] = ups.IRON[0]
+    # Carved wooden soup ladle resting at an angle
+    for i in range(15):
+        lx_ = ox_c + 4 + (i * 11) // 14
+        ly_ = oy_c - 15 - i
+        if 1 <= lx_ < 60 and 1 <= ly_ < 62:
+            cpx[lx_, ly_] = ups.WOOD_OAK[3]; cpx[lx_ + 1, ly_] = ups.WOOD_OAK[1]
+    caul_im = ups.material_outline(caul_im, ups.OUT_WARM, 0.44)
+    im.alpha_composite(caul_im, (cx - ox_c, hy - oy_c))
 
 
 def draw_spore_lantern(d, x, y, cyan=True):
@@ -2292,19 +2547,38 @@ def build_undercanopy_world(theme_name='glade', suffix=''):
         gd.point((mx_t, my_t), fill=rgba(IVY['l'] if fr_rnd.random() < 0.6 else IVY['hl']))
         if fr_rnd.random() < 0.35:
             gd.point((mx_t + 1, my_t), fill=rgba(IVY['d']))
-    # Hand-textured mossy stone dew-basin in center (individual stone rim blocks + shimmering ripples!)
+    # Hand-carved mossy radial stone dew-basin (replaces 9 tiny grey squares around a flat cyan oval!)
     basin_im = Image.new('RGBA', (28, 22), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(basin_im)
-    bd.ellipse([2, 3, 25, 19], fill=rgba(ROCK['d']), outline=rgba(OUTL))
-    for bang in range(0, 360, 40):
-        stx = int(14 + 9.5 * math.cos(math.radians(bang)))
-        sty = int(11 + 6.5 * math.sin(math.radians(bang)))
-        bd.rounded_rectangle([stx - 3, sty - 2, stx + 3, sty + 2], radius=1, fill=rgba(ROCK['b'] if bang % 80 == 0 else ROCK['l']), outline=rgba(OUTL))
-        bd.point((stx - 1, sty - 1), fill=rgba(ROCK['moss_l'] if bang % 120 == 0 else ROCK['hl']))
-    bd.ellipse([6, 6, 21, 16], fill=rgba((42, 166, 178)), outline=rgba(ROCK['o']))
-    bd.ellipse([8, 7, 19, 14], fill=rgba((86, 222, 228)))
-    bd.line([(10, 9), (15, 9)], fill=rgba((220, 254, 255)))
-    bd.point((14, 11), fill=rgba((255, 255, 255)))
+    bpx = basin_im.load()
+    bcx, bcy = 13.5, 10.5
+    for yy in range(2, 20):
+        for xx in range(2, 26):
+            dx, dy = xx - bcx, yy - bcy
+            d_o = math.hypot(dx / 11.5, dy / 8.5)
+            d_i = math.hypot(dx / 7.2, dy / 5.2)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.74, dx)
+                if d_i > 1.0:
+                    seg = int((ang + math.pi) / (math.pi / 4.5))
+                    seg_n = int((math.atan2((dy + 1) / 0.74, dx + 1) + math.pi) / (math.pi / 4.5))
+                    if seg != seg_n:
+                        bpx[xx, yy] = (46, 50, 52, 255)
+                    else:
+                        lit = (-dx * 0.6 - dy) > 0
+                        if seg % 3 == 0 and d_o > 0.85:
+                            bpx[xx, yy] = (*IVY['l'], 255) if lit else (*IVY['d'], 255)
+                        else:
+                            b_ = 114 if lit else 84
+                            bpx[xx, yy] = (b_, b_ + 2, b_ + 4, 255)
+                else:
+                    if d_i > 0.76:
+                        bpx[xx, yy] = (44, 126, 142, 255)
+                    elif d_i > 0.38:
+                        bpx[xx, yy] = (74, 178, 192, 255) if (xx + yy) % 2 == 0 else (58, 154, 170, 255)
+                    else:
+                        bpx[xx, yy] = (144, 224, 232, 255)
+    bpx[11, 9] = (228, 250, 252, 255); bpx[12, 9] = (228, 250, 252, 255)
+    basin_im = ups.material_outline(basin_im, ups.OUT_COOL, 0.44)
     paste_with_shadow(ground, basin_im, 462, 331, off=(2, 2), strength=0.45)
     # 8 3D-shaded mini toadstools ringing the basin with gill undersides, stalks & mossy bases
     for fi_m, fang in enumerate(range(0, 360, 45)):
@@ -2341,6 +2615,7 @@ def build_undercanopy_world(theme_name='glade', suffix=''):
             cd.ellipse([cnx - 1, cny - 3, cnx + 4, cny + 2], fill=rgba(IVY['l']))
             cd.point((cnx - 2, cny - 2), fill=rgba((196, 134, 238)))
             cd.point((cnx + 1, cny - 1), fill=rgba((242, 214, 255)))
+    cat_im = ups.soften_black_outlines(cat_im, ups.OUT_WARM, seed=868)
     paste_with_shadow(ground, cat_im, 868, 286, off=(2, 3), strength=0.45)
 
     # Checkered Felyne Picnic Blanket (textured weave, soft folds, fringe & wicker basket) + Sisal Cat-Tree
@@ -2372,6 +2647,7 @@ def build_undercanopy_world(theme_name='glade', suffix=''):
     pd.rounded_rectangle([50, 4, 72, 13], radius=2, fill=rgba(TIMBER['l']), outline=rgba(OUTL))
     pd.rectangle([53, 6, 69, 11], fill=rgba((194, 62, 52)))
     pd.line([(54, 7), (68, 7)], fill=rgba((234, 112, 92)))
+    pic_im = ups.soften_black_outlines(pic_im, ups.OUT_WARM, seed=974)
     paste_with_shadow(ground, pic_im, 974, 316, off=(2, 3), strength=0.45)
 
     # SW Goblin Southern Mine Tunnel & Iron Ore-Cart Rails leading into a Craggy Bayer-Dithered Mossy Cave!

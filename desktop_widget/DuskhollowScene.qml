@@ -22,6 +22,12 @@ BaseVillageScene {
         { x: 448, y: 514, col: 2, row: 0, hopRange: 10, phase: 0.8 },
         { x: 1220, y: 650, col: 0, row: 1, hopRange: 12, phase: 2.3 }
     ]
+    ambientPixelFx: [
+        { name: "spirit_flame", x: 1304, y: 704, scale: 0.34, opacity: 0.82, nightOnly: true, offset: 0 },
+        { name: "wisp",         x: 1248, y: 696, scale: 0.28, opacity: 0.72, nightOnly: true, offset: 7 },
+        { name: "bat",          x: 148,  y: 122, scale: 0.32, opacity: 0.78, nightOnly: true, offset: 4 },
+        { name: "ghost",        x: 1349, y: 296, scale: 0.32, opacity: 0.62, nightOnly: true, offset: 9 }
+    ]
 
     snowExtraEntitiesFn: function() {
         var out = [];

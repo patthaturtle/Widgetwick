@@ -41,6 +41,7 @@ DuskhollowLightingOverlay 1.0 DuskhollowLightingOverlay.qml
 DuskhollowRam 1.0 DuskhollowRam.qml
 VillageSnowTrails 1.0 VillageSnowTrails.qml
 VillageAmbientOverlay 1.0 VillageAmbientOverlay.qml
+PixelFxSprite 1.0 PixelFxSprite.qml
 KragdurScene 1.0 KragdurScene.qml
 KragdurVillager 1.0 KragdurVillager.qml
 KragdurLightingOverlay 1.0 KragdurLightingOverlay.qml
@@ -59,3 +60,6 @@ GenericVillageScene 1.0 GenericVillageScene.qml
 VilewickFeature 1.0 VilewickFeature.qml
 VilewickVillager 1.0 VilewickVillager.qml
 VilewickScene 1.0 VilewickScene.qml
+MrglmireFeature 1.0 MrglmireFeature.qml
+MrglmireVillager 1.0 MrglmireVillager.qml
+MrglmireScene 1.0 MrglmireScene.qml

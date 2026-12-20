@@ -6,6 +6,7 @@ import "UnderCanopyData.js" as UnderCanopyData
 import "DuskhollowData.js" as DuskhollowData
 import "KragdurData.js" as KragdurData
 import "VilewickData.js" as VilewickData
+import "MrglmireData.js" as MrglmireData
 
 Item {
     id: root
@@ -29,6 +30,7 @@ Item {
         if (realm === "duskhollow") return "Duskhollow Village";
         if (realm === "kragdur") return "Kragdûr Hold";
         if (realm === "vilewick") return "Vilewick Under-Lair";
+        if (realm === "mrglmire") return "Mrglmire Cove";
         return "Widgetwick";
     }
 
@@ -79,6 +81,14 @@ Item {
             ];
             return poolV[Math.floor(Math.random() * poolV.length)];
         }
+        if (originRealm === "mrglmire") {
+            var poolMg = [
+                "Out at Mrglmire Cove, Chieftain Rrlglug slipped off the main boardwalk into the lagoon and pretended it was an inspection!",
+                "Grrlgl counted eighteen tadpoles in the Mud Spawning Pools at Mrglmire Cove—though one might be an ordinary frog!",
+                "The Tidefin fishers hauled a crate of shiny pearls onto the Clam Market sand at Mrglmire Cove this morning!"
+            ];
+            return poolMg[Math.floor(Math.random() * poolMg.length)];
+        }
         var poolU = [
             "Down in The Under-Canopy, Pip-Mew, Bento, and Skillet are having a three-race Great Kettle cook-off!",
             "Elder Grumble was counting his shiny brass button hoard in Scrapwick Burrow before I set out!",
@@ -89,11 +99,12 @@ Item {
     }
 
     function lookupVillager(origin, vid) {
-        var list = origin === "vilewick" ? VilewickData.VILLAGERS
+        var list = origin === "mrglmire" ? MrglmireData.VILLAGERS
+                 : (origin === "vilewick" ? VilewickData.VILLAGERS
                  : (origin === "kragdur" ? KragdurData.VILLAGERS
                  : (origin === "duskhollow" ? DuskhollowData.VILLAGERS
                  : (origin === "elven" ? ElvenData.VILLAGERS
-                 : (origin === "undercanopy" ? UnderCanopyData.VILLAGERS : VillageData.VILLAGERS))));
+                 : (origin === "undercanopy" ? UnderCanopyData.VILLAGERS : VillageData.VILLAGERS)))));
         for (var i = 0; i < list.length; i++) {
             if (list[i].id === vid) return list[i];
         }
@@ -144,6 +155,11 @@ Item {
             { id: "gribble", goods: "sinister parchment & wax seals",    line: "Polite greetings from Vilewick! Brought evil-grade wax seals and mint slime jelly!" },
             { id: "sable",   goods: "glowing cave-crystals",             line: "Freshly polished crystals from Vilewick's Under-Lair—strictly non-cursed!" },
             { id: "bramble", goods: "exotic carnivorous seedlings",      line: "Trading baby snap-ferns from Vilewick! Just don't dangle fingers near the pot!" }
+        ],
+        "mrglmire": [
+            { id: "mmrrsh",   goods: "lagoon pearls & Giant Clams",      line: "Mrrgl! Three shiny clams for one dry-lander trinket—fair Mrglmire Cove bargain!" },
+            { id: "skrrk",    goods: "sun-dried kelp & smoked reef-fish", line: "Freshly cured reef-fish straight off the driftwood racks of Mrglmire Cove!" },
+            { id: "gulgurgl", goods: "singing spiral conches",           line: "Hold this conch to your ear—hears the tide all the way from Mrglmire Cove!" }
         ]
     })
 
@@ -191,11 +207,12 @@ Item {
         if (!vObj) return false;
 
         // Adjacent/connected destinations along the 6-village road & subterranean tunnel network!
-        var dests = origin === "main" ? ["kragdur", "elven", "undercanopy", "duskhollow", "vilewick"]
-                  : (origin === "kragdur" ? ["main", "duskhollow", "elven", "undercanopy", "vilewick"]
-                  : (origin === "vilewick" ? ["main", "kragdur", "duskhollow", "undercanopy"]
-                  : (origin === "elven" ? ["main", "undercanopy", "duskhollow", "kragdur"]
-                  : (origin === "duskhollow" ? ["main", "kragdur", "elven", "vilewick"] : ["elven", "main", "kragdur", "vilewick"]))));
+        var dests = origin === "main" ? ["kragdur", "elven", "undercanopy", "duskhollow", "vilewick", "mrglmire"]
+                  : (origin === "kragdur" ? ["main", "duskhollow", "elven", "undercanopy", "vilewick", "mrglmire"]
+                  : (origin === "vilewick" ? ["main", "kragdur", "duskhollow", "undercanopy", "mrglmire"]
+                  : (origin === "mrglmire" ? ["main", "kragdur", "undercanopy", "elven", "vilewick"]
+                  : (origin === "elven" ? ["main", "undercanopy", "duskhollow", "kragdur", "mrglmire"]
+                  : (origin === "duskhollow" ? ["main", "kragdur", "elven", "vilewick"] : ["elven", "main", "kragdur", "vilewick", "mrglmire"])))));
         var dest = pick.forceDest ? pick.forceDest : dests[Math.floor(Math.random() * dests.length)];
 
         var nowMs = Date.now();
@@ -205,6 +222,8 @@ Item {
             name: pick.disguiseSprite ? (vObj.name + " (In Disguise)") : vObj.name,
             role: vObj.role,
             sprite: pick.disguiseSprite ? pick.disguiseSprite : vObj.sprite,
+            frameW: vObj.frameW || 16,
+            frameH: vObj.frameH || 20,
             origin: origin,
             dest: dest,
             goods: pick.goods,
@@ -271,7 +290,7 @@ Item {
         // 2. Rare structured cross-village visit: at most 1 active visit every 15-30 minutes
         if (!daytime || activeTrips.length > 0 || nowMs < nextLaunchMs) return;
         // Duskhollow villagers sleep 05:00-12:00, so only send Duskhollow traders during afternoon (12:00-18:30)
-        var realms = (hour >= 12) ? ["main", "kragdur", "elven", "undercanopy", "duskhollow", "vilewick"] : ["main", "kragdur", "elven", "undercanopy", "vilewick"];
+        var realms = (hour >= 12) ? ["main", "kragdur", "elven", "undercanopy", "duskhollow", "vilewick", "mrglmire"] : ["main", "kragdur", "elven", "undercanopy", "vilewick", "mrglmire"];
         var chosenOrigin = realms[Math.floor(Math.random() * realms.length)];
         if (launchTripFrom(chosenOrigin)) {
             nextLaunchMs = nowMs + (15 + Math.random() * 15) * 60 * 1000;

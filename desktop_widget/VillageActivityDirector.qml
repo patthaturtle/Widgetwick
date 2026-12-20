@@ -2,8 +2,8 @@ import QtQuick
 import "VillageSimEngine.js" as SimEngine
 
 // Reusable Village Activity Director bringing full Village 1 passive/interactive feature parity
-// to ALL 5 villages:
-//   1. Supply-Chain Delivery Errands (carrier picks up cargo icon -> walks to recipient -> delivers!)
+// to ALL Widgetwick realms:
+//   1. Multi-Concurrent Supply-Chain Delivery Errands (up to 3 simultaneous haulers + instant startup burst!)
 //   2. Progressive Dusk Lamplighting Rounds (lights street lamps along route at dusk)
 //   3. Sleeping House Light Dimming Sync (dims indoor cottage hearths while residents sleep)
 //   4. Scheduled Evening Ambient Events / Bell / Chorus
@@ -18,16 +18,27 @@ Item {
     property int currentHour: (new Date()).getHours()
     property bool showBubbles: true
 
-    // Declarative biome tables
-    property var deliveryErrands: []     // [{ carrierId, recipientId, itemIcon, lineCarrier, lineRecipient }]
+    // Declarative biome tables (accepts both {carrierId, recipientId, itemIcon, lineCarrier}
+    // and {fromId, toId, cargo, giveText, recvText}!)
+    property var deliveryErrands: []
     property string lamplighterId: ""
-    property var lamplightRoute: []      // [{ x, y, dir }]
-    property var homeLightMap: ({})      // { villagerId: "indoor_light_id" }
-    property var bellConfig: null        // { title, role, x, y, lines: [...] }
+    property var lamplightRoute: []
+    property var homeLightMap: ({})
+    property var bellConfig: null
 
-    property var activeDelivery: null    // { carrier, recipient, errand, phase }
+    property var activeDeliveries: []
+    property int maxConcurrentDeliveries: 3
     property int _lampStepIdx: -1
     property bool _duskTriggeredToday: false
+
+    function _routeVillager(v, tx, ty, dir) {
+        if (!v) return;
+        if (typeof v._routeWithOptionalDive === "function") {
+            v._routeWithOptionalDive(tx, ty, dir !== undefined ? dir : 0, false);
+        } else {
+            v.navigateTo(tx, ty, dir !== undefined ? dir : 0);
+        }
+    }
 
     function syncSleepingHouses() {
         if (!root.lightingOverlay || !root.villagerRepeater) return;
@@ -52,25 +63,47 @@ Item {
         root.lightingOverlay.sleepingHouseIds = dimMap;
     }
 
+    function _isVillagerHauling(v) {
+        for (var i = 0; i < root.activeDeliveries.length; i++) {
+            var ad = root.activeDeliveries[i];
+            if (ad.carrier === v || ad.recipient === v) return true;
+        }
+        return false;
+    }
+
     function dispatchDeliveryErrand() {
-        if (root.activeDelivery || !root.deliveryErrands || root.deliveryErrands.length === 0 || !root.sceneRoot) return false;
+        if (!root.deliveryErrands || root.deliveryErrands.length === 0 || !root.sceneRoot) return false;
+        if (root.activeDeliveries.length >= root.maxConcurrentDeliveries) return false;
+
         var startIdx = Math.floor(Math.random() * root.deliveryErrands.length);
         for (var k = 0; k < root.deliveryErrands.length; k++) {
             var err = root.deliveryErrands[(startIdx + k) % root.deliveryErrands.length];
-            var carrier = root.sceneRoot.getVillagerItem(err.carrierId);
-            var recipient = root.sceneRoot.getVillagerItem(err.recipientId);
+            var cId = err.carrierId || err.fromId || err.villagerId || "";
+            var rId = err.recipientId || err.toId || "";
+            if (!cId || !rId) continue;
+
+            var carrier = root.sceneRoot.getVillagerItem(cId);
+            var recipient = root.sceneRoot.getVillagerItem(rId);
             if (!carrier || !recipient || !carrier.visible || !recipient.visible) continue;
             if (carrier.isSleeping || recipient.isSleeping || carrier.isPossessed || carrier.inDialogue || carrier.isDragging || carrier.busyWithEvent) continue;
+            if (root._isVillagerHauling(carrier) || carrier.carriedItemIndex >= 0) continue;
 
-            carrier.carriedItemIndex = (err.itemIcon !== undefined) ? err.itemIcon : 0;
+            var iconIdx = (err.itemIcon !== undefined) ? err.itemIcon
+                        : ((err.cargo !== undefined) ? err.cargo
+                        : ((err.itemIndex !== undefined) ? err.itemIndex : 0));
+            carrier.carriedItemIndex = iconIdx;
             carrier.busyWithEvent = true;
-            carrier.navigateTo(recipient.currentX, recipient.currentY + 12, 3);
-            root.activeDelivery = {
+            carrier.isWorking = false;
+            root._routeVillager(carrier, recipient.currentX, recipient.currentY + 10, 3);
+
+            var nextList = root.activeDeliveries.slice();
+            nextList.push({
                 carrier: carrier,
                 recipient: recipient,
                 errand: err,
                 startedMs: Date.now()
-            };
+            });
+            root.activeDeliveries = nextList;
             return true;
         }
         return false;
@@ -84,7 +117,7 @@ Item {
         root._lampStepIdx = 0;
         keeper.busyWithEvent = true;
         var pt = root.lamplightRoute[0];
-        keeper.navigateTo(pt.x, pt.y, pt.dir !== undefined ? pt.dir : 0);
+        root._routeVillager(keeper, pt.x, pt.y, pt.dir !== undefined ? pt.dir : 0);
     }
 
     function ringLandmarkBell() {
@@ -94,34 +127,52 @@ Item {
         root.bubbleItem.show(root.bellConfig.title || "Signal Bell", root.bellConfig.role || "Landmark", msg, root.bellConfig.x, root.bellConfig.y);
     }
 
-    // Monitor active delivery arrival & lamplighting progression (1s lightweight tick)
+    // Immediate startup hauling burst so the village feels alive on the very first glance!
+    Timer {
+        interval: 1350
+        running: root.simRunning && root.deliveryErrands.length > 0
+        repeat: false
+        onTriggered: {
+            root.dispatchDeliveryErrand();
+            root.dispatchDeliveryErrand();
+        }
+    }
+
+    // Monitor active deliveries & lamplighting progression (1s lightweight tick)
     Timer {
         interval: 1000
         running: root.simRunning
         repeat: true
         onTriggered: {
-            // 1. Track active cargo delivery
-            if (root.activeDelivery) {
-                var d = root.activeDelivery;
-                var c = d.carrier;
-                var r = d.recipient;
-                var timedOut = (Date.now() - d.startedMs) > 45000;
-                if (!c || !r || c.isSleeping || c.isPossessed || timedOut) {
-                    if (c) { c.carriedItemIndex = -1; c.busyWithEvent = false; }
-                    root.activeDelivery = null;
-                } else if (Math.hypot(c.currentX - r.currentX, c.currentY - r.currentY) < 28 || !c.isMoving) {
-                    c.carriedItemIndex = -1;
-                    c.busyWithEvent = false;
-                    c.faceTowards(r.currentX, r.currentY);
-                    r.faceTowards(c.currentX, c.currentY);
-                    c.showEmote("heart", 2000);
-                    r.showEmote("heart", 2200);
-                    if (root.showBubbles && root.bubbleItem && !root.bubbleItem.active && c.villagerData) {
-                        root.bubbleItem.show(c.villagerData.name, "Delivery Complete",
-                            d.errand.lineCarrier || ("Delivered fresh supplies to " + r.villagerData.name + "!"),
-                            c.currentX, c.currentY);
+            // 1. Track all concurrent cargo deliveries
+            if (root.activeDeliveries.length > 0) {
+                var survivors = [];
+                var nowMs = Date.now();
+                for (var i = 0; i < root.activeDeliveries.length; i++) {
+                    var d = root.activeDeliveries[i];
+                    var c = d.carrier;
+                    var r = d.recipient;
+                    var elapsed = nowMs - d.startedMs;
+                    var timedOut = elapsed > 42000;
+                    if (!c || !r || c.isSleeping || c.isPossessed || timedOut) {
+                        if (c) { c.carriedItemIndex = -1; c.busyWithEvent = false; }
+                    } else if (Math.hypot(c.currentX - r.currentX, c.currentY - r.currentY) < 28 || (!c.isMoving && elapsed > 2200)) {
+                        c.carriedItemIndex = -1;
+                        c.busyWithEvent = false;
+                        c.faceTowards(r.currentX, r.currentY);
+                        r.faceTowards(c.currentX, c.currentY);
+                        c.showEmote("heart", 1900);
+                        r.showEmote("heart", 2100);
+                        var lineText = d.errand.lineCarrier || d.errand.giveText || ("Delivered fresh supplies to " + r.villagerData.name + "!");
+                        if (root.showBubbles && root.bubbleItem && !root.bubbleItem.active && c.villagerData && Math.random() < 0.65) {
+                            root.bubbleItem.show(c.villagerData.name, "Supply Delivery", lineText, c.currentX, c.currentY);
+                        }
+                    } else {
+                        survivors.push(d);
                     }
-                    root.activeDelivery = null;
+                }
+                if (survivors.length !== root.activeDeliveries.length) {
+                    root.activeDeliveries = survivors;
                 }
             }
 
@@ -143,7 +194,7 @@ Item {
                             root._lampStepIdx = -1;
                         } else {
                             var nxt = root.lamplightRoute[root._lampStepIdx];
-                            k.navigateTo(nxt.x, nxt.y, nxt.dir !== undefined ? nxt.dir : 0);
+                            root._routeVillager(k, nxt.x, nxt.y, nxt.dir !== undefined ? nxt.dir : 0);
                         }
                     }
                 }
@@ -159,9 +210,9 @@ Item {
         }
     }
 
-    // Periodic delivery errand dispatcher (every ~42s during active hours)
+    // Brisk delivery errand dispatcher (keeps 2-3 supply haulers actively traversing the village!)
     Timer {
-        interval: 42000
+        interval: 8500
         running: root.simRunning && root.deliveryErrands.length > 0
         repeat: true
         onTriggered: root.dispatchDeliveryErrand()

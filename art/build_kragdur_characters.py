@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from art.build_characters import add_1px_outline
+from art.character_style import hue_ramp3, selective_outline
 from art.build_goblin_characters import make_goblin_sheet
 
 OUT_DIR = os.path.join(ROOT, "app", "assets")
@@ -30,11 +30,7 @@ OUT = (28, 18, 22, 255)
 
 
 def ramp3(rgb):
-    r, g, b = rgb
-    d = (max(0, int(r * 0.60)), max(0, int(g * 0.56)), max(0, int(b * 0.66)), 255)
-    m = (r, g, b, 255)
-    l = (min(255, int(r * 1.26 + 18)), min(255, int(g * 1.22 + 16)), min(255, int(b * 1.14 + 12)), 255)
-    return d, m, l
+    return hue_ramp3(rgb)
 
 
 def rect(px, x0, y0, x1, y1, col, flip=False, w=16, h=20):
@@ -86,6 +82,8 @@ def make_dwarf_walk_sheet(
     AP_D, AP_M, AP_L = ramp3(apron_rgb) if apron_rgb else (None, None, None)
     CL_D, CL_M, CL_L = ramp3(cloak_rgb) if cloak_rgb else (None, None, None)
 
+    PANT_D = (58, 44, 44, 255)
+    PANT_M = (86, 68, 60, 255)
     BOOT_D = (52, 34, 28, 255)
     BOOT_M = (88, 58, 42, 255)
     BOOT_L = (122, 84, 62, 255)
@@ -127,10 +125,12 @@ def make_dwarf_walk_sheet(
                     pt(px, 10, ry - 1, BOOT_M)
                 else:
                     # Wide planted stance with clean 2px gap between boots (x=3..6 & x=9..12)
-                    rect(px, 3, ly - 1, 6, ly, BOOT_D)
-                    rect(px, 4, ly - 1, 5, ly - 1, BOOT_L)
-                    rect(px, 9, ry - 1, 12, ry, BOOT_D)
-                    rect(px, 10, ry - 1, 11, ry - 1, BOOT_L)
+                    rect(px, 4, ly - 1, 6, ly, BOOT_D)
+                    rect(px, 5, ly - 1, 5, ly - 1, BOOT_L)
+                    pt(px, 3, ly, BOOT_D)
+                    rect(px, 9, ry - 1, 11, ry, BOOT_D)
+                    rect(px, 10, ry - 1, 10, ry - 1, BOOT_L)
+                    pt(px, 12, ry, BOOT_D)
             else:
                 # Clear striding boot separation on side view
                 if col == 0:
@@ -145,24 +145,20 @@ def make_dwarf_walk_sheet(
                     rect(px, 5, 17, 7, 18, BOOT_M, flip)
                     rect(px, 8, 17, 10, 18, BOOT_D, flip)
 
-            # --- 2. SCULPTED TORSO: BROAD SHOULDERS -> CINCHED WAIST -> FLARED HEM ---
+            # --- 2. HOURGLASS TORSO: shoulders+arms -> narrow waist -> hem -> split legs ---
             ty = y0 + (6 if is_child else 7)
             if row in (0, 3):
-                # Optional cape peeking behind back
                 if cloak_rgb and row == 3:
-                    rect(px, 3, ty + 1, 12, 16, CL_M)
-                    rect(px, 3, ty + 1, 5, 15, CL_L)
-                    rect(px, 10, ty + 2, 12, 16, CL_D)
+                    rect(px, 3, ty + 1, 12, 15, CL_M)
+                    rect(px, 3, ty + 1, 5, 14, CL_L)
+                    rect(px, 10, ty + 2, 12, 15, CL_D)
                 if is_child:
-                    # Compact child tunic with stepped sleeves & flared hem
                     rect(px, 4, ty, 11, ty + 3, T_M)
                     rect(px, 4, ty, 6, ty + 2, T_L)
                     rect(px, 10, ty, 11, ty + 3, T_D)
-                    # Cinched belt (narrower by 1px each side to avoid pill!)
                     rect(px, 5, 15, 10, 15, BELT)
                     rect(px, 7, 15, 8, 15, TR_L)
                     rect(px, 4, 16, 11, 16, T_D)
-                    # Distinct little arms sticking out cleanly
                     ay_l = ty + (0 if col == 2 else 1)
                     ay_r = ty + (0 if col == 0 else 1)
                     rect(px, 2, ay_l, 3, ay_l + 1, T_L)
@@ -170,68 +166,73 @@ def make_dwarf_walk_sheet(
                     rect(px, 12, ay_r, 13, ay_r + 1, T_D)
                     pt(px, 13, ay_r + 2, S_D)
                 else:
-                    # Broad stepped dwarven shoulders (x=2..13) tapering into cinched belt (x=4..11)
-                    # then flaring cleanly into tunic/skirt hem (x=3..12)!
-                    rect(px, 3, ty, 12, ty + 2, T_M)
-                    rect(px, 3, ty, 6, ty + 1, T_L)
-                    rect(px, 10, ty, 12, ty + 2, T_D)
-                    # Prominent broad shoulder pads / sleeves stepping outward
-                    rect(px, 1, ty, 3, ty + 2, T_L)
-                    rect(px, 12, ty, 14, ty + 2, T_D)
-                    pt(px, 2, ty, TR_L)
-                    pt(px, 13, ty, TR_M)
-                    # Forearms & sturdy dwarven fists separated from waist by 1px!
-                    ay_l = ty + (2 if col == 0 else 3)
-                    ay_r = ty + (2 if col == 2 else 3)
-                    pt(px, 1, ay_l, T_M)
-                    rect(px, 1, ay_l + 1, 2, ay_l + 1, S_M)
-                    pt(px, 14, ay_r, T_D)
-                    rect(px, 13, ay_r + 1, 14, ay_r + 1, S_D)
-                    # Cinched waist & heavy leather belt with brass buckle (x=4..11)
-                    rect(px, 4, ty + 3, 11, 14, T_M)
-                    rect(px, 4, ty + 3, 5, 14, T_L)
-                    rect(px, 10, ty + 3, 11, 14, T_D)
-                    rect(px, 4, 15, 11, 15, BELT)
-                    rect(px, 7, 15, 8, 15, TR_L)
-                    # Flared tunic / skirt hem (x=3..12)
-                    hem_w = (3, 12) if is_female else (3, 12)
-                    rect(px, hem_w[0], 16, hem_w[1], 16, T_D)
-                    rect(px, hem_w[0] + 1, 16, hem_w[1] - 1, 16, T_M)
+                    # Body (8 wide) with a darker rim on each side so the arms read as separate limbs
+                    rect(px, 4, ty, 11, 13, T_M)
+                    rect(px, 4, ty, 6, 12, T_L)
+                    rect(px, 9, ty + 1, 11, 13, T_D)
+                    # Shoulder caps (trim pads) just wider than the body, then arms hanging beside it
+                    rect(px, 2, ty, 3, ty + 1, T_L)
+                    rect(px, 12, ty, 13, ty + 1, T_D)
+                    pt(px, 2, ty, TR_L); pt(px, 13, ty, TR_M)
+                    ay_l = 1 if col == 0 else (-1 if col == 2 else 0)
+                    ay_r = -ay_l
+                    rect(px, 2, ty + 2, 2, ty + 4 + ay_l, T_M)
+                    rect(px, 3, ty + 2, 3, ty + 4 + ay_l, T_D)       # sleeve seam shadow
+                    rect(px, 2, ty + 5 + ay_l, 3, ty + 5 + ay_l, S_M)  # fist
+                    rect(px, 12, ty + 2, 12, ty + 4 + ay_r, T_D)
+                    rect(px, 13, ty + 2, 13, ty + 4 + ay_r, T_M)
+                    rect(px, 12, ty + 5 + ay_r, 13, ty + 5 + ay_r, S_D)
+                    # Belt with buckle, then hem
+                    rect(px, 4, 14, 11, 14, BELT)
+                    rect(px, 7, 14, 8, 14, TR_L)
                     if is_female:
-                        rect(px, 3, 16, 12, 16, TR_M)
-                        rect(px, 5, 16, 10, 16, T_L)
+                        rect(px, 3, 15, 12, 15, T_D)
+                        rect(px, 4, 15, 11, 15, T_M)
+                        rect(px, 3, 15, 12, 15, TR_M)
+                        rect(px, 5, 15, 10, 15, T_L)
+                    else:
+                        rect(px, 4, 15, 11, 15, T_D)
+                        rect(px, 5, 15, 10, 15, T_M)
                     if apron_rgb and row == 0:
-                        rect(px, 5, ty + 1, 10, 16, AP_M)
-                        rect(px, 5, ty + 1, 6, 15, AP_L)
-                        rect(px, 9, ty + 2, 10, 16, AP_D)
+                        rect(px, 5, ty + 1, 10, 15, AP_M)
+                        rect(px, 5, ty + 1, 6, 14, AP_L)
+                        rect(px, 9, ty + 2, 10, 15, AP_D)
+                    # Visible trouser legs with a clear gap between them
+                    rect(px, 4, 16, 6, 16, PANT_M); pt(px, 4, 16, PANT_D)
+                    rect(px, 9, 16, 11, 16, PANT_M); pt(px, 11, 16, PANT_D)
             else:
-                # Dynamic side profile: barrel chest leaning forward, backpack/cloak behind!
-                x_l = 4 if not is_child else 5
-                x_r = 11 if not is_child else 10
-                rect(px, x_l, ty, x_r, 15, T_M, flip)
-                rect(px, x_l, ty, x_l + 2, 14, T_L, flip)
-                rect(px, x_r - 1, ty + 1, x_r, 15, T_D, flip)
-                # Flared hem at bottom of tunic
-                rect(px, x_l - 1, 16, x_r + 1, 16, T_D, flip)
-                rect(px, x_l, 16, x_r, 16, T_M, flip)
-                # Belt
-                rect(px, x_l, 14, x_r, 14, BELT, flip)
-                pt(px, x_l + 1, 14, TR_L, flip)
-                # Back pack / fur roll / cloak breaking the straight back silhouette!
+                x_l = 5
+                x_r = 10
+                if is_child:
+                    x_l, x_r = 5, 10
+                rect(px, x_l, ty, x_r, 13, T_M, flip)
+                rect(px, x_l, ty, x_l + 1, 12, T_L, flip)
+                rect(px, x_r - 1, ty + 1, x_r, 13, T_D, flip)
+                rect(px, x_l, 13, x_r, 13, BELT, flip)
+                pt(px, x_l + 1, 13, TR_L, flip)
+                rect(px, x_l - 1, 14, x_r + 1, 14, T_D, flip)
+                rect(px, x_l, 14, x_r, 14, T_M, flip)
+                rect(px, x_l - 1, 15, x_r + 1, 15, T_D, flip)
+                rect(px, x_l, 15, x_r, 15, T_M, flip)
                 if cloak_rgb:
                     rect(px, x_r, ty + 1, x_r + 2, 15, CL_M, flip)
                     pt(px, x_r + 1, ty + 1, CL_L, flip)
                 elif is_male:
-                    # Leather miner pack / bedroll on back
                     rect(px, x_r, ty + 1, x_r + 1, ty + 4, BOOT_M, flip)
                     pt(px, x_r + 1, ty + 1, TR_M, flip)
                 if apron_rgb:
-                    rect(px, x_l, ty + 1, x_l + 3, 16, AP_M, flip)
-                # Swinging shoulder & arm
+                    rect(px, x_l, ty + 1, x_l + 3, 15, AP_M, flip)
                 ax = 7 + (-2 if col == 0 else (1 if col == 2 else 0))
                 rect(px, ax, ty + 1, ax + 1, ty + 3, T_L, flip)
                 pt(px, ax, ty + 1, TR_M, flip)
                 rect(px, ax, ty + 4, ax + 1, ty + 4, S_M, flip)
+                # trouser row above the striding boots
+                if col == 0:
+                    rect(px, 4, 16, 5, 16, PANT_M, flip); rect(px, 10, 16, 11, 16, PANT_D, flip)
+                elif col == 2:
+                    rect(px, 5, 16, 6, 16, PANT_D, flip); rect(px, 10, 16, 11, 16, PANT_M, flip)
+                else:
+                    rect(px, 6, 16, 7, 16, PANT_M, flip); rect(px, 8, 16, 9, 16, PANT_D, flip)
 
             # --- 3. HEAD & FACE (Slightly narrower jaw so shoulders pop wider!) ---
             hy = y0
@@ -300,44 +301,36 @@ def make_dwarf_walk_sheet(
                     rect(px, 4, hy + 1, 11, hy + 6, H_M)
                     rect(px, 4, hy + 5, 11, hy + 6, H_D)
 
-                # GLORIOUS TAPERED / FORKED / BRAIDED DWARVEN BEARD (Breaks silhouette!)
+                # Beard sits on the chin and tapers: never wider than the face, ends above the belt,
+                # so shoulders, arms and tunic stay visible on both sides (breaks the pill block).
                 by = hy + 6
                 if row == 0:
-                    # Sweeping wide mustache protruding to x=3 & x=12!
-                    rect(px, 3, by, 12, by, H_L)
-                    rect(px, 4, by + 1, 11, by + 2, H_M)
+                    rect(px, 4, by, 11, by, H_L)                    # moustache line across the lip
                     if beard_style == "forked":
-                        # Twin dramatic forked braids with clear center gap & gold rings!
-                        rect(px, 4, by + 2, 6, by + 5, H_M)
-                        rect(px, 9, by + 2, 11, by + 5, H_M)
-                        pt(px, 5, by + 6, H_D)
-                        pt(px, 10, by + 6, H_D)
-                        rect(px, 4, by + 4, 6, by + 4, TR_L)
-                        rect(px, 9, by + 4, 11, by + 4, TR_L)
+                        rect(px, 5, by + 1, 10, by + 1, H_M)
+                        rect(px, 5, by + 2, 6, by + 3, H_M)
+                        rect(px, 9, by + 2, 10, by + 3, H_M)
+                        pt(px, 5, by + 3, H_D); pt(px, 10, by + 3, H_D)
+                        rect(px, 5, by + 2, 6, by + 2, TR_L); rect(px, 9, by + 2, 10, by + 2, TR_L)
                     elif beard_style == "braid":
-                        # Tapered thick warrior braid down to belt with double brass clasps
-                        rect(px, 5, by + 2, 10, by + 3, H_M)
-                        rect(px, 6, by + 4, 9, by + 6, H_D)
-                        rect(px, 7, by + 4, 8, by + 4, TR_L)
-                        rect(px, 7, by + 6, 8, by + 6, TR_M)
+                        rect(px, 6, by + 1, 9, by + 1, H_M)
+                        rect(px, 7, by + 2, 8, by + 3, H_D)
+                        pt(px, 7, by + 2, TR_L); pt(px, 8, by + 3, TR_M)
                     elif beard_style == "wide":
-                        # Wide elder king beard sweeping over chest
-                        rect(px, 3, by + 1, 12, by + 3, H_M)
-                        rect(px, 4, by + 4, 11, by + 5, H_D)
-                        rect(px, 6, by + 6, 9, by + 6, H_D)
-                        rect(px, 7, by + 4, 8, by + 4, TR_L)
+                        rect(px, 4, by + 1, 11, by + 2, H_M)
+                        rect(px, 5, by + 3, 10, by + 3, H_D)
+                        pt(px, 7, by + 2, TR_L); pt(px, 8, by + 2, TR_L)
                     else:  # "spade"
-                        rect(px, 5, by + 3, 10, by + 4, H_D)
-                        rect(px, 6, by + 5, 9, by + 5, H_M)
-                        rect(px, 7, by + 6, 8, by + 6, H_D)
-                        rect(px, 7, by + 4, 8, by + 4, TR_L)
+                        rect(px, 5, by + 1, 10, by + 1, H_M)
+                        rect(px, 6, by + 2, 9, by + 2, H_M)
+                        rect(px, 7, by + 3, 8, by + 3, H_D)
+                        pt(px, 7, by + 1, TR_L)
                 elif row in (1, 2):
-                    # Proud jutting dwarf beard reaching out in front of chest!
-                    rect(px, 2, by, 7, by + 1, H_L, flip)
-                    rect(px, 2, by + 1, 7, by + 3, H_M, flip)
-                    rect(px, 3, by + 4, 6, by + 5, H_D, flip)
-                    pt(px, 4, by + 6, H_D, flip)
-                    pt(px, 4, by + 4, TR_L, flip)
+                    rect(px, 2, by, 6, by, H_L, flip)
+                    rect(px, 3, by + 1, 7, by + 1, H_M, flip)
+                    rect(px, 4, by + 2, 7, by + 2, H_M, flip)
+                    rect(px, 5, by + 3, 6, by + 3, H_D, flip)
+                    pt(px, 4, by + 2, TR_L, flip)
 
             elif is_female:
                 if row == 0:
@@ -472,7 +465,7 @@ def make_dwarf_walk_sheet(
                     pt(px, 3, hy + 3, GEM)
                     pt(px, 12, hy + 3, GEM)
 
-            cell = add_1px_outline(cell, OUT)
+            cell = selective_outline(cell)
             out.paste(cell, (col * 16, row * 20))
 
     return out
@@ -655,7 +648,7 @@ def make_mountain_goat_sheet():
                 rect(px, 5, 15, 6, l1, HOOF, flip)
                 rect(px, 10, 15, 11, l2, HOOF, flip)
 
-            cell = add_1px_outline(cell, OUT)
+            cell = selective_outline(cell)
             out.paste(cell, (col * 16, row * 20))
     return out
 
@@ -729,7 +722,7 @@ def make_pack_mule_sheet():
                 rect(px, 16 - s1, 17, 17 - s1, 21, B_D, flip, w=24, h=24)
                 rect(px, 16 - s1, 21, 17 - s1, 21, HOOF, flip, w=24, h=24)
 
-            cell = add_1px_outline(cell, OUT)
+            cell = selective_outline(cell)
             out.paste(cell, (col * 24, row * 24))
     return out
 
@@ -897,7 +890,7 @@ def build_all():
     print(f"Built {len(DWARF_SPECS)} Dwarves + {len(GOBLIN_SPECS)} Goblins (walk + 32x32 action) + Goat/Mule/Minecart/OreBarge in {OUT_DIR}!")
 
     # Also save a crisp 5x contact sheet in brain scratch for immediate visual verification
-    preview_path = "/home/turtyl/.gemini/antigravity/brain/7ec3260c-c4ba-499e-b596-b10986727f9c/scratch/kragdur_sprites_verify.png"
+    preview_path = os.path.join(ROOT, "build", "kragdur_sprites_verify.png")
     os.makedirs(os.path.dirname(preview_path), exist_ok=True)
     sc = 5
     cw, ch = 48 * sc, 80 * sc

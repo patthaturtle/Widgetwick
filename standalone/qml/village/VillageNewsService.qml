@@ -121,6 +121,18 @@ Item {
                 "Wait 'til the next tunnel-runner brings back the follow-up.",
                 "Anyway, figured you'd appreciate the latest drama from up top."
             ];
+        } else if (key.indexOf("mrglmire") >= 0) {
+            openers = [
+                "Mrrgl, " + listenerName + "! A bottle washed up by the Clam Market with landwalker news: " + title + ".",
+                "Did you hear what the drift-bottle scroll said on the boardwalk, " + listenerName + "? Apparently " + title + ".",
+                "Everyone around the Beach Bonfire was gargling about dry-land news, " + listenerName + ": \"" + title + ".\"",
+                "Lookout caught a gull-courier scroll off the sea-stack, " + listenerName + "—word is: " + title + "."
+            ];
+            followups = [
+                "Mrrgl! Dry-landers make everything so complicated compared to life on the planks.",
+                "Glad we've got warm sand, good clams, and plenty of water here in Mrglmire Cove.",
+                "Bet the next high tide brings another bottle with the rest of the story!"
+            ];
         } else {
             openers = [
                 "Hey " + listenerName + ", did you catch what that " + (isNight ? "evening" : "road") + " courier was saying earlier? Apparently, " + title + ".",

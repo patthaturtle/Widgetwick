@@ -73,24 +73,28 @@ BaseVillager {
     }
 
     function pickLocalWorkSpot(spots) {
+        var comm = ElvenData.COMMUNITY_SPOTS || [];
+        if (comm.length > 0 && Math.random() < 0.24) {
+            return comm[Math.floor(Math.random() * comm.length)];
+        }
         if (!spots || spots.length === 0) return villagerData.work || villagerData.home;
         if (spots.length === 1) return spots[0];
-        var local = [];
+        var away = [];
         for (var i = 0; i < spots.length; i++) {
             var d = Math.hypot(spots[i].x - currentX, spots[i].y - currentY);
-            if (d > 6 && d <= 180) local.push(spots[i]);
+            if (d > 10) away.push(spots[i]);
         }
-        if (local.length > 0 && Math.random() < 0.70) return local[Math.floor(Math.random() * local.length)];
+        if (away.length > 0) return away[Math.floor(Math.random() * away.length)];
         return spots[Math.floor(Math.random() * spots.length)];
     }
 
     Timer {
         id: roamTimer
-        interval: 9000 + ((root.villagerIndex % 10) * 1800) + Math.floor(Math.random() * 8000)
+        interval: 2800 + ((root.villagerIndex % 10) * 950) + Math.floor(Math.random() * 4500)
         running: root.simRunning
         repeat: true
         onTriggered: {
-            roamTimer.interval = (root.isLanternWatch ? 16000 : 21000) + Math.floor(Math.random() * (root.isLanternWatch ? 7000 : 18000));
+            roamTimer.interval = (root.isLanternWatch ? 9500 : 8500) + Math.floor(Math.random() * (root.isLanternWatch ? 5500 : 8500));
             if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent) return;
 
             var h = root.currentHour;
@@ -158,7 +162,7 @@ BaseVillager {
                 return;
             }
             var atWork = root.isActionSpot || root.isAtAnySpot(data.workSpots, 20);
-            if (atWork && Math.random() < (root.isActionSpot ? 0.68 : 0.60)) return;
+            if (atWork && Math.random() < (root.isActionSpot ? 0.44 : 0.36)) return;
 
             if (data.workSpots && data.workSpots.length > 0) {
                 var ws = root.pickLocalWorkSpot(data.workSpots);

@@ -516,8 +516,8 @@ def build_world(theme_name="glade", suffix=""):
     comp_clipped(geol, make_fossil_stone(gh_prop("dragon_skull_sm", scale=0.82), 0.62), 1498, 668)
 
     # Glowing Amethyst & Cyan Arcane Crystal Clusters near NW Arcane Wing & Top Strata
-    crys_amy = draw_crystal_cluster((162, 82, 224), (232, 178, 255), 22)
-    crys_cyn = draw_crystal_cluster((62, 186, 224), (174, 244, 255), 20)
+    crys_amy = draw_crystal_cluster((124, 76, 158), (186, 146, 212), 22)
+    crys_cyn = draw_crystal_cluster((66, 138, 162), (144, 204, 218), 20)
     for cx_p, cy_p, cim in [
         (36, 178, crys_amy), (174, 180, crys_cyn), (366, 180, crys_amy), (464, 180, crys_cyn),
         (572, 180, crys_amy), (656, 548, crys_amy), (168, 6, crys_amy), (536, 6, crys_cyn),
@@ -737,19 +737,70 @@ def build_world(theme_name="glade", suffix=""):
     place_prop(gh_prop("dragon_skull_lg", 0.92), 721, 26)
     place_prop(gh_prop("pipe_organ", 0.72), 628, 36)
     px0, py0, prad = 736, 120, 46
-    glow_ring = Image.new("RGBA", (112, 112), (0, 0, 0, 0))
-    dgr = ImageDraw.Draw(glow_ring)
-    dgr.ellipse([4, 4, 107, 107], fill=(168, 112, 226, 52))
-    dgr.ellipse([14, 14, 97, 97], fill=(228, 184, 108, 48))
-    dgr.ellipse([28, 28, 83, 83], fill=(255, 224, 152, 62))
-    comp_clipped(ground, glow_ring, px0 - 56, py0 - 56)
-    dg.ellipse([px0 - prad - 3, py0 - prad - 3, px0 + prad + 3, py0 + prad + 3], outline=(218, 174, 72, 255), width=2)
-    dg.ellipse([px0 - prad + 3, py0 - prad + 3, px0 + prad - 3, py0 + prad - 3], outline=(216, 146, 255, 255), width=1)
-    pts5 = [(px0 + int(math.cos(math.radians(-90 + i * 72)) * (prad - 5)),
-             py0 + int(math.sin(math.radians(-90 + i * 72)) * (prad - 5))) for i in range(5)]
+    # Hand-carved recessed stone summoning circle (replaces flat neon-pink PIL lines & brown disc)
+    _prng = random.Random(736)
+    gpx = ground.load()
+    # Recessed weathered stone disc with subtle bevel & radial flagstone joints
+    for yy in range(py0 - prad - 6, py0 + prad + 7):
+        for xx in range(px0 - prad - 6, px0 + prad + 7):
+            dx, dy = xx - px0, yy - py0
+            dist = math.hypot(dx, dy)
+            if dist <= prad + 4:
+                ang = math.atan2(dy, dx)
+                if dist >= prad + 1.5:
+                    # Beveled dark stone curb (lit top-left, shadowed bottom-right)
+                    lit = (-dx - dy) > 0
+                    col = (94, 92, 98, 255) if lit else (42, 42, 48, 255)
+                    if int((ang + math.pi) / (math.pi / 8)) != int((math.atan2(dy, dx + 1) + math.pi) / (math.pi / 8)):
+                        col = (36, 36, 42, 255)
+                    gpx[xx, yy] = col
+                elif prad - 2.0 <= dist < prad + 1.5:
+                    # Tarnished brass inlay ring with worn gaps
+                    if _prng.random() < 0.86:
+                        lit = (-dx - dy) > 0
+                        gpx[xx, yy] = (176, 140, 68, 255) if lit else (118, 90, 42, 255)
+                    else:
+                        gpx[xx, yy] = (54, 52, 58, 255)
+                elif prad - 5.5 <= dist < prad - 2.0:
+                    # Carved rune trench with muted arcane violet pigment
+                    gpx[xx, yy] = (52, 46, 62, 255)
+                    if int(math.degrees(ang)) % 15 in (0, 1, 2) and _prng.random() < 0.72:
+                        gpx[xx, yy] = (152, 108, 178, 255)
+                else:
+                    # Recessed slate stone floor inside the circle (slightly darker than room floor)
+                    base = 76 if ((xx // 14 + yy // 10) % 2 == 0) else 72
+                    if (xx % 14 == 0 and (yy // 10) % 2 == 0) or (yy % 10 == 0):
+                        base -= 16
+                    if _prng.random() < 0.08:
+                        base += _prng.choice([-6, 6])
+                    gpx[xx, yy] = (base, base - 1, base + 4, 255)
+    # Carved star channels (dark stone groove + muted violet-amber inlay inside, no harsh neon)
+    pts5 = [(px0 + int(math.cos(math.radians(-90 + i * 72)) * (prad - 6)),
+             py0 + int(math.sin(math.radians(-90 + i * 72)) * (prad - 6))) for i in range(5)]
     for i in range(5):
-        dg.line([pts5[i], pts5[(i + 2) % 5]], fill=(238, 186, 255, 255), width=2)
-    dg.ellipse([px0 - 12, py0 - 12, px0 + 12, py0 + 12], fill=(236, 198, 114, 96), outline=(255, 224, 126, 255), width=2)
+        dg.line([pts5[i], pts5[(i + 2) % 5]], fill=(44, 38, 54, 255), width=3)
+    for i in range(5):
+        dg.line([pts5[i], pts5[(i + 2) % 5]], fill=(166, 118, 188, 255), width=1)
+    # Recessed carved central altar basin (replaces flat brown circle)
+    for yy in range(py0 - 13, py0 + 14):
+        for xx in range(px0 - 13, px0 + 14):
+            dx, dy = xx - px0, yy - py0
+            d = math.hypot(dx, dy)
+            if d <= 12.5:
+                if d > 10.0:
+                    lit = (-dx - dy) > 0
+                    gpx[xx, yy] = (172, 138, 68, 255) if lit else (106, 82, 40, 255)
+                elif d > 8.2:
+                    gpx[xx, yy] = (40, 36, 46, 255)
+                else:
+                    # Sunken ash/rune basin with subtle violet center ember
+                    gpx[xx, yy] = (54, 48, 62, 255) if d > 4.0 else (84, 62, 98, 255)
+                    if d < 2.2:
+                        gpx[xx, yy] = (148, 108, 168, 255)
+    # Tiny wax drips & scorched candle marks at the 5 star vertices
+    for vx, vy in pts5:
+        dg.point((vx, vy), fill=(214, 198, 158, 255))
+        dg.point((vx + 1, vy), fill=(158, 144, 112, 255))
     # Ornate ritual lecterns, blue blossom vases, skull cabinets & flanking armor guards
     for lx in (634, 802):
         place_prop(vp.draw_round_table("sanctum", 24), lx, 66, y_sort=True, base_y=88)
@@ -886,14 +937,59 @@ def build_world(theme_name="glade", suffix=""):
     place_prop(gh_prop("sunburst_banner", 0.72), 815, 206)
     for plx, ply in [(652, 236), (854, 236), (652, 382), (854, 382)]:
         place_prop(pillar_im, plx, ply, y_sort=True, base_y=ply + 38)
-    # Inlaid warm-stone mosaic ring around the Grand Doom Cauldron (760, 336)
+    # Hand-carved circular flagstone dais under the Grand Doom Cauldron (760, 336)
     cx, cy = 760, 336
-    dg.ellipse([cx - 66, cy - 52, cx + 66, cy + 52], fill=(76, 78, 82, 255), outline=(176, 138, 68, 255), width=2)
-    dg.ellipse([cx - 56, cy - 43, cx + 56, cy + 43], fill=(64, 66, 70, 255), outline=(112, 108, 102, 255))
-    for a in range(0, 360, 45):
-        rx = cx + int(math.cos(math.radians(a)) * 61)
-        ry = cy + int(math.sin(math.radians(a)) * 47)
-        dg.ellipse([rx - 3, ry - 3, rx + 3, ry + 3], fill=(224, 178, 76, 255), outline=OUTLINE)
+    _rng = random.Random(1336)
+    gpx = ground.load()
+    rx_o, ry_o = 64.0, 49.0
+    rx_i, ry_i = 55.0, 41.5
+    for yy in range(cy - 52, cy + 53):
+        for xx in range(cx - 67, cx + 68):
+            dx, dy = xx - cx, yy - cy
+            d_o = math.hypot(dx / rx_o, dy / ry_o)
+            d_i = math.hypot(dx / rx_i, dy / ry_i)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.77, dx)
+                if d_o > 0.96:
+                    # Outer dark stone curb
+                    gpx[xx, yy] = (44, 44, 50, 255)
+                elif d_i > 1.0:
+                    # Beveled radial stone rim blocks
+                    seg = int((ang + math.pi) / (math.pi / 10))
+                    seg_prev = int((math.atan2((dy - 1) / 0.77, dx - 1) + math.pi) / (math.pi / 10))
+                    if seg != seg_prev:
+                        gpx[xx, yy] = (46, 46, 52, 255)
+                    else:
+                        lit = (-dx * 0.7 - dy) > 0
+                        base = 92 if lit else 72
+                        if seg % 2 == 0:
+                            base -= 5
+                        gpx[xx, yy] = (base, base + 1, base + 5, 255)
+                elif d_i > 0.96:
+                    gpx[xx, yy] = (46, 46, 52, 255)
+                else:
+                    # Sunken hearth flagstones with mortar lines & subtle wear
+                    base = 66 if ((xx // 14 + yy // 10) % 2 == 0) else 62
+                    if (xx % 14 == 0) or (yy % 10 == 0):
+                        base -= 14
+                    if _rng.random() < 0.07:
+                        base += _rng.choice([-5, 5])
+                    gpx[xx, yy] = (base, base + 1, base + 4, 255)
+    # Scuffed chalk rune circle & scorch/brew spill near cauldron base
+    for k in range(0, 360, 3):
+        if (k // 28) % 3 == 1 or _rng.random() < 0.25:
+            continue
+        a_ = math.radians(k)
+        dg.point((cx + math.cos(a_) * 38, cy + math.sin(a_) * 38 * 0.77), fill=(166, 160, 142, 255))
+    for k in range(60):
+        a_ = _rng.random() * math.tau
+        r_ = _rng.uniform(14, 29)
+        dg.point((cx + math.cos(a_) * r_, cy + math.sin(a_) * r_ * 0.77), fill=(36, 32, 34, 255))
+    for (sx_, sy_) in ((cx + 9, cy + 25), (cx + 10, cy + 27), (cx + 12, cy + 28), (cx + 13, cy + 30), (cx + 10, cy + 31)):
+        dg.point((sx_, sy_), fill=(72, 162, 62, 255))
+    for pts_ in (((cx - 42, cy + 14), (cx - 38, cy + 18), (cx - 39, cy + 23), (cx - 34, cy + 26)),
+                 ((cx + 28, cy - 30), (cx + 32, cy - 27), (cx + 31, cy - 23), (cx + 36, cy - 20))):
+        dg.line(pts_, fill=(36, 36, 40, 255), width=1)
     # Hand-crafted hammered cast-iron Grand Doom Cauldron over embers!
     place_prop(vp.draw_grand_cauldron(), cx - 32, cy - 28, y_sort=True, base_y=cy + 18)
     # Hand-crafted curved-timber Pagoda Doomsday Gong!
@@ -1004,21 +1100,53 @@ def build_world(theme_name="glade", suffix=""):
     # STRUCTURED CORRAL FLOOR: damp mossy cobblestones, stone paving clusters, hay/moss nests & 2 wooden feeding troughs!
     place_prop(banner_e, 1148, 408); place_prop(banner_e, 1416, 408)
     sx0, sy0, sx1, sy1 = 1144, 452, 1424, 574
-    # Textured damp cobblestone & mossy pasture floor
-    dg.rectangle([sx0, sy0, sx1, sy1], fill=(46, 52, 48, 255))
-    for fy in range(sy0 + 2, sy1 - 2, 12):
-        for fx in range(sx0 + 2, sx1 - 2, 14):
-            h_s = (fx * 13 + fy * 29) % 13
-            if h_s < 4:
-                dg.rounded_rectangle([fx, fy, fx + 11, fy + 9], radius=2, fill=(56, 62, 58, 255), outline=(34, 38, 36, 255))
-            elif h_s in (4, 5, 6):
-                dg.ellipse([fx, fy, fx + 12, fy + 8], fill=(50, 74, 52, 255))
-            elif h_s == 7:
-                dg.ellipse([fx + 2, fy + 2, fx + 9, fy + 7], fill=(66, 98, 62, 255))
-    # Soft mossy slime nests in corners + shimmering slime sheen pebbles
-    for nx, ny in [(1176, 484), (1382, 484), (1280, 520), (1188, 546), (1374, 546)]:
-        dg.ellipse([nx - 18, ny - 10, nx + 18, ny + 10], fill=(42, 62, 46, 255), outline=(32, 44, 34, 255))
-        dg.ellipse([nx - 13, ny - 7, nx + 13, ny + 7], fill=(58, 86, 58, 255))
+    # Organic damp mossy cavern earth & irregular slime-sheen puddles (replaces repetitive circle/square grid!)
+    _srng = random.Random(1144)
+    gpx = ground.load()
+    for yy in range(sy0, sy1 + 1):
+        for xx in range(sx0, sx1 + 1):
+            # Multi-frequency organic moss/soil height field
+            n1 = math.sin(xx * 0.065 + 0.4) * math.cos(yy * 0.085 - 0.3)
+            n2 = math.sin(xx * 0.14 - yy * 0.11 + 1.2) * 0.5
+            v = n1 + n2
+            if v > 0.55:
+                c = (56, 76, 54, 255)
+            elif v > 0.12:
+                c = (48, 62, 48, 255)
+            elif v > -0.35:
+                c = (44, 52, 46, 255)
+            else:
+                c = (38, 44, 40, 255)
+            if _srng.random() < 0.06:
+                c = (c[0] + 6, c[1] + 8, c[2] + 5, 255)
+            gpx[xx, yy] = c
+    # Irregular stepped damp flagstones & scattered mossy stones
+    for _ in range(34):
+        fx = _srng.randint(sx0 + 6, sx1 - 16)
+        fy = _srng.randint(sy0 + 6, sy1 - 12)
+        fw, fh = _srng.randint(6, 11), _srng.randint(4, 7)
+        dg.rectangle([fx, fy, fx + fw, fy + fh], fill=(58, 62, 60, 255), outline=(36, 40, 38, 255))
+        dg.line([fx + 1, fy + 1, fx + fw - 1, fy + 1], fill=(74, 78, 76, 255))
+    # Organic wobbly shallow slime puddles with subtle specular highlight
+    for nx, ny, rx, ry, seed_p in [
+        (1182, 488, 17, 9, 1.1), (1376, 490, 15, 8, 2.3),
+        (1278, 524, 21, 10, 3.7), (1202, 548, 14, 7, 4.9), (1362, 546, 16, 8, 5.5),
+    ]:
+        for yy in range(ny - ry - 3, ny + ry + 4):
+            for xx in range(nx - rx - 3, nx + rx + 4):
+                if not (sx0 < xx < sx1 and sy0 < yy < sy1):
+                    continue
+                ang = math.atan2((yy - ny) / float(ry), (xx - nx) / float(rx))
+                wob = 1.0 + 0.16 * math.sin(ang * 3 + seed_p) + 0.10 * math.cos(ang * 5 - seed_p)
+                d = math.hypot((xx - nx) / (rx * wob), (yy - ny) / (ry * wob))
+                if d <= 1.0:
+                    if d > 0.84:
+                        gpx[xx, yy] = (36, 52, 40, 255)
+                    elif d > 0.48:
+                        gpx[xx, yy] = (54, 82, 56, 255)
+                    else:
+                        gpx[xx, yy] = (66, 98, 66, 255)
+        dg.line([nx - rx // 3, ny - ry // 3, nx - rx // 3 + 3, ny - ry // 3], fill=(104, 142, 98, 255))
     # 2 hand-crafted slatted oak Slime Feeding Troughs brimming with glowing pellets!
     place_prop(vp.draw_slime_trough(), 1204, 460)
     place_prop(vp.draw_slime_trough(), 1326, 460)

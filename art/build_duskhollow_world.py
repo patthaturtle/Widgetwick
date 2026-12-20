@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import pixel_style as ps
+import prop_style as dps
 import craftpix_assets as ca
 from depth_layers import DepthBank, OffsetDraw, save_snow_trail_mask
 
@@ -635,14 +636,28 @@ def spr_quench_trough():
 
 def spr_furnace():
     im, d = spr(32, 24)
-    ashlar_rows(d, 0, 0, 31, 23, row_h=5, block_w=8, seed=42)
-    d.line([(0, 0), (31, 0)], fill=rgba(SLATE["hl"]))
-    d.pieslice([6, 6, 25, 23], 180, 360, fill=rgba((38, 18, 16)))
-    d.rectangle([6, 14, 25, 22], fill=rgba((38, 18, 16)))
-    d.ellipse([8, 12, 23, 22], fill=rgba((246, 98, 22)))
-    d.ellipse([11, 15, 20, 21], fill=rgba((255, 202, 68)))
-    d.ellipse([14, 17, 18, 20], fill=rgba((255, 248, 196)))
-    return add_outline(im)
+    ashlar_rows(d, 1, 1, 30, 22, row_h=5, block_w=8, seed=42)
+    px = im.load()
+    for x in range(1, 31):
+        px[x, 1] = dps.STONE[3 if x < 24 else 2]
+    # Recessed firebox arch + organic licking flame tongues & glowing coal bed
+    for y in range(7, 23):
+        for x in range(7, 25):
+            dx = (x - 15.5) / 8.5
+            if y >= 13 or dx * dx + ((y - 13) / 5.5) ** 2 <= 1.0:
+                px[x, y] = (34, 18, 18, 255)
+    for x in range(9, 23):
+        px[x, 21] = (214, 76, 26, 255) if x % 2 == 0 else (142, 42, 20, 255)
+    for tx, th_, tw in ((12, 7, 2.2), (16, 10, 3.0), (19, 6, 2.0)):
+        for dy in range(th_):
+            yy = 21 - dy
+            frac = dy / float(th_)
+            hw = tw * (1.0 - frac * 0.85)
+            sway = math.sin(frac * 3.8 + tx) * 0.8
+            for xx in range(int(tx + sway - hw), int(tx + sway + hw) + 1):
+                if 8 <= xx <= 23 and 8 <= yy <= 21:
+                    px[xx, yy] = (252, 234, 154, 255) if frac < 0.35 else ((244, 164, 52, 255) if frac < 0.7 else (214, 80, 28, 255))
+    return dps.material_outline(im, dps.OUT_COOL, 0.44)
 
 
 def spr_bread_oven():
@@ -667,13 +682,26 @@ def spr_bread_oven():
 
 def spr_cauldron(liquid_b=(54, 184, 162), liquid_l=(146, 246, 232)):
     im, d = spr(18, 16)
-    d.ellipse([1, 4, 16, 15], fill=rgba((34, 34, 44)))
-    d.ellipse([2, 5, 15, 14], fill=rgba((58, 60, 74)))
-    d.line([(4, 6), (4, 12)], fill=rgba((96, 100, 116)))
-    d.ellipse([3, 2, 14, 8], fill=rgba(liquid_b))
-    d.ellipse([5, 3, 12, 6], fill=rgba(liquid_l))
-    d.point((7, 4), fill=rgba((240, 255, 252)))
-    return add_outline(im)
+    px = im.load()
+    I_DD, I_D, I_M, I_L = dps.IRON
+    lb = dps.mute_rgb(liquid_b, 0.60, 0.78)
+    ll = dps.mute_rgb(liquid_l, 0.55, 0.90)
+    for y in range(4, 15):
+        for x in range(2, 16):
+            nx, ny = (x - 8.5) / 6.8, (y - 9.2) / 5.2
+            if nx * nx + ny * ny <= 1.0:
+                lam = -0.6 * nx - 0.6 * ny + dps.bayer2(x, y) * 0.16
+                px[x, y] = I_L if lam > 0.35 else (I_M if lam > -0.15 else (I_D if lam > -0.55 else I_DD))
+    for y in range(2, 8):
+        for x in range(3, 15):
+            nx, ny = (x - 8.5) / 5.6, (y - 4.8) / 2.6
+            rr = nx * nx + ny * ny
+            if 0.65 < rr <= 1.0:
+                px[x, y] = I_L if (-nx - ny) > 0.2 else I_D
+            elif rr <= 0.65:
+                px[x, y] = (*ll, 255) if (rr < 0.28 or (x + y) % 3 == 0) else (*lb, 255)
+    px[7, 4] = (232, 248, 244, 255)
+    return dps.material_outline(im, dps.OUT_COOL, 0.44)
 
 
 def spr_hide_frame(pelt_col=(168, 112, 68)):
@@ -1023,19 +1051,42 @@ def draw_market_plaza(ground, th=None, depth=None):
     )
     d = ImageDraw.Draw(ground, "RGBA")
 
-    # Central Bonfire Pit with faceted ember-lit hearthstones & charred logs
-    d.ellipse([cx - 21, cy - 15, cx + 21, cy + 15], fill=rgba(SLATE["d"]), outline=rgba(SLATE["o"]), width=2)
-    for i_b, ang in enumerate(range(0, 360, 40)):
-        sx, sy = cx + int(17 * math.cos(math.radians(ang))), cy + int(12 * math.sin(math.radians(ang)))
-        sc = SLATE["hl"] if i_b % 2 == 0 else SLATE["l"]
-        d.ellipse([sx - 4, sy - 3, sx + 4, sy + 3], fill=rgba(sc), outline=rgba(SLATE["o"]))
-        d.point((sx - 1, sy - 1), fill=rgba((232, 186, 128)))
-    d.ellipse([cx - 12, cy - 8, cx + 12, cy + 8], fill=rgba((52, 26, 20)))
-    d.line([(cx - 8, cy + 2), (cx + 8, cy - 2)], fill=rgba(LOG["d"]), width=2)
-    d.line([(cx - 8, cy - 2), (cx + 8, cy + 2)], fill=rgba(LOG["d"]), width=2)
-    # Glowing ember bed (live animated CraftPix flame renders cleanly on top in DuskhollowScene.qml!)
-    d.ellipse([cx - 7, cy - 4, cx + 7, cy + 4], fill=rgba((186, 56, 20)))
-    d.ellipse([cx - 4, cy - 2, cx + 4, cy + 2], fill=rgba((242, 124, 32)))
+    # Rough-hewn highland slate bonfire ring with firelight bounce & dithered embers
+    _frng = random.Random(1026)
+    gpx = ground.load()
+    for yy in range(cy - 18, cy + 19):
+        for xx in range(cx - 24, cx + 25):
+            dx, dy = xx - cx, yy - cy
+            d_o = math.hypot(dx / 21.5, dy / 15.0)
+            d_i = math.hypot(dx / 13.0, dy / 8.8)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.70, dx)
+                if d_o > 0.94:
+                    gpx[xx, yy] = (36, 40, 48, 255)
+                elif d_i > 1.0:
+                    seg = int((ang + math.pi) / (math.pi / 6.5))
+                    seg_n = int((math.atan2((dy + 1) / 0.70, dx + 1) + math.pi) / (math.pi / 6.5))
+                    if seg != seg_n:
+                        gpx[xx, yy] = (38, 42, 50, 255)
+                    else:
+                        lit = (-dx * 0.6 - dy) > 0
+                        base = 112 if lit else 84
+                        base += ((seg * 7) % 15) - 7
+                        if d_i < 1.18:
+                            gpx[xx, yy] = (min(255, base + 42), min(255, base + 12), max(0, base - 12), 255)
+                        else:
+                            gpx[xx, yy] = (base - 2, base + 2, base + 10, 255)
+                else:
+                    if d_i < 0.45:
+                        gpx[xx, yy] = (232, 114, 34, 255) if (xx + yy) % 2 == 0 else (188, 64, 22, 255)
+                    elif d_i < 0.75:
+                        gpx[xx, yy] = (116, 40, 22, 255) if _frng.random() < 0.55 else (54, 30, 26, 255)
+                    else:
+                        gpx[xx, yy] = (46, 38, 38, 255) if _frng.random() < 0.7 else (70, 62, 60, 255)
+    d.line([(cx - 10, cy + 3), (cx + 9, cy - 3)], fill=rgba((52, 34, 26)), width=2)
+    d.line([(cx - 9, cy - 3), (cx + 10, cy + 3)], fill=rgba((68, 44, 30)), width=2)
+    for ex, ey, ec in [(cx - 3, cy, (248, 178, 62)), (cx + 2, cy - 1, (244, 146, 44)), (cx, cy + 2, (252, 212, 104))]:
+        d.point((ex, ey), fill=rgba(ec))
 
     # 4 Stocked Market Stalls with shaded timber frames & scalloped striped canvas awnings
     for sx, sy, c1, items in [
@@ -2076,19 +2127,93 @@ def draw_watchtower(ground, canopy, wx=124, wy=186):
 
 
 def draw_howling_ring(ground, cx, cy):
-    d = ImageDraw.Draw(ground, "RGBA")
-    d.ellipse([cx - 82, cy - 54, cx + 82, cy + 54], fill=(44, 70, 78, 255), outline=(30, 52, 58, 255), width=2)
-    d.ellipse([cx - 58, cy - 36, cx + 58, cy + 36], fill=(68, 100, 116, 255), outline=(126, 178, 204, 255), width=1)
-    d.ellipse([cx - 30, cy - 20, cx + 30, cy + 20], fill=(112, 154, 178, 255))
-    stones = sorted([(cy + int(39 * math.sin(math.radians(i * 45 + 15))), cx + int(64 * math.cos(math.radians(i * 45 + 15)))) for i in range(8)])
-    for sy, sx in stones:
-        sh = 28
-        d.ellipse([sx - 9, sy + 2, sx + 9, sy + 9], fill=(16, 26, 36, 135))
-        d.polygon([(sx - 7, sy + 5), (sx + 7, sy + 5), (sx + 5, sy - sh + 4), (sx, sy - sh), (sx - 5, sy - sh + 4)],
-                  fill=rgba(SLATE["b"]), outline=rgba(SLATE["o"]))
-        d.line([(sx - 3, sy - sh + 5), (sx - 3, sy + 2)], fill=rgba(SLATE["hl"]), width=2)
-        d.ellipse([sx - 4, sy - sh + 1, sx + 3, sy - sh + 6], fill=rgba((48, 102, 64)))
-        d.line([(sx, sy - 16), (sx, sy - 7)], fill=(166, 236, 255, 255), width=2)
+    """Ancient weathered moon-glade flagstone ring with 8 varied mossy standing menhirs & carved runes."""
+    _hrng = random.Random(2078)
+    gpx = ground.load()
+    # Weathered radial slate flagstones with mossy cracks & carved lunar crescent center
+    for yy in range(cy - 56, cy + 57):
+        for xx in range(cx - 84, cx + 85):
+            dx, dy = xx - cx, yy - cy
+            ang = math.atan2(dy / 0.66, dx)
+            wob = 1.0 + 0.025 * math.sin(ang * 5 + 0.7)
+            d_o = math.hypot(dx / (81.0 * wob), dy / (53.5 * wob))
+            d_m = math.hypot(dx / 56.0, dy / 35.5)
+            d_i = math.hypot(dx / 27.0, dy / 17.5)
+            if d_o <= 1.0:
+                if d_o > 0.96:
+                    gpx[xx, yy] = (32, 46, 52, 255)
+                elif d_m > 1.0:
+                    # Outer mossy slate flagstones
+                    seg = int((ang + math.pi) / (math.pi / 12.0))
+                    seg_n = int((math.atan2((dy + 1) / 0.66, dx + 1) + math.pi) / (math.pi / 12.0))
+                    if seg != seg_n or (0.76 < d_o < 0.78):
+                        gpx[xx, yy] = (34, 48, 52, 255)
+                    else:
+                        t_b = 54 + ((seg * 7) % 11) - 5
+                        if _hrng.random() < 0.14 and d_o > 0.84:
+                            gpx[xx, yy] = (46, 76, 58, 255)  # creeping moss
+                        else:
+                            gpx[xx, yy] = (t_b - 4, t_b + 12, t_b + 20, 255)
+                elif d_m > 0.94:
+                    # Carved moon-rune groove
+                    gpx[xx, yy] = (118, 166, 192, 255) if _hrng.random() < 0.78 else (44, 62, 72, 255)
+                elif d_i > 1.0:
+                    # Inner cobbled moon-dais
+                    base = 76 if ((xx // 12 + yy // 9) % 2 == 0) else 70
+                    if (xx % 12 == 0) or (yy % 9 == 0):
+                        base -= 14
+                    gpx[xx, yy] = (base - 6, base + 16, base + 30, 255)
+                else:
+                    # Sunken carved moon-crescent stone altar disc
+                    cres = math.hypot((dx - 6) / 14.0, dy / 10.5)
+                    if 0.88 < d_i <= 1.0:
+                        gpx[xx, yy] = (52, 72, 86, 255)
+                    elif cres > 0.85 and d_i < 0.78:
+                        gpx[xx, yy] = (146, 188, 210, 255) if (xx + yy) % 2 == 0 else (126, 168, 194, 255)
+                    else:
+                        gpx[xx, yy] = (88, 122, 142, 255) if (xx + yy) % 3 else (74, 106, 126, 255)
+
+    # 8 varied, weathered, slightly leaning standing menhirs with distinct carved runes
+    stones = sorted([(cy + int(39 * math.sin(math.radians(i * 45 + 15))),
+                      cx + int(64 * math.cos(math.radians(i * 45 + 15))), i) for i in range(8)])
+    for sy, sx, idx in stones:
+        sh = 25 + ((idx * 5) % 8)   # varied heights 25..32
+        lean = (-1 if idx % 3 == 0 else (1 if idx % 3 == 1 else 0))
+        men = Image.new("RGBA", (22, sh + 12), (0, 0, 0, 0))
+        mpx = men.load()
+        mx0, my0 = 11, sh + 4
+        dps.soft_ground_shadow(men, 3, my0 - 1, 18, my0 + 5, 115)
+        for dy in range(sh):
+            y_ = my0 - dy
+            frac = dy / float(sh)
+            hw = int(round(6.2 - frac * 2.2 + (0.6 if dy % 7 == 0 else 0)))
+            lx_off = int(round(lean * frac * 2.0))
+            for x_ in range(mx0 - hw + lx_off, mx0 + hw + lx_off + 1):
+                if 1 <= x_ < 21 and 1 <= y_ < sh + 11:
+                    if x_ <= mx0 - hw + lx_off + 1:
+                        c = (132, 142, 158, 255)  # moonlit left facet
+                    elif x_ >= mx0 + hw + lx_off - 1:
+                        c = (56, 62, 76, 255)     # deep shadow right facet
+                    else:
+                        c = (94, 102, 118, 255) if (x_ + y_ + idx) % 5 else (76, 84, 98, 255)
+                    # Creeping moss cap & base tufts
+                    if frac > 0.84 and (x_ + y_ + idx) % 3 != 0:
+                        c = (56, 98, 66, 255) if x_ < mx0 else (40, 74, 52, 255)
+                    elif frac < 0.14 and (x_ + idx) % 3 == 0:
+                        c = (46, 82, 58, 255)
+                    mpx[x_, y_] = c
+        # Distinct carved glowing lunar rune (vertical stem + unique branch per stone)
+        rc = (158, 224, 244, 255)
+        for ry in range(my0 - sh // 2 - 4, my0 - sh // 2 + 4):
+            mpx[mx0 + lean, ry] = rc
+        if idx % 3 == 0:
+            mpx[mx0 + lean + 1, my0 - sh // 2 - 2] = rc; mpx[mx0 + lean - 1, my0 - sh // 2 + 1] = rc
+        elif idx % 3 == 1:
+            mpx[mx0 + lean - 1, my0 - sh // 2 - 2] = rc; mpx[mx0 + lean + 1, my0 - sh // 2] = rc
+        else:
+            mpx[mx0 + lean - 1, my0 - sh // 2 - 1] = rc; mpx[mx0 + lean + 1, my0 - sh // 2 - 1] = rc
+        men = dps.material_outline(men, dps.OUT_COOL, 0.44)
+        ground.alpha_composite(men, (sx - mx0, sy - my0))
 
 
 def _composite_clipped(dst, src, x, y):
@@ -2123,6 +2248,25 @@ def draw_volumetric_conifer(base_img, canopy_img, cx, cy, scale=1.0, spruce=Fals
     _composite_clipped(canopy_img, tile, cx - ox, cy - oy)
     if depth is not None:
         depth.add_sprite(tile, cx - ox, cy - oy, base_y=cy, channel="world", snow="canopy")
+
+
+_DH_SKIP_HARM = {"spr_furnace", "spr_cauldron"}
+_DH_COOL_HARM = {"spr_hearth", "spr_anvil_on_stump", "spr_quench_trough", "spr_millstone", "spr_telescope"}
+
+
+def _dh_wrap(fn, cool, seed_val):
+    def _w(*args, **kwargs):
+        res = fn(*args, **kwargs)
+        if isinstance(res, Image.Image):
+            return dps.soften_black_outlines(res, dps.OUT_COOL if cool else dps.OUT_WARM, seed=seed_val)
+        return res
+    _w.__name__ = fn.__name__
+    return _w
+
+
+for _i, (_n, _o) in enumerate(list(globals().items())):
+    if _n.startswith("spr_") and callable(_o) and _n not in _DH_SKIP_HARM:
+        globals()[_n] = _dh_wrap(_o, _n in _DH_COOL_HARM, 900 + _i)
 
 
 def build_duskhollow_world(theme_name="glade", suffix=""):

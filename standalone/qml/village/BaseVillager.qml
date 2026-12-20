@@ -48,6 +48,8 @@ Item {
     property bool isAway: false
     property bool isPossessed: false
     property bool isSleeping: false
+    property bool isSwimming: false
+    property int swimClipRows: 16
     property bool isNightWatch: false
     property bool isUnderMountain: false
     property bool showMineInterior: false
@@ -73,6 +75,19 @@ Item {
     property real transformGlow: 0.0
     property color blanketColor: "#5c4838"
     property color blanketBorderColor: "#84654c"
+    // Sleep tuck-in calibration: shifts head down onto the pillow & clips lower body under the bed's real painted quilt
+    property real sleepOffsetY: 7
+    property int sleepClipRows: 12
+    property int sleepTopCropRows: 0
+    property int sleepCuffW: 14
+    property real sleepBreathY: 0
+
+    SequentialAnimation on sleepBreathY {
+        running: root.simRunning && root.isTuckedIn
+        loops: Animation.Infinite
+        NumberAnimation { from: 0; to: 0.8; duration: 1350; easing.type: Easing.InOutSine }
+        NumberAnimation { from: 0.8; to: 0; duration: 1350; easing.type: Easing.InOutSine }
+    }
     property string hoverLabel: villagerData
         ? (villagerData.name + (villagerData.role ? (" (" + villagerData.role + ")") : "")
             + (root.isPossessed ? " · Controlled"
@@ -349,20 +364,25 @@ Item {
         height: root.isMounted ? 6 : (root.isDragging ? 4 : 5)
         radius: 3
         color: root.isDragging ? "#33000000" : "#22000000"
-        visible: !root.isSleeping
+        visible: !root.isSleeping && !root.isSwimming
     }
 
     // Standard Walking/Idle Sprite (uniform 1.25x canonical pixel scale!)
+    // When tucked in bed, shifts head onto the pillow and clips lower torso/legs cleanly under the bed's real quilt.
+    // When swimming, clips lower body cleanly at the waterline (`swimClipRows`) and sinks torso flush to water!
     Item {
         id: spriteBox
         width: root.frameW
-        height: root.frameH
+        height: root.isTuckedIn ? root.sleepClipRows : (root.isSwimming ? root.swimClipRows : root.frameH)
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.isDragging ? 4 : 0
+        y: root.isTuckedIn
+            ? Math.round(root.sleepOffsetY + root.sleepBreathY)
+            : (root.isSwimming
+                ? Math.round(parent.height - height * root.spriteScale + 2)
+                : (parent.height - height - (root.isDragging ? 4 : 0)))
         clip: true
         scale: root.spriteScale
-        transformOrigin: Item.Bottom
+        transformOrigin: (root.isTuckedIn || root.isSwimming) ? Item.Top : Item.Bottom
         visible: !actionSpriteBox.visible && !mountedSpriteBox.visible
 
         Image {
@@ -371,7 +391,7 @@ Item {
             smooth: false
             fillMode: Image.Pad
             x: -root.currentFrame * root.frameW
-            y: -root.facingDirection * root.frameH
+            y: -root.facingDirection * root.frameH - (root.isTuckedIn ? root.sleepTopCropRows : 0)
         }
     }
 
@@ -426,19 +446,32 @@ Item {
         z: 8
     }
 
-    // Cozy bedtime blanket tucked over legs when sleeping
-    Rectangle {
+    // Crisp 16-bit pixel-art turned-down linen sheet cuff bridging the tucked villager onto the bed's real quilt
+    Item {
+        id: sleepSheetCuff
         visible: root.isTuckedIn
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 1
-        width: 18
-        height: 11
-        radius: 2
-        color: root.blanketColor
-        border.width: 1
-        border.color: root.blanketBorderColor
+        y: Math.round(root.sleepOffsetY + root.sleepBreathY + root.sleepClipRows * root.spriteScale) - 2
+        width: root.sleepCuffW
+        height: 4
+        scale: root.spriteScale
+        transformOrigin: Item.Top
         z: 5
+
+        // Row 0: sunlit cream linen fold highlight
+        Rectangle { x: 1; y: 0; width: parent.width - 2; height: 1; color: "#c4bcac"; antialiasing: false }
+        Rectangle { x: 2; y: 0; width: Math.max(2, parent.width - 4); height: 1; color: "#eee8da"; antialiasing: false }
+        // Row 1: warm linen body with soft rounded corner tabs & right-side fold shadow
+        Rectangle { x: 0; y: 1; width: 1; height: 1; color: "#b6ae9e"; antialiasing: false }
+        Rectangle { x: 1; y: 1; width: parent.width - 2; height: 1; color: "#e0d8c6"; antialiasing: false }
+        Rectangle { x: parent.width - 3; y: 1; width: 2; height: 1; color: "#c0b6a2"; antialiasing: false }
+        Rectangle { x: parent.width - 1; y: 1; width: 1; height: 1; color: "#a49a8c"; antialiasing: false }
+        // Row 2: folded underside crease
+        Rectangle { x: 1; y: 2; width: parent.width - 2; height: 1; color: "#b0a696"; antialiasing: false }
+        Rectangle { x: Math.floor(parent.width * 0.35); y: 2; width: 1; height: 1; color: "#968c7e"; antialiasing: false }
+        Rectangle { x: Math.floor(parent.width * 0.68); y: 2; width: 1; height: 1; color: "#968c7e"; antialiasing: false }
+        // Row 3: soft contact shadow cast onto the bed's painted quilt underneath
+        Rectangle { x: 1; y: 3; width: parent.width - 2; height: 1; color: "#582a2222"; antialiasing: false }
     }
 
     // Floating sleepy "z Z z" indicator
@@ -446,7 +479,7 @@ Item {
         visible: root.isSleeping
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
-        anchors.bottomMargin: 2
+        anchors.bottomMargin: root.isTuckedIn ? (2 - root.sleepOffsetY) : 2
         z: 10
 
         Text {

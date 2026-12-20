@@ -13,6 +13,14 @@ GenericVillageScene {
     depthData: DepthData
     property var featureRef: null
 
+    ambientPixelFx: [
+        { name: "rune_circle",  x: 648,  y: 98,  scale: 0.44, opacity: 0.68, offset: 0 },
+        { name: "spark_arc",    x: 128,  y: 94,  scale: 0.34, opacity: 0.88, offset: 4 },
+        { name: "spirit_flame", x: 760,  y: 304, scale: 0.28, opacity: 0.76, offset: 9 },
+        { name: "bat",          x: 420,  y: 88,  scale: 0.30, opacity: 0.74, offset: 2 },
+        { name: "ghost",        x: 1120, y: 210, scale: 0.32, opacity: 0.60, offset: 11 }
+    ]
+
     // Live PC Health / CPU & RAM Load Reactivity (drives Lab Tesla Coils & Doom Cauldron!)
     property int pcCpu: 18
     property int pcRamPct: 35

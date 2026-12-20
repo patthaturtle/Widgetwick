@@ -93,6 +93,12 @@ Item {
                         label: "Vilewick",
                         nx: 0.885,
                         ny: 0.520
+                    },
+                    {
+                        id: "mrglmire",
+                        label: "Mrglmire Cove",
+                        nx: 0.665,
+                        ny: 0.455
                     }
                 ]
 

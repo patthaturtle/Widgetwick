@@ -22,6 +22,7 @@ reference/
 # Backups, logs & local state
 .backups/
 *.log
+.agents/HANDOFF.md
 desktop_widget/.last_realm
 desktop_widget/.last_palette
 desktop_widget/.village_state.json

@@ -22,7 +22,7 @@ BaseVillageScene {
     property bool vanyaLighting: false
     property int vanyaLampIdx: 0
     property var activeBoatElf: null
-    property var activeDelivery: null
+    property var activeDeliveries: []
 
     ambientButterflies: [
         { x: 1170, y: 668, rx: 32, ry: 16, speed: 0.70, phase: 0.2 },
@@ -33,6 +33,10 @@ BaseVillageScene {
     ambientSongbirds: [
         { x: 780, y: 686, col: 0, row: 0, hopRange: 14, phase: 1.2 },
         { x: 392, y: 232, col: 1, row: 1, hopRange: 14, phase: 3.8 }
+    ]
+    ambientPixelFx: [
+        { name: "wisp", x: 1095, y: 152, scale: 0.30, opacity: 0.72, nightOnly: true, offset: 0 },
+        { name: "wisp", x: 740,  y: 518, scale: 0.28, opacity: 0.65, nightOnly: true, mirrorX: true, offset: 11 }
     ]
 
     snowExtraEntitiesFn: function() {
@@ -266,9 +270,19 @@ BaseVillageScene {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
                     } else if (modelData.worksLate || (h >= 7 && h < 20)) {
-                        var d0 = (modelData.workSpots && modelData.workSpots.length > 0) ? modelData.workSpots[0].dir : 0;
-                        var sw = ElvenData.pushOutsideSolidProps(modelData.work.x, modelData.work.y);
-                        setLocation(sw.x, sw.y, d0);
+                        var spots0 = modelData.workSpots || [];
+                        var wPick = (spots0.length > 0) ? spots0[index % spots0.length] : modelData.work;
+                        var d0 = (wPick && wPick.dir !== undefined) ? wPick.dir : 0;
+                        if ((index % 3 === 1) && modelData.home) {
+                            var sh0 = ElvenData.pushOutsideSolidProps(modelData.home.x, modelData.home.y);
+                            setLocation(sh0.x, sh0.y, 0);
+                            var dest0 = ElvenData.pushOutsideSolidProps(wPick.x, wPick.y);
+                            targetFacingDir = d0;
+                            Qt.callLater(function() { navigateTo(ElvenData.getPath({ x: sh0.x, y: sh0.y }, dest0)); });
+                        } else {
+                            var sw = ElvenData.pushOutsideSolidProps(wPick.x, wPick.y);
+                            setLocation(sw.x, sw.y, d0);
+                        }
                     } else if (h >= 20 && h < 23) {
                         if (Object.keys(root.eveningAssignments).length === 0) root.assignEveningGatherings();
                         var ev = root.eveningAssignments[modelData.id];
@@ -608,36 +622,52 @@ BaseVillageScene {
     }
 
     function dispatchElvenDelivery() {
-        if (root.activeDelivery || root.currentHour < 7 || root.currentHour >= 20) return;
+        if (root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 20) return;
         var routes = [
             { who: "idril",     item: 0, dest: { x: 895, y: 398, dir: 3 }, kind: "lembas"  },
-            { who: "elanor",    item: 3, dest: { x: 895, y: 398, dir: 3 }, kind: "herbs"   },
+            { who: "elanor",    item: 3, dest: { x: 845, y: 486, dir: 0 }, kind: "herbs"   },
             { who: "thalorien", item: 4, dest: { x: 845, y: 505, dir: 0 }, kind: "mithril" },
             { who: "miriel",    item: 2, dest: { x: 895, y: 398, dir: 3 }, kind: "cloak"   },
-            { who: "aredhel",   item: 1, dest: { x: 434, y: 742, dir: 3 }, kind: "fruit"   }
+            { who: "aredhel",   item: 1, dest: { x: 762, y: 416, dir: 3 }, kind: "fruit"   },
+            { who: "faelar",    item: 3, dest: { x: 526, y: 404, dir: 2 }, kind: "herbs"   },
+            { who: "belegorn",  item: 5, dest: { x: 845, y: 486, dir: 0 }, kind: "scroll"  }
         ];
-        var pick = routes[Math.floor(Math.random() * routes.length)];
-        var ev = root.getVillagerItem(pick.who);
-        if (!ev || ev.isSleeping || ev.isAway || ev.inDialogue || ev.isMoving || ev.busyWithEvent || ev.inBoat) return;
-        ev.carriedItemIndex = pick.item; ev.busyWithEvent = true; ev.showEmote("spark", 1800);
-        ev.targetFacingDir = pick.dest.dir;
-        ev.navigateTo(ElvenData.getPath({ x: ev.currentX, y: ev.currentY }, pick.dest));
-        root.activeDelivery = { elf: ev, kind: pick.kind, dest: pick.dest, startMs: Date.now() };
-        elvenDeliveryCheckTimer.restart();
+        var startIdx = Math.floor(Math.random() * routes.length);
+        for (var k = 0; k < routes.length; k++) {
+            var pick = routes[(startIdx + k) % routes.length];
+            var ev = root.getVillagerItem(pick.who);
+            if (!ev || ev.isSleeping || ev.isAway || ev.inDialogue || ev.busyWithEvent || ev.inBoat || ev.carriedItemIndex >= 0) continue;
+            if (Math.hypot(ev.currentX - pick.dest.x, ev.currentY - pick.dest.y) < 55) continue;
+            ev.carriedItemIndex = pick.item; ev.busyWithEvent = true; ev.showEmote("spark", 1800);
+            ev.targetFacingDir = pick.dest.dir;
+            ev.navigateTo(ElvenData.getPath({ x: ev.currentX, y: ev.currentY }, pick.dest));
+            var nxt = root.activeDeliveries.slice();
+            nxt.push({ elf: ev, kind: pick.kind, dest: pick.dest, startMs: Date.now() });
+            root.activeDeliveries = nxt;
+            elvenDeliveryCheckTimer.start();
+            return;
+        }
     }
 
-    Timer { interval: 44000; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 20; repeat: true; onTriggered: root.dispatchElvenDelivery() }
+    Timer { interval: 1400; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 20; repeat: false; onTriggered: { root.dispatchElvenDelivery(); root.dispatchElvenDelivery(); } }
+    Timer { interval: 10500; running: root.simRunning && root.currentHour >= 7 && root.currentHour < 20; repeat: true; onTriggered: root.dispatchElvenDelivery() }
     Timer {
-        id: elvenDeliveryCheckTimer; interval: 1200; repeat: true; running: false
+        id: elvenDeliveryCheckTimer; interval: 1100; repeat: true; running: false
         onTriggered: {
-            if (!root.activeDelivery) { stop(); return; }
-            var d = root.activeDelivery; var ev = d.elf;
-            if (!ev || (!ev.isMoving && Math.hypot(ev.currentX - d.dest.x, ev.currentY - d.dest.y) < 36) || (Date.now() - d.startMs) > 26000) {
-                if (ev) { ev.carriedItemIndex = -1; ev.busyWithEvent = false; ev.showEmote("heart", 2000); }
-                if (d.kind === "lembas") elvenEffects.lembasLoafCount = Math.min(5, elvenEffects.lembasLoafCount + 1);
-                if (d.kind === "mithril") elvenEffects.mithrilIngotCount = Math.min(5, elvenEffects.mithrilIngotCount + 1);
-                root.activeDelivery = null; stop();
+            if (root.activeDeliveries.length === 0) { stop(); return; }
+            var keep = [];
+            for (var i = 0; i < root.activeDeliveries.length; i++) {
+                var d = root.activeDeliveries[i]; var ev = d.elf;
+                if (!ev || (!ev.isMoving && Math.hypot(ev.currentX - d.dest.x, ev.currentY - d.dest.y) < 36) || (Date.now() - d.startMs) > 28000) {
+                    if (ev) { ev.carriedItemIndex = -1; ev.busyWithEvent = false; ev.showEmote("heart", 2000); }
+                    if (d.kind === "lembas") elvenEffects.lembasLoafCount = Math.min(5, elvenEffects.lembasLoafCount + 1);
+                    if (d.kind === "mithril") elvenEffects.mithrilIngotCount = Math.min(5, elvenEffects.mithrilIngotCount + 1);
+                } else {
+                    keep.push(d);
+                }
             }
+            root.activeDeliveries = keep;
+            if (keep.length === 0) stop();
         }
     }
 

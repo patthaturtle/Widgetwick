@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import pixel_style as ps
+import prop_style as eps
 from depth_layers import DepthBank, OffsetDraw, save_snow_trail_mask
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -320,7 +321,10 @@ def elven_table(w, h, items=()):
             d.point((x, y + 1), fill=rgba((255, 220, 108)))
             d.point((x + 1, y), fill=rgba((255, 248, 204)))
         elif kind == 'gem':
-            d.polygon([(x + 2, y), (x + 5, y + 2), (x + 2, y + 5), (x, y + 2)], fill=rgba((112, 208, 242)))
+            d.point((x + 1, y + 3), fill=rgba(FORGESTONE['d'])); d.point((x + 2, y + 3), fill=rgba(FORGESTONE['d']))
+            d.line([(x + 2, y), (x + 2, y + 2)], fill=rgba((188, 234, 246)))
+            d.line([(x + 1, y + 1), (x + 1, y + 2)], fill=rgba((96, 184, 208)))
+            d.line([(x + 3, y + 1), (x + 3, y + 2)], fill=rgba((62, 134, 162)))
         elif kind == 'flower':
             d.ellipse([x, y + 1, x + 4, y + 5], fill=rgba((54, 126, 68)))
             d.point((x + 2, y + 1), fill=rgba((250, 246, 234)))
@@ -755,15 +759,41 @@ def build_elven_buildings():
     # 8. Starfire Silver-Forge (Weathered Slate-Stone Smithy — rich contrast & character!)
     im = woodland_elven_hall(104, 76, door_x=52, shape='chamfer', floor_style='forge', wall_mode='forge_stone', seed=8)
     fg, fd = spr(22, 20)
-    fd.rounded_rectangle([1, 1, 20, 18], radius=3, fill=rgba(FORGESTONE['b']))
-    fd.rectangle([4, 7, 17, 16], fill=rgba((30, 36, 54)))
-    fd.ellipse([6, 10, 15, 15], fill=rgba((92, 208, 252)))
-    fd.ellipse([8, 11, 13, 14], fill=rgba((214, 248, 255)))
-    im = place(im, add_outline(fg, OUTL), 14, 19)
+    fpx = fg.load()
+    S_DD, S_D, S_M, S_L = eps.STONE
+    for y in range(2, 18):
+        for x in range(2, 20):
+            if y % 4 == 0 or (x + (y // 4) * 3) % 6 == 0:
+                fpx[x, y] = S_DD
+            else:
+                fpx[x, y] = S_L if (y < 6 and x < 14) else (S_M if x < 15 else S_D)
+    for y in range(7, 17):
+        for x in range(5, 17):
+            if y >= 11 or ((x - 10.5) / 5.5) ** 2 + ((y - 11) / 3.8) ** 2 <= 1.0:
+                fpx[x, y] = (28, 34, 52, 255)
+    # Organic licking starfire blue-white flame tongues
+    for tx, th_, tw in ((8, 5, 1.5), (11, 7, 2.2), (14, 5, 1.4)):
+        for dy in range(th_):
+            yy = 16 - dy
+            frac = dy / float(th_)
+            hw = tw * (1.0 - frac * 0.8)
+            for xx in range(int(tx - hw), int(tx + hw) + 1):
+                if 6 <= xx <= 15 and 8 <= yy <= 16:
+                    fpx[xx, yy] = (232, 250, 255, 255) if frac < 0.35 else ((124, 212, 242, 255) if frac < 0.72 else (68, 136, 188, 255))
+    im = place(im, eps.material_outline(fg, eps.OUT_COOL, 0.44), 14, 19)
+    # Sculpted horned silver-steel anvil on oak block
     an, ad = spr(14, 11)
-    ad.polygon([(2, 3), (12, 3), (10, 6), (4, 6)], fill=rgba((196, 208, 224)))
-    ad.rectangle([5, 6, 9, 9], fill=rgba((126, 136, 152)))
-    im = place(im, add_outline(an, OUTL), 44, 36)
+    apx = an.load()
+    for y in range(6, 10):
+        for x in range(4, 10):
+            apx[x, y] = eps.WOOD_DARK[2 if x < 7 else 1]
+    for x in range(2, 13):
+        apx[x, 3] = (212, 222, 236, 255) if x < 10 else (164, 178, 198, 255)
+    for x in range(3, 12):
+        apx[x, 4] = (156, 168, 188, 255) if x < 10 else (112, 124, 144, 255)
+    for x in range(5, 10):
+        apx[x, 5] = (104, 116, 136, 255)
+    im = place(im, eps.material_outline(an, eps.OUT_COOL, 0.42), 44, 36)
     im = place(im, elven_table(28, 13, [('gem', 3, 2), ('gem', 11, 3), ('candle', 21, 2)]), 62, 26)
     sprites['silver_forge'] = im
 
@@ -1338,21 +1368,58 @@ def build_elven_world(theme_name='glade', suffix=''):
     d.ellipse([303, 356, 311, 364], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
     d.ellipse([304, 357, 310, 361], fill=rgba(WATER['ll']))
 
-    # 5e. Mossy Star-Water Quenching Spring, Anvil, Ingot Rack & Coal Tub (x=374..436, y=422..460)
-    d.ellipse([376, 426, 414, 458], fill=rgba(ROCK['d']), outline=rgba(OUTL))
-    d.ellipse([378, 428, 412, 456], fill=rgba(ROCK['b']), outline=rgba(OUTL))
-    d.ellipse([383, 432, 407, 452], fill=rgba((64, 178, 206)))
-    d.ellipse([387, 435, 403, 448], fill=rgba((116, 218, 236)))
-    d.point((395, 440), fill=rgba((236, 254, 255)))
+    # 5e. Hand-Carved Mossy Star-Water Quenching Basin, Horned Anvil & Mithril Rack (x=374..436, y=422..460)
+    gpx = ground.load()
+    qcx, qcy = 395, 442
+    for yy in range(424, 460):
+        for xx in range(374, 416):
+            dx, dy = xx - qcx, yy - qcy
+            d_o = math.hypot(dx / 19.0, dy / 15.5)
+            d_i = math.hypot(dx / 13.0, dy / 10.5)
+            if d_o <= 1.0:
+                ang = math.atan2(dy / 0.80, dx)
+                if d_o > 0.94:
+                    gpx[xx, yy] = (46, 52, 54, 255)
+                elif d_i > 1.0:
+                    seg = int((ang + math.pi) / (math.pi / 6.0))
+                    seg_n = int((math.atan2((dy + 1) / 0.80, dx + 1) + math.pi) / (math.pi / 6.0))
+                    if seg != seg_n:
+                        gpx[xx, yy] = (52, 56, 60, 255)
+                    else:
+                        lit = (-dx * 0.6 - dy) > 0
+                        b_ = 114 if lit else 86
+                        gpx[xx, yy] = (b_, b_ + 4, b_ + 8, 255)
+                else:
+                    # Deep-to-shallow rippled star-water
+                    if d_i > 0.82:
+                        gpx[xx, yy] = (42, 108, 134, 255)
+                    elif d_i > 0.45:
+                        gpx[xx, yy] = (64, 152, 178, 255) if (xx + yy) % 3 else (52, 134, 162, 255)
+                    else:
+                        gpx[xx, yy] = (104, 192, 212, 255) if (xx + yy) % 2 == 0 else (84, 174, 198, 255)
+    d.line([(388, 438), (393, 438)], fill=rgba((214, 246, 252)))
+    d.line([(396, 444), (401, 444)], fill=rgba((186, 232, 244)))
     draw_mossy_boulder(d, 376, 432, 4)
     draw_mossy_boulder(d, 414, 448, 4)
-    # Detailed silver-steel anvil on oak stump + glowing mithril ingot rack
-    d.ellipse([416, 436, 428, 446], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    d.polygon([(415, 432), (429, 432), (426, 438), (418, 438)], fill=rgba((172, 188, 208)), outline=rgba(OUTL))
-    d.line([(417, 433), (427, 433)], fill=rgba((232, 244, 255)))
-    d.rectangle([416, 449, 430, 457], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
-    for ix_f in (418, 422, 426):
-        d.rectangle([ix_f, 451, ix_f + 2, 455], fill=rgba((168, 234, 252)))
+    # Sculpted horned silver anvil on grained oak stump + mithril ingot rack
+    an_o = Image.new("RGBA", (18, 16), (0, 0, 0, 0))
+    apx_o = an_o.load()
+    eps.draw_wood_box(apx_o, 4, 8, 13, 14, eps.WOOD_OAK, seed=420, horizontal=False)
+    for x in range(2, 16):
+        apx_o[x, 4] = (212, 224, 238, 255) if x < 12 else (164, 178, 198, 255)
+    for x in range(4, 15):
+        apx_o[x, 5] = (154, 168, 188, 255) if x < 12 else (112, 124, 144, 255)
+    for x in range(6, 12):
+        apx_o[x, 6] = (106, 118, 138, 255); apx_o[x, 7] = (86, 96, 114, 255)
+    ground.alpha_composite(eps.material_outline(an_o, eps.OUT_COOL, 0.42), (414, 429))
+    rk = Image.new("RGBA", (18, 12), (0, 0, 0, 0))
+    rpx = rk.load()
+    eps.draw_wood_box(rpx, 2, 2, 15, 9, eps.WOOD_DARK, seed=422, horizontal=True)
+    for ix_f in (4, 8, 12):
+        for iy_f in (4, 5, 6, 7):
+            rpx[ix_f, iy_f] = (196, 236, 246, 255) if iy_f == 4 else ((146, 196, 218, 255) if iy_f < 7 else (92, 134, 158, 255))
+            rpx[ix_f + 1, iy_f] = (146, 196, 218, 255) if iy_f < 7 else (78, 114, 138, 255)
+    ground.alpha_composite(eps.material_outline(rk, eps.OUT_WARM, 0.42), (414, 447))
 
     # 5f. Forest Archery Glade (natural dappled grass + worn archer's footing + stone markers + tripod targets!)
     # Worn mossy-dirt footing along the shooting line (NO flat green rectangle!)
@@ -1401,12 +1468,30 @@ def build_elven_world(theme_name='glade', suffix=''):
         d.line([(dx_r + 5, 378), (dx_r + 5, 390)], fill=rgba(cloth_hl))
         d.line([(dx_r + 11, 378), (dx_r + 11, 390)], fill=rgba(shade(cloth_c, 0.78)))
         d.line([(dx_r + 3, 389), (dx_r + 15, 389)], fill=rgba(GOLD['hl']))
-    for vx, vc in ((1036, TEAL['b']), (1060, (118, 84, 152)), (1084, (196, 154, 62))):
-        d.ellipse([vx, 403, vx + 15, 417], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-        d.ellipse([vx + 2, 405, vx + 13, 414], fill=rgba(vc), outline=rgba(TIMBER['dd']))
-        d.line([(vx + 4, 407), (vx + 10, 407)], fill=rgba(shade(vc, 1.35)))
-        # Wooden stir paddle resting across vat rim
-        d.line([(vx + 10, 402), (vx + 16, 408)], fill=rgba(TIMBER['hl']), width=2)
+    for vi, (vx, vc) in enumerate(((1036, TEAL['b']), (1060, (118, 84, 152)), (1084, (196, 154, 62)))):
+        vt = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+        vpx = vt.load()
+        v_dd, v_d, v_m, v_l = eps.ramp4(eps.mute_rgb(vc, 0.56, 0.78))
+        eps.soft_ground_shadow(vt, 2, 12, 17, 18, 75)
+        # Coopered wooden vat body & iron hoop
+        for y in range(8, 16):
+            for x in range(3, 16):
+                if y == 15 and x in (3, 15):
+                    continue
+                vpx[x, y] = eps.IRON[1] if y == 12 else (eps.WOOD_OAK[2 if x < 10 else 1] if x % 3 else eps.WOOD_DARK[0])
+        # Rim & swirling dithered dye
+        for y in range(4, 12):
+            for x in range(3, 16):
+                dist = math.hypot((x - 9.0) / 6.2, (y - 7.5) / 3.8)
+                if dist <= 1.0:
+                    if dist > 0.72:
+                        vpx[x, y] = eps.WOOD_OAK[3 if y < 7 else 1]
+                    else:
+                        vpx[x, y] = v_l if (dist < 0.35 or (x + y) % 3 == 0) else v_m
+        # Angled wooden stir paddle
+        for i in range(6):
+            vpx[11 + i, 3 + i] = eps.WOOD_OAK[3]; vpx[11 + i, 4 + i] = eps.WOOD_OAK[1]
+        ground.alpha_composite(eps.material_outline(vt, eps.OUT_WARM, 0.42), (vx - 2, 400))
 
     # 5h. Grand Curved Birch Acoustic Song-Shell Arbor (x=1126..1194, y=520..590)
     d.chord([1130, 522, 1190, 568], 180, 360, fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
@@ -1446,8 +1531,24 @@ def build_elven_world(theme_name='glade', suffix=''):
             d.point((wx_o + 1, wy_o + 1), fill=rgba(SANDSTONE['hl']))
     # Central carved stone sundial / birdbath on stepping-stone pad
     d.ellipse([1136, 695, 1160, 715], fill=rgba(TRAIL['stone_b']), outline=rgba(SANDSTONE['d']))
-    d.ellipse([1140, 698, 1156, 712], fill=rgba(SANDSTONE['b']), outline=rgba(OUTL))
-    d.ellipse([1143, 700, 1153, 708], fill=rgba(WATER['ll']), outline=rgba(SANDSTONE['hl']))
+    # Hand-carved mossy sandstone garden well-basin with rippled water
+    gw = Image.new('RGBA', (22, 20), (0, 0, 0, 0))
+    gwpx = gw.load()
+    eps.soft_ground_shadow(gw, 2, 4, 19, 18, 70)
+    for yy in range(2, 17):
+        for xx in range(2, 20):
+            dx, dy = xx - 10.5, yy - 9.0
+            d_o = math.hypot(dx / 8.2, dy / 6.8)
+            d_i = math.hypot(dx / 5.0, dy / 4.0)
+            if d_o <= 1.0:
+                if d_i > 1.0:
+                    lit = (-dx * 0.6 - dy) > 0
+                    gwpx[xx, yy] = (*SANDSTONE['hl'], 255) if (lit and (xx + yy) % 2 == 0) else ((*SANDSTONE['b'], 255) if lit else (*SANDSTONE['d'], 255))
+                else:
+                    gwpx[xx, yy] = (54, 134, 158, 255) if d_i > 0.7 else ((96, 184, 202, 255) if (xx + yy) % 2 == 0 else (76, 162, 184, 255))
+    gwpx[9, 8] = (224, 248, 252, 255); gwpx[10, 8] = (224, 248, 252, 255)
+    gw = eps.material_outline(gw, eps.OUT_WARM, 0.42)
+    ground.alpha_composite(gw, (1137, 696))
     d.point((1148, 704), fill=rgba(GOLD['hl']))
     for row_y in range(673, 741, 18):
         for fx in range(1075, 1225, 22):

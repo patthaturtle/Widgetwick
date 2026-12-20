@@ -151,8 +151,8 @@ def transform_undercanopy(text: str) -> str:
 def transform_village_widget(text: str) -> str:
     # 1. Clean imports
     text = text.replace(
-        "import QtQuick\nimport QtQuick.Controls\nimport Quickshell\nimport Quickshell.Io\nimport stage as Stage\nimport \"..\"\nimport \"../Singletons\"\n",
-        "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Window\nimport \"../Singletons\"\n",
+        "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Effects\nimport Quickshell\nimport Quickshell.Io\nimport stage as Stage\nimport \"..\"\nimport \"../Singletons\"\n",
+        "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Effects\nimport QtQuick.Window\nimport \"../Singletons\"\n",
     )
 
     # 2. Replace QsWindow + Stage.GlobalStates keyboard claim hooks with standalone no-ops
@@ -244,7 +244,7 @@ def transform_village_widget(text: str) -> str:
         id: cardBacking
         Rectangle {
             anchors.fill: parent
-            radius: Theme.radiusWidget * root.s
+            radius: root.cardRadius
             color: "#181412"
             border.width: 1
             border.color: hover.hovered ? "#c2935e" : "#423024"
@@ -253,7 +253,7 @@ def transform_village_widget(text: str) -> str:
     new_glass = """    // ── 1. Card Backing ─────────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radiusWidget * root.s
+        radius: root.cardRadius
         color: "#181412"
         border.width: 1
         border.color: hover.hovered ? "#c2935e" : "#423024"

@@ -42,6 +42,10 @@ BaseVillageScene {
         { x: 218,  y: 224, col: 0, row: 0, hopRange: 16, phase: 2.4 },
         { x: 1120, y: 620, col: 1, row: 1, hopRange: 14, phase: 4.2 }
     ]
+    ambientPixelFx: [
+        { name: "fish_school", x: 480, y: 640, scale: 0.34, opacity: 0.48, dayOnly: true, offset: 0 },
+        { name: "wisp",        x: 204, y: 152, scale: 0.26, opacity: 0.54, nightOnly: true, offset: 8 }
+    ]
 
     snowExtraEntitiesFn: function() {
         var out = [];

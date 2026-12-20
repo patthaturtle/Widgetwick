@@ -172,6 +172,7 @@ function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, trave
     else if (item.isNightWatch) status = "Night Watch Patrol";
     else if (item.inDialogue) status = "Chatting";
     else if (item.isSleeping) status = "Resting";
+    else if (item.isSwimming) status = "Swimming shortcut";
     else if (item.isActionSpot || item.isWorking) status = item.villagerData.jobLabel || "At craft";
     else if (item.isMoving) status = "Strolling";
     else if (currentHour >= 18 && currentHour < 23) status = "Evening gathering";
@@ -230,6 +231,28 @@ function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, trave
             district = "Slime Farm";
         } else {
             district = "Grand Lair Hub";
+        }
+    } else if (biomeId === "mrglmire") {
+        if (vx < 620) {
+            if (vy < 275) district = "Spawning-Pool Nursery";
+            else if (vy < 410) {
+                if (vx < 220) district = "Swamp Alchemy Deck";
+                else if (vx < 360) district = "Plankwright Timber Yard";
+                else district = "Eel-Weir Channel";
+            } else if (vy > 630) district = "Lantern-Fungus Terraces";
+            else district = "Mirefin Stilt Row";
+        } else if (vx < 925) {
+            if (vy < 130) district = "North Reef-Harpoon Outpost";
+            else if (vy < 300) district = "Mangrove Rootwalk";
+            else if (vy > 585) district = "Oracle Conch Sanctuary";
+            else district = "Great Mrgl Longhouse";
+        } else {
+            if (vy < 210) district = "Sea-Stack Watchtower";
+            else if (vy < 335 && vx > 1270) district = "Beach Smokehouse & Racks";
+            else if (vy > 620 && vx > 1200) district = "Caravel Shipwreck & Galley";
+            else if (vy > 620) district = "Twin-Pier Canoe Shipyard";
+            else if (vx > 1230) district = "Clam Bazaar & Bonfire";
+            else district = "Tidefin Coastal Row";
         }
     }
     return {

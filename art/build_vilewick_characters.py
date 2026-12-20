@@ -25,27 +25,59 @@ VOID_DARK = (10, 8, 16, 255)
 VOID_MID = (20, 14, 30, 255)
 
 
+import colorsys
+
+
+def _hsv_to_rgb255(h, sat, v):
+    r, g, b = colorsys.hsv_to_rgb(h % 1.0, max(0.0, min(1.0, sat)), max(0.0, min(1.0, v)))
+    return (int(round(r * 255)), int(round(g * 255)), int(round(b * 255)), 255)
+
+
 def ramp4(rgb):
-    r, g, b = rgb
-    dd = (max(0, int(r * 0.36)), max(0, int(g * 0.36)), max(0, int(b * 0.46)), 255)
-    d = (max(0, int(r * 0.62)), max(0, int(g * 0.60)), max(0, int(b * 0.70)), 255)
-    m = (r, g, b, 255)
-    l = (min(255, int(r * 1.28 + 22)), min(255, int(g * 1.25 + 18)), min(255, int(b * 1.20 + 16)), 255)
+    """Hue-shifted 4-tone ramp (shared character style): shadows slide cool/violet and
+    gain saturation, highlights slide warm and lose saturation. Matches the hand-pixelled
+    villages instead of flat multiplier ramps."""
+    h, sat, v = colorsys.rgb_to_hsv(*(c / 255.0 for c in rgb))
+    dd = _hsv_to_rgb255(h + 0.045, sat * 1.05 + 0.04, v * 0.34 + 0.03)
+    d = _hsv_to_rgb255(h + 0.025, sat * 1.04 + 0.02, v * 0.62)
+    m = (rgb[0], rgb[1], rgb[2], 255)
+    l = _hsv_to_rgb255(h - 0.02, sat * 0.92, v * 1.10 + 0.10)
     return dd, d, m, l
 
 
+def mute(rgb, sat_cap=0.72, sat_mul=0.93, v_cap=0.84):
+    """Tame neon colours so cloaks sit in the same muted-warm palette as village 1."""
+    h, sat, v = colorsys.rgb_to_hsv(*(c / 255.0 for c in rgb))
+    r, g, b, _ = _hsv_to_rgb255(h, min(sat * sat_mul, sat_cap), min(v, v_cap))
+    return (r, g, b)
+
+
 def add_1px_outline(im, out_col=OUTLINE):
+    """Selective, colour-tinted outline: each outline pixel is a dark version of the sprite
+    pixel it hugs (softer on the lit top-left, deepest on the bottom-right), blended with
+    the shared warm-dark outline. Replaces the old uniform purple-black ring."""
     px_in = im.load()
     w, h = im.size
     res = im.copy()
     opx = res.load()
+    base = (34, 22, 28)
     for yy in range(h):
         for xx in range(w):
             if px_in[xx, yy][3] == 0:
-                for nx, ny in ((xx - 1, yy), (xx + 1, yy), (xx, yy - 1), (xx, yy + 1)):
+                nb = []
+                for nx, ny, wgt in ((xx - 1, yy, 0), (xx + 1, yy, 1), (xx, yy - 1, 0), (xx, yy + 1, 1)):
                     if 0 <= nx < w and 0 <= ny < h and px_in[nx, ny][3] > 0:
-                        opx[xx, yy] = out_col
-                        break
+                        nb.append((px_in[nx, ny], wgt))
+                if nb:
+                    c, wgt = nb[0]
+                    k = 0.30 if wgt else 0.42
+                    mix = 0.55
+                    opx[xx, yy] = (
+                        int(base[0] * mix + c[0] * k * (1 - mix)),
+                        int(base[1] * mix + c[1] * k * (1 - mix)),
+                        int(base[2] * mix + c[2] * k * (1 - mix)),
+                        255,
+                    )
     return res
 
 
@@ -111,6 +143,11 @@ VILLAGERS = [
     {"id": "bellow",   "cloak": (76, 52, 48),   "scarf": (244, 124, 46), "eye": (255, 168, 64),  "hood_style": "pointed", "eye_style": "scheme"},
     {"id": "skitter",  "cloak": (118, 44, 72),  "scarf": (154, 226, 176),"eye": (178, 255, 198), "hood_style": "droop",   "eye_style": "wide"},
 ]
+
+
+for _v in VILLAGERS:
+    _v["cloak"] = mute(_v["cloak"])
+    _v["scarf"] = mute(_v["scarf"], sat_cap=0.62, sat_mul=0.88, v_cap=0.95)
 
 
 def make_caped_minion_sheet(v):
@@ -271,6 +308,19 @@ def make_caped_minion_sheet(v):
                 if estyle == "wide":
                     pt(px, 3, y + 4, EYE_DIM, flip)
 
+            # Dithered tone transitions (hand-pixelled feel) instead of hard flat bands
+            src = cell.copy().load()
+            for yy in range(1, 19):
+                for xx in range(1, 15):
+                    cur = src[xx, yy]
+                    for nx in (xx - 1, xx + 1):
+                        nb = src[nx, yy]
+                        if cur == C_M and nb == C_D and (xx + yy) % 2 == 0:
+                            px[xx, yy] = C_D
+                        elif cur == C_M and nb == C_L and (xx + yy) % 2 == 1:
+                            px[xx, yy] = C_L
+                        elif cur == C_D and nb == C_DD and (xx + yy) % 2 == 0:
+                            px[xx, yy] = C_DD
             out.paste(add_1px_outline(cell), (col * 16, row * 20))
     return out
 
@@ -1032,173 +1082,129 @@ def build_captive_pie_strip():
 
 
 def make_skeleton_sheet(spec):
-    """Generates a 48x80 (3x4 of 16x20) adorable big-headed chibi Skeleton spritesheet matching the user's reference!"""
+    """48x80 (3x4 of 16x20) compact Skeleton sheet.
+
+    Proportions deliberately match the caped minions (body occupies y=4..18, ~14px wide)
+    instead of the old 20px-tall figure that towered over the rest of the Under-Lair."""
     out = Image.new("RGBA", (48, 80), (0, 0, 0, 0))
-    # Exact palette sampled from user's chibi skeleton reference!
-    BONE_L  = (249, 239, 225, 255)  # warm creamy ivory
-    BONE_W  = (244, 218, 194, 255)  # warm peach-ivory subtle tint
-    BONE_S  = (207, 192, 202, 255)  # cool lavender-grey temple/joint shade
-    BONE_T  = (181, 166, 133, 255)  # weathered warm taupe bone fleck
-    SOCK    = (36, 30, 32, 255)     # deep dark eye socket charcoal
-    INK     = (14, 15, 18, 255)     # crisp black rib slits, teeth gaps & joints
+    BONE_L  = (249, 239, 225, 255)
+    BONE_W  = (244, 218, 194, 255)
+    BONE_S  = (207, 192, 202, 255)
+    BONE_T  = (181, 166, 133, 255)
+    SOCK    = (36, 30, 32, 255)
+    INK     = (14, 15, 18, 255)
     ACC_DD, ACC_D, ACC_M, ACC_L = ramp4(spec["accent"])
     HELM = spec.get("helm", False)
     APRON = spec.get("apron", False)
+    HELM_M, HELM_L, HELM_D = (98, 104, 118, 255), (176, 186, 204, 255), (74, 80, 94, 255)
 
     for row_idx in range(4):  # 0=down, 1=left, 2=right, 3=up
         for col_idx in range(3):  # 0=stepL, 1=idle, 2=stepR
             im = Image.new("RGBA", (16, 20), (0, 0, 0, 0))
             px = im.load()
             step = -1 if col_idx == 0 else (1 if col_idx == 2 else 0)
-            bob = -1 if step != 0 else 0
+            bob = 1 if step != 0 else 0   # minions bob DOWN on step frames; match them
             flip = (row_idx == 2)
+            y0 = 4 + bob - bob  # skull top stays at y=4 (feet lift instead), like the minions
 
-            if row_idx in (0, 3):  # Front / Back — big domed chibi skull + pure visible ribcage!
-                # 1. Big wide rounded chibi cranium (x=2..13, y=2..9)
-                rect(px, 5, 2 + bob, 10, 2 + bob, BONE_L)
-                rect(px, 3, 3 + bob, 12, 3 + bob, BONE_L)
-                rect(px, 2, 4 + bob, 13, 7 + bob, BONE_L)
-                rect(px, 3, 8 + bob, 12, 8 + bob, BONE_L)
-                rect(px, 5, 9 + bob, 10, 10 + bob, BONE_L)  # cute tapered jaw
-                # Cool lavender-grey side temple shading + warm taupe flecks (exact reference vibe!)
-                rect(px, 2, 4 + bob, 2, 7 + bob, BONE_S)
-                rect(px, 13, 4 + bob, 13, 7 + bob, BONE_S)
-                pt(px, 3, 7 + bob, BONE_T)
-                pt(px, 12, 3 + bob, BONE_T)
-                pt(px, 12, 8 + bob, BONE_S)
-                pt(px, 5, 9 + bob, BONE_S)
-
+            if row_idx in (0, 3):
+                # Skull (10 wide x 7 tall)
+                rect(px, 5, 4, 10, 4, BONE_L)
+                rect(px, 4, 5, 11, 5, BONE_L)
+                rect(px, 3, 6, 12, 8, BONE_L)
+                rect(px, 4, 9, 11, 9, BONE_L)
+                rect(px, 5, 10, 10, 10, BONE_L)
+                rect(px, 3, 6, 3, 8, BONE_S); rect(px, 12, 6, 12, 8, BONE_S)
+                pt(px, 4, 9, BONE_S); pt(px, 11, 9, BONE_S)
+                pt(px, 11, 5, BONE_T); pt(px, 4, 8, BONE_T)
                 if HELM:
-                    # Tiny tilted iron guard helm perched cleanly on top crown (y>=1 so y=0 keeps crisp black outline!)
-                    hy = max(1, 1 + bob)
-                    rect(px, 4, hy, 11, hy + 1, (98, 104, 118, 255))
-                    rect(px, 5, hy, 9, hy, (176, 186, 204, 255))
-                    rect(px, 3, hy + 2, 12, hy + 2, (74, 80, 94, 255))
+                    rect(px, 4, 4, 11, 5, HELM_M)
+                    rect(px, 5, 4, 8, 4, HELM_L)
+                    rect(px, 3, 6, 12, 6, HELM_D)
                 elif APRON:
-                    # Cute tiny tilted white chef kerchief band atop skull (y>=1 so y=0 keeps crisp black outline!)
-                    hy = max(1, 1 + bob)
-                    rect(px, 5, hy, 10, hy + 1, (248, 250, 254, 255))
-                    rect(px, 4, hy + 1, 11, hy + 1, (218, 226, 238, 255))
-                    pt(px, 12, hy + 1, (248, 250, 254, 255))
-
+                    rect(px, 5, 4, 10, 5, (248, 250, 254, 255))
+                    rect(px, 4, 5, 11, 5, (218, 226, 238, 255))
+                    pt(px, 12, 5, (248, 250, 254, 255))
                 if row_idx == 0:
-                    # Tall expressive 2x2 dark chibi eye sockets + dark nose dash + pixel teeth gaps!
-                    rect(px, 5, 6 + bob, 6, 7 + bob, SOCK)
-                    rect(px, 9, 6 + bob, 10, 7 + bob, SOCK)
-                    pt(px, 5, 6 + bob, INK); pt(px, 9, 6 + bob, INK)  # deep upper-inner shadow
-                    rect(px, 7, 8 + bob, 8, 8 + bob, INK)            # tiny central nose dash
-                    pt(px, 8, 9 + bob, BONE_W)
-                    # Crisp dark teeth gaps at jaw bottom (y=10)
-                    pt(px, 6, 10 + bob, INK); pt(px, 8, 10 + bob, INK); pt(px, 9, 10 + bob, INK)
+                    rect(px, 5, 7, 6, 8, SOCK); rect(px, 9, 7, 10, 8, SOCK)
+                    pt(px, 5, 7, INK); pt(px, 9, 7, INK)
+                    pt(px, 7, 9, INK); pt(px, 8, 9, INK)
+                    pt(px, 6, 10, INK); pt(px, 8, 10, INK); pt(px, 9, 10, INK)
                 else:
-                    # Back of big skull with subtle side shading
-                    rect(px, 3, 4 + bob, 3, 7 + bob, BONE_S)
-                    rect(px, 12, 4 + bob, 12, 7 + bob, BONE_S)
-                    pt(px, 11, 3 + bob, BONE_T)
+                    pt(px, 11, 5, BONE_T)
 
-                # 2. Pure visible chibi ribcage & pelvis (x=5..10, y=11..16)
-                rect(px, 5, 11 + bob, 10, 14 + bob, BONE_L)
-                rect(px, 7, 11 + bob, 8, 11 + bob, BONE_T)  # sternum collarbone tint
-                # Iconic horizontal black rib-slits flanking the central sternum!
-                rect(px, 5, 12 + bob, 6, 12 + bob, INK)
-                rect(px, 9, 12 + bob, 10, 12 + bob, INK)
-                rect(px, 5, 14 + bob, 6, 14 + bob, INK)
-                rect(px, 9, 14 + bob, 10, 14 + bob, INK)
-                pt(px, 9, 13 + bob, BONE_S)
-                # Dark waist notch & ivory pelvis
-                rect(px, 5, 15 + bob, 10, 15 + bob, INK)
-                pt(px, 7, 15 + bob, BONE_T)
-                rect(px, 5, 16 + bob, 10, 16 + bob, BONE_L)
-                pt(px, 6, 16 + bob, BONE_W); pt(px, 9, 16 + bob, BONE_S)
-
-                # Minimal non-obstructive role accent (keeps the iconic skeleton ribcage 100% visible!)
+                # Ribcage (3 rows), waist notch, pelvis
+                rect(px, 5, 11, 10, 13, BONE_L)
+                pt(px, 7, 11, BONE_T)
+                rect(px, 5, 12, 6, 12, INK); rect(px, 9, 12, 10, 12, INK)
+                pt(px, 9, 13, BONE_S)
+                rect(px, 5, 14, 10, 14, INK)
+                pt(px, 7, 14, BONE_T)
+                rect(px, 5, 15, 10, 15, BONE_L)
+                pt(px, 6, 15, BONE_W); pt(px, 9, 15, BONE_S)
                 if APRON:
-                    # Marrow's tiny sky-blue half-apron waist strip
-                    rect(px, 6, 15 + bob, 9, 16 + bob, ACC_M)
-                    rect(px, 6, 15 + bob, 8, 15 + bob, ACC_L)
+                    rect(px, 6, 14, 9, 15, ACC_M); rect(px, 6, 14, 8, 14, ACC_L)
                 elif HELM:
-                    # Clatter's tiny crimson guard belt clasp at waist
-                    rect(px, 6, 15 + bob, 9, 15 + bob, ACC_M)
-                    pt(px, 7, 15 + bob, (238, 198, 72, 255))
+                    rect(px, 6, 14, 9, 14, ACC_M); pt(px, 7, 14, (238, 198, 72, 255))
                 else:
-                    # Rattles' subtle purple intern neck ribbon dot
-                    pt(px, 7, 11 + bob, ACC_M); pt(px, 8, 11 + bob, ACC_L)
+                    pt(px, 7, 11, ACC_M); pt(px, 8, 11, ACC_L)
 
-                # 3. Outward-angled bony arms & cute little skeleton hands (exact reference stance!)
-                ly_off = 1 if step < 0 else (-1 if step > 0 else 0)
-                ry_off = -1 if step < 0 else (1 if step > 0 else 0)
-                # Left arm angling outward (4,11 -> 3,13 -> hand 2..3,14..15)
-                pt(px, 4, 11 + bob, BONE_L)
-                pt(px, 3, 12 + bob, BONE_L); pt(px, 3, 13 + bob, INK)  # elbow joint
-                rect(px, 2, 14 + bob + ly_off, 3, 15 + bob + ly_off, BONE_L)
-                pt(px, 2, 15 + bob + ly_off, BONE_S)
-                # Right arm angling outward (11,11 -> 12,13 -> hand 12..13,14..15)
-                pt(px, 11, 11 + bob, BONE_L)
-                pt(px, 12, 12 + bob, BONE_L); pt(px, 12, 13 + bob, INK)  # elbow joint
-                rect(px, 12, 14 + bob + ry_off, 13, 15 + bob + ry_off, BONE_L)
-                pt(px, 13, 15 + bob + ry_off, BONE_S)
+                # Arms (swing opposite the legs)
+                ly = 1 if step < 0 else (-1 if step > 0 else 0)
+                ry = -ly
+                pt(px, 4, 11, BONE_L); pt(px, 3, 12, BONE_L); pt(px, 3, 13, INK)
+                rect(px, 2, 13 + ly, 3, 14 + ly, BONE_L); pt(px, 2, 14 + ly, BONE_S)
+                pt(px, 11, 11, BONE_L); pt(px, 12, 12, BONE_L); pt(px, 12, 13, INK)
+                rect(px, 12, 13 + ry, 13, 14 + ry, BONE_L); pt(px, 13, 14 + ry, BONE_S)
 
-                # 4. Stubby legs with dark knee joints & outward bony feet (y=17..18)
+                # Legs: knee joint at y=16, shin y=17, feet y=18
                 l_lift = 1 if step < 0 else 0
                 r_lift = 1 if step > 0 else 0
-                pt(px, 5, 17 - l_lift, BONE_L); pt(px, 6, 17 - l_lift, INK)
-                rect(px, 4, 18 - l_lift, 6, 18 - l_lift, BONE_L)
-                pt(px, 6, 18 - l_lift, BONE_S)
-                pt(px, 10, 17 - r_lift, BONE_L); pt(px, 9, 17 - r_lift, INK)
-                rect(px, 9, 18 - r_lift, 11, 18 - r_lift, BONE_L)
-                pt(px, 9, 18 - r_lift, BONE_S)
-
-            else:  # Side profile (drawn facing left, flipped cleanly for right)
-                # 1. Wide domed chibi skull in profile (x=3..13, y=2..10)
-                rect(px, 5, 2 + bob, 11, 2 + bob, BONE_L, flip)
-                rect(px, 4, 3 + bob, 12, 3 + bob, BONE_L, flip)
-                rect(px, 3, 4 + bob, 13, 7 + bob, BONE_L, flip)
-                rect(px, 4, 8 + bob, 12, 8 + bob, BONE_L, flip)
-                rect(px, 4, 9 + bob, 9, 10 + bob, BONE_L, flip)  # cute forward chibi jaw
-                # Lavender-grey back-of-cranium shadow + taupe bone fleck
-                rect(px, 12, 4 + bob, 13, 7 + bob, BONE_S, flip)
-                pt(px, 11, 8 + bob, BONE_S, flip)
-                pt(px, 11, 3 + bob, BONE_T, flip)
+                pt(px, 5, 16 - l_lift, BONE_L); pt(px, 6, 16 - l_lift, INK)
+                rect(px, 5, 17 - l_lift, 6, 17 - l_lift, BONE_L)
+                rect(px, 4, 18 - l_lift, 6, 18 - l_lift, BONE_L); pt(px, 6, 18 - l_lift, BONE_S)
+                pt(px, 10, 16 - r_lift, BONE_L); pt(px, 9, 16 - r_lift, INK)
+                rect(px, 9, 17 - r_lift, 10, 17 - r_lift, BONE_L)
+                rect(px, 9, 18 - r_lift, 11, 18 - r_lift, BONE_L); pt(px, 9, 18 - r_lift, BONE_S)
+            else:
+                # Profile facing left (flipped for right)
+                rect(px, 5, 4, 11, 4, BONE_L, flip)
+                rect(px, 4, 5, 12, 5, BONE_L, flip)
+                rect(px, 3, 6, 12, 8, BONE_L, flip)
+                rect(px, 4, 9, 11, 9, BONE_L, flip)
+                rect(px, 4, 10, 8, 10, BONE_L, flip)
+                rect(px, 11, 6, 12, 8, BONE_S, flip)
+                pt(px, 10, 9, BONE_S, flip); pt(px, 10, 5, BONE_T, flip)
                 if HELM:
-                    hy = max(1, 1 + bob)
-                    rect(px, 4, hy, 12, hy + 1, (98, 104, 118, 255), flip)
-                    rect(px, 5, hy, 9, hy, (176, 186, 204, 255), flip)
-                    rect(px, 3, hy + 2, 12, hy + 2, (74, 80, 94, 255), flip)
+                    rect(px, 4, 4, 12, 5, HELM_M, flip); rect(px, 5, 4, 8, 4, HELM_L, flip)
+                    rect(px, 3, 6, 12, 6, HELM_D, flip)
                 elif APRON:
-                    hy = max(1, 1 + bob)
-                    rect(px, 5, hy, 11, hy + 1, (248, 250, 254, 255), flip)
-                    pt(px, 12, hy + 1, (218, 226, 238, 255), flip)
-                # Large expressive dark side eye socket + tooth notch
-                rect(px, 4, 6 + bob, 5, 7 + bob, SOCK, flip)
-                pt(px, 4, 6 + bob, INK, flip)
-                pt(px, 3, 8 + bob, INK, flip)   # tiny profile nose notch
-                pt(px, 5, 10 + bob, INK, flip); pt(px, 7, 10 + bob, INK, flip)
+                    rect(px, 5, 4, 11, 5, (248, 250, 254, 255), flip)
+                    pt(px, 12, 5, (218, 226, 238, 255), flip)
+                rect(px, 4, 7, 5, 8, SOCK, flip); pt(px, 4, 7, INK, flip)
+                pt(px, 3, 9, INK, flip)
+                pt(px, 5, 10, INK, flip); pt(px, 7, 10, INK, flip)
 
-                # 2. Pure visible side ribcage & pelvis
-                rect(px, 6, 11 + bob, 10, 14 + bob, BONE_L, flip)
-                rect(px, 6, 12 + bob, 8, 12 + bob, INK, flip)
-                rect(px, 6, 14 + bob, 8, 14 + bob, INK, flip)
-                rect(px, 9, 11 + bob, 10, 14 + bob, BONE_S, flip)
-                rect(px, 6, 15 + bob, 10, 15 + bob, INK, flip)
-                rect(px, 6, 16 + bob, 10, 16 + bob, BONE_L, flip)
+                rect(px, 5, 11, 10, 13, BONE_L, flip)
+                rect(px, 5, 12, 8, 12, INK, flip)
+                rect(px, 9, 11, 10, 13, BONE_S, flip)
+                rect(px, 5, 14, 10, 14, INK, flip)
+                rect(px, 5, 15, 10, 15, BONE_L, flip)
                 if APRON:
-                    rect(px, 5, 15 + bob, 8, 16 + bob, ACC_M, flip)
+                    rect(px, 5, 14, 8, 15, ACC_M, flip)
                 elif HELM:
-                    rect(px, 6, 15 + bob, 9, 15 + bob, ACC_M, flip)
+                    rect(px, 6, 14, 9, 14, ACC_M, flip)
                 else:
-                    pt(px, 7, 11 + bob, ACC_M, flip)
+                    pt(px, 7, 11, ACC_M, flip)
 
-                # 3. Swinging bony arm in profile
                 ax = 7 + step
-                pt(px, ax, 12 + bob, BONE_L, flip)
-                pt(px, ax, 13 + bob, INK, flip)
-                rect(px, ax - 1, 14 + bob, ax, 15 + bob, BONE_L, flip)
-                # 4. Striding bony legs & forward bony feet
+                pt(px, ax, 12, BONE_L, flip); pt(px, ax, 13, INK, flip)
+                rect(px, ax - 1, 14, ax, 15, BONE_L, flip)
                 lx = 6 + step
                 rx = 9 - step
-                pt(px, lx, 17, BONE_L, flip)
+                pt(px, lx, 16, BONE_L, flip); pt(px, lx, 17, BONE_L, flip)
                 rect(px, lx - 1, 18, lx, 18, BONE_L, flip)
-                pt(px, rx, 17, BONE_S, flip)
+                pt(px, rx, 16, BONE_S, flip); pt(px, rx, 17, BONE_S, flip)
                 rect(px, rx - 1, 18, rx, 18, BONE_S, flip)
 
             out.paste(add_1px_outline(im), (col_idx * 16, row_idx * 20))
@@ -1206,7 +1212,8 @@ def make_skeleton_sheet(spec):
 
 
 def build_skel_rattle_prop():
-    """4 frames of 20x24 (80x24): Adorable big-headed chibi Ossuary Skeleton waving happily!"""
+    """4 frames of 20x24 (80x24): Mr. Bones waving. Same compact proportions as the walk
+    sheets (skull 10x7, body ~15px tall), bottom-aligned in the frame so his feet stay put."""
     strip = Image.new("RGBA", (80, 24), (0, 0, 0, 0))
     from PIL import ImageDraw
     B_L = (249, 239, 225, 255)
@@ -1214,36 +1221,46 @@ def build_skel_rattle_prop():
     B_T = (181, 166, 133, 255)
     SOCK = (36, 30, 32, 255)
     INK = (14, 15, 18, 255)
+    ox, oy = 2, 4   # 16x20 sheet cell -> bottom of the 20x24 frame (feet at y=22)
     for fi in range(4):
         im = Image.new("RGBA", (20, 24), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
-        sw = [-1, 0, 1, 0][fi]
-        # Big domed creamy-ivory chibi skull (matching reference!)
-        d.rounded_rectangle([4 + sw, 2, 15 + sw, 10], radius=3, fill=B_L)
-        d.rectangle([7 + sw, 10, 12 + sw, 11], fill=B_L)
-        d.line([4 + sw, 4, 4 + sw, 8], fill=B_S)
-        d.line([15 + sw, 4, 15 + sw, 8], fill=B_S)
-        d.point((14 + sw, 3), fill=B_T)
-        # Tall dark eye sockets, nose dash & teeth gaps
-        d.rectangle([6 + sw, 6, 7 + sw, 8], fill=SOCK)
-        d.rectangle([12 + sw, 6, 13 + sw, 8], fill=SOCK)
-        d.line([9 + sw, 9, 10 + sw, 9], fill=INK)
-        d.point((8 + sw, 11), fill=INK); d.point((11 + sw, 11), fill=INK)
-        # Pure chibi ribcage with horizontal black rib-slits + pelvis
-        d.rectangle([7, 12, 12, 16], fill=B_L)
-        d.line([7, 13, 8, 13], fill=INK); d.line([11, 13, 12, 13], fill=INK)
-        d.line([7, 15, 8, 15], fill=INK); d.line([11, 15, 12, 15], fill=INK)
-        d.line([7, 17, 12, 17], fill=INK)
-        d.rectangle([7, 18, 12, 18], fill=B_L)
-        # Left arm angling out + right bony arm waving cleanly clear of the big chibi skull!
-        d.line([6, 13, 4, 17], fill=B_L, width=2)
-        wave_y = [11, 9, 8, 9][fi]
-        d.line([13, 13, 16, 13], fill=B_L, width=2)
-        d.line([16, 13, 18, wave_y], fill=B_L, width=2)
-        # Stubby legs & outward bony feet
+        sw = [0, 0, 1, 0][fi]   # tiny head tilt, body stays planted
+        sk = oy + 4
+        d.rectangle([ox + 5 + sw, sk, ox + 10 + sw, sk], fill=B_L)
+        d.rectangle([ox + 4 + sw, sk + 1, ox + 11 + sw, sk + 1], fill=B_L)
+        d.rectangle([ox + 3 + sw, sk + 2, ox + 12 + sw, sk + 4], fill=B_L)
+        d.rectangle([ox + 4 + sw, sk + 5, ox + 11 + sw, sk + 5], fill=B_L)
+        d.rectangle([ox + 5 + sw, sk + 6, ox + 10 + sw, sk + 6], fill=B_L)
+        d.line([ox + 3 + sw, sk + 2, ox + 3 + sw, sk + 4], fill=B_S)
+        d.line([ox + 12 + sw, sk + 2, ox + 12 + sw, sk + 4], fill=B_S)
+        d.point((ox + 11 + sw, sk + 1), fill=B_T)
+        d.rectangle([ox + 5 + sw, sk + 3, ox + 6 + sw, sk + 4], fill=SOCK)
+        d.rectangle([ox + 9 + sw, sk + 3, ox + 10 + sw, sk + 4], fill=SOCK)
+        d.point((ox + 7 + sw, sk + 5), fill=INK); d.point((ox + 8 + sw, sk + 5), fill=INK)
+        for tx in (6, 8, 9):
+            d.point((ox + tx + sw, sk + 6), fill=INK)
+        # ribcage, waist, pelvis
+        d.rectangle([ox + 5, oy + 11, ox + 10, oy + 13], fill=B_L)
+        d.line([ox + 5, oy + 12, ox + 6, oy + 12], fill=INK); d.line([ox + 9, oy + 12, ox + 10, oy + 12], fill=INK)
+        d.line([ox + 5, oy + 14, ox + 10, oy + 14], fill=INK)
+        d.rectangle([ox + 5, oy + 15, ox + 10, oy + 15], fill=B_L)
+        # resting left arm; right arm waves up beside the skull
+        d.point((ox + 4, oy + 11), fill=B_L); d.point((ox + 3, oy + 12), fill=B_L); d.point((ox + 3, oy + 13), fill=INK)
+        d.rectangle([ox + 2, oy + 13, ox + 3, oy + 14], fill=B_L)
+        d.point((ox + 11, oy + 11), fill=B_L)
+        wave = [(13, 10), (14, 9), (14, 8), (14, 9)][fi]
+        d.line([ox + 11, oy + 11, ox + 12, oy + 11], fill=B_L)
+        d.line([ox + 12, oy + 11, ox + wave[0], oy + wave[1] + 1], fill=B_L)
+        d.rectangle([ox + wave[0], oy + wave[1] - 1, ox + wave[0] + 1, oy + wave[1]], fill=B_L)
+        # legs + feet (little hop-in-place shuffle)
         j = 1 if fi % 2 else 0
-        d.rectangle([7, 19, 8, 21 - j], fill=B_L); d.rectangle([6, 22 - j, 8, 22 - j], fill=B_L)
-        d.rectangle([11, 19, 12, 21 - (1 - j)], fill=B_L); d.rectangle([11, 22 - (1 - j), 13, 22 - (1 - j)], fill=B_L)
+        d.point((ox + 5, oy + 16 - j), fill=B_L); d.point((ox + 6, oy + 16 - j), fill=INK)
+        d.rectangle([ox + 5, oy + 17 - j, ox + 6, oy + 17 - j], fill=B_L)
+        d.rectangle([ox + 4, oy + 18 - j, ox + 6, oy + 18 - j], fill=B_L)
+        d.point((ox + 10, oy + 16 - (1 - j)), fill=B_L); d.point((ox + 9, oy + 16 - (1 - j)), fill=INK)
+        d.rectangle([ox + 9, oy + 17 - (1 - j), ox + 10, oy + 17 - (1 - j)], fill=B_L)
+        d.rectangle([ox + 9, oy + 18 - (1 - j), ox + 11, oy + 18 - (1 - j)], fill=B_L)
         strip.paste(add_1px_outline(im), (fi * 20, 0))
     return strip
 
@@ -1527,7 +1544,8 @@ def build_skel_puppy_strip():
 
 
 def build_skel_collapse_strip():
-    """4 frames of 28x24 (112x24): Chibi skeleton tripping -> bone pile with rolling big chibi skull -> magnetic snap back!"""
+    """4 frames of 28x24 (112x24): compact skeleton (same size as walkers) tripping ->
+    bone pile with rolled skull -> magnetic snap back. Feet/pile sit on y=22."""
     strip = Image.new("RGBA", (112, 24), (0, 0, 0, 0))
     from PIL import ImageDraw
     B_L = (249, 239, 225, 255)
@@ -1535,46 +1553,62 @@ def build_skel_collapse_strip():
     B_T = (181, 166, 133, 255)
     SOCK = (36, 30, 32, 255)
     INK = (14, 15, 18, 255)
+
+    def skull(d, x, y, face=True):
+        """10x7 skull, top-left at (x, y)."""
+        d.rectangle([x + 2, y, x + 7, y], fill=B_L)
+        d.rectangle([x + 1, y + 1, x + 8, y + 1], fill=B_L)
+        d.rectangle([x, y + 2, x + 9, y + 4], fill=B_L)
+        d.rectangle([x + 1, y + 5, x + 8, y + 5], fill=B_L)
+        d.rectangle([x + 2, y + 6, x + 7, y + 6], fill=B_L)
+        d.line([x, y + 2, x, y + 4], fill=B_S); d.line([x + 9, y + 2, x + 9, y + 4], fill=B_S)
+        d.point((x + 8, y + 1), fill=B_T)
+        if face:
+            d.rectangle([x + 2, y + 3, x + 3, y + 4], fill=SOCK)
+            d.rectangle([x + 6, y + 3, x + 7, y + 4], fill=SOCK)
+            d.point((x + 4, y + 5), fill=INK); d.point((x + 5, y + 5), fill=INK)
+            d.point((x + 3, y + 6), fill=INK); d.point((x + 5, y + 6), fill=INK); d.point((x + 6, y + 6), fill=INK)
+
+    def ribs(d, x, y):
+        """6x5 ribcage + waist + pelvis rows (x..x+5, y..y+4)."""
+        d.rectangle([x, y, x + 5, y + 2], fill=B_L)
+        d.line([x, y + 1, x + 1, y + 1], fill=INK); d.line([x + 4, y + 1, x + 5, y + 1], fill=INK)
+        d.line([x, y + 3, x + 5, y + 3], fill=INK)
+        d.line([x, y + 4, x + 5, y + 4], fill=B_L)
+
     for fi in range(4):
         im = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         if fi == 0:
-            # Mid-tumble big chibi skull + ribcage & flailing limbs!
-            d.rounded_rectangle([6, 4, 15, 11], radius=3, fill=B_L)
-            d.line([6, 6, 6, 9], fill=B_S); d.line([15, 6, 15, 9], fill=B_S)
-            d.rectangle([8, 7, 9, 9], fill=SOCK); d.rectangle([12, 7, 13, 9], fill=SOCK)
-            d.line([10, 10, 11, 10], fill=INK)
-            d.line([(12, 12), (16, 18)], fill=B_L, width=4)
-            d.line([(12, 14), (15, 14)], fill=INK)
-            d.line([(7, 14), (21, 15)], fill=B_L, width=2)
-            d.line([(16, 18), (20, 21)], fill=B_S, width=2)
+            # Tripping: skull lurching forward, ribs behind it, limbs flailing
+            skull(d, 12, 8)
+            ribs(d, 8, 15)
+            d.line([(14, 15), (19, 12)], fill=B_L, width=1)       # arm thrown up
+            d.rectangle([19, 10, 20, 11], fill=B_L)
+            d.line([(8, 16), (4, 14)], fill=B_L, width=1)
+            d.rectangle([2, 13, 3, 14], fill=B_L)
+            d.line([(9, 20), (6, 22)], fill=B_L, width=1); d.rectangle([4, 22, 6, 22], fill=B_S)
+            d.line([(13, 20), (18, 21)], fill=B_L, width=1); d.rectangle([18, 22, 21, 22], fill=B_S)
         elif fi in (1, 2):
-            # Scattered rattling pile of ribs/femurs + big chibi skull rolled onto the right!
             jit = 1 if fi == 2 else 0
-            d.ellipse([4, 16, 16, 21], fill=B_S)
-            d.line([(5, 18), (15, 15 + jit)], fill=B_L, width=2)
-            d.line([(6, 15), (15, 19 - jit)], fill=B_L, width=2)
-            d.line([(8, 17 + jit), (13, 17 + jit)], fill=INK, width=1)
-            sx = 17 + jit
-            d.rounded_rectangle([sx, 12, sx + 8, 20], radius=3, fill=B_L)
-            d.line([sx, 14, sx, 18], fill=B_S); d.line([sx + 8, 14, sx + 8, 18], fill=B_S)
-            d.rectangle([sx + 2, 15, sx + 3, 17], fill=SOCK)
-            d.rectangle([sx + 5, 15, sx + 6, 17], fill=SOCK)
-            d.line([sx + 4, 18, sx + 4, 18], fill=INK)
-            d.point((sx + 7, 13), fill=B_T)
+            d.ellipse([3, 18, 15, 22], fill=B_S)
+            d.line([(4, 21), (14, 18 + jit)], fill=B_L, width=2)
+            d.line([(5, 18), (14, 21 - jit)], fill=B_L, width=2)
+            d.line([(7, 20 + jit), (12, 20 + jit)], fill=INK)
+            skull(d, 16 + jit, 16, face=True)
         else:
-            # Magnetically hovering & snapping back into cute chibi posture!
-            d.rounded_rectangle([9, 3, 18, 11], radius=3, fill=B_L)
-            d.line([9, 5, 9, 9], fill=B_S); d.line([18, 5, 18, 9], fill=B_S)
-            d.rectangle([11, 6, 12, 8], fill=SOCK); d.rectangle([15, 6, 16, 8], fill=SOCK)
-            d.rectangle([11, 13, 16, 17], fill=B_L)
-            d.line([11, 14, 12, 14], fill=INK); d.line([15, 14, 16, 14], fill=INK)
-            d.line([(12, 19), (12, 21)], fill=B_L, width=2); d.line([(15, 19), (15, 21)], fill=B_L, width=2)
+            # Snapped back together, standing at the same size as the walkers
+            skull(d, 9, 8)
+            ribs(d, 11, 15)
+            d.point((10, 15), fill=B_L); d.point((9, 16), fill=B_L); d.rectangle([8, 17, 9, 18], fill=B_L)
+            d.point((17, 15), fill=B_L); d.point((18, 16), fill=B_L); d.rectangle([18, 17, 19, 18], fill=B_L)
+            d.point((11, 20), fill=B_L); d.rectangle([11, 21, 12, 21], fill=B_L); d.rectangle([10, 22, 12, 22], fill=B_L)
+            d.point((16, 20), fill=B_L); d.rectangle([15, 21, 16, 21], fill=B_L); d.rectangle([15, 22, 17, 22], fill=B_L)
         out = add_1px_outline(im)
         if fi == 3:
             od = ImageDraw.Draw(out)
-            od.point((7, 12), fill=(112, 248, 255, 235)); od.point((20, 12), fill=(112, 248, 255, 235))
-            od.point((13, 12), fill=(210, 255, 255, 230))
+            od.point((7, 14), fill=(112, 248, 255, 235)); od.point((21, 14), fill=(112, 248, 255, 235))
+            od.point((14, 6), fill=(210, 255, 255, 230))
         strip.paste(out, (fi * 28, 0))
     return strip
 
@@ -1663,16 +1697,16 @@ def build_mustache_rattles_sheet():
         for col_i in range(3):
             ox, oy = col_i * 16, row_i * 20
             if row_i == 0:
-                d.rectangle([ox + 4, oy + 8, ox + 11, oy + 10], fill=(92, 52, 26, 255))
-                d.line([ox + 5, oy + 8, ox + 10, oy + 8], fill=(154, 98, 54, 255))
-                d.point((ox + 3, oy + 9), fill=(92, 52, 26, 255))
-                d.point((ox + 12, oy + 9), fill=(92, 52, 26, 255))
+                d.rectangle([ox + 4, oy + 9, ox + 11, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 5, oy + 9, ox + 10, oy + 9], fill=(154, 98, 54, 255))
+                d.point((ox + 3, oy + 10), fill=(92, 52, 26, 255))
+                d.point((ox + 12, oy + 10), fill=(92, 52, 26, 255))
             elif row_i == 1:
-                d.rectangle([ox + 3, oy + 8, ox + 7, oy + 10], fill=(92, 52, 26, 255))
-                d.line([ox + 3, oy + 8, ox + 6, oy + 8], fill=(154, 98, 54, 255))
+                d.rectangle([ox + 3, oy + 9, ox + 7, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 3, oy + 9, ox + 6, oy + 9], fill=(154, 98, 54, 255))
             else:
-                d.rectangle([ox + 8, oy + 8, ox + 12, oy + 10], fill=(92, 52, 26, 255))
-                d.line([ox + 9, oy + 8, ox + 12, oy + 8], fill=(154, 98, 54, 255))
+                d.rectangle([ox + 8, oy + 9, ox + 12, oy + 10], fill=(92, 52, 26, 255))
+                d.line([ox + 9, oy + 9, ox + 12, oy + 9], fill=(154, 98, 54, 255))
     return sh
 
 

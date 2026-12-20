@@ -15,6 +15,22 @@ Item {
     property var songbirds: []
     // Array of { x, y, scale } — 4-frame animated 16x16 campfire flames (OGA_Campfire)
     property var campfires: []
+    // Array of { name, x, y, scale, opacity, mirrorX, nightOnly, dayOnly, rainHidden, z, offset }
+    // — curated MIT-licensed pixelfx ambient accents (loaded from app/assets/pixelfx/)
+    property var pixelFx: []
+
+    readonly property var pixelFxMeta: ({
+        "spirit_flame":  { frames: 24, w: 70,  h: 92,  fps: 8  },
+        "wisp":          { frames: 26, w: 117, h: 87,  fps: 8  },
+        "bat":           { frames: 24, w: 97,  h: 59,  fps: 10 },
+        "ghost":         { frames: 19, w: 72,  h: 73,  fps: 8  },
+        "fish_school":   { frames: 29, w: 120, h: 72,  fps: 6  },
+        "jellyfish":     { frames: 26, w: 69,  h: 97,  fps: 8  },
+        "frog":          { frames: 21, w: 60,  h: 48,  fps: 8  },
+        "rune_circle":   { frames: 32, w: 112, h: 82,  fps: 8  },
+        "spark_arc":     { frames: 20, w: 92,  h: 103, fps: 10 },
+        "crystal_shard": { frames: 26, w: 42,  h: 60,  fps: 8  }
+    })
 
     property real animTime: 0.0
     property int fireFrame: 0
@@ -184,6 +200,33 @@ Item {
                 x: -root.wingFrame * 16
                 y: -parent.dirRow * 32 - 4
             }
+        }
+    }
+
+    // 4. Curated MIT-licensed pixelfx ambient overlays (app/assets/pixelfx/)
+    Repeater {
+        model: root.pixelFx
+        delegate: PixelFxSprite {
+            required property var modelData
+            readonly property var meta: root.pixelFxMeta[modelData.name] || { frames: 1, w: 64, h: 64, fps: 8 }
+            fxName: modelData.name || ""
+            frameCount: meta.frames
+            frameWidth: meta.w
+            frameHeight: meta.h
+            fps: modelData.fps !== undefined ? modelData.fps : meta.fps
+            spriteScale: modelData.scale !== undefined ? modelData.scale : 0.42
+            centerX: modelData.x
+            centerY: modelData.y
+            z: modelData.z !== undefined ? modelData.z : 0
+            opacity: modelData.opacity !== undefined ? modelData.opacity : 0.92
+            mirrorX: !!modelData.mirrorX
+            frameOffset: modelData.offset || 0
+            nightOnly: !!modelData.nightOnly
+            dayOnly: !!modelData.dayOnly
+            rainHidden: !!modelData.rainHidden
+            isNight: root.isNight
+            isRaining: root.isRaining
+            simRunning: root.simRunning
         }
     }
 }

@@ -7,6 +7,7 @@ BaseVillager {
 
     dataModule: VillageData
     idleCol: 0
+    sleepOffsetY: 1
     actionSpriteSource: (villagerData && villagerData.actionSprite) ? villagerData.actionSprite : ""
 
     readonly property bool isChild: !!(villagerData && villagerData.isChild)
