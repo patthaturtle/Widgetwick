@@ -129,6 +129,32 @@ Item {
 
     property var pathQueue: []
 
+    // Smite / Fire / Bucket-brigade / Repair state
+    property bool isZapped: false
+    property bool isCharred: false
+    property bool zapFlashOn: false
+    property real zapShakeX: 0
+    property string bucketState: ""     // "" | "empty" | "full"
+    property bool isRepairing: false
+    property real repairBobY: 0
+    property int repairSwingPhase: 0    // 0: idle, 1: raise, 2: strike, 3: recoil
+
+    function triggerZap(durationMs) {
+        var dur = durationMs || 2600;
+        root.isZapped = true;
+        root.isCharred = true;
+        root.zapFlashOn = true;
+        root.pathQueue = [];
+        root.isMoving = false;
+        root.bucketState = "";
+        root.isRepairing = false;
+        root.taskOverrideUntilMs = Date.now() + dur + 600;
+        root.showEmote("alert", dur);
+        zapJitterTimer.remainingMs = dur;
+        zapJitterTimer.restart();
+        charFadeTimer.restart();
+    }
+
     // Unified signals (preserving both V1-V3 and V4-V5 signal names for full compatibility)
     signal villagerClicked(var data, real sceneX, real sceneY)
     signal clicked(var data, real sx, real sy)
@@ -141,8 +167,8 @@ Item {
     opacity: (root.isUnderMountain && !root.showMineInterior) ? 0.0 : 1.0
     Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
 
-    x: Math.round(currentX - drawW * 0.5)
-    y: Math.round(currentY - drawH + 3 + extraBobY)
+    x: Math.round(currentX - drawW * 0.5 + zapShakeX)
+    y: Math.round(currentY - drawH + 3 + extraBobY + repairBobY)
     width: drawW
     height: drawH
     z: root.isDragging
@@ -341,7 +367,7 @@ Item {
                     ctx.fillRect(3, 3, 7, 1); ctx.fillRect(9, 4, 1, 5);
                     ctx.fillRect(4, 8, 5, 1); ctx.fillRect(4, 5, 1, 3);
                     ctx.fillRect(5, 5, 3, 1);
-                } else if (k === "hammer") {
+                } else if (k === "hammer" || k === "repair") {
                     ctx.fillStyle = "#5c4636"; ctx.fillRect(6, 5, 1, 5);
                     ctx.fillStyle = "#4b5563"; ctx.fillRect(3, 2, 7, 3);
                 } else if (k === "toast" || k === "mug") {
@@ -444,6 +470,133 @@ Item {
         id: extraVisualsSlot
         anchors.fill: parent
         z: 8
+    }
+
+    // Zapped electric flash & lingering charred soot tint
+    Rectangle {
+        visible: (root.isZapped || root.isCharred) && !root.isSleeping
+        anchors.fill: spriteBox
+        color: root.isZapped && root.zapFlashOn ? "#d8f4ff" : "#221b18"
+        opacity: root.isZapped ? (root.zapFlashOn ? 0.85 : 0.42) : 0.34
+        z: 10
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+    }
+
+    // Reuses MIT pixelfx spark_arc sprite while zapped!
+    PixelFxSprite {
+        visible: root.isZapped && !root.isSleeping
+        fxName: "spark_arc"
+        frameCount: 20
+        frameWidth: 92
+        frameHeight: 103
+        fps: 18
+        spriteScale: 0.32
+        simRunning: root.simRunning && root.isZapped
+        centerX: parent.width * 0.5
+        centerY: parent.height * 0.52
+        z: 14
+    }
+
+    // Handheld wooden water bucket during bucket-brigade firefighting
+    Item {
+        visible: root.bucketState.length > 0 && !root.isSleeping && !root.isZapped
+        x: (root.facingDirection === 1) ? -2 : (root.drawW - 6)
+        y: Math.round(root.drawH * 0.54) + (root.isMoving && root.currentFrame !== root.idleCol ? -1 : 0)
+        width: 8
+        height: 8
+        z: 11
+        // Handle
+        Rectangle { x: 1; y: 0; width: 6; height: 1; color: "#4f3a29" }
+        Rectangle { x: 1; y: 1; width: 1; height: 2; color: "#4f3a29" }
+        Rectangle { x: 6; y: 1; width: 1; height: 2; color: "#4f3a29" }
+        // Bucket body
+        Rectangle { x: 1; y: 2; width: 6; height: 5; color: "#8c5f3b"; border.width: 1; border.color: "#4a311e" }
+        Rectangle { x: 1; y: 4; width: 6; height: 1; color: "#5c6470" }
+        // Water top when full
+        Rectangle { visible: root.bucketState === "full"; x: 2; y: 2; width: 4; height: 2; color: "#4ab6f5" }
+        Rectangle { visible: root.bucketState === "full"; x: 3; y: 2; width: 2; height: 1; color: "#c2efff" }
+    }
+
+    // Swinging pixel-art hammer + impact sparks while repairing damaged structures
+    Item {
+        id: repairHammer
+        visible: root.isRepairing && !root.isSleeping && !root.isZapped
+        x: (root.facingDirection === 1) ? -5 : (root.drawW - 5)
+        y: Math.round(root.drawH * 0.28)
+        width: 10
+        height: 12
+        z: 13
+        transformOrigin: Item.Bottom
+        rotation: {
+            var dir = (root.facingDirection === 1) ? -1 : 1;
+            if (root.repairSwingPhase === 1) return dir * -45; // windup back
+            if (root.repairSwingPhase === 2) return dir * 50;  // strike forward
+            if (root.repairSwingPhase === 3) return dir * 18;  // recoil
+            return dir * -10;
+        }
+        Behavior on rotation { NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
+        // Wooden handle
+        Rectangle { x: 4; y: 4; width: 2; height: 8; color: "#7a5230"; border.width: 0 }
+        // Iron head
+        Rectangle { x: 1; y: 1; width: 8; height: 4; color: "#5e6873"; border.width: 1; border.color: "#2b3036" }
+        Rectangle { x: 2; y: 2; width: 6; height: 1; color: "#9aa5b1" }
+    }
+
+    // Tiny pixel sparks / wood chips popping off on hammer strike frame
+    Item {
+        visible: root.isRepairing && root.repairSwingPhase === 2 && !root.isSleeping && !root.isZapped
+        x: (root.facingDirection === 1) ? -8 : (root.drawW - 2)
+        y: Math.round(root.drawH * 0.34)
+        width: 10
+        height: 10
+        z: 14
+        Rectangle { x: 1; y: 2; width: 2; height: 2; color: "#ffe169" }
+        Rectangle { x: 6; y: 0; width: 2; height: 2; color: "#ff9e2c" }
+        Rectangle { x: 7; y: 6; width: 2; height: 2; color: "#c28f5c" }
+        Rectangle { x: 3; y: 7; width: 2; height: 2; color: "#fff5c2" }
+    }
+
+    Timer {
+        id: repairAnimTimer
+        interval: 210
+        running: root.simRunning && root.isRepairing && !root.isSleeping && !root.isZapped
+        repeat: true
+        onRunningChanged: {
+            if (!running) {
+                root.repairSwingPhase = 0;
+                root.repairBobY = 0;
+            }
+        }
+        onTriggered: {
+            root.repairSwingPhase = (root.repairSwingPhase + 1) % 4;
+            root.repairBobY = (root.repairSwingPhase === 2) ? 1 : ((root.repairSwingPhase === 1) ? -1 : 0);
+        }
+    }
+
+    Timer {
+        id: zapJitterTimer
+        interval: 85
+        repeat: true
+        property int remainingMs: 0
+        onTriggered: {
+            remainingMs -= interval;
+            if (remainingMs <= 0) {
+                root.isZapped = false;
+                root.zapFlashOn = false;
+                root.zapShakeX = 0;
+                stop();
+                return;
+            }
+            root.zapFlashOn = !root.zapFlashOn;
+            root.zapShakeX = (Math.random() - 0.5) * 4;
+        }
+    }
+
+    Timer {
+        id: charFadeTimer
+        interval: 12000
+        repeat: false
+        onTriggered: root.isCharred = false
     }
 
     // Crisp 16-bit pixel-art turned-down linen sheet cuff bridging the tucked villager onto the bed's real quilt

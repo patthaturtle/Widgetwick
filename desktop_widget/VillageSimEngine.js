@@ -94,12 +94,19 @@ function computePath(dataMod, sx, sy, ex, ey) {
     if (!dataMod) return [{ x: ex, y: ey }];
     var pts = null;
     if (typeof dataMod.getPath === "function") {
-        pts = dataMod.getPath(sx, sy, ex, ey);
+        pts = dataMod.getPath({ x: sx, y: sy }, { x: ex, y: ey });
     } else if (typeof dataMod.findPath === "function") {
         pts = dataMod.findPath(sx, sy, ex, ey);
     }
     if (!pts || pts.length === 0) return [{ x: ex, y: ey }];
-    return pts;
+    var clean = [];
+    for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        if (p && typeof p.x === "number" && typeof p.y === "number" && !isNaN(p.x) && !isNaN(p.y)) {
+            clean.push(p);
+        }
+    }
+    return clean.length > 0 ? clean : [{ x: ex, y: ey }];
 }
 
 function isWalkablePoint(dataMod, x, y) {

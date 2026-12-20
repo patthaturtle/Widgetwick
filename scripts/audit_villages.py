@@ -122,6 +122,46 @@ def check_art_assets(realms):
     return errors
 
 
+def check_world_map(realms, source_only=False):
+    errors = []
+    modal_path = os.path.join(DW, "VillageWorldMapModal.qml")
+    manifest_path = os.path.join(ROOT, "docs", "media", "klara_world_map.json")
+    src_map = os.path.join(ASSETS, "klara_known_lands_map.png")
+
+    if os.path.isfile(modal_path):
+        with open(modal_path, "r", encoding="utf-8") as f:
+            txt = f.read()
+        m = re.search(r"model:\s*\[(.*?)\]", txt, re.S)
+        pins = set(re.findall(r"id:\s*\"([^\"]+)\"", m.group(1))) if m else set()
+        for r in realms:
+            if r["id"] not in pins:
+                errors.append(f"[MAP_PIN_MISSING] Realm '{r['id']}' has no pin in VillageWorldMapModal.qml.")
+
+    if os.path.isfile(manifest_path):
+        import hashlib
+        import json
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        painted = set(data.get("painted_realms", []))
+        for r in realms:
+            if r["id"] not in painted:
+                errors.append(
+                    f"[MAP_ART_OUTDATED] Realm '{r['id']}' is not marked as painted in docs/media/klara_world_map.json; "
+                    f"update app/assets/klara_known_lands_map.png and run: python3 scripts/sync_world_map.py --mark-painted {r['id']}"
+                )
+        if not source_only and os.path.isfile(src_map):
+            h = hashlib.sha256()
+            with open(src_map, "rb") as f:
+                for chunk in iter(lambda: f.read(65536), b""):
+                    h.update(chunk)
+            if h.hexdigest() != data.get("source_sha256", ""):
+                errors.append(
+                    "[MAP_SYNC_OUTDATED] app/assets/klara_known_lands_map.png changed since last sync; "
+                    "run: python3 scripts/sync_world_map.py"
+                )
+    return errors
+
+
 def check_qt6_runtime():
     errors = []
     qmllint = "/usr/lib/qt6/bin/qmllint"
@@ -161,10 +201,11 @@ def main():
     print(f"Auditing {len(realms)} registered realms: {[r['id'] for r in realms]}")
 
     arch_errs, warnings = check_architecture_and_style()
+    map_errs = check_world_map(realms, source_only=args.source_only)
     art_errs = [] if args.source_only else check_art_assets(realms)
     rt_errs = check_qt6_runtime() if args.runtime else []
 
-    all_errs = arch_errs + art_errs + rt_errs
+    all_errs = arch_errs + map_errs + art_errs + rt_errs
     for w in warnings:
         print("WARN:", w)
     for e in all_errs:

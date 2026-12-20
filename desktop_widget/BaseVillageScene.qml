@@ -33,6 +33,7 @@ Item {
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property bool smiteMode: false
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
@@ -107,6 +108,7 @@ Item {
 
     // Unified inter-realm & widget signals
     signal releasePossessionRequested()
+    signal exitSmiteRequested()
     signal scoutClicked(var data)
     signal cartographerMapClicked()
     signal toggleMineInteriorRequested()
@@ -234,6 +236,17 @@ Item {
     }
 
     Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape && root.smiteMode) {
+            root.smiteMode = false;
+            root.exitSmiteRequested();
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_L && !root.possessingVagrant) {
+            root.smiteMode = !root.smiteMode;
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_PageUp) {
             root.zoomIn(0.22);
             event.accepted = true;
@@ -321,12 +334,12 @@ Item {
         height: Config.WORLD_H + Config.SOUTH_EXT_H
         scale: root.sceneScale
         transformOrigin: Item.TopLeft
-        x: root.overviewMode
+        x: (root.overviewMode
             ? Math.round((root.width - Config.WORLD_W * root.sceneScale) * 0.5)
-            : Math.round(-Math.min(root.cameraX, root.maxCamX) * root.sceneScale)
-        y: root.overviewMode
+            : Math.round(-Math.min(root.cameraX, root.maxCamX) * root.sceneScale)) + smiteOverlay.shakeX
+        y: (root.overviewMode
             ? 0
-            : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)
+            : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)) + smiteOverlay.shakeY
         Behavior on scale { NumberAnimation { duration: root.isZooming ? 95 : 260; easing.type: Easing.OutCubic } }
 
         Behavior on x { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: root.isZooming ? 95 : 300; easing.type: Easing.OutCubic } }
@@ -470,6 +483,68 @@ Item {
         }
 
         // 4. Unified Ambient Atmosphere (butterflies, songbirds, animated campfires)
+        // 4a. Ground-layer scattered pixel scorch/soot decals from lightning strikes (below villagers)
+        Repeater {
+            model: smiteOverlay.scorchDecals
+            Canvas {
+                required property var modelData
+                x: Math.round(modelData.x - modelData.w * 0.5)
+                y: Math.round(modelData.y - modelData.h * 0.5)
+                width: modelData.w
+                height: modelData.h
+                z: 5
+                opacity: modelData.alpha
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    var seed = (modelData.id || 1) * 97 + 13;
+                    function rand() {
+                        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                        return seed / 0x7fffffff;
+                    }
+                    var cx = width * 0.5;
+                    var cy = height * 0.55;
+                    var px = 2; // crisp 2px world pixels
+                    var colors = ["#0c0908", "#171210", "#221b17", "#2e2520", "#110d0b"];
+                    // Scatter irregular soot flecks & jagged char clusters (never an oval!)
+                    var cols = Math.floor(width / px);
+                    var rows = Math.floor(height / px);
+                    for (var gy = 0; gy < rows; gy++) {
+                        for (var gx = 0; gx < cols; gx++) {
+                            var dx = (gx * px - cx) / Math.max(6, width * 0.42);
+                            var dy = (gy * px - cy) / Math.max(6, height * 0.42);
+                            // Angular warp so shape is jagged/irregular, not circular
+                            var ang = Math.atan2(dy, dx);
+                            var warp = 0.55 + 0.35 * Math.sin(ang * 3 + (modelData.id || 1)) + 0.25 * Math.cos(ang * 5 - (modelData.id || 1) * 1.7);
+                            var dist = Math.hypot(dx, dy) / Math.max(0.25, warp);
+                            var r = rand();
+                            // Dense near strike center, sparse scattered soot specks further out
+                            var chance = dist < 0.35 ? 0.85 : (dist < 0.65 ? 0.48 : (dist < 1.05 ? 0.20 : (dist < 1.3 ? 0.06 : 0.0)));
+                            if (r < chance) {
+                                ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
+                                ctx.fillRect(gx * px, gy * px, px, px);
+                            }
+                        }
+                    }
+                }
+                Component.onCompleted: requestPaint()
+            }
+        }
+
+        // 4b. Unified Smite, Fire, Bucket-Brigade & Repair System (above villagers)
+        VillageSmiteOverlay {
+            id: smiteOverlay
+            z: 1320
+            simRunning: root.simRunning
+            biomeId: root.biomeId
+            dataModule: root.dataModule
+            villagerRepeater: root.villagerRepeater
+            isRaining: root.isRaining
+            showBubbles: root.showBubbles
+            bubbleItem: speechBubble
+            sceneRoot: root
+        }
+
         VillageAmbientOverlay {
             z: 1220
             simRunning: root.simRunning
@@ -553,5 +628,37 @@ Item {
         id: overlayContentSlot
         anchors.fill: parent
         z: 170
+    }
+
+    // 10. Screen-Space Lightning Flash Pulse
+    Rectangle {
+        anchors.fill: parent
+        color: "#e6f6ff"
+        opacity: smiteOverlay.flashOpacity
+        visible: opacity > 0.01
+        z: 175
+    }
+
+    // 11. Smite Aiming MouseArea (intercepts clicks above villagers so you can zap anyone!)
+    MouseArea {
+        id: smiteClickArea
+        anchors.fill: parent
+        enabled: root.smiteMode
+        visible: root.smiteMode
+        hoverEnabled: true
+        cursorShape: Qt.CrossCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        z: 185
+        onPressed: function(mouse) {
+            if (mouse.button === Qt.RightButton) {
+                root.smiteMode = false;
+                root.exitSmiteRequested();
+                mouse.accepted = true;
+                return;
+            }
+            var pt = worldContainer.mapFromItem(smiteClickArea, mouse.x, mouse.y);
+            smiteOverlay.triggerSmite(pt.x, pt.y);
+            mouse.accepted = true;
+        }
     }
 }

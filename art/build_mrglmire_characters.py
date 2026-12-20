@@ -155,6 +155,37 @@ CAST_VARIANTS = [
 ]
 
 
+def refine_shapes(im, v):
+    """Clarity pass (proportions untouched): crisp dark seam where the crest meets the head,
+    a bright rim on skin edges facing the light, and darker limbs so they separate from the torso."""
+    px = im.load()
+    w, h = im.size
+    skin = set(ramp4(v["skin"]))
+    spike = set(ramp4(v["spike"]))
+    S_DD, S_D, S_M, S_L = ramp4(v["skin"])
+    src = im.copy().load()
+
+    def a(x, y):
+        return 0 <= x < w and 0 <= y < h and src[x, y][3] > 0
+
+    for y in range(h):
+        for x in range(w):
+            c = src[x, y]
+            if c[3] == 0:
+                continue
+            if c in skin:
+                # seam against crest above
+                if y > 0 and src[x, y - 1] in spike:
+                    px[x, y] = S_DD
+                # rim light on top/left silhouette edge
+                elif not a(x, y - 1) or not a(x - 1, y):
+                    px[x, y] = S_L
+                # limbs: skin pixels with transparent neighbours on both sides are thin limbs -> darker
+                elif c == S_M and (not a(x - 1, y)) + (not a(x + 1, y)) >= 1 and (not a(x, y + 1)):
+                    px[x, y] = S_D
+    return im
+
+
 def draw_finfolk_v3_frame(v, direction, frame_idx):
     """Slim, wiry, hunched 24x24 finfolk frame with role gear accents."""
     im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
@@ -369,6 +400,7 @@ def draw_finfolk_v3_frame(v, direction, frame_idx):
         px_pt(px, 14, rf_y + 1, T_D); px_pt(px, 15, rf_y + 1, T_M)
         px_pt(px, 13, rf_y + 2, T_D); px_pt(px, 16, rf_y + 2, T_D)
 
+    refine_shapes(im, v)
     return add_1px_outline(im)
 
 

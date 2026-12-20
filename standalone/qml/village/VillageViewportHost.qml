@@ -23,6 +23,7 @@ Item {
     property real newsChance: 0.35
     property string currentVillage: "main"
     property bool showRoofs: false
+    property bool smiteMode: false
     property bool showMineInterior: false
     property bool showBubbles: true
     property bool possessVagrant: false
@@ -410,6 +411,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -437,6 +440,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -463,6 +468,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -489,6 +496,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -515,6 +524,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showMineInterior: host.showMineInterior
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
@@ -543,6 +554,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -569,6 +582,8 @@ Item {
             pcHealthService: host.pcHealthService
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
+            smiteMode: host.smiteMode
+            onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
@@ -814,6 +829,16 @@ Item {
             tileLabel: "Roofs"
             isActive: host.showRoofs
             onClicked: host.toggleRoofsRequested()
+        }
+
+        // 8b. Smite Toggle (throw lightning, start fires, trigger bucket brigade & 60s repairs!)
+        OptionBtn {
+            iconText: "⚡"
+            tileLabel: "Smite"
+            isActive: host.smiteMode
+            activeFill: "#8c2b4a78"
+            activeBorder: "#c890d8ff"
+            onClicked: host.smiteMode = !host.smiteMode
         }
 
         // 9. Village-Specific Buttons (Mountain Interior Cutaway in 5th village — Kragdûr)

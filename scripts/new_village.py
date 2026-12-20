@@ -182,7 +182,10 @@ if __name__ == "__main__":
     print("\nNext steps:")
     print(f"  1. Register '{realm_id}' in desktop_widget/VillageConfig.js (REALMS & LIGHTING_PROFILES)")
     print(f"  2. Add '{pascal}Scene 1.0 {pascal}Scene.qml' & '{pascal}Feature 1.0 {pascal}Feature.qml' to desktop_widget/qmldir")
-    print(f"  3. Run: python3 art/build_{realm_id}_world.py && python3 scripts/audit_villages.py --runtime")
+    print(f"  3. Add a map pin for '{realm_id}' in desktop_widget/VillageWorldMapModal.qml")
+    print(f"  4. Paint '{label}' onto app/assets/klara_known_lands_map.png, then run:")
+    print(f"       python3 scripts/sync_world_map.py --mark-painted {realm_id}")
+    print(f"  5. Run: python3 scripts/audit_villages.py --runtime")
 
 
 if __name__ == "__main__":
