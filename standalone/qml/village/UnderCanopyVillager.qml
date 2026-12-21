@@ -30,7 +30,17 @@ BaseVillager {
     sleepClipRows: 13
     sleepCuffW: 13
 
-    isSleeping: (isPossessed || isLanternWatch || (villagerData && villagerData.neverSleeps)) ? false : (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30))
+    readonly property bool isNocturnalHarvester: !!(villagerData && (villagerData.id === "glimmer" || villagerData.id === "puffkin"))
+    readonly property bool isKettleStraggler: !!(villagerData && (villagerData.id === "bento" || villagerData.id === "clover_f"))
+    readonly property bool isEarlyRiser: !!(villagerData && villagerData.id === "pipmew")
+
+    isSleeping: {
+        if (isPossessed || isLanternWatch || (villagerData && villagerData.neverSleeps)) return false;
+        if (isNocturnalHarvester) return (currentHour >= 3 && currentHour < 9);
+        if (isKettleStraggler) return (currentHour >= 1 && (currentHour < 6 || (currentHour === 6 && currentMinute < 30)));
+        if (isEarlyRiser) return (currentHour >= 23 || currentHour < 4);
+        return (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30));
+    }
     moveSpeed: (isLanternWatch ? 36 : 46) * (isRaining && !isSleeping ? 1.28 : 1.0)
     property int lanternWatchIdx: 0
 
@@ -132,6 +142,40 @@ BaseVillager {
                     root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, tb));
                 } else {
                     root.setLocation(root.currentX, root.currentY, 0);
+                }
+                return;
+            }
+            if (root.isNocturnalHarvester && (h >= 23 || h < 3)) {
+                var sporeSpots = [
+                    { x: 476, y: 342, dir: 0 }, // Fairy Ring
+                    { x: 340, y: 356, dir: 1 }  // NW Spore-Garden
+                ];
+                var sp = sporeSpots[(Math.random() < 0.5) ? 0 : 1];
+                if (Math.hypot(sp.x - root.currentX, sp.y - root.currentY) > 14) {
+                    root.targetFacingDir = sp.dir;
+                    root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, sp));
+                } else if (Math.random() < 0.35) {
+                    root.showEmote(Math.random() < 0.5 ? "heart" : "note", 1800);
+                }
+                return;
+            }
+            if (root.isKettleStraggler && h === 0) {
+                var kettleSpot = (data.id === "bento")
+                    ? { x: 768, y: 458, dir: 0 }
+                    : { x: 744, y: 518, dir: 3 };
+                if (Math.hypot(kettleSpot.x - root.currentX, kettleSpot.y - root.currentY) > 14) {
+                    root.targetFacingDir = kettleSpot.dir;
+                    root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, kettleSpot));
+                } else if (Math.random() < 0.35) {
+                    root.showEmote(data.id === "bento" ? "toast" : "note", 1800);
+                }
+                return;
+            }
+            if (root.isEarlyRiser && h >= 4 && h < 6) {
+                var dawnKettle = { x: 744, y: 462, dir: 2 };
+                if (Math.hypot(dawnKettle.x - root.currentX, dawnKettle.y - root.currentY) > 12) {
+                    root.targetFacingDir = dawnKettle.dir;
+                    root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, dawnKettle));
                 }
                 return;
             }

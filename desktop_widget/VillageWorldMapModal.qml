@@ -1,7 +1,5 @@
 import QtQuick
 import "VillageConfig.js" as Config
-import "../Singletons"
-import Ryoku.Ui.Singletons
 
 Item {
     id: root
@@ -28,8 +26,8 @@ Item {
         }
     }
 
-    // Framed Parchment Map Container
-    Rectangle {
+    // Framed Parchment Map Container (carved walnut & brass border)
+    Item {
         id: frame
         anchors.centerIn: parent
         readonly property real maxW: Math.max(260, root.width - Math.round(32 * root.uiScale))
@@ -37,10 +35,29 @@ Item {
         readonly property real aspect: 1344.0 / 756.0
         width: Math.round(Math.min(maxW, maxH * aspect))
         height: Math.round(width / aspect)
-        radius: Math.round(8 * root.uiScale)
-        color: "#221811"
-        border.width: Math.max(2, Math.round(2 * root.uiScale))
-        border.color: "#9a7449"
+
+        // Soft drop shadow behind carved frame
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: Math.round(6 * root.uiScale)
+            anchors.leftMargin: Math.round(2 * root.uiScale)
+            anchors.rightMargin: Math.round(2 * root.uiScale)
+            anchors.bottomMargin: -Math.round(4 * root.uiScale)
+            radius: Math.round(10 * root.uiScale)
+            color: "#7a070402"
+        }
+
+        // Carved oak & brass 9-slice frame
+        BorderImage {
+            anchors.fill: parent
+            source: Config.assetUrl("ui/frame_walnut_iron_9s.png")
+            border.left: 30
+            border.right: 30
+            border.top: 30
+            border.bottom: 30
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+        }
 
         // Prevent backdrop close when clicking inside the map frame
         MouseArea {
@@ -50,7 +67,7 @@ Item {
         Image {
             id: mapImage
             anchors.fill: parent
-            anchors.margins: Math.round(5 * root.uiScale)
+            anchors.margins: Math.round(14 * root.uiScale)
             source: Config.assetUrl("klara_known_lands_map.png")
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -143,12 +160,12 @@ Item {
                     }
 
                     // Edge-clamped hover tooltip (flips below for northern pins like Kragdûr)
-                    Rectangle {
+                    Item {
                         id: tipBox
                         visible: pinHover.containsMouse
-                        readonly property real desiredW: tipCol.implicitWidth + Math.round(14 * root.uiScale)
+                        readonly property real desiredW: tipCol.implicitWidth + Math.round(18 * root.uiScale)
                         width: Math.min(desiredW, mapImage.width - Math.round(16 * root.uiScale))
-                        height: tipCol.implicitHeight + Math.round(8 * root.uiScale)
+                        height: tipCol.implicitHeight + Math.round(10 * root.uiScale)
                         x: {
                             var ideal = (pinItem.width - width) * 0.5;
                             var minX = -pinItem.x + Math.round(8 * root.uiScale);
@@ -158,20 +175,45 @@ Item {
                         y: pinItem.showBelow
                             ? (pinItem.height + Math.round(4 * root.uiScale))
                             : (-height - Math.round(4 * root.uiScale))
-                        radius: Math.round(4 * root.uiScale)
-                        color: "#f21d1510"
-                        border.width: 1
-                        border.color: "#b48a58"
                         z: 20
 
-                        Text {
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.topMargin: 2
+                            radius: Math.round(5 * root.uiScale)
+                            color: "#66080503"
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Math.round(5 * root.uiScale)
+                            color: "#f2261a11"
+                            border.width: Math.max(1, Math.round(1.2 * root.uiScale))
+                            border.color: CraftTheme.woodGold
+                        }
+
+                        Row {
                             id: tipCol
                             anchors.centerIn: parent
-                            text: modelData.label + (pinItem.isHere ? " · Here" : " · Travel")
-                            color: "#f6e6c8"
-                            font.family: Theme.font
-                            font.pixelSize: Math.round(9.5 * root.uiScale)
-                            font.bold: true
+                            spacing: Math.round(5 * root.uiScale)
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.label
+                                color: CraftTheme.woodInk
+                                font.family: CraftTheme.serifFont
+                                font.pixelSize: Math.round(9.5 * root.uiScale)
+                                font.bold: true
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: pinItem.isHere ? "· Here" : "· Travel"
+                                color: pinItem.isHere ? "#f29a8f" : CraftTheme.woodGoldBright
+                                font.family: CraftTheme.bodyFont
+                                font.pixelSize: Math.round(8.5 * root.uiScale)
+                                font.bold: true
+                            }
                         }
                     }
 
@@ -189,36 +231,16 @@ Item {
             }
         }
 
-        // Close button (top-right of frame)
-        Rectangle {
+        // Wax-seal close button (top-right corner of carved frame)
+        CraftWaxSealButton {
+            variant: "close"
+            uiScale: root.uiScale
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.topMargin: Math.round(8 * root.uiScale)
-            anchors.rightMargin: Math.round(8 * root.uiScale)
-            width: Math.round(22 * root.uiScale)
-            height: Math.round(22 * root.uiScale)
-            radius: Math.round(11 * root.uiScale)
-            color: closeArea.containsMouse ? "#d03a281c" : "#b81d140e"
-            border.width: 1
-            border.color: "#9a7449"
+            anchors.topMargin: Math.round(2 * root.uiScale)
+            anchors.rightMargin: Math.round(2 * root.uiScale)
             z: 30
-
-            Text {
-                anchors.centerIn: parent
-                text: "x"
-                color: "#f4e4c8"
-                font.family: Theme.font
-                font.pixelSize: Math.round(10.5 * root.uiScale)
-                font.bold: true
-            }
-
-            MouseArea {
-                id: closeArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.open = false
-            }
+            onClicked: root.open = false
         }
     }
 }

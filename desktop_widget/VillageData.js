@@ -22,10 +22,10 @@ var VILLAGERS = [
             { x: 498,  y: 222, dir: 0 }   // Pausing on the Lakeside Arched Stone Bridge
         ],
         thoughts: [
-            "Drawing my recurve ash bow at the training range—three bullseyes in a row!",
+            "Drawing the ash bow at the range. Three on the mark today.",
             "Stormhoof and Frostmane are loving the fresh clover in the north paddock.",
             "I checked the mountain passes. The realm is peaceful today.",
-            "Scouted the digital frontiers—Steam and Epic Games have bounty for us!"
+            "Checked the road and the dispatches. Found a few freebies worth passing on."
         ]
     },
     {
@@ -46,8 +46,8 @@ var VILLAGERS = [
             { x: 230, y: 92, dir: 0 }   // Welcoming guests at hearth
         ],
         thoughts: [
-            "Fresh honey mead is tapped and the hearth is roaring warm!",
-            "Eighteen stools ready for tonight's tavern feast!",
+            "Fresh honey mead is tapped and the hearth is lit.",
+            "Eighteen stools ready for tonight's crowd.",
             "Good ale brings out the best stories in travelers.",
             "The evening feast is the heartbeat of Widgetwick."
         ]
@@ -121,9 +121,9 @@ var VILLAGERS = [
             { x: 900, y: 604, dir: 3 }  // South Granary Farmhouse sifting grain
         ],
         thoughts: [
-            "Turning the golden wheat beds in my blue farmhand vest before nightfall.",
-            "Einar and I share the Central Red Barn right beside the fields!",
-            "Oskar's giant three-story windmill can grind our entire wheat harvest!",
+            "Turning the golden wheat beds before nightfall.",
+            "Einar snores like a bear, so at least the barn stays lively.",
+            "Oskar's windmill should get through this whole harvest before frost.",
             "Astrid is waiting on this milled grain for her sourdough loaves."
         ]
     },
@@ -170,10 +170,10 @@ var VILLAGERS = [
             { x: 430, y: 222, dir: 0 }  // Center cabin doorstep
         ],
         thoughts: [
-            "The trout are leaping near the pier lilypads today!",
+            "The trout are leaping near the pier lilypads today.",
             "Netting silver lake perch for Leif's tavern stew.",
             "Patience by the water brings peaceful thoughts.",
-            "The pier lantern casts a beautiful reflection at dusk."
+            "The pier lantern casts a calm reflection at dusk."
         ]
     },
     {
@@ -218,9 +218,9 @@ var VILLAGERS = [
             { x: 390, y: 552, dir: 0 }  // Bakery storefront on Creekside Lane
         ],
         thoughts: [
-            "Sourdough loaves are crusty and steaming on the outdoor cooling rack!",
-            "The sweet aroma of cinnamon rolls drifts across the plaza.",
-            "Oskar and Thorfinn brought top-grade stone-ground flour this morning.",
+            "Sourdough loaves are crusty and cooling out back.",
+            "The smell of cinnamon rolls drifts across the plaza.",
+            "Oskar and Thorfinn brought good stone-ground flour this morning.",
             "A warm loaf brings a smile to every villager's face."
         ]
     },
@@ -242,9 +242,9 @@ var VILLAGERS = [
             { x: 800, y: 222, dir: 0 }  // Workshop front porch on Lakeside Avenue
         ],
         thoughts: [
-            "Fitting curved oak ribs onto the new lake skiff in the shipyard!",
-            "Clean shavings and strong timber—that's honest craftsmanship.",
-            "Thorold felled some magnificent straight spruce trunks for us.",
+            "Fitting curved oak ribs onto the new lake skiff.",
+            "Clean shavings and strong timber. That's honest work.",
+            "Thorold felled some straight spruce trunks for us.",
             "Checking the tavern roof shingles before the rain hits."
         ]
     },
@@ -266,10 +266,10 @@ var VILLAGERS = [
             { x: 332, y: 378, dir: 1 }  // Inside forge shop anvil
         ],
         thoughts: [
-            "Hammering high-carbon steel scythes on the outdoor courtyard anvil!",
-            "The blast furnace burns white-hot when the double bellows pump.",
-            "Thorold's axe heads are quenched and tempered to never chip.",
-            "Shoeing Ragnar's horse Stormhoof with sturdy iron plates."
+            "Hammering steel scythes on the courtyard anvil.",
+            "The blast furnace burns white-hot when the bellows pump.",
+            "Thorold's axe heads are quenched and tempered to hold an edge.",
+            "Shoeing Ragnar's horse Stormhoof with fresh iron plates."
         ]
     },
     {
@@ -290,10 +290,10 @@ var VILLAGERS = [
             { x: 842, y: 442, dir: 0 }  // Finished wool blanket display on South Avenue
         ],
         thoughts: [
-            "Weaving warm wool tartan blankets and stretching them on the yard frame!",
-            "The outdoor indigo and madder crimson dye vats are bubbling nicely.",
+            "Weaving wool blankets and stretching them on the yard frame.",
+            "The indigo and madder crimson dye vats are bubbling nicely.",
             "Arnheid provided golden saffron roots for our yellow dye.",
-            "Widgetwick wool coats will keep everyone snug through winter."
+            "Widgetwick wool coats will keep everyone warm through winter."
         ]
     },
     {
@@ -314,10 +314,10 @@ var VILLAGERS = [
             { x: 686, y: 506, dir: 3 }  // Checking ledger in Merchant Cottage
         ],
         thoughts: [
-            "Three full market stalls around the fountain—produce, baked goods, and fine crafts!",
+            "Produce, baked goods, and crafts are all laid out before the rush.",
             "Morning market brings the whole village together in the plaza.",
-            "Tove's wildflower honey and Gunnar's trout sell out before noon!",
-            "Just wheeled a fresh handcart of grain sacks into the market square."
+            "Tove's wildflower honey and Gunnar's trout sell out before noon.",
+            "Just wheeled a fresh handcart of grain sacks into the square."
         ]
     },
     {
@@ -338,10 +338,10 @@ var VILLAGERS = [
             { x: 136, y: 290, dir: 0 }  // Rehearsing stories at Campfire Clearing
         ],
         thoughts: [
-            "Strumming my lute under the crimson-and-gold stage bunting!",
+            "Strumming my lute under the stage bunting.",
             "Every villager in Widgetwick has a story worth singing.",
-            "The fountain's gentle splash makes a fine rhythm for ballads.",
-            "Come evening, gather by the embers for a tale of the northern peaks!"
+            "The fountain's splash makes a fine rhythm for ballads.",
+            "Come evening, gather by the embers for a tale of the northern peaks."
         ]
     },
     {
@@ -362,9 +362,9 @@ var VILLAGERS = [
             { x: 1060, y: 176, dir: 3 }  // Pouring beeswax candles in Apiary Cottage
         ],
         thoughts: [
-            "A gentle puff from my brass smoker keeps the clover bees calm!",
-            "Golden wildflower honey—Leif uses it for his finest tavern mead.",
-            "Filled three fresh jars at the outdoor honey table this morning.",
+            "A gentle puff from my brass smoker keeps the clover bees calm.",
+            "Golden wildflower honey. Leif uses it for his best tavern mead.",
+            "Filled three fresh jars at the honey table this morning.",
             "Calm bees make for a peaceful village."
         ]
     },
@@ -386,10 +386,10 @@ var VILLAGERS = [
             { x: 214, y: 176, dir: 3 }  // Delivering carvings to Market Square
         ],
         thoughts: [
-            "Whittling little wooden ducks at my outdoor carving bench!",
+            "Whittling little wooden ducks at the carving bench.",
             "Sigurd taught me how to read the grain before the first chisel cut.",
             "Carved oak spoons sell fast at Ingrid's morning market stall.",
-            "My workshop on South Avenue smells of fresh cedar shavings."
+            "My workshop smells of fresh cedar shavings."
         ]
     },
     {
@@ -412,7 +412,7 @@ var VILLAGERS = [
             "Charting the hidden coves beyond the northern pines.",
             "Ragnar's mountain trail notes are a treasure for my valley map.",
             "Nothing beats stargazing from the east ridge after sunset.",
-            "Ink, compass, and a warm lantern—everything a cartographer needs."
+            "Ink, compass, and a warm lantern. Everything a cartographer needs."
         ]
     },
     {
@@ -433,10 +433,10 @@ var VILLAGERS = [
             { x: 1160, y: 588, dir: 3 }  // Sorting fruit crates in Orchard Barn
         ],
         thoughts: [
-            "The screw cider press is squeezing golden apple-berry nectar today!",
-            "Climbing the orchard ladders to pick crisp red and russet apples!",
-            "Astrid's berry tarts taste twice as sweet with fresh orchard harvest.",
-            "The East Apple Grove and Berry Field are thriving beside Garden Lane."
+            "The cider press is squeezing apple-berry nectar today.",
+            "Picking crisp red and russet apples off the high branches.",
+            "Astrid's berry tarts taste twice as sweet with fresh orchard fruit.",
+            "The apple grove and berry rows are coming along well this season."
         ]
     },
     {
@@ -457,8 +457,8 @@ var VILLAGERS = [
             { x: 874, y: 510, dir: 0 }   // Gathering wild lavender ash for glaze
         ],
         thoughts: [
-            "Throwing river-clay honey jars on my outdoor kick-wheel!",
-            "The beehive dome brick kiln is roaring hot—not a single cracked mug today.",
+            "Throwing river-clay honey jars on the kick-wheel.",
+            "The brick kiln is roaring hot. Not a single cracked mug today.",
             "Leif ordered a dozen new stoneware ale tankards for the tavern.",
             "River clay from the lakeshore throws smooth as silk."
         ]
@@ -483,10 +483,10 @@ var VILLAGERS = [
             { x: 200, y: 604, dir: 3 }  // Resting in Shepherd's Cottage
         ],
         thoughts: [
-            "Bran and Pippa drive all eight sheep up Shepherd's Lane to the big western meadow every morning!",
-            "Pitching fresh golden hay into the pasture shelter for Woolly, Clover, Bramble, and the flock!",
-            "Washed a tub of soft white fleece ready for Freya's weaving loom.",
-            "With eight sheep to herd across the open grassland, Bran and Pippa earn their supper by the hearth."
+            "Bran and Pippa take the flock up to the western meadow every morning.",
+            "Pitching fresh hay into the pasture feeder for Woolly, Clover, and the rest.",
+            "Washed a tub of soft white fleece ready for Freya's loom.",
+            "With eight sheep to herd, Bran and Pippa earn their supper by the hearth."
         ]
     },
     {
@@ -507,10 +507,10 @@ var VILLAGERS = [
             { x: 900, y: 660, dir: 1 }   // Picking up wheat from Thorfinn
         ],
         thoughts: [
-            "Our three-story stone windmill towers over the entire southern meadow!",
-            "Stone-ground wheat flour—Astrid's loaves rise twice as tall with it.",
-            "The giant lattice sails catch every breeze blowing off the lake.",
-            "You can hear the heavy millstones humming from across the village."
+            "Good wind off the meadow today. Sails are catching nicely.",
+            "Stone-ground wheat flour. Astrid's loaves rise twice as tall with it.",
+            "The lattice sails catch every breeze blowing off the lake.",
+            "You can hear the millstones humming from across the village."
         ]
     },
     {
@@ -532,10 +532,10 @@ var VILLAGERS = [
             { x: 1340, y: 748, dir: 0 }  // Standing quiet stone sentry at the Mage's Tower doorway
         ],
         thoughts: [
-            "Stone does not tire. I guard the village avenues all night and help Aldric by day.",
-            "Aldric grumbles loudly, yet he always waters the little sprout on my head when he thinks I don't notice.",
-            "Every street lamp wick is trimmed and ready for my dusk rounds.",
-            "The arcane crystal hums softly—just like the river stones I was carved from."
+            "Stone does not tire. I guard the avenues all night and help Aldric by day.",
+            "Aldric grumbles loudly, yet he still waters the sprout on my head when he thinks I don't notice.",
+            "Every street lamp wick is trimmed and ready for dusk rounds.",
+            "The arcane crystal hums softly, like the river stones I was carved from."
         ]
     },
     {
@@ -556,9 +556,9 @@ var VILLAGERS = [
             { x: 1424, y: 372, dir: 3 }  // Fitting Stormhoof's saddle for Ragnar
         ],
         thoughts: [
-            "Stretched a fresh oak-tanned leather hide on the outdoor frame by the creek!",
+            "Stretched a fresh oak-tanned leather hide on the frame by the creek.",
             "Ragnar's riding boots needed fresh heel plates after last week's patrol.",
-            "The smell of beeswax and oiled leather fills my new creekside workshop.",
+            "The smell of beeswax and oiled leather fills the workshop.",
             "Every villager walks lighter in a well-fitted pair of boots."
         ]
     },
@@ -582,10 +582,10 @@ var VILLAGERS = [
             { x: 1406, y: 718, dir: 3 }  // Inspecting the outdoor Arcane Crystal Pedestal
         ],
         thoughts: [
-            "Hmph! Do NOT interrupt me—one stray syllable and this cauldron turns into a toad!",
-            "Why do villagers insist on clomping past my tower at all hours?!",
+            "Do not interrupt me. One stray syllable and this cauldron turns into a toad.",
+            "Why do villagers insist on clomping past my tower at all hours?",
             "At least Linus doesn't chatter while he carries my crystal flasks.",
-            "Sleep is a terrible waste of perfectly good midnight research hours!"
+            "Sleep is a waste of perfectly good midnight research hours."
         ]
     },
     {
@@ -606,7 +606,7 @@ var VILLAGERS = [
         ],
         thoughts: [
             "Recording today's harvest and campfire stories in the village ledger.",
-            "Pinned fresh wax-sealed scrolls under the Plaza Notice Board roof!",
+            "Pinned fresh wax-sealed scrolls under the Notice Board roof.",
             "The bronze bell in our carved stone belfry rings clear across the meadow.",
             "Klara's maps and Soren's ballads belong together in our archives."
         ]
@@ -629,10 +629,10 @@ var VILLAGERS = [
             { x: 1160, y: 590, dir: 3 }  // Sorting dried herbs in East Red Barn
         ],
         thoughts: [
-            "Watering the purple lavender rows—they smell heavenly in the sun!",
+            "Watering the purple lavender rows. They smell good in the sun.",
             "Arnheid and I trade chamomile and elderberry bundles every week.",
             "Bees from Tove's apiary love visiting our golden herb blossoms.",
-            "The new Garden Lane makes carrying water from the south well so easy."
+            "Carrying water from the south well beats letting the herbs wilt."
         ]
     },
     {
@@ -760,9 +760,9 @@ var VILLAGERS = [
             { x: 1360, y: 222, dir: 2 }  // Checking the eastern pines near Thorold's Lumberyard
         ],
         thoughts: [
-            "The valley pines are older than any roof in Widgetwick—listen and they'll tell you the weather.",
+            "The valley pines are older than any roof in Widgetwick. Listen and they'll tell you the weather.",
             "Saved a warm seat by the campfire for anyone wanting an old mountain tale.",
-            "Vera's owl eyes catch every detail in the lodge ledgers!",
+            "Vera's owl eyes catch every detail in the lodge ledgers.",
             "Good sturdy boots and a patient pace will carry you over any ridge."
         ]
     },
@@ -783,10 +783,10 @@ var VILLAGERS = [
             { x: 256, y: 174, dir: 3 }   // Trading spyglass lenses at Market Square
         ],
         thoughts: [
-            "Goggles down—one tiny brass escapement spring left to set!",
+            "Goggles down. One tiny brass escapement spring left to set.",
             "Reynard and I spent all morning comparing gear ratios for the windmill.",
-            "If you hear a soft ticking in our lodge, that's my new chime clock!",
-            "Hakon's tempered steel springs keep time to the very second."
+            "If you hear a soft ticking in our lodge, that's my new chime clock.",
+            "Hakon's tempered steel springs keep time to the second."
         ]
     },
     {
@@ -806,10 +806,10 @@ var VILLAGERS = [
             { x: 800, y: 222, dir: 3 }   // Chatting hull planks with Sigurd at the Boatyard
         ],
         thoughts: [
-            "Best knit beanie in the valley—keeps the lake spray right out of my ears!",
+            "Best knit beanie in the valley. Keeps the lake spray right out of my ears.",
             "Kip already beat my record for skipping flat stones across the cove.",
             "Mina's braided nets haul twice as cleanly as any rope in the harbor.",
-            "The creek is crystal clear today—perfect weather for a paddle!"
+            "The creek is crystal clear today. Good weather for a paddle."
         ]
     },
     {
@@ -829,10 +829,10 @@ var VILLAGERS = [
             { x: 842, y: 442, dir: 3 }   // Trading linen twine with Freya at the Weaver's Loom
         ],
         thoughts: [
-            "Double-knotted every mesh—not a single trout will slip through today!",
+            "Double-knotted every mesh. Not a single trout will slip through today.",
             "Otto and Kip came home soaked from head to tail again, grinning ear to ear.",
             "Freya spun the softest linen cord for my new river nets.",
-            "Picked up warm honey rolls from Astrid for the family supper!"
+            "Picked up warm honey rolls from Astrid for supper."
         ]
     },
     {
@@ -857,7 +857,7 @@ var VILLAGERS = [
         thoughts: [
             "Look! I found a smooth green river pebble shaped just like a fish!",
             "Dad says I can help steer the skiff once I learn all the knots!",
-            "Kit and I are racing from the fountain to the bridge—winner gets a berry tart!",
+            "Kit and I are racing from the fountain to the bridge. Winner gets a berry tart.",
             "Mom tied my yellow neckerchief extra tight so it won't fly off!"
         ]
     },
@@ -878,9 +878,9 @@ var VILLAGERS = [
             { x: 910, y: 742, dir: 3 }   // Comparing clockwork diagrams with Fenn at his Lodge
         ],
         thoughts: [
-            "A sharp nose for cedar wood and a steady paw for brass gears—that's the tinker's way!",
+            "A sharp nose for cedar wood and a steady paw for brass gears. That's the tinker's way.",
             "Faye's berry-dyed silk ribbons sold out before noon at Market Square.",
-            "Kit hid three shiny acorns inside my tool satchel again!",
+            "Kit hid three shiny acorns inside my tool satchel again.",
             "Fenn and I are designing a self-ringing bell for the south well."
         ]
     },
@@ -901,10 +901,10 @@ var VILLAGERS = [
             { x: 842, y: 442, dir: 3 }   // Matching dye colors with Freya's woven cloth
         ],
         thoughts: [
-            "Elderberry and lavender make the richest plum dye in the whole valley!",
-            "Tucked a fresh meadow blossom behind my ear before heading to the square.",
-            "Reynard fixed my dye-kettle stand with shiny new brass rivets.",
-            "Kit loves helping me hang colorful ribbons in the morning breeze!"
+            "Elderberry and lavender make the richest plum dye in the valley.",
+            "Tucked a meadow blossom behind my ear before heading to the square.",
+            "Reynard fixed my dye-kettle stand with new brass rivets.",
+            "Kit loves helping me hang ribbons in the morning breeze."
         ]
     },
     {
@@ -929,7 +929,7 @@ var VILLAGERS = [
         thoughts: [
             "My ears can hear Soren's lute all the way from the farmhouse!",
             "I found FIVE giant acorns and hid one in Dad's coat pocket!",
-            "Kip showed me his coolest river stones—let's trade treasures!",
+            "Kip showed me his coolest river stones. We're trading treasures.",
             "Mom dyed my favorite tunic bright mossy green!"
         ]
     },
@@ -951,10 +951,10 @@ var VILLAGERS = [
             { x: 180, y: 174, dir: 3 }   // Helping arrange pastry baskets in Market Square
         ],
         thoughts: [
-            "*Purr!* Dusting flour off my paws—the cinnamon loaves smell meow-velous today!",
-            "My cozy little paw-cottage right between the Merchant and Craftsman is purr-fect!",
-            "Nothing beats trading stories with traders arriving from Imladris and the Canopy!",
-            "Saved an extra warm honey-bun for Maren and the Tavern hearth!"
+            "Dusting flour off my paws. The cinnamon loaves smell good today.",
+            "The flour dust never quite comes out of my fur before noon.",
+            "Always nice trading stories with visitors from Imladris and the Canopy.",
+            "Saved an extra honey-bun for Maren and the tavern hearth."
         ]
     },
     {
@@ -974,10 +974,10 @@ var VILLAGERS = [
             { x: 1150, y: 396, dir: 3 }  // Lending nimble paws at the Woodcarver's bench
         ],
         thoughts: [
-            "Measure twice, saw once—silver-lynx eyes spot a crooked plank from ten paces!",
-            "My tiny cottage between the Carpenter and the Apiary always smells like cedar and honey!",
-            "Just delivered three crates of sturdy oak pegs to the Forge, meow!",
-            "Whenever Flint visits from The Under-Canopy, we compare our favorite brass hammers!"
+            "Measure twice, saw once. Silver-lynx eyes spot a crooked plank from ten paces.",
+            "Cedar dust and honey air drift right in through the window.",
+            "Just delivered three crates of oak pegs to the Forge.",
+            "Whenever Flint visits from The Under-Canopy, we compare brass hammers."
         ]
     },
     {
@@ -998,10 +998,10 @@ var VILLAGERS = [
             { x: 868,  y: 510, dir: 3 }  // Tending blossoms in the Lavender Meadow
         ],
         thoughts: [
-            "Straw hat on, copper watering can full—time to make Widgetwick's berries shine!",
-            "Living right between the Farmhouse and Orchard means fresh apples every morning!",
-            "Little Kit loves chasing my calico tail through the lavender rows, nya!",
-            "Puffkin from The Under-Canopy gave me great tips for keeping soil mossy-fresh!"
+            "Straw hat on, copper watering can full. Time to water the berry rows.",
+            "Fresh apples every morning, right out the back door.",
+            "Little Kit loves chasing my calico tail through the lavender rows.",
+            "Puffkin from The Under-Canopy gave me good tips for keeping the soil mossy-fresh."
         ]
     },
     {
@@ -1998,7 +1998,7 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "leif", b: "astrid", context: "any",
-        line1: "Astrid, tonight's stew pot is almost empty—everyone is asking for thick slices of your sourdough.",
+        line1: "Astrid, tonight's stew pot is almost empty. Everyone is asking for thick slices of your sourdough.",
         line2: "I've got six crusty loaves cooling on the tavern rack, Leif. Warm from the stone oven!"
     },
     {
@@ -2033,7 +2033,7 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "ragnar", b: "leif", context: "any",
-        line1: "Leif, scouted the digital frontiers—Steam and Epic Games dropped fresh free bounties this week!",
+        line1: "Leif, checked the border posts and the usual dispatches. A few free games turned up this week.",
         line2: "Good scout work, Ragnar! I'll put a chalk notice by the tavern door so the travelers can claim them."
     },
     {
@@ -2075,7 +2075,7 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "thorold", b: "hakon", context: "any",
-        line1: "Hakon, bring your whetstone over—I nicked the secondary bevel on a quartz knot yesterday.",
+        line1: "Hakon, bring your whetstone over. I nicked the bevel on a quartz knot yesterday.",
         line2: "Bring the head to the forge, Thorold. I'll regrind the curve and hone it shaving-sharp before lunch."
     },
     {
@@ -2085,7 +2085,7 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "thorfinn", b: "einar", context: "any",
-        line1: "Einar, look at the eastern clouds. The rain will hit before dusk—we should get the dry hay stacked first.",
+        line1: "Einar, look at the eastern clouds. Rain will hit before dusk, so we should stack the dry hay first.",
         line2: "Agreed, Thorfinn. I'll hitch the cart and load the northern furrow bales right away."
     },
     {
@@ -2255,7 +2255,7 @@ var VILLAGER_TOPICS = {
         craft: "Market Trading & Goods",
         workplace: "the morning market stall",
         workTopic: "arranging fresh apples, honey jars, and dried goods",
-        workDetail: "Folks are trading briskly at the market square today—hardly a jar of honey left on the shelf!",
+        workDetail: "Folks are trading briskly at the market square today. Hardly a jar of honey left on the shelf.",
         question: "What fresh wares have you set out on the market stall today?"
     },
     soren: {
@@ -2297,7 +2297,7 @@ var VILLAGER_TOPICS = {
         craft: "Pottery & Kiln Glazing",
         workplace: "the Potter's Kiln & Studio",
         workTopic: "throwing clay mugs and glazing honey jars",
-        workDetail: "Unloaded a batch of ash-glazed stoneware jars from the kiln—warm and ring-true.",
+        workDetail: "Unloaded a batch of ash-glazed stoneware jars from the kiln. Warm and ring-true.",
         question: "What are you firing in the pottery kiln today?"
     },
     alden: {
@@ -2311,7 +2311,7 @@ var VILLAGER_TOPICS = {
         craft: "Windmill Milling",
         workplace: "the South-East Windmill",
         workTopic: "grinding winter wheat into fine flour",
-        workDetail: "The south breeze turned the sails briskly all morning—ground four sacks of fine flour.",
+        workDetail: "The south breeze turned the sails briskly all morning. Ground four sacks of fine flour.",
         question: "Is the windmill catching a good breeze today?"
     },
     lina: {
@@ -2339,14 +2339,14 @@ var VILLAGER_TOPICS = {
         craft: "Herb Gardening & Lavender",
         workplace: "the East Lavender & Herb Meadow",
         workTopic: "tending lavender spikes and golden chamomile",
-        workDetail: "The eastern herb rows are in full purple bloom—cut fresh bundles for Arnheid and Tove's bees.",
+        workDetail: "The eastern herb rows are in full bloom. Cut fresh bundles for Arnheid and Tove's bees.",
         question: "How are the lavender and chamomile rows blooming?"
     },
     halvar: {
         craft: "Forestry & Storytelling",
         workplace: "Meadow Lodge and the forest trails",
         workTopic: "checking old pine ridges and sharing valley lore",
-        workDetail: "Walked the eastern timberline at sunrise—the pines smell crisp and the trails are clear.",
+        workDetail: "Walked the eastern timberline at sunrise. The pines smell crisp and the trails are clear.",
         question: "What stories did the forest trails bring today?"
     },
     fenn: {
@@ -2360,7 +2360,7 @@ var VILLAGER_TOPICS = {
         craft: "River Ferrying & Boating",
         workplace: "the Lakeside Pier and creek bridges",
         workTopic: "mending skiff oars and watching the currents",
-        workDetail: "Paddled across the northern cove at dawn—the water was smooth as glass.",
+        workDetail: "Paddled across the northern cove at dawn. Water was smooth as glass.",
         question: "How's the current running under the stone bridges today?"
     },
     mina: {
@@ -2456,13 +2456,13 @@ function generateDynamicConversation(vA, vB, context, hour) {
             [
                 "Always kind of cozy listening to rain on the shingles, isn't it, " + nmB + "?",
                 "Long as my boots aren't soaked, yeah. How's " + tA.workplace + " holding up in the wet?",
-                "Roof's dry, hearth's warm—can't ask for much more."
+                "Roof's dry, hearth's warm. Can't ask for much more."
             ]
         ];
     } else if (context === "snow") {
         pool = [
             [
-                "Brr—frost's got a real bite today, " + nmB + ". You keeping warm over at " + tB.workplace + "?",
+                "Frost's got a real bite today, " + nmB + ". You keeping warm over at " + tB.workplace + "?",
                 "Layered up in thick wool, " + nmA + ". " + tB.workDetail,
                 "Good call. My fingers went numb ten minutes ago."
             ],
@@ -2472,14 +2472,14 @@ function generateDynamicConversation(vA, vB, context, hour) {
                 "True enough. First round of spiced cider at Leif's is on me tonight."
             ],
             [
-                "Careful on the bridge stones, " + nmB + "—they're slick with fresh snow.",
+                "Careful on the bridge stones, " + nmB + ". They're slick with fresh snow.",
                 "Thanks for the heads-up, " + nmA + ". " + tB.workDetail + " Ready for a fire already."
             ]
         ];
     } else if (context === "campfire") {
         pool = [
             [
-                "Pass a roasted chestnut, " + nmB + "—this fire feels amazing after a long day.",
+                "Pass a roasted chestnut, " + nmB + ". This fire feels good after a long day.",
                 "Here you go, " + nmA + ". " + tB.workDetail + " Feels good to finally sit down.",
                 "You earned it. Nothing beats pine smoke and good company."
             ],
@@ -2519,7 +2519,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
     } else if (context === "market" || context === "morning") {
         pool = [
             [
-                "Morning, " + nmB + "! You're up early—already heading to " + tB.workplace + "?",
+                "Morning, " + nmB + ". You're up early, already heading to " + tB.workplace + "?",
                 "Always, " + nmA + ". " + tB.workDetail + " You grab any of Astrid's warm rolls yet?",
                 "Smelled 'em from across the square. Definitely stopping by."
             ],
@@ -2540,7 +2540,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
     } else if (context === "tavern" || context === "night" || (hour !== undefined && (hour >= 19 || hour < 6))) {
         pool = [
             [
-                "Evening, " + nmB + ". Pull up a chair—how'd your day treat you?",
+                "Evening, " + nmB + ". Pull up a chair. How'd your day treat you?",
                 "Long one, " + nmA + ", not gonna lie. " + tB.workDetail,
                 "Sounds like you've earned a warm drink and a quiet evening."
             ],
@@ -2563,7 +2563,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
             [
                 "Hey " + nmB + ", got a second? " + tB.question,
                 "Always, " + nmA + ". " + tB.workDetail,
-                "Nice—sounds like you've got it well in hand."
+                "Nice. Sounds like you've got it well in hand."
             ],
             [
                 "Running errands from " + tA.workplace + ", " + nmB + ". How's your afternoon looking?",
@@ -2577,7 +2577,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
             [
                 "Afternoon, " + nmB + ". Swear the breeze off the lake feels nicer every day.",
                 "Right? Makes it hard to stay indoors at " + tB.workplace + " when the sun's out.",
-                "Take five minutes and enjoy it—the work'll still be there."
+                "Take five minutes and enjoy it. The work'll still be there."
             ],
             [
                 "Hey " + nmB + ", haven't seen you since yesterday. Everything good?",
@@ -2654,14 +2654,14 @@ var GOSSIP_DIALOGUES = PAIRED_DIALOGUES.map(function(d) {
 
 // Soothing, restorative mindfulness prompts from Herbalist Arnheid
 var MINDFULNESS_PROMPTS = [
-    "Take a gentle breath with the mountain wind... How is your body feeling right now in this moment?",
-    "Notice the steady rhythm of your breathing. Are your shoulders soft, or holding tension?",
-    "A moment of pause: Have you rested your eyes and had a sip of clean water recently?",
-    "Watch the ripples drift across the lake... What is one small, quiet thing you are grateful for today?",
-    "Release any tightness in your jaw and hands. You are doing well, and there is no rush.",
-    "Breathe in the scent of pine and chamomile... Give yourself permission to pause for just one slow breath.",
-    "Look up from your screen into the distance for a moment... Let your eyes soften and rest.",
-    "Notice the calm space between each breath. Even a busy day has room for quiet peace."
+    "Unclench your jaw and drop your shoulders for a second.",
+    "Take a slow breath. Nothing urgent happens in the next ten seconds.",
+    "When did you last drink a glass of water?",
+    "Look away from the screen for a bit. Find something green or far away.",
+    "Rest your hands off the keyboard for a breath or two.",
+    "Quiet afternoon by the lake. Good time to stretch your neck.",
+    "Let your eyes soften and blink a few times.",
+    "Even a busy day has room for a short pause."
 ];
 
 // Visible daytime delivery routes (villagers haul items between workshops and the tavern)
@@ -2673,8 +2673,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "barn_doorstep",
         destNode: "bakery_doorstep",
         destX: 566, destY: 222,
-        startMsg: "Hauling freshly threshed wheat flour to Astrid's bakery!",
-        completeMsg: "Flour delivered! The bakery oven smells wonderful."
+        startMsg: "Hauling threshed wheat flour over to Astrid.",
+        completeMsg: "Flour dropped off. Oven smells good today."
     },
     {
         villagerId: "astrid",
@@ -2683,8 +2683,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "bakery_doorstep",
         destNode: "tavern_doorstep",
         destX: 230, destY: 142,
-        startMsg: "Taking a basket of warm crusty loaves over to Leif at the tavern!",
-        completeMsg: "Delivered fresh bread for tonight's tavern stew!"
+        startMsg: "Taking a basket of warm loaves up to Leif.",
+        completeMsg: "Loaves left at the bar for tonight's stew."
     },
     {
         villagerId: "thorold",
@@ -2693,8 +2693,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "lumber_clearing",
         destNode: "carpenter_doorstep",
         destX: 800, destY: 222,
-        startMsg: "Carrying straight pine timber over to Sigurd's workshop!",
-        completeMsg: "Delivered pine logs to the carpenter."
+        startMsg: "Carrying pine timber over to Sigurd's yard.",
+        completeMsg: "Planks stacked by the workshop door."
     },
     {
         villagerId: "gunnar",
@@ -2703,8 +2703,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "pier_entrance",
         destNode: "tavern_doorstep",
         destX: 230, destY: 142,
-        startMsg: "Carrying fresh silver trout from the pier to the tavern kitchen!",
-        completeMsg: "Fresh catch delivered to the tavern kitchen!"
+        startMsg: "Taking silver trout up to the tavern kitchen.",
+        completeMsg: "Catch is in the ice chest, Leif."
     },
     {
         villagerId: "arnheid",
@@ -2713,8 +2713,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "herbalist_doorstep",
         destNode: "tavern_doorstep",
         destX: 230, destY: 142,
-        startMsg: "Bringing a jug of calming chamomile tea to Leif's tavern!",
-        completeMsg: "Herbal tea delivered to warm the villagers."
+        startMsg: "Bringing a jug of chamomile tea to the tavern.",
+        completeMsg: "Tea's on the counter if folks want a cup."
     },
     {
         villagerId: "einar",
@@ -2723,8 +2723,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "barn_doorstep",
         destNode: "outskirt_stables_doorstep",
         destX: 1424, destY: 372,
-        startMsg: "Carrying fresh sweet hay to Ragnar's stable for Stormhoof!",
-        completeMsg: "Hay delivered to the stable! Stormhoof gave a happy nicker."
+        startMsg: "Carrying sweet hay out to the stables for Stormhoof.",
+        completeMsg: "Hay's in the stall. Stormhoof seemed pleased."
     },
     {
         villagerId: "tove",
@@ -2733,8 +2733,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "apiary_doorstep",
         destNode: "market_square",
         destX: 200, destY: 174,
-        startMsg: "Bringing fresh golden honey jars to Ingrid's market stall!",
-        completeMsg: "Honey jars delivered to the morning market!"
+        startMsg: "Dropping off honey jars at Ingrid's stall.",
+        completeMsg: "Honey jars are on the shelf."
     },
     {
         villagerId: "maren",
@@ -2743,8 +2743,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "berry_field",
         destNode: "bakery_doorstep",
         destX: 566, destY: 222,
-        startMsg: "Hauling fresh crimson berries to Astrid's bakery for tarts!",
-        completeMsg: "Orchard berries delivered to the bakery!"
+        startMsg: "Taking berries over to Astrid for the tarts.",
+        completeMsg: "Berries are by the pantry door."
     },
     {
         villagerId: "alden",
@@ -2753,8 +2753,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "shepherd_pasture",
         destNode: "weaver_doorstep",
         destX: 842, destY: 442,
-        startMsg: "Bringing freshly sheared fleece to Freya's weaving loom!",
-        completeMsg: "Soft fleece delivered to the weaver!"
+        startMsg: "Bringing sheared fleece over to Freya's loom.",
+        completeMsg: "Fleece dropped off by the dye tubs."
     },
     {
         villagerId: "oskar",
@@ -2763,8 +2763,8 @@ var DELIVERY_ERRANDS = [
         sourceNode: "windmill_doorstep",
         destNode: "bakery_doorstep",
         destX: 566, destY: 222,
-        startMsg: "Hauling freshly milled flour from the Windmill to Astrid's bakery!",
-        completeMsg: "Stone-ground flour delivered to the bakery!"
+        startMsg: "Hauling milled flour from the windmill to the bakery.",
+        completeMsg: "Sacks are stacked by the oven."
     }
 ];
 

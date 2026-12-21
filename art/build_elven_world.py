@@ -1225,70 +1225,225 @@ def build_elven_world(theme_name='glade', suffix=''):
     draw_woodland_elven_bridge(d, 624, 405, 684, 431)
     draw_woodland_elven_bridge(d, 595, 569, 655, 595)
 
-    # 5. Woodland Landmarks (Handcrafted to Widgetwick micro-detail parity!)
-    # 5a. Council Ring of Imladris in sunlit mossy glade (cx=845, cy=505)
+    # 5. Woodland Landmarks (Handcrafted pixel-art assemblies with Y-sorting, shading & grounded shadows!)
+    def _draw_elven_bench(bx, by, orient="horiz", length=18):
+        """Hand-crafted 3/4-perspective carved walnut & tufted-teal Elven bench with arched legs,
+        armrests, contact shadow, and Y-sorted depth registration."""
+        bw, bh = length + 10, 18
+        bim = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(bim, "RGBA")
+        ox, oy = bw // 2, bh // 2 + 2
+        if orient == "horiz":
+            hl = length // 2
+            eps.soft_ground_shadow(bim, ox - hl - 1, oy + 1, ox + hl + 1, oy + 5, 76)
+            # Arched dark-walnut front & back legs
+            for lx in (ox - hl + 1, ox + hl - 2):
+                bd.rectangle([lx, oy - 1, lx + 1, oy + 3], fill=rgba(TIMBER['dd']))
+                bd.point((lx, oy), fill=rgba(TIMBER['b']))
+            # Carved wooden backrest rail (subtle 3/4 rear lip)
+            bd.rectangle([ox - hl, oy - 6, ox + hl, oy - 4], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+            bd.line([(ox - hl + 1, oy - 5), (ox + hl - 1, oy - 5)], fill=rgba(TIMBER['hl']))
+            # Bench frame + gold armrest caps
+            bd.rectangle([ox - hl - 1, oy - 3, ox + hl + 1, oy + 1], fill=rgba(TIMBER['d']), outline=rgba(OUTL))
+            bd.rectangle([ox - hl - 1, oy - 5, ox - hl + 1, oy], fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
+            bd.rectangle([ox + hl - 1, oy - 5, ox + hl + 1, oy], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+            # Tufted sage/teal cushion with shadow crease & gold piping
+            bd.rectangle([ox - hl + 2, oy - 3, ox + hl - 2, oy], fill=rgba(TEAL['b']))
+            bd.line([(ox - hl + 2, oy - 3), (ox + hl - 2, oy - 3)], fill=rgba(TEAL['l']))
+            bd.line([(ox - hl + 2, oy), (ox + hl - 2, oy)], fill=rgba(TEAL['d']))
+            for tx in range(ox - hl + 5, ox + hl - 3, 4):
+                bd.point((tx, oy - 2), fill=rgba(GOLD['hl']))
+                bd.point((tx, oy - 1), fill=rgba(TEAL['d']))
+        elif orient in ("diag_l", "diag_r"):
+            s = -1 if orient == "diag_l" else 1
+            eps.soft_ground_shadow(bim, ox - 8, oy, ox + 8, oy + 5, 74)
+            # Angled 3/4 bench facing inward toward the ring center
+            for step in range(-5, 6):
+                px = ox + step
+                py = oy - 1 + int(step * s * 0.42)
+                bd.rectangle([px - 1, py - 2, px + 1, py + 1], fill=rgba(TIMBER['b']))
+                bd.point((px, py - 3), fill=rgba(TIMBER['hl']))
+                bd.point((px, py - 1), fill=rgba(TEAL['l'] if (step % 2 == 0) else TEAL['b']))
+                bd.point((px, py), fill=rgba(TEAL['d']))
+            # Front/back arched legs
+            bd.rectangle([ox - 5, oy - 1 + int(-5 * s * 0.42), ox - 4, oy + 3 + int(-5 * s * 0.42)], fill=rgba(TIMBER['dd']))
+            bd.rectangle([ox + 4, oy - 1 + int(5 * s * 0.42), ox + 5, oy + 3 + int(5 * s * 0.42)], fill=rgba(TIMBER['dd']))
+            bd.point((ox, oy - 1), fill=rgba(GOLD['hl']))
+        else:  # "vert"
+            eps.soft_ground_shadow(bim, ox - 4, oy - 5, ox + 5, oy + 6, 74)
+            bd.rectangle([ox - 3, oy - 6, ox + 3, oy + 5], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+            bd.line([(ox - 2, oy - 5), (ox - 2, oy + 4)], fill=rgba(TIMBER['hl']))
+            bd.rectangle([ox - 1, oy - 4, ox + 2, oy + 3], fill=rgba(TEAL['b']))
+            bd.line([(ox, oy - 4), (ox, oy + 3)], fill=rgba(TEAL['l']))
+            bd.point((ox, oy - 1), fill=rgba(GOLD['hl']))
+            bd.point((ox, oy + 2), fill=rgba(GOLD['hl']))
+        bim = eps.material_outline(bim, eps.OUT_WARM, 0.36)
+        px0, py0 = bx - bw // 2, by - bh // 2 - 2
+        ground.alpha_composite(bim, (px0, py0))
+        depth.add_sprite(bim, px0, py0, base_y=by + 3, channel="world", snow=False)
+
+    # 5a. Council Ring of Imladris (Per-pixel weathered sandstone radial slabs + moss + dithered gold Star of Earendil!)
     cx, cy = 845, 505
-    d.ellipse([cx - 36, cy - 29, cx + 36, cy + 29], fill=rgba(TRAIL['dirt_l']), outline=rgba(SANDSTONE['d']), width=2)
-    d.ellipse([cx - 27, cy - 22, cx + 27, cy + 22], fill=rgba(TRAIL['stone_b']), outline=rgba(GOLD['b']), width=2)
-    # Radial ashlar flagstone joints
-    for rad_deg in range(0, 360, 45):
-        rx1 = cx + int(11 * math.cos(math.radians(rad_deg)))
-        ry1 = cy + int(9 * math.sin(math.radians(rad_deg)))
-        rx2 = cx + int(26 * math.cos(math.radians(rad_deg)))
-        ry2 = cy + int(21 * math.sin(math.radians(rad_deg)))
-        d.line([(rx1, ry1), (rx2, ry2)], fill=rgba(SANDSTONE['mortar']))
-    # 8-pointed Star of Earendil golden mosaic inlay
-    d.polygon([(cx, cy - 12), (cx + 3, cy - 4), (cx + 13, cy), (cx + 3, cy + 4),
-               (cx, cy + 12), (cx - 3, cy + 4), (cx - 13, cy), (cx - 3, cy - 4)], fill=rgba(GOLD['l']), outline=rgba(GOLD['o']))
-    d.ellipse([cx - 4, cy - 3, cx + 4, cy + 3], fill=rgba((234, 250, 255)), outline=rgba(GOLD['o']))
-    # Cushioned curved stone-and-timber council benches
-    for deg in (210, 250, 290, 330, 30, 90, 150):
-        bx = cx + int(29 * math.cos(math.radians(deg)))
-        by = cy + int(23 * math.sin(math.radians(deg)))
-        d.rounded_rectangle([bx - 7, by - 4, bx + 7, by + 4], radius=2, fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
-        d.rectangle([bx - 5, by - 2, bx + 5, by + 1], fill=rgba(TEAL['l']))
-        d.line([(bx - 5, by - 2), (bx + 5, by - 2)], fill=rgba(GOLD['hl']))
-    # Four carved sandstone floral urns framing the Council Ring cardinal approaches
-    for ux, uy in ((cx - 34, cy - 16), (cx + 34, cy - 16), (cx - 34, cy + 16), (cx + 34, cy + 16)):
-        d.ellipse([ux - 4, uy - 2, ux + 4, uy + 4], fill=rgba(SANDSTONE['b']), outline=rgba(OUTL))
-        d.ellipse([ux - 4, uy - 5, ux + 4, uy], fill=rgba(IVY['b']), outline=rgba(IVY['d']))
-        d.point((ux - 1, uy - 3), fill=rgba((252, 248, 224)))
-        d.point((ux + 2, uy - 2), fill=rgba((252, 218, 92)))
+    ring_w, ring_h = 84, 68
+    ring_im = Image.new("RGBA", (ring_w, ring_h), (0, 0, 0, 0))
+    rpx = ring_im.load()
+    rcx, rcy = ring_w // 2, ring_h // 2
+    crnd = random.Random(845505)
+    for yy in range(ring_h):
+        for xx in range(ring_w):
+            dx, dy = xx - rcx, yy - rcy
+            d_outer = math.hypot(dx / 38.0, dy / 30.0)
+            d_inner = math.hypot(dx / 27.5, dy / 22.0)
+            if d_outer > 1.03:
+                continue
+            ang = math.atan2(dy * 1.25, dx)
+            jitter = 0.03 * math.sin(ang * 7.0) + 0.02 * math.cos(ang * 13.0)
+            if d_outer > 1.0 + jitter:
+                continue
+            h_val = ((xx * 37 + yy * 73) ^ (xx * 13)) & 15
+            if d_inner > 1.0:
+                # Outer weathered mossy gravel & curbstones
+                if d_outer > 0.93:
+                    col = IVY['d'] if (h_val < 6) else (SANDSTONE['d'] if dy > 0 else SANDSTONE['b'])
+                else:
+                    col = TRAIL['dirt_l'] if (h_val > 5) else TRAIL['dirt_b']
+                    if h_val == 0:
+                        col = IVY['b']
+            else:
+                # Inner dressed sandstone radial slabs with mortar crevices & NW bevel!
+                sector = int(((ang + math.pi) / (2.0 * math.pi)) * 8.0) % 8
+                radial_seam = abs(((ang + math.pi) % (math.pi / 4.0)) - (math.pi / 8.0)) > (math.pi / 8.0 - 0.045)
+                ring_seam = abs(d_inner - 0.56) < 0.045 or d_inner > 0.93
+                if ring_seam or (radial_seam and d_inner > 0.36):
+                    col = SANDSTONE['mortar'] if (h_val > 2) else IVY['d']
+                else:
+                    # Subtle per-slab tone variation + sunlit NW rim
+                    lit = (-dx * 0.5 - dy * 0.7) > 0
+                    if d_inner > 0.87:
+                        col = SANDSTONE['hl'] if lit else SANDSTONE['d']
+                    elif (sector + (0 if d_inner < 0.56 else 1)) % 2 == 0:
+                        col = TRAIL['stone_l'] if (h_val > 4) else TRAIL['stone_b']
+                    else:
+                        col = TRAIL['stone_b'] if (h_val > 3) else SANDSTONE['b']
+            rpx[xx, yy] = (*col, 255)
+    # Dithered 8-pointed Star of Earendil inlaid in weathered gold & pearl-stone
+    rd = ImageDraw.Draw(ring_im, "RGBA")
+    rd.polygon([(rcx, rcy - 12), (rcx + 3, rcy - 4), (rcx + 13, rcy), (rcx + 3, rcy + 4),
+                (rcx, rcy + 12), (rcx - 3, rcy + 4), (rcx - 13, rcy), (rcx - 3, rcy - 4)],
+               fill=rgba(GOLD['b']), outline=rgba(GOLD['o']))
+    rd.line([(rcx, rcy - 10), (rcx, rcy + 10)], fill=rgba(GOLD['hl']))
+    rd.line([(rcx - 11, rcy), (rcx + 11, rcy)], fill=rgba(GOLD['hl']))
+    rd.ellipse([rcx - 3, rcy - 3, rcx + 3, rcy + 3], fill=rgba((228, 248, 255)), outline=rgba(GOLD['o']))
+    rd.point((rcx - 1, rcy - 1), fill=rgba((255, 255, 255)))
+    ground.alpha_composite(ring_im, (cx - rcx, cy - rcy))
 
-    # 5b. Children's Silver-Birch Swing with mossy seat & flowerbed (cx=754, cy=488)
-    d.ellipse([742, 496, 768, 504], fill=rgba(GRASS['dd']))
-    d.line([(744, 500), (750, 476)], fill=rgba(OUTL), width=4)
-    d.line([(744, 500), (750, 476)], fill=rgba(TIMBER['hl']), width=2)
-    d.line([(766, 500), (760, 476)], fill=rgba(OUTL), width=4)
-    d.line([(766, 500), (760, 476)], fill=rgba(TIMBER['hl']), width=2)
-    d.line([(748, 476), (762, 476)], fill=rgba(GOLD['l']), width=2)
-    d.line([(752, 478), (752, 493)], fill=rgba(SANDSTONE['hl']), width=1)
-    d.line([(758, 478), (758, 493)], fill=rgba(SANDSTONE['hl']), width=1)
-    d.rectangle([750, 492, 760, 495], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    for fx_s, fy_s in ((742, 499), (768, 499)):
-        d.ellipse([fx_s - 3, fy_s - 2, fx_s + 3, fy_s + 2], fill=rgba(IVY['b']))
-        d.point((fx_s, fy_s - 1), fill=rgba((252, 246, 210)))
+    # Directional Y-sorted carved Elven council benches facing the Star of Earendil!
+    for deg, orient in (
+        (210, "diag_l"), (250, "horiz"), (290, "horiz"), (330, "diag_r"),
+        (30, "diag_l"), (90, "horiz"), (150, "diag_r"),
+    ):
+        bx = cx + int(30 * math.cos(math.radians(deg)))
+        by = cy + int(24 * math.sin(math.radians(deg)))
+        _draw_elven_bench(bx, by, orient=orient, length=16)
 
-    # 5c. Athelas & Moonflower Raised Woodland Herb Beds + Drying Rack & Watering Can (x=148..224, y=194..258)
-    d.rectangle([149, 195, 223, 257], fill=rgba(GRASS['dd']))
+    # Four Y-sorted carved sandstone floral urns with grounded shadows & pixel leaf clusters
+    for ux, uy in ((cx - 35, cy - 16), (cx + 35, cy - 16), (cx - 35, cy + 16), (cx + 35, cy + 16)):
+        uim = Image.new("RGBA", (14, 16), (0, 0, 0, 0))
+        ud = ImageDraw.Draw(uim, "RGBA")
+        eps.soft_ground_shadow(uim, 2, 10, 11, 14, 72)
+        # Pedestal & fluted bowl
+        ud.rectangle([4, 10, 9, 12], fill=rgba(SANDSTONE['d']), outline=rgba(OUTL))
+        ud.polygon([(3, 6), (10, 6), (9, 10), (4, 10)], fill=rgba(SANDSTONE['b']), outline=rgba(OUTL))
+        ud.line([(4, 7), (4, 9)], fill=rgba(SANDSTONE['hl']))
+        # Leafy blossom crown
+        for lx_u, ly_u, lc_u in [(4, 4, IVY['d']), (9, 4, IVY['d']), (6, 3, IVY['b']), (7, 4, IVY['l']), (5, 5, IVY['b']), (8, 5, IVY['l'])]:
+            ud.rectangle([lx_u, ly_u, lx_u + 1, ly_u + 1], fill=rgba(lc_u))
+        ud.point((5, 3), fill=rgba((252, 248, 224)))
+        ud.point((8, 4), fill=rgba((252, 218, 92)))
+        uim = eps.material_outline(uim, eps.OUT_WARM, 0.35)
+        ground.alpha_composite(uim, (ux - 7, uy - 10))
+        depth.add_sprite(uim, ux - 7, uy - 10, base_y=uy + 3, channel="world", snow=False)
+
+    # 5b. Children's Silver-Birch Swing (Y-sorted bark-textured birch A-frame, ropes & mossy seat!)
+    swim = Image.new("RGBA", (36, 34), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(swim, "RGBA")
+    eps.soft_ground_shadow(swim, 3, 25, 32, 31, 74)
+    # Bark-textured angled silver-birch A-frame posts
+    for step_y in range(24):
+        frac = step_y / 23.0
+        lx = int(round(11 - frac * 5))
+        rx = int(round(24 + frac * 5))
+        sy = 5 + step_y
+        sd.rectangle([lx - 1, sy, lx + 1, sy], fill=rgba((232, 228, 216) if (step_y % 3 != 0) else (164, 156, 142)))
+        sd.point((lx - 1, sy), fill=rgba(OUTL))
+        sd.point((lx + 1, sy), fill=rgba((136, 128, 114)))
+        sd.rectangle([rx - 1, sy, rx + 1, sy], fill=rgba((224, 218, 206) if (step_y % 4 != 0) else (154, 146, 132)))
+        sd.point((rx + 1, sy), fill=rgba(OUTL))
+    # Carved crossbar with gilded end-caps & vine wrap
+    sd.rectangle([8, 4, 27, 7], fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
+    sd.line([(9, 5), (26, 5)], fill=rgba((246, 238, 216)))
+    sd.point((8, 5), fill=rgba(GOLD['hl'])); sd.point((27, 5), fill=rgba(GOLD['hl']))
+    sd.rectangle([10, 4, 12, 7], fill=rgba(IVY['b'])); sd.point((11, 4), fill=rgba(IVY['hl']))
+    # Woven hemp ropes & shaded oak seat plank
+    sd.line([(14, 8), (14, 22)], fill=rgba(SANDSTONE['l']))
+    sd.line([(21, 8), (21, 22)], fill=rgba(SANDSTONE['l']))
+    sd.rectangle([12, 22, 23, 25], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+    sd.line([(13, 23), (22, 23)], fill=rgba(TIMBER['hl']))
+    # Base wildflower tufts
+    for fx_s in (5, 29):
+        sd.rectangle([fx_s - 2, 27, fx_s + 2, 29], fill=rgba(IVY['b']))
+        sd.point((fx_s, 27), fill=rgba((252, 246, 210)))
+    swim = eps.material_outline(swim, eps.OUT_WARM, 0.35)
+    ground.alpha_composite(swim, (736, 471))
+    depth.add_sprite(swim, 736, 471, base_y=500, channel="world", snow=False)
+
+    # 5c. Athelas & Moonflower Raised Woodland Herb Beds (Beveled timber frame + furrowed soil + organic pixel herbs!)
+    eps.soft_ground_shadow(ground, 146, 194, 224, 259, 64)
     d.rectangle([147, 193, 221, 255], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
     d.line([(148, 194), (220, 194)], fill=rgba(TIMBER['hl']))
-    d.rectangle([151, 197, 217, 251], fill=rgba((56, 42, 32)), outline=rgba(TIMBER['dd']))
+    d.line([(148, 194), (148, 254)], fill=rgba(TIMBER['l']))
+    d.line([(148, 254), (220, 254)], fill=rgba(TIMBER['dd']))
+    # Rich furrowed soil interior with clod dithering
+    d.rectangle([151, 197, 217, 251], fill=rgba((52, 38, 28)), outline=rgba(TIMBER['dd']))
+    hrnd = random.Random(148194)
+    for sy_soil in range(199, 250, 2):
+        for sx_soil in range(153, 216, 2):
+            sv = hrnd.random()
+            if sv < 0.25:
+                d.point((sx_soil, sy_soil), fill=rgba((68, 52, 38)))
+            elif sv > 0.80:
+                d.point((sx_soil, sy_soil), fill=rgba((38, 28, 20)))
+    # Carved sandstone corner finials
     for sx_h, sy_h in ((146, 192), (218, 192), (146, 252), (218, 252)):
         d.rectangle([sx_h, sy_h, sx_h + 4, sy_h + 4], fill=rgba(SANDSTONE['l']), outline=rgba(OUTL))
-    for r_idx, row_y in enumerate(range(201, 248, 12)):
-        d.line([(153, row_y + 4), (215, row_y + 4)], fill=rgba((42, 30, 22)))
+        d.point((sx_h + 1, sy_h + 1), fill=rgba(SANDSTONE['hl']))
+    # Organic multi-pixel herb tufts (irregular leaf clusters instead of uniform ovals!)
+    for r_idx, row_y in enumerate(range(202, 248, 12)):
+        d.line([(153, row_y + 4), (215, row_y + 4)], fill=rgba((38, 26, 18)))
         for hx in range(157, 214, 9):
-            d.ellipse([hx - 4, row_y - 1, hx + 4, row_y + 6], fill=rgba(IVY['d']), outline=rgba(OUTL))
-            d.ellipse([hx - 3, row_y - 2, hx + 3, row_y + 4], fill=rgba(IVY['l'] if r_idx % 2 == 0 else (68, 162, 108)))
+            jx = hx + hrnd.randint(-1, 1)
+            jy = row_y + hrnd.randint(-1, 1)
+            leaf_m = IVY['b'] if r_idx % 2 == 0 else (56, 146, 98)
+            leaf_l = IVY['l'] if r_idx % 2 == 0 else (84, 178, 122)
+            # Dark base shadow + irregular leafy crown
+            d.rectangle([jx - 3, jy + 1, jx + 3, jy + 4], fill=rgba(IVY['d']))
+            d.rectangle([jx - 3, jy - 1, jx + 2, jy + 2], fill=rgba(leaf_m))
+            d.rectangle([jx - 1, jy - 2, jx + 3, jy + 1], fill=rgba(leaf_l))
             blossom = (244, 252, 255) if r_idx == 0 else ((146, 236, 246) if r_idx == 1 else ((252, 218, 92) if r_idx == 2 else (216, 178, 244)))
-            d.point((hx - 1, row_y), fill=rgba(blossom))
-            d.point((hx + 1, row_y + 2), fill=rgba(blossom))
-    # Wicker herb basket & copper watering can beside the herb beds
-    d.ellipse([224, 232, 234, 241], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-    d.ellipse([226, 233, 232, 238], fill=rgba(IVY['l']))
+            d.point((jx - 1, jy - 1), fill=rgba(blossom))
+            d.point((jx + 2, jy + 1), fill=rgba(blossom))
+    # Shaded wicker herb basket & copper watering can beside the herb beds
+    eps.soft_ground_shadow(ground, 223, 236, 235, 243, 64)
+    d.rectangle([224, 233, 233, 240], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+    d.line([(225, 235), (232, 235)], fill=rgba(TIMBER['d']))
+    d.line([(225, 238), (232, 238)], fill=rgba(TIMBER['d']))
+    d.rectangle([225, 231, 232, 234], fill=rgba(IVY['l']))
+    d.point((227, 231), fill=rgba((244, 252, 255)))
+    eps.soft_ground_shadow(ground, 224, 249, 234, 253, 64)
     d.rectangle([225, 244, 232, 251], fill=rgba((186, 114, 66)), outline=rgba(OUTL))
+    d.line([(226, 245), (226, 250)], fill=rgba((232, 168, 112)))
     d.line([(232, 247), (236, 244)], fill=rgba((214, 148, 92)), width=1)
+    d.point((236, 243), fill=rgba((240, 188, 134)))
 
     # 5d. White-Steed Sunlit Paddock (natural textured grass + worn hoof-dirt + shingled hay shelter + bales!)
     prnd = random.Random(515)
@@ -1493,25 +1648,65 @@ def build_elven_world(theme_name='glade', suffix=''):
             vpx[11 + i, 3 + i] = eps.WOOD_OAK[3]; vpx[11 + i, 4 + i] = eps.WOOD_OAK[1]
         ground.alpha_composite(eps.material_outline(vt, eps.OUT_WARM, 0.42), (vx - 2, 400))
 
-    # 5h. Grand Curved Birch Acoustic Song-Shell Arbor (x=1126..1194, y=520..590)
-    d.chord([1130, 522, 1190, 568], 180, 360, fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
-    d.chord([1136, 528, 1184, 562], 180, 360, fill=rgba(GOLD['l']), outline=rgba(GOLD['d']))
-    # Acoustic wooden rib lines inside shell canopy
-    for rib_x in (1146, 1154, 1160, 1166, 1174):
-        d.line([(1160, 552), (rib_x, 530)], fill=rgba(GOLD['d']))
-    # Stone stage dais with star inlay & gilded harp stand
-    d.ellipse([1139, 546, 1181, 568], fill=rgba(TRAIL['stone_l']), outline=rgba(GOLD['b']), width=2)
-    d.polygon([(1160, 551), (1162, 556), (1167, 557), (1162, 558), (1160, 563), (1158, 558), (1153, 557), (1158, 556)], fill=rgba(GOLD['hl']))
-    # Ivy & golden blossoms draped on shell edges
-    for ix_s, iy_s in ((1132, 545), (1188, 545), (1142, 528), (1178, 528)):
-        d.ellipse([ix_s - 4, iy_s - 2, ix_s + 4, iy_s + 2], fill=rgba(IVY['b']), outline=rgba(IVY['d']))
-        d.point((ix_s, iy_s - 1), fill=rgba((252, 228, 108)))
-    # Curved cushioned amphitheater benches
-    for b_ang in (34, 68, 112, 146):
-        bx = 1160 + int(30 * math.cos(math.radians(b_ang)))
-        by = 562 + int(22 * math.sin(math.radians(b_ang)))
-        d.rounded_rectangle([bx - 8, by - 4, bx + 8, by + 4], radius=2, fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
-        d.rectangle([bx - 6, by - 2, bx + 6, by + 1], fill=rgba(TEAL['l']))
+    # 5h. Grand Curved Birch Acoustic Song-Shell Arbor (Y-sorted 3/4-perspective carved pavilion + stage dais!)
+    # Stepped weathered sandstone stage platform on ground
+    eps.soft_ground_shadow(ground, 1134, 548, 1188, 574, 72)
+    d.ellipse([1136, 547, 1184, 571], fill=rgba(SANDSTONE['d']), outline=rgba(OUTL))
+    d.ellipse([1139, 545, 1181, 567], fill=rgba(TRAIL['stone_l']), outline=rgba(GOLD['b']), width=1)
+    d.polygon([(1160, 550), (1162, 555), (1167, 556), (1162, 557), (1160, 562), (1158, 557), (1153, 556), (1158, 555)], fill=rgba(GOLD['hl']))
+    # Y-sorted carved birch acoustic vault shell (per-pixel curved shading + acoustic timber ribs + ivy!)
+    sh_w, sh_h = 70, 44
+    shim = Image.new("RGBA", (sh_w, sh_h), (0, 0, 0, 0))
+    shpx = shim.load()
+    scx, scy = sh_w // 2, 34
+    for yy in range(4, 35):
+        for xx in range(3, sh_w - 3):
+            dx, dy = xx - scx, yy - scy
+            if dy > 0:
+                continue
+            r_o = math.hypot(dx / 30.0, dy / 28.0)
+            r_i = math.hypot(dx / 24.0, (dy + 2) / 21.0)
+            if r_o <= 1.0:
+                if r_i > 1.0:
+                    # Outer carved birch arch rim with sunlit NW bevel
+                    lit = (-dx * 0.55 - dy * 0.8) > 0
+                    shpx[xx, yy] = (*TIMBER['hl'], 255) if (lit and (xx + yy) % 2 == 0) else ((*TIMBER['l'], 255) if lit else (*TIMBER['b'], 255))
+                else:
+                    # Concave acoustic golden-oak interior with radial ribs & deep upper recess shading
+                    ang_r = math.atan2(-dy, dx)
+                    is_rib = abs(((ang_r) % (math.pi / 6.0)) - (math.pi / 12.0)) > (math.pi / 12.0 - 0.05)
+                    depth_s = max(0.0, min(1.0, -dy / 22.0))
+                    if is_rib:
+                        shpx[xx, yy] = (*TIMBER['d'], 255) if depth_s > 0.55 else (*GOLD['d'], 255)
+                    elif depth_s > 0.62:
+                        shpx[xx, yy] = (*TIMBER['dd'], 255)
+                    elif depth_s > 0.34:
+                        shpx[xx, yy] = (*GOLD['b'], 255) if (xx + yy) % 2 == 0 else (*GOLD['d'], 255)
+                    else:
+                        shpx[xx, yy] = (*GOLD['l'], 255)
+    shd = ImageDraw.Draw(shim, "RGBA")
+    # Flanking carved wooden pillars grounding the arch onto the stage
+    for px_a in (6, sh_w - 11):
+        shd.rectangle([px_a, 24, px_a + 4, 38], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+        shd.line([(px_a + 1, 25), (px_a + 1, 37)], fill=rgba(TIMBER['hl']))
+    # Gilded harp stand centered on the stage front
+    shd.line([(scx - 2, 34), (scx - 2, 26)], fill=rgba(GOLD['hl']))
+    shd.line([(scx - 2, 26), (scx + 3, 29)], fill=rgba(GOLD['l']))
+    shd.line([(scx + 3, 29), (scx - 2, 34)], fill=rgba(GOLD['b']))
+    # Draped pixel-leaf ivy garlands & golden blossoms along the shell crest
+    for ix_s, iy_s in ((8, 25), (sh_w - 10, 25), (16, 12), (sh_w - 18, 12), (scx, 6)):
+        shd.rectangle([ix_s - 3, iy_s - 2, ix_s + 3, iy_s + 2], fill=rgba(IVY['b']), outline=rgba(IVY['d']))
+        shd.point((ix_s - 1, iy_s - 1), fill=rgba(IVY['hl']))
+        shd.point((ix_s + 1, iy_s), fill=rgba((252, 228, 108)))
+    shim = eps.material_outline(shim, eps.OUT_WARM, 0.38)
+    ground.alpha_composite(shim, (1160 - scx, 518))
+    depth.add_sprite(shim, 1160 - scx, 518, base_y=556, channel="world", snow=False)
+
+    # Directional Y-sorted amphitheater benches facing the Song-Shell stage!
+    for b_ang, orient in ((34, "diag_l"), (68, "horiz"), (112, "horiz"), (146, "diag_r")):
+        bx = 1160 + int(31 * math.cos(math.radians(b_ang)))
+        by = 564 + int(23 * math.sin(math.radians(b_ang)))
+        _draw_elven_bench(bx, by, orient=orient, length=16)
 
     # 5i. Golden Orchard & Niphredil Blossom Glade (natural textured grass + weathered stone wall + mulched fruit beds!)
     # Low weathered ashlar sandstone garden wall around orchard (individual blocks + mossy caps — NO flat green fill!)
@@ -1554,20 +1749,46 @@ def build_elven_world(theme_name='glade', suffix=''):
         for fx in range(1075, 1225, 22):
             if 1132 <= fx <= 1164 and 690 <= row_y <= 718:
                 continue
-            # Dark mulched soil ring around each orchard bush
-            d.ellipse([fx - 7, row_y - 1, fx + 7, row_y + 6], fill=rgba((58, 44, 32)), outline=rgba(GRASS['dd']))
-            d.ellipse([fx - 7, row_y - 5, fx + 7, row_y + 4], fill=rgba(IVY['d']), outline=rgba(OUTL))
-            d.ellipse([fx - 6, row_y - 6, fx + 3, row_y + 2], fill=rgba(IVY['b']))
-            d.ellipse([fx - 1, row_y - 5, fx + 6, row_y + 2], fill=rgba(IVY['l']))
-            d.point((fx - 3, row_y - 5), fill=rgba(IVY['hl']))
-            fc = (252, 220, 74) if (fx + row_y) % 2 == 0 else (246, 250, 255)
-            d.rectangle([fx - 3, row_y - 2, fx - 2, row_y - 1], fill=rgba(fc))
-            d.rectangle([fx + 2, row_y - 1, fx + 3, row_y], fill=rgba(fc))
-            d.point((fx, row_y - 4), fill=rgba((255, 246, 176)))
-    # Overflowing golden-pear harvest baskets beside the orchard wall
+            # Pixel-clustered fruit bush sprite with grounded mulch shadow & Y-sorting
+            bim = Image.new("RGBA", (18, 16), (0, 0, 0, 0))
+            bpx = bim.load()
+            eps.soft_ground_shadow(bim, 2, 9, 15, 14, 70)
+            for by_i in range(2, 13):
+                for bx_i in range(2, 16):
+                    # Three overlapping organic leaf lobes
+                    d1 = math.hypot((bx_i - 6.5) / 4.6, (by_i - 7.5) / 4.0)
+                    d2 = math.hypot((bx_i - 11.2) / 4.4, (by_i - 7.8) / 3.8)
+                    d3 = math.hypot((bx_i - 8.8) / 4.2, (by_i - 5.4) / 3.6)
+                    md = min(d1, d2, d3)
+                    if md <= 1.0:
+                        lit = (by_i < 7 and bx_i < 11)
+                        if md > 0.80 and by_i > 7:
+                            bpx[bx_i, by_i] = (*IVY['d'], 255)
+                        elif lit and ((bx_i + by_i) % 2 == 0):
+                            bpx[bx_i, by_i] = (*IVY['hl'], 255)
+                        elif lit or md < 0.55:
+                            bpx[bx_i, by_i] = (*IVY['l'], 255)
+                        else:
+                            bpx[bx_i, by_i] = (*IVY['b'], 255)
+            # Golden pears & white niphredil blossoms nestled in the foliage
+            fc = (252, 218, 72) if (fx + row_y) % 2 == 0 else (244, 250, 255)
+            fc_sh = (224, 174, 48) if (fx + row_y) % 2 == 0 else (206, 224, 236)
+            for px_f, py_f in ((6, 6), (11, 7), (8, 4)):
+                bpx[px_f, py_f] = (*fc, 255)
+                bpx[px_f + 1, py_f] = (*fc, 255)
+                bpx[px_f, py_f + 1] = (*fc_sh, 255)
+            bim = eps.material_outline(bim, eps.OUT_WARM, 0.36)
+            ground.alpha_composite(bim, (fx - 9, row_y - 8))
+            depth.add_sprite(bim, fx - 9, row_y - 8, base_y=row_y + 4, channel="world", snow=False)
+    # Woven-pixel overflowing golden-pear harvest baskets beside the orchard wall
     for hbx_o, hby_o in ((1069, 738), (1083, 740), (1220, 738)):
-        d.ellipse([hbx_o - 5, hby_o - 4, hbx_o + 5, hby_o + 4], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
-        d.ellipse([hbx_o - 3, hby_o - 3, hbx_o + 3, hby_o + 1], fill=rgba((246, 206, 68)))
+        eps.soft_ground_shadow(ground, hbx_o - 6, hby_o, hbx_o + 6, hby_o + 5, 68)
+        d.rectangle([hbx_o - 5, hby_o - 2, hbx_o + 5, hby_o + 4], fill=rgba(TIMBER['b']), outline=rgba(OUTL))
+        d.line([(hbx_o - 4, hby_o), (hbx_o + 4, hby_o)], fill=rgba(TIMBER['d']))
+        d.line([(hbx_o - 4, hby_o + 2), (hbx_o + 4, hby_o + 2)], fill=rgba(TIMBER['dd']))
+        for px_p, py_p in ((hbx_o - 3, hby_o - 3), (hbx_o, hby_o - 4), (hbx_o + 2, hby_o - 3)):
+            d.rectangle([px_p, py_p, px_p + 2, py_p + 2], fill=rgba((244, 198, 56)), outline=rgba((148, 104, 26)))
+            d.point((px_p, py_p), fill=rgba((255, 242, 148)))
 
     # 5j. Village-Wide Outdoor Elven Storytelling Micro-Props!
     # Carved Elven directional signpost at the central crossroads near Bridge 2 (x=714, y=424)
@@ -1588,8 +1809,7 @@ def build_elven_world(theme_name='glade', suffix=''):
         od.line([(287, 475), (309, 475)], fill=rgba(GOLD['hl']))
     # Outdoor tea benches & firewood stacks beside Bakery, Ranger Lodge & Grand Hall terrace
     for btx, bty in ((786, 416), (986, 416), (1174, 272)):
-        d.rounded_rectangle([btx - 10, bty - 4, btx + 10, bty + 4], radius=2, fill=rgba(TIMBER['hl']), outline=rgba(OUTL))
-        d.rectangle([btx - 8, bty - 2, btx + 8, bty + 1], fill=rgba(TEAL['l']))
+        _draw_elven_bench(btx, bty, orient="horiz", length=20)
     # Stacked firewood logs & cooling bread crate by Lembas Bakery (x=378, y=724)
     for wly in (720, 724, 728):
         d.rounded_rectangle([372, wly, 386, wly + 4], radius=1, fill=rgba(TIMBER['b']), outline=rgba(OUTL))

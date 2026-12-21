@@ -21,6 +21,8 @@ Item {
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
+    property string ecoMode: "off"
+    property bool ecoActive: false
     property string currentVillage: "main"
     property bool showRoofs: false
     property bool smiteMode: false
@@ -56,7 +58,9 @@ Item {
     signal setBubbleScaleRequested(real value)
     signal setBubbleTransparencyRequested(real value)
     signal setNewsChanceRequested(real value)
+    signal setEcoModeRequested(string mode)
     signal resetDisplaySettingsRequested()
+    signal snapAspect16by9Requested()
     signal toggleCameraBarCollapsedRequested()
     signal toggleRealmBarCollapsedRequested()
     signal quitAppRequested()
@@ -190,6 +194,7 @@ Item {
     // embossed wooden-and-brass squircle key on the dedicated timber dock in fullscreen.
     component OptionBtn: Item {
         id: optBtn
+        property string iconName: ""
         property string iconText: ""
         property string tileLabel: ""
         property string badgeText: ""
@@ -204,79 +209,60 @@ Item {
         signal clicked()
         signal altClicked()
 
-        readonly property color faceTop: optBtn.isActive
-            ? Qt.lighter(optBtn.activeFill, 1.24)
-            : (optHov.containsMouse ? Qt.lighter(optBtn.hoverFill, 1.22) : Qt.lighter(optBtn.idleFill, 1.20))
-        readonly property color faceMid: optBtn.isActive
-            ? optBtn.activeFill
-            : (optHov.containsMouse ? optBtn.hoverFill : optBtn.idleFill)
-        readonly property color faceBot: optBtn.isActive
-            ? Qt.darker(optBtn.activeFill, 1.38)
-            : (optHov.containsMouse ? Qt.darker(optBtn.hoverFill, 1.38) : Qt.darker(optBtn.idleFill, 1.42))
-
         width: host.isWindowHost ? host.dockOptionW : host.pillSize
         height: host.isWindowHost ? host.dockBtnH : host.pillSize
 
-        // Grounded drop shadow beneath carved key
+        // Grounded drop shadow beneath carved wooden tile
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: optHov.pressed ? 0 : 2
             anchors.bottomMargin: optHov.pressed ? 0 : -2
-            radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (host.pillSize * 0.5)
-            color: "#6a080402"
+            radius: Math.max(4, Math.round(6 * (host.isWindowHost ? host.dockFitScale : host.cardFitScale)))
+            color: "#68080402"
         }
 
-        // Tactile 3D beveled timber/brass cap (presses down 1px on click!)
-        Rectangle {
+        // Hand-painted 4-state carved wooden tile button (9-slice scales cleanly for tall dock tiles & square card tiles)
+        BorderImage {
             id: cap
             anchors.fill: parent
             anchors.topMargin: optHov.pressed ? 1 : 0
             anchors.bottomMargin: optHov.pressed ? -1 : 0
-            radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (host.pillSize * 0.5)
-            border.width: 1
-            border.color: (optHov.containsMouse || optBtn.isActive) ? optBtn.activeBorder : optBtn.idleBorder
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: optBtn.faceTop }
-                GradientStop { position: 0.52; color: optBtn.faceMid }
-                GradientStop { position: 1.0; color: optBtn.faceBot }
-            }
-
-            // Soft top specular bevel highlight (warm brass/wood sheen)
-            Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: 2
-                height: Math.max(2, Math.round(parent.height * 0.34))
-                radius: Math.max(4, parent.radius - 2)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: optBtn.isActive ? "#48fff0cc" : "#2affebc8" }
-                    GradientStop { position: 1.0; color: "#00ffebc8" }
-                }
-            }
-
-            // Inner bottom bevel shade for carved depth
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(5, parent.radius - 1)
-                color: "transparent"
-                border.width: 1
-                border.color: optBtn.isActive ? "#38ffd896" : "#220a0502"
+            border.left: 12
+            border.right: 12
+            border.top: 12
+            border.bottom: 12
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            source: {
+                if (optHov.pressed) return Config.assetUrl("ui/btn_tile_pressed.png");
+                if (optBtn.isActive) return Config.assetUrl("ui/btn_tile_active.png");
+                if (optHov.containsMouse) return Config.assetUrl("ui/btn_tile_hover.png");
+                return Config.assetUrl("ui/btn_tile_idle.png");
             }
 
             Column {
                 anchors.centerIn: parent
-                spacing: host.dockTallTiles ? 2 : 0
+                spacing: host.dockTallTiles ? 1 : 0
+
+                CraftIcon {
+                    visible: optBtn.iconName.length > 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    iconName: optBtn.iconName
+                    width: host.isWindowHost
+                        ? Math.max(14, Math.round((host.dockTallTiles ? 20 : 18) * host.dockFitScale))
+                        : Math.max(13, Math.round(host.pillSize * 0.62))
+                    height: width
+                    opacity: optBtn.dimmed ? 0.42 : (optBtn.isActive || optHov.containsMouse ? 1.0 : 0.92)
+                }
 
                 Text {
+                    visible: optBtn.iconName.length === 0
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: optBtn.iconText
-                    color: (optHov.containsMouse || optBtn.isActive) ? "#fff8ec" : "#e4d0ba"
+                    color: (optHov.containsMouse || optBtn.isActive) ? CraftTheme.woodGoldBright : CraftTheme.woodInk
                     opacity: optBtn.dimmed ? 0.42 : 1.0
                     font.pixelSize: host.isWindowHost
-                        ? Math.max(10, Math.round(((host.dockTallTiles ? 16 : 13) + optBtn.iconBump) * host.dockFitScale))
+                        ? Math.max(10, Math.round(((host.dockTallTiles ? 15 : 13) + optBtn.iconBump) * host.dockFitScale))
                         : (host.pillFont + optBtn.iconBump)
                 }
 
@@ -284,60 +270,64 @@ Item {
                     visible: host.dockTallTiles && optBtn.tileLabel.length > 0
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: optBtn.tileLabel
-                    color: (optHov.containsMouse || optBtn.isActive) ? "#fff2df" : "#cbb49c"
-                    opacity: optBtn.dimmed ? 0.55 : 0.92
-                    font.family: Theme.font
-                    font.pixelSize: Math.max(8, Math.round(9 * host.dockFitScale))
+                    color: (optHov.containsMouse || optBtn.isActive) ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                    opacity: optBtn.dimmed ? 0.55 : 0.95
+                    font.family: CraftTheme.serifFont
+                    font.pixelSize: Math.max(8, Math.round(8.5 * host.dockFitScale))
                     font.bold: optBtn.isActive
                 }
             }
         }
 
-        // Small corner badge (e.g. "+3h" when future weather forecast is active)
-        Rectangle {
+        // Stamped crimson wax-seal corner badge (e.g. "+3h" or "!")
+        Item {
             visible: optBtn.badgeText.length > 0
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.topMargin: host.isWindowHost ? 2 : -2
-            anchors.rightMargin: host.isWindowHost ? 2 : -3
-            width: badgeLbl.implicitWidth + 5
-            height: host.isWindowHost ? 12 : 10
-            radius: height * 0.5
-            color: "#d82c5884"
-            border.width: 1
-            border.color: "#c098cef8"
+            anchors.topMargin: host.isWindowHost ? -3 : -4
+            anchors.rightMargin: host.isWindowHost ? -3 : -4
+            width: Math.max(host.isWindowHost ? 16 : 14, badgeLbl.implicitWidth + 6)
+            height: host.isWindowHost ? 16 : 14
+            z: 5
+
+            Image {
+                anchors.fill: parent
+                source: Config.assetUrl("ui/wax_seal_plain.png")
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+            }
 
             Text {
                 id: badgeLbl
                 anchors.centerIn: parent
                 text: optBtn.badgeText
-                color: "#eef8ff"
-                font.family: Theme.font
+                color: "#fff6e5"
+                font.family: CraftTheme.bodyFont
                 font.pixelSize: host.isWindowHost ? 8 : 7
                 font.bold: true
             }
         }
 
-        // Crisp hover tooltip above icon buttons in fullscreen dock
+        // Handcrafted carved tooltip above icon buttons in fullscreen dock
         Rectangle {
             visible: host.isWindowHost && optHov.containsMouse && optBtn.tileLabel.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.top
             anchors.bottomMargin: 8
-            width: tipLbl.implicitWidth + 14
-            height: 20
-            radius: 6
-            color: "#ea140e0a"
+            width: tipLbl.implicitWidth + 16
+            height: 22
+            radius: 4
+            color: "#f222150c"
             border.width: 1
-            border.color: "#88c8a274"
+            border.color: "#c89d60"
             z: 200
 
             Text {
                 id: tipLbl
                 anchors.centerIn: parent
                 text: optBtn.tileLabel
-                color: "#fff2df"
-                font.family: Theme.font
+                color: CraftTheme.woodInk
+                font.family: CraftTheme.serifFont
                 font.pixelSize: 10
                 font.bold: true
             }
@@ -417,6 +407,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -446,6 +437,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -474,6 +466,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -502,6 +495,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -531,6 +525,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -560,6 +555,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -588,6 +584,7 @@ Item {
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
             possessingVagrant: host.possessVagrant
@@ -598,9 +595,9 @@ Item {
         }
     }
 
-    // ── Option C: Dedicated Hand-Carved Timber & Hammered-Brass Fullscreen Dock ──
+    // ── Option C: Dedicated Hand-Painted Carved Walnut & Iron Fullscreen Dock ──
     // Strictly below the village viewport (sceneLoader ends at fullscreenDockBackdrop.top) — never overlaps or turns see-through!
-    Rectangle {
+    Item {
         id: fullscreenDockBackdrop
         visible: host.isWindowHost
         x: 0
@@ -611,15 +608,18 @@ Item {
 
         HoverHandler { id: dockHover }
 
-        // Rich carved dark-walnut timber plank gradient
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#3c281a" }
-            GradientStop { position: 0.14; color: "#2d1d13" }
-            GradientStop { position: 0.72; color: "#21140d" }
-            GradientStop { position: 1.0; color: "#150c07" }
+        BorderImage {
+            anchors.fill: parent
+            source: Config.assetUrl("ui/plank_walnut_9s.png")
+            border.left: 10
+            border.right: 10
+            border.top: 10
+            border.bottom: 10
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
-        // Triple-layered forged brass molding along the top seam
+        // Warm forged brass molding along the top seam separating village & timber dock
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
@@ -633,48 +633,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             height: 1
-            color: "#865e34"
-        }
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 2
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 3
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#90080402" }
-                GradientStop { position: 1.0; color: "#00080402" }
-            }
-        }
-
-        // Subtle warm bottom catch-light lip
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            color: "#28ffdcb0"
-        }
-
-        // Decorative hammered brass corner studs on left & right timber ends
-        Repeater {
-            model: [
-                { rx: 6, ry: 8 },
-                { rx: 6, ry: -12 },
-                { rx: -10, ry: 8 },
-                { rx: -10, ry: -12 }
-            ]
-            delegate: Rectangle {
-                required property var modelData
-                x: modelData.rx >= 0 ? modelData.rx : (fullscreenDockBackdrop.width + modelData.rx)
-                y: modelData.ry >= 0 ? modelData.ry : (fullscreenDockBackdrop.height + modelData.ry)
-                width: 4
-                height: 4
-                radius: 2
-                color: "#c8a064"
-                border.width: 1
-                border.color: "#52361c"
-            }
+            color: "#6b4724"
         }
 
         // Absorb stray clicks on the timber bar
@@ -699,33 +658,18 @@ Item {
         return Math.max(minX, Math.min(maxX, idealX));
     }
 
-    // Recessed carved dark-oak & brass tray framing the center controls + weather badge in fullscreen
+    // Recessed carved dark-oak trough framing the center controls + weather plaque in fullscreen
     Rectangle {
         visible: host.isWindowHost
         x: host.midStartX - Math.round(8 * host.dockFitScale)
         y: host.dockTopY + (host.fullscreenDockHeight - height) * 0.5 + 1
         width: host.midTotalW + Math.round(16 * host.dockFitScale)
         height: host.dockBtnH + Math.round(10 * host.dockFitScale)
-        radius: Math.max(9, Math.round(13 * host.dockFitScale))
+        radius: Math.max(6, Math.round(8 * host.dockFitScale))
+        color: "#620e0704"
         border.width: 1
-        border.color: "#866038"
+        border.color: "#78865e36"
         z: 103
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#150c07" }
-            GradientStop { position: 0.35; color: "#1f130c" }
-            GradientStop { position: 1.0; color: "#2b1c12" }
-        }
-
-        // Recessed top inner shadow + warm bottom bevel highlight
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: Math.max(8, parent.radius - 1)
-            color: "transparent"
-            border.width: 1
-            border.color: "#34ffdfb4"
-        }
     }
 
     // ── Unified Options Row (ALL Villages, EXACT Order!) ──
@@ -748,7 +692,7 @@ Item {
 
         // 1. Pause / Play
         OptionBtn {
-            iconText: (host.powerService && host.powerService.running) ? "⏸" : "▶"
+            iconName: (host.powerService && host.powerService.running) ? "pause" : "play"
             tileLabel: (host.powerService && host.powerService.running) ? "Pause" : "Play"
             isActive: !(host.powerService && host.powerService.running)
             onClicked: if (host.powerService) host.powerService.toggleRunning()
@@ -756,24 +700,22 @@ Item {
 
         // 2. Reload Village (Left-click = instant in-process reload; Right/Shift-click = full QML/shell reload)
         OptionBtn {
-            iconText: "↻"
+            iconName: "reload"
             tileLabel: "Reload"
-            iconBump: 1
             onClicked: host.reloadWidgetRequested()
             onAltClicked: host.hardReloadWidgetRequested()
         }
 
         // 3. Fullscreen / Collapse Window
         OptionBtn {
-            iconText: host.isWindowHost ? "🗗" : "⛶"
+            iconName: "expand"
             tileLabel: host.isWindowHost ? "Widget" : "Full"
-            iconBump: 1
             onClicked: host.toggleWindowedRequested()
         }
 
         // 4. Villagers Roster Modal
         OptionBtn {
-            iconText: "👥"
+            iconName: "villagers"
             tileLabel: "Folk"
             isActive: villagersModal.open
             onClicked: {
@@ -784,24 +726,20 @@ Item {
             }
         }
 
-        // 5. Speech Bubbles Toggle
+        // 5. Speech Bubbles Toggle (default ON = idle; checked when muted/OFF)
         OptionBtn {
-            iconText: "💬"
-            tileLabel: "Speech"
-            isActive: host.showBubbles
-            activeFill: host.isWindowHost ? "#76261b13" : "#78140e0a"
-            activeBorder: host.isWindowHost ? "#88c8a274" : "#55d4af7e"
+            iconName: "scroll"
+            tileLabel: host.showBubbles ? "Speech" : "Muted"
+            isActive: !host.showBubbles
             dimmed: !host.showBubbles
             onClicked: host.toggleBubblesRequested()
         }
 
         // 6. Possess Guide/Vagrant
         OptionBtn {
-            iconText: "🎮"
+            iconName: "boots"
             tileLabel: "Walk"
             isActive: host.possessVagrant
-            activeFill: "#94285436"
-            activeBorder: "#a888e296"
             onClicked: host.togglePossessRequested()
         }
 
@@ -809,12 +747,10 @@ Item {
         OptionBtn {
             id: weatherOptionBtn
             visible: !host.isWindowHost
-            iconText: host.activeWeatherGlyph
+            iconName: "weather"
             tileLabel: host.activeWeatherOffset > 0 ? ("+" + host.activeWeatherOffset + "h") : "Weather"
             badgeText: (!host.dockTallTiles && host.activeWeatherOffset > 0) ? ("+" + host.activeWeatherOffset) : ""
             isActive: host.weatherPopupOpen || host.activeWeatherOffset > 0 || !!(host.weatherService && host.weatherService.forceSnow)
-            activeFill: "#8c284c6e"
-            activeBorder: "#a898cef8"
             onClicked: {
                 host.settingsPopupOpen = false;
                 host.updatePopupOpen = false;
@@ -825,7 +761,7 @@ Item {
         // 8. Roofs Cutaway Toggle (hidden for underground realms)
         OptionBtn {
             visible: !host.realmMeta.isUnderground
-            iconText: "🏠"
+            iconName: "cottage"
             tileLabel: "Roofs"
             isActive: host.showRoofs
             onClicked: host.toggleRoofsRequested()
@@ -833,18 +769,16 @@ Item {
 
         // 8b. Smite Toggle (throw lightning, start fires, trigger bucket brigade & 60s repairs!)
         OptionBtn {
-            iconText: "⚡"
+            iconName: "lightning"
             tileLabel: "Smite"
             isActive: host.smiteMode
-            activeFill: "#8c2b4a78"
-            activeBorder: "#c890d8ff"
             onClicked: host.smiteMode = !host.smiteMode
         }
 
         // 9. Village-Specific Buttons (Mountain Interior Cutaway in 5th village — Kragdûr)
         OptionBtn {
             visible: !!host.realmMeta.hasMineCutaway
-            iconText: "⛰"
+            iconName: "pickaxe"
             tileLabel: "Mines"
             isActive: host.showMineInterior
             onClicked: host.toggleMineInteriorRequested()
@@ -853,13 +787,10 @@ Item {
         // 10. Concise Settings (UI Size, Transparency, Bubbles, Zoom, Shade, Update, Quit)
         OptionBtn {
             id: settingsOptionBtn
-            iconText: "⚙"
+            iconName: "gear"
             tileLabel: "Settings"
             badgeText: (host._host && host._host.updateAvailable) ? "!" : ""
-            iconBump: 1
             isActive: host.settingsPopupOpen || host.updatePopupOpen
-            activeFill: "#8c4a3420"
-            activeBorder: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#c8e4c288"
             onClicked: {
                 host.weatherPopupOpen = false;
                 host.updatePopupOpen = false;
@@ -868,8 +799,8 @@ Item {
         }
     }
 
-    // ── Weather Badge (Carved Brass-Rimmed Sky Plaque in Both Card & Fullscreen!) ──
-    Rectangle {
+    // ── Weather Badge (Hand-Painted Carved Wood Sky Plaque in Both Card & Fullscreen!) ──
+    Item {
         id: weatherBadge
         x: host.isWindowHost
             ? (optionsRow.x + optionsRow.width + host.dockGap)
@@ -883,57 +814,36 @@ Item {
             : ((wbHov.containsMouse || host.weatherPopupOpen) ? Math.max(host.hudBaseOpacity, 0.96) : host.hudBaseOpacity)
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         width: host.isWindowHost
-            ? Math.max(Math.round((host.dockTallTiles ? 82 : 64) * host.dockFitScale), weatherBadgeCol.implicitWidth + Math.round((host.dockTallTiles ? 18 : 16) * host.dockFitScale))
-            : (weatherBadgeCol.implicitWidth + Math.round(16 * host.cardFitScale))
+            ? Math.max(Math.round((host.dockTallTiles ? 86 : 68) * host.dockFitScale), weatherBadgeCol.implicitWidth + Math.round((host.dockTallTiles ? 20 : 18) * host.dockFitScale))
+            : (weatherBadgeCol.implicitWidth + Math.round(18 * host.cardFitScale))
         height: host.isWindowHost ? host.dockBtnH : host.cardBarH
-        radius: host.isWindowHost ? Math.max(7, Math.round(9 * host.dockFitScale)) : (height * 0.5)
-        border.width: 1
-        border.color: (wbHov.containsMouse || host.weatherPopupOpen || host.activeWeatherOffset > 0)
-            ? "#b498cef8"
-            : (host.isWindowHost ? "#8c663e" : "#70845e3c")
 
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#3b5f84" : (host.isWindowHost ? "#483121" : "#cc322217")
-            }
-            GradientStop {
-                position: 0.55
-                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#274464" : (host.isWindowHost ? "#312015" : "#cc20150e")
-            }
-            GradientStop {
-                position: 1.0
-                color: (wbHov.containsMouse || host.weatherPopupOpen) ? "#1a2f46" : (host.isWindowHost ? "#20140d" : "#cc150d08")
-            }
-        }
-
-        // Top specular bevel highlight
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 2
-            height: Math.max(2, Math.round(parent.height * 0.34))
-            radius: Math.max(3, parent.radius - 2)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#2effebc8" }
-                GradientStop { position: 1.0; color: "#00ffebc8" }
-            }
+        BorderImage {
+            anchors.fill: parent
+            border.left: 12
+            border.right: 12
+            border.top: 10
+            border.bottom: 10
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            source: (host.weatherPopupOpen || host.activeWeatherOffset > 0)
+                ? Config.assetUrl("ui/btn_tile_active.png")
+                : (wbHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
         }
 
         Column {
             id: weatherBadgeCol
             anchors.centerIn: parent
-            spacing: host.dockTallTiles ? 2 : 0
+            spacing: host.dockTallTiles ? 1 : 0
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: host.realmMeta.isUnderground
-                    ? (host.dockTallTiles ? "🕯️ Dry" : "🕯️ Underground · Dry")
+                    ? (host.dockTallTiles ? "Underground" : "Underground · Dry")
                     : (host.weatherService ? host.weatherService.weatherBadge : "")
-                color: "#efe0ce"
-                font.family: Theme.font
-                font.pixelSize: host.isWindowHost ? Math.max(8, Math.round((host.dockTallTiles ? 12 : 10) * host.dockFitScale)) : host.cardBadgeFont
+                color: CraftTheme.woodInk
+                font.family: CraftTheme.serifFont
+                font.pixelSize: host.isWindowHost ? Math.max(8, Math.round((host.dockTallTiles ? 11.5 : 10) * host.dockFitScale)) : host.cardBadgeFont
                 font.bold: true
             }
 
@@ -941,10 +851,10 @@ Item {
                 visible: host.dockTallTiles
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: host.realmMeta.isUnderground
-                    ? "Underground"
+                    ? "Dry"
                     : (host.weatherService ? host.weatherService.activeForecastTimeLabel : "Now")
-                color: host.activeWeatherOffset > 0 ? "#a8d8ff" : "#bfa88e"
-                font.family: Theme.font
+                color: host.activeWeatherOffset > 0 ? CraftTheme.woodGoldBright : CraftTheme.woodInkDim
+                font.family: CraftTheme.bodyFont
                 font.pixelSize: Math.max(7, Math.round(8 * host.dockFitScale))
                 font.bold: host.activeWeatherOffset > 0
             }
@@ -963,8 +873,8 @@ Item {
         }
     }
 
-    // ── Basic 5 Camera Options (Carved Oak & Brass Recessed Plaque, Minimizable!) ──
-    Rectangle {
+    // ── Basic 5 Camera Options (Carved Walnut & Iron Side Tray, Minimizable!) ──
+    Item {
         id: districtBar
         x: host.isWindowHost ? host.dockPadX : host.hudMargin
         y: host.isWindowHost
@@ -978,27 +888,19 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         width: host.cameraBarCollapsed
             ? (host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : (host.cardBarH + Math.round(8 * host.cardFitScale)))
-            : (host.isWindowHost ? (districtRow.implicitWidth + Math.round(12 * host.dockFitScale)) : (districtRow.implicitWidth + Math.round(12 * host.cardFitScale)))
+            : (host.isWindowHost ? (districtRow.implicitWidth + Math.round(14 * host.dockFitScale)) : (districtRow.implicitWidth + Math.round(14 * host.cardFitScale)))
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         height: host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : host.cardBarH
-        radius: host.isWindowHost ? Math.max(9, Math.round(13 * host.dockFitScale)) : (height * 0.5)
-        border.width: 1
-        border.color: host.isWindowHost ? "#866038" : "#68845e3c"
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: host.isWindowHost ? "#150c07" : "#cc281b12" }
-            GradientStop { position: 0.5; color: host.isWindowHost ? "#20140d" : "#cc1d130d" }
-            GradientStop { position: 1.0; color: host.isWindowHost ? "#2b1c12" : "#cc140c08" }
-        }
-
-        // Subtle warm inner bevel trim
-        Rectangle {
+        BorderImage {
             anchors.fill: parent
-            anchors.margins: 1
-            radius: Math.max(6, parent.radius - 1)
-            color: "transparent"
-            border.width: 1
-            border.color: host.isWindowHost ? "#2effdfb4" : "#22ffdfb4"
+            source: Config.assetUrl("ui/plank_walnut_9s.png")
+            border.left: 10
+            border.right: 10
+            border.top: 10
+            border.bottom: 10
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
         HoverHandler { id: districtHover }
@@ -1009,27 +911,38 @@ Item {
             anchors.left: parent.left
             anchors.leftMargin: host.cameraBarCollapsed
                 ? Math.round((districtBar.width - districtToggleBtn.width) * 0.5)
-                : (host.isWindowHost ? Math.round(5 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
+                : (host.isWindowHost ? Math.round(6 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
             spacing: host.isWindowHost ? Math.max(2, Math.round(3 * host.dockFitScale)) : Math.max(2, Math.round(4 * host.cardFitScale))
 
             // Corner collapse / expand toggle (stays in the exact same bottom-left spot!)
-            Rectangle {
+            Item {
                 id: districtToggleBtn
                 width: host.isWindowHost
                     ? (host.cameraBarCollapsed ? host.dockBtnH : Math.max(18, Math.round(22 * host.dockFitScale)))
                     : (host.cameraBarCollapsed ? (host.cardChipH + Math.round(8 * host.cardFitScale)) : Math.max(13, Math.round(15 * host.cardFitScale)))
                 height: host.isWindowHost ? host.dockBtnH : host.cardChipH
-                radius: host.isWindowHost ? 8 : (height * 0.5)
-                color: dtHov.containsMouse ? (host.isWindowHost ? "#7034251a" : "#55845e3c") : "transparent"
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 4
+                    color: dtHov.containsMouse ? "#558a5e36" : "transparent"
+                }
+
+                CraftIcon {
+                    visible: host.cameraBarCollapsed
+                    anchors.centerIn: parent
+                    iconName: "compass"
+                    width: Math.max(13, Math.round(parent.height * 0.68))
+                    height: width
+                }
 
                 Text {
+                    visible: !host.cameraBarCollapsed
                     anchors.centerIn: parent
-                    text: host.cameraBarCollapsed ? "🧭" : "‹"
-                    color: dtHov.containsMouse ? "#fff6e8" : "#cbb49c"
-                    font.family: Theme.font
-                    font.pixelSize: host.cameraBarCollapsed
-                        ? (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : host.pillFont)
-                        : (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : Math.max(8, Math.round(10 * host.cardFitScale)))
+                    text: "‹"
+                    color: dtHov.containsMouse ? CraftTheme.woodGoldBright : CraftTheme.woodInkDim
+                    font.family: CraftTheme.displayFont
+                    font.pixelSize: host.isWindowHost ? Math.max(11, Math.round(14 * host.dockFitScale)) : Math.max(9, Math.round(11 * host.cardFitScale))
                     font.bold: true
                 }
 
@@ -1044,7 +957,7 @@ Item {
 
             Repeater {
                 model: host.cameraBarCollapsed ? [] : host.realmMeta.districts
-                delegate: Rectangle {
+                delegate: Item {
                     required property var modelData
                     readonly property real targetCx: host.activeScene ? Math.min(modelData.cx, host.activeScene.maxCamX) : modelData.cx
                     readonly property real targetCy: host.activeScene ? Math.min(modelData.cy, host.activeScene.maxCamY) : modelData.cy
@@ -1056,32 +969,27 @@ Item {
                                 && Math.abs(host.activeScene.cameraY - targetCy) < 90))
                         : false
 
-                    width: host.isWindowHost ? (dLbl.implicitWidth + Math.round(12 * host.dockFitScale)) : (dLbl.implicitWidth + Math.round(8 * host.cardFitScale))
+                    width: host.isWindowHost ? (dLbl.implicitWidth + Math.round(14 * host.dockFitScale)) : (dLbl.implicitWidth + Math.round(10 * host.cardFitScale))
                     height: host.isWindowHost ? host.dockBtnH : host.cardChipH
-                    radius: host.isWindowHost ? Math.max(6, Math.round(8 * host.dockFitScale)) : (height * 0.5)
-                    border.width: isActive ? 1 : 0
-                    border.color: "#f0cc8c"
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0.0
-                            color: isActive ? "#a87436" : (dHov.containsMouse ? "#5a3d26" : "transparent")
-                        }
-                        GradientStop {
-                            position: 1.0
-                            color: isActive ? "#6e461c" : (dHov.containsMouse ? "#382416" : "transparent")
-                        }
+
+                    BorderImage {
+                        visible: isActive || dHov.containsMouse
+                        anchors.fill: parent
+                        border.left: 8; border.right: 8; border.top: 8; border.bottom: 8
+                        source: isActive ? Config.assetUrl("ui/btn_tile_active.png") : Config.assetUrl("ui/btn_tile_hover.png")
+                        opacity: isActive ? 1.0 : 0.72
                     }
 
                     Column {
                         anchors.centerIn: parent
-                        spacing: host.dockTallTiles ? 2 : 0
+                        spacing: host.dockTallTiles ? 1 : 0
 
                         Text {
                             visible: host.dockTallTiles
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.icon || ""
-                            color: isActive ? "#fff6e8" : "#d8c4ae"
-                            font.pixelSize: Math.max(10, Math.round(13 * host.dockFitScale))
+                            color: isActive ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.pixelSize: Math.max(10, Math.round(12 * host.dockFitScale))
                             font.bold: isActive
                         }
 
@@ -1089,8 +997,8 @@ Item {
                             id: dLbl
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.label
-                            color: isActive ? "#fff2df" : "#cbb49c"
-                            font.family: Theme.font
+                            color: isActive ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
                             font.pixelSize: host.isWindowHost ? Math.max(8, Math.round(10 * host.dockFitScale)) : host.cardBarFont
                             font.bold: isActive
                         }
@@ -1112,8 +1020,8 @@ Item {
         }
     }
 
-    // ── Village / Realm Switcher (Carved Oak & Brass Recessed Plaque, Minimizable!) ──
-    Rectangle {
+    // ── Village / Realm Switcher (Carved Walnut & Iron Side Tray, Minimizable!) ──
+    Item {
         id: realmBar
         x: host.width - width - (host.isWindowHost ? host.dockPadX : host.hudMargin)
         y: host.isWindowHost
@@ -1127,27 +1035,19 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         width: host.realmBarCollapsed
             ? (host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : (host.cardBarH + Math.round(8 * host.cardFitScale)))
-            : (host.isWindowHost ? (realmRow.implicitWidth + Math.round(12 * host.dockFitScale)) : (realmRow.implicitWidth + Math.round(12 * host.cardFitScale)))
+            : (host.isWindowHost ? (realmRow.implicitWidth + Math.round(14 * host.dockFitScale)) : (realmRow.implicitWidth + Math.round(14 * host.cardFitScale)))
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         height: host.isWindowHost ? (host.dockBtnH + Math.round(10 * host.dockFitScale)) : host.cardBarH
-        radius: host.isWindowHost ? Math.max(9, Math.round(13 * host.dockFitScale)) : (height * 0.5)
-        border.width: 1
-        border.color: host.isWindowHost ? "#866038" : "#68845e3c"
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: host.isWindowHost ? "#150c07" : "#cc281b12" }
-            GradientStop { position: 0.5; color: host.isWindowHost ? "#20140d" : "#cc1d130d" }
-            GradientStop { position: 1.0; color: host.isWindowHost ? "#2b1c12" : "#cc140c08" }
-        }
-
-        // Subtle warm inner bevel trim
-        Rectangle {
+        BorderImage {
             anchors.fill: parent
-            anchors.margins: 1
-            radius: Math.max(6, parent.radius - 1)
-            color: "transparent"
-            border.width: 1
-            border.color: host.isWindowHost ? "#2effdfb4" : "#22ffdfb4"
+            source: Config.assetUrl("ui/plank_walnut_9s.png")
+            border.left: 10
+            border.right: 10
+            border.top: 10
+            border.bottom: 10
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
         HoverHandler { id: realmHover }
@@ -1158,12 +1058,12 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: host.realmBarCollapsed
                 ? Math.round((realmBar.width - realmToggleBtn.width) * 0.5)
-                : (host.isWindowHost ? Math.round(5 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
+                : (host.isWindowHost ? Math.round(6 * host.dockFitScale) : Math.round(6 * host.cardFitScale))
             spacing: host.isWindowHost ? Math.max(2, Math.round(3 * host.dockFitScale)) : Math.max(2, Math.round(4 * host.cardFitScale))
 
             Repeater {
                 model: host.realmBarCollapsed ? [] : Config.REALMS
-                delegate: Rectangle {
+                delegate: Item {
                     required property var modelData
                     readonly property bool isActive: host.currentVillage === modelData.id
                     readonly property string shortLabel: modelData.id === "undercanopy" ? "Canopy"
@@ -1171,28 +1071,23 @@ Item {
                         : (modelData.id === "mrglmire" ? "Cove"
                         : (modelData.id === "main" ? "Village" : modelData.label)))
 
-                    width: rLbl.implicitWidth + (host.isWindowHost ? Math.round(12 * host.dockFitScale) : Math.round(8 * host.cardFitScale))
+                    width: rLbl.implicitWidth + (host.isWindowHost ? Math.round(14 * host.dockFitScale) : Math.round(10 * host.cardFitScale))
                     height: host.isWindowHost ? host.dockBtnH : host.cardChipH
-                    radius: host.isWindowHost ? Math.max(6, Math.round(8 * host.dockFitScale)) : (height * 0.5)
-                    border.width: isActive ? 1 : 0
-                    border.color: "#f0cc8c"
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0.0
-                            color: isActive ? "#a87436" : (rHov.containsMouse ? "#5a3d26" : "transparent")
-                        }
-                        GradientStop {
-                            position: 1.0
-                            color: isActive ? "#6e461c" : (rHov.containsMouse ? "#382416" : "transparent")
-                        }
+
+                    BorderImage {
+                        visible: isActive || rHov.containsMouse
+                        anchors.fill: parent
+                        border.left: 8; border.right: 8; border.top: 8; border.bottom: 8
+                        source: isActive ? Config.assetUrl("ui/btn_tile_active.png") : Config.assetUrl("ui/btn_tile_hover.png")
+                        opacity: isActive ? 1.0 : 0.72
                     }
 
                     Text {
                         id: rLbl
                         anchors.centerIn: parent
                         text: ((host.isWindowHost && host.dockCompactRealmLabels) || (!host.isWindowHost && host.width < 680)) ? shortLabel : modelData.label
-                        color: isActive ? "#fff2df" : "#cbb49c"
-                        font.family: Theme.font
+                        color: isActive ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                        font.family: CraftTheme.serifFont
                         font.pixelSize: host.isWindowHost ? Math.max(8, Math.round(10.5 * host.dockFitScale)) : host.cardBarFont
                         font.bold: isActive
                     }
@@ -1208,23 +1103,34 @@ Item {
             }
 
             // Corner collapse / expand toggle (stays in the exact same bottom-right spot!)
-            Rectangle {
+            Item {
                 id: realmToggleBtn
                 width: host.isWindowHost
                     ? (host.realmBarCollapsed ? host.dockBtnH : Math.max(18, Math.round(22 * host.dockFitScale)))
                     : (host.realmBarCollapsed ? (host.cardChipH + Math.round(8 * host.cardFitScale)) : Math.max(13, Math.round(15 * host.cardFitScale)))
                 height: host.isWindowHost ? host.dockBtnH : host.cardChipH
-                radius: host.isWindowHost ? 8 : (height * 0.5)
-                color: rtHov.containsMouse ? (host.isWindowHost ? "#7034251a" : "#55845e3c") : "transparent"
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 4
+                    color: rtHov.containsMouse ? "#558a5e36" : "transparent"
+                }
+
+                CraftIcon {
+                    visible: host.realmBarCollapsed
+                    anchors.centerIn: parent
+                    iconName: "map"
+                    width: Math.max(13, Math.round(parent.height * 0.68))
+                    height: width
+                }
 
                 Text {
+                    visible: !host.realmBarCollapsed
                     anchors.centerIn: parent
-                    text: host.realmBarCollapsed ? "🗺" : "›"
-                    color: rtHov.containsMouse ? "#fff6e8" : "#cbb49c"
-                    font.family: Theme.font
-                    font.pixelSize: host.realmBarCollapsed
-                        ? (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : host.pillFont)
-                        : (host.isWindowHost ? Math.max(10, Math.round(13 * host.dockFitScale)) : Math.max(8, Math.round(10 * host.cardFitScale)))
+                    text: "›"
+                    color: rtHov.containsMouse ? CraftTheme.woodGoldBright : CraftTheme.woodInkDim
+                    font.family: CraftTheme.displayFont
+                    font.pixelSize: host.isWindowHost ? Math.max(11, Math.round(14 * host.dockFitScale)) : Math.max(9, Math.round(11 * host.cardFitScale))
                     font.bold: true
                 }
 
@@ -1251,31 +1157,34 @@ Item {
         }
     }
 
-    // ── Weather Forecast Slider Popup (Current Time to +8 Hours in 1-Hour Increments) ──
-    Rectangle {
+    // ── Weather Forecast Slider Popup (Carved Walnut & Iron Tray) ──
+    Item {
         id: weatherPopup
         visible: host.weatherPopupOpen
         z: 150
         opacity: host.popupOpacity
-        width: host.isWindowHost ? 356 : Math.min(308, host.width - 16)
-        height: weatherPopupCol.implicitHeight + 22
+        width: host.isWindowHost ? 392 : Math.min(340, host.width - 16)
+        height: weatherPopupCol.implicitHeight + 48
         transformOrigin: Item.TopLeft
         scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
-        radius: 12
-        border.width: 1
-        border.color: "#b48850"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f4332217" }
-            GradientStop { position: 0.45; color: "#f423160f" }
-            GradientStop { position: 1.0; color: "#f6170e09" }
-        }
+
         Rectangle {
             anchors.fill: parent
+            anchors.topMargin: 4
             anchors.margins: 2
-            radius: 10
-            color: "transparent"
-            border.width: 1
-            border.color: "#36ffdfb4"
+            radius: 8
+            color: "#66080402"
+        }
+
+        BorderImage {
+            anchors.fill: parent
+            source: Config.assetUrl("ui/frame_walnut_iron_9s.png")
+            border.left: 30
+            border.right: 30
+            border.top: 30
+            border.bottom: 30
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
         // Anchor right above the fullscreen bottom dock, or below the compact top bar in card mode
@@ -1295,15 +1204,26 @@ Item {
         // Prevent clicks inside popup from closing it
         MouseArea { anchors.fill: parent }
 
+        CraftWaxSealButton {
+            z: 10
+            variant: "close"
+            uiScale: 0.78
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: -5
+            anchors.rightMargin: -5
+            onClicked: host.weatherPopupOpen = false
+        }
+
         Column {
             id: weatherPopupCol
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 11
+            anchors.margins: 24
             spacing: 9
 
-            // Header: Current / Forecasted Condition + Time Offset + Close
+            // Header: Current / Forecasted Condition + Time Offset
             Item {
                 width: parent.width
                 height: 22
@@ -1313,58 +1233,45 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
-                    Text {
+                    CraftIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: host.activeWeatherGlyph
-                        color: "#fff2df"
-                        font.pixelSize: 15
+                        iconName: "weather"
+                        width: 18
+                        height: 18
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: host.weatherService
                             ? (host.weatherService.currentCondition + " · " + host.weatherService.currentTemp
-                               + (host.weatherService.activePrecipProb > 0 ? (" · 💧" + host.weatherService.activePrecipProb + "%") : ""))
+                               + (host.weatherService.activePrecipProb > 0 ? (" · " + host.weatherService.activePrecipProb + "% precip") : ""))
                             : "Weather Forecast"
-                        color: "#fff2df"
-                        font.family: Theme.font
+                        color: CraftTheme.woodInk
+                        font.family: CraftTheme.bodyFont
                         font.pixelSize: 11
                         font.bold: true
                     }
                 }
 
-                Row {
+                Rectangle {
                     anchors.right: parent.right
+                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    width: timeChipLbl.implicitWidth + 12
+                    height: 18
+                    radius: 4
+                    color: host.activeWeatherOffset > 0 ? "#66365c7e" : "#44140b06"
+                    border.width: 1
+                    border.color: host.activeWeatherOffset > 0 ? "#b098cef8" : "#78866038"
 
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: timeChipLbl.implicitWidth + 10
-                        height: 18
-                        radius: 9
-                        color: host.activeWeatherOffset > 0 ? "#88284c6e" : "#44845e3c"
-                        border.width: 1
-                        border.color: host.activeWeatherOffset > 0 ? "#9098cef8" : "#60845e3c"
-
-                        Text {
-                            id: timeChipLbl
-                            anchors.centerIn: parent
-                            text: host.weatherService ? host.weatherService.activeForecastTimeLabel : "Now"
-                            color: host.activeWeatherOffset > 0 ? "#e8f6ff" : "#efe0ce"
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.bold: true
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 18; height: 18; radius: 9
-                        color: wpCloseHov.containsMouse ? "#88844236" : "#44302218"
-                        border.width: 1; border.color: "#55845e3c"
-                        Text { anchors.centerIn: parent; text: "✕"; color: "#e6d2bc"; font.pixelSize: 9; font.bold: true }
-                        MouseArea { id: wpCloseHov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: host.weatherPopupOpen = false }
+                    Text {
+                        id: timeChipLbl
+                        anchors.centerIn: parent
+                        text: host.weatherService ? host.weatherService.activeForecastTimeLabel : "Now"
+                        color: host.activeWeatherOffset > 0 ? "#e8f6ff" : CraftTheme.woodGold
+                        font.family: CraftTheme.serifFont
+                        font.pixelSize: 9
+                        font.bold: true
                     }
                 }
             }
@@ -1389,7 +1296,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: slot ? slot.glyph : "·"
-                            color: selected ? "#fff6e5" : "#d8c4ae"
+                            color: selected ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
                             font.pixelSize: selected ? 13 : 10
                             opacity: selected ? 1.0 : 0.78
                         }
@@ -1403,290 +1310,181 @@ Item {
                 }
             }
 
-            // Interactive 0h..+8h Discrete 1-Hour Slider
+            // Interactive 0h..+8h Carved Wood Forecast Slider
             Item {
                 id: sliderArea
                 width: parent.width
                 height: 36
 
-                readonly property real padX: 12
-                readonly property real trackW: Math.max(1, width - padX * 2)
-                readonly property real frac: host.activeWeatherOffset / 8.0
-
-                function updateFromX(mx) {
-                    if (!host.weatherService) return;
-                    var f = Math.max(0.0, Math.min(1.0, (mx - padX) / trackW));
-                    host.weatherService.setForecastOffset(Math.round(f * 8));
+                CraftWoodSlider {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    from: 0
+                    to: 8
+                    stepSize: 1
+                    value: host.activeWeatherOffset
+                    uiScale: 0.95
+                    onMoved: function(newVal) {
+                        if (host.weatherService) host.weatherService.setForecastOffset(Math.round(newVal));
+                    }
                 }
 
-                // Track background
-                Rectangle {
-                    x: sliderArea.padX
-                    y: 9
-                    width: sliderArea.trackW
-                    height: 4
-                    radius: 2
-                    color: "#55503e30"
-                }
-
-                // Active filled track
-                Rectangle {
-                    x: sliderArea.padX
-                    y: 9
-                    width: Math.round(sliderArea.trackW * sliderArea.frac)
-                    height: 4
-                    radius: 2
-                    color: "#c898cef8"
-                }
-
-                // 9 Discrete Hour Ticks & Labels (Now, +1 .. +8)
+                // 9 Discrete Hour Labels (Now, +1h .. +8h)
                 Repeater {
                     model: 9
                     delegate: Item {
                         required property int index
                         readonly property bool selected: host.activeWeatherOffset === index
-                        readonly property bool passed: index <= host.activeWeatherOffset
-                        x: Math.round(sliderArea.padX + sliderArea.trackW * (index / 8.0)) - 14
-                        y: 0
+                        x: Math.round(9 + (sliderArea.width - 18) * (index / 8.0)) - 14
+                        y: 22
                         width: 28
-                        height: 36
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 7
-                            width: selected ? 10 : 6
-                            height: selected ? 10 : 6
-                            radius: width * 0.5
-                            color: selected ? "#fff4dc" : (passed ? "#98cef8" : "#70845e3c")
-                            border.width: selected ? 2 : 0
-                            border.color: "#4a8ac8"
-                        }
+                        height: 14
 
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 21
+                            anchors.centerIn: parent
                             text: index === 0 ? "Now" : ("+" + index + "h")
-                            color: selected ? "#fff2df" : "#a8927c"
-                            font.family: Theme.font
+                            color: selected ? CraftTheme.woodGoldBright : CraftTheme.woodInkDim
+                            font.family: CraftTheme.serifFont
                             font.pixelSize: 8
                             font.bold: selected
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (host.weatherService) host.weatherService.setForecastOffset(index)
+                        }
                     }
-                }
-
-                // Draggable thumb highlight
-                Rectangle {
-                    x: Math.round(sliderArea.padX + sliderArea.trackW * sliderArea.frac) - 7
-                    y: 4
-                    width: 14
-                    height: 14
-                    radius: 7
-                    color: "#fff6e5"
-                    border.width: 2
-                    border.color: "#76b8f2"
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: function(mouse) { sliderArea.updateFromX(mouse.x); }
-                    onPositionChanged: function(mouse) { if (pressed) sliderArea.updateFromX(mouse.x); }
                 }
             }
 
             // Footer: Reset to Now + Force Snow override (+ underground note if applicable)
             Item {
                 width: parent.width
-                height: 22
+                height: 28
 
-                Rectangle {
+                CraftActionButton {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: nowBtnLbl.implicitWidth + 14
-                    height: 20
-                    radius: 10
-                    color: host.activeWeatherOffset > 0
-                        ? (nowHov.containsMouse ? "#98845e3c" : "#68845e3c")
-                        : "#3030241a"
-                    border.width: 1
-                    border.color: host.activeWeatherOffset > 0 ? "#a0d4af7e" : "#30845e3c"
-
-                    Text {
-                        id: nowBtnLbl
-                        anchors.centerIn: parent
-                        text: "↺ Current Time"
-                        color: host.activeWeatherOffset > 0 ? "#fff2df" : "#8c7a68"
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                        font.bold: host.activeWeatherOffset > 0
-                    }
-
-                    MouseArea {
-                        id: nowHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host.weatherService) host.weatherService.setForecastOffset(0)
-                    }
+                    text: "Current Time"
+                    uiScale: 0.92
+                    minWidth: 112
+                    enabled: host.activeWeatherOffset > 0
+                    onClicked: if (host.weatherService) host.weatherService.setForecastOffset(0)
                 }
 
-                Rectangle {
+                CraftActionButton {
                     visible: !host.realmMeta.isUnderground
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: snowToggleLbl.implicitWidth + 14
-                    height: 20
-                    radius: 10
-                    color: (host.weatherService && host.weatherService.forceSnow)
-                        ? "#90284c6e"
-                        : (snowHov.containsMouse ? "#60284c6e" : "#401e1610")
-                    border.width: 1
-                    border.color: (host.weatherService && host.weatherService.forceSnow) ? "#9098cef8" : "#45845e3c"
-
-                    Text {
-                        id: snowToggleLbl
-                        anchors.centerIn: parent
-                        text: "❄ Force Snow"
-                        color: (host.weatherService && host.weatherService.forceSnow) ? "#eaf6ff" : "#b8c8d8"
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                        font.bold: !!(host.weatherService && host.weatherService.forceSnow)
-                    }
-
-                    MouseArea {
-                        id: snowHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host.weatherService) host.weatherService.forceSnow = !host.weatherService.forceSnow
-                    }
+                    text: (host.weatherService && host.weatherService.forceSnow) ? "Snow: On" : "Force Snow"
+                    uiScale: 0.92
+                    minWidth: 108
+                    onClicked: if (host.weatherService) host.weatherService.forceSnow = !host.weatherService.forceSnow
                 }
 
                 Text {
                     visible: !!host.realmMeta.isUnderground
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "🕯️ Underground (sky hidden)"
-                    color: "#9c8874"
-                    font.family: Theme.font
-                    font.pixelSize: 8
+                    text: "Underground (sky hidden)"
+                    color: CraftTheme.woodInkDim
+                    font.family: CraftTheme.serifFont
+                    font.italic: true
+                    font.pixelSize: 9
                 }
             }
 
-            // Unified Lunar Cycle & Sun Arc strip (visible across ALL 6 villages!)
-            Rectangle {
+            // Unified Lunar Cycle & Sun Arc parchment plaque (consistent with handcrafted UI)
+            CraftParchmentCard {
                 visible: !!host.weatherService
                 width: parent.width
-                height: 22
-                radius: 6
-                color: (host.weatherService && host.weatherService.isFullMoon) ? "#442c3448" : "#341e1610"
-                border.width: 1
-                border.color: (host.weatherService && host.weatherService.isFullMoon) ? "#88b8d4ff" : "#44845e3c"
+                height: 26
 
                 Text {
                     anchors.centerIn: parent
-                    width: parent.width - 12
+                    width: parent.width - 16
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: host.weatherService ? host.weatherService.celestialSummary : ""
-                    color: (host.weatherService && host.weatherService.isFullMoon) ? "#e8f2ff" : "#dfd0bc"
-                    font.family: Theme.font
+                    color: (host.weatherService && host.weatherService.isFullMoon) ? CraftTheme.skyInk : CraftTheme.inkDark
+                    font.family: CraftTheme.serifFont
                     font.pixelSize: 9
-                    font.bold: !!(host.weatherService && host.weatherService.isFullMoon)
+                    font.bold: true
                 }
             }
 
-            // Standalone Weather City Picker (works on Windows, Linux, and Hyprland Layer-Shell!)
+            // Standalone Weather City Picker
             Item {
                 visible: !!host._host && !host.realmMeta.isUnderground
                 width: parent.width
-                height: 24
+                height: 28
 
-                Rectangle {
+                CraftParchmentCard {
                     anchors.left: parent.left
                     anchors.right: citySetBtn.left
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 22
-                    radius: 6
-                    color: "#441c140e"
-                    border.width: 1
-                    border.color: cityInput.activeFocus ? "#b8e4c288" : "#55845e3c"
+                    height: 26
 
                     TextInput {
                         id: cityInput
                         anchors.fill: parent
-                        anchors.leftMargin: 7
-                        anchors.rightMargin: 7
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
                         verticalAlignment: TextInput.AlignVCenter
                         text: host._host ? host._host.weatherLocationName : ""
-                        color: "#efe0ce"
-                        selectionColor: "#88845e3c"
-                        font.family: Theme.font
+                        color: CraftTheme.inkDark
+                        selectionColor: "#88c49a5c"
+                        font.family: CraftTheme.serifFont
                         font.pixelSize: 10
                         clip: true
                         onAccepted: if (host._host && text.trim().length > 0) host._host.searchWeatherCity(text.trim())
                     }
                 }
 
-                Rectangle {
+                CraftActionButton {
                     id: citySetBtn
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: citySetLbl.implicitWidth + 14
-                    height: 22
-                    radius: 6
-                    color: citySetHov.containsMouse ? "#884a3622" : "#55281c14"
-                    border.width: 1
-                    border.color: "#78845e3c"
-
-                    Text {
-                        id: citySetLbl
-                        anchors.centerIn: parent
-                        text: "Set City"
-                        color: "#efe0ce"
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: citySetHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host._host && cityInput.text.trim().length > 0) host._host.searchWeatherCity(cityInput.text.trim())
-                    }
+                    text: "Set City"
+                    uiScale: 0.92
+                    minWidth: 92
+                    onClicked: if (host._host && cityInput.text.trim().length > 0) host._host.searchWeatherCity(cityInput.text.trim())
                 }
             }
         }
     }
 
-    // ── Update Popover (Windows & Linux Standalone Self-Updater — Card & Fullscreen) ──
-    Rectangle {
+    // ── Update Popover (Carved Walnut & Iron Tray) ──
+    Item {
         id: updatePopup
         visible: host.updatePopupOpen && !!host._host
         z: 150
         opacity: host.popupOpacity
-        width: host.isWindowHost ? 340 : Math.min(316, host.width - 16)
-        height: updatePopupCol.implicitHeight + 22
+        width: host.isWindowHost ? 372 : Math.min(340, host.width - 16)
+        height: updatePopupCol.implicitHeight + 48
         transformOrigin: Item.TopLeft
         scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
-        radius: 12
-        border.width: 1
-        border.color: (host._host && host._host.updateAvailable) ? "#a888e8a2" : "#b48850"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f4332217" }
-            GradientStop { position: 0.45; color: "#f423160f" }
-            GradientStop { position: 1.0; color: "#f6170e09" }
-        }
+
         Rectangle {
             anchors.fill: parent
+            anchors.topMargin: 4
             anchors.margins: 2
-            radius: 10
-            color: "transparent"
-            border.width: 1
-            border.color: "#36ffdfb4"
+            radius: 8
+            color: "#66080402"
+        }
+
+        BorderImage {
+            anchors.fill: parent
+            source: Config.assetUrl("ui/frame_walnut_iron_9s.png")
+            border.left: 30
+            border.right: 30
+            border.top: 30
+            border.bottom: 30
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
         x: {
@@ -1702,71 +1500,60 @@ Item {
 
         MouseArea { anchors.fill: parent }
 
+        CraftWaxSealButton {
+            z: 10
+            variant: "close"
+            uiScale: 0.78
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: -5
+            anchors.rightMargin: -5
+            onClicked: host.updatePopupOpen = false
+        }
+
         Column {
             id: updatePopupCol
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 11
+            anchors.margins: 24
             spacing: 9
 
-            Item {
-                width: parent.width
-                height: 22
+            Row {
+                spacing: 7
 
-                Row {
-                    anchors.left: parent.left
+                CraftIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    iconName: "reload"
+                    width: 16
+                    height: 16
+                }
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "⬇ Widgetwick Updates"
-                        color: "#fff2df"
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                        font.bold: true
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: verLbl.implicitWidth + 10
-                        height: 16
-                        radius: 8
-                        color: "#44845e3c"
-                        border.width: 1
-                        border.color: "#70c8a274"
-                        Text {
-                            id: verLbl
-                            anchors.centerIn: parent
-                            text: host._host ? ("v" + host._host.appVersion) : ""
-                            color: "#e8cfa8"
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.bold: true
-                        }
-                    }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Widgetwick Updates"
+                    color: CraftTheme.woodInk
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: 12
+                    font.bold: true
                 }
 
                 Rectangle {
-                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 20
-                    height: 20
-                    radius: 10
-                    color: upCloseHov.containsMouse ? "#55845e3c" : "#22845e3c"
+                    width: verLbl.implicitWidth + 10
+                    height: 16
+                    radius: 4
+                    color: "#44140b06"
+                    border.width: 1
+                    border.color: "#78c8a274"
                     Text {
+                        id: verLbl
                         anchors.centerIn: parent
-                        text: "✕"
-                        color: "#e6d2bc"
-                        font.pixelSize: 10
-                    }
-                    MouseArea {
-                        id: upCloseHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: host.updatePopupOpen = false
+                        text: host._host ? ("v" + host._host.appVersion) : ""
+                        color: CraftTheme.woodGold
+                        font.family: CraftTheme.serifFont
+                        font.pixelSize: 9
+                        font.bold: true
                     }
                 }
             }
@@ -1775,28 +1562,31 @@ Item {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: host._host ? host._host.updateStatusText : ""
-                color: (host._host && host._host.updateAvailable) ? "#a8f2b8" : "#d8c4ae"
-                font.family: Theme.font
+                color: (host._host && host._host.updateAvailable) ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                font.family: CraftTheme.bodyFont
                 font.pixelSize: 11
             }
 
-            // Progress Bar while downloading
-            Rectangle {
+            // Carved Wood Groove Progress Bar while downloading
+            Item {
                 visible: !!(host._host && host._host.updateInstalling)
                 width: parent.width
-                height: 8
-                radius: 4
-                color: "#381e1610"
-                border.width: 1
-                border.color: "#66845e3c"
+                height: 12
+
+                BorderImage {
+                    anchors.fill: parent
+                    source: Config.assetUrl("ui/slider_groove_9s.png")
+                    border.left: 14; border.right: 14; border.top: 4; border.bottom: 4
+                }
 
                 Rectangle {
                     anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: Math.max(8, parent.width * ((host._host ? host._host.updateProgress : 0) / 100.0))
-                    radius: 4
-                    color: "#6cd88a"
+                    anchors.leftMargin: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 4
+                    width: Math.max(8, (parent.width - 10) * ((host._host ? host._host.updateProgress : 0) / 100.0))
+                    radius: 2
+                    color: CraftTheme.woodGold
                     Behavior on width { NumberAnimation { duration: 120 } }
                 }
             }
@@ -1805,103 +1595,36 @@ Item {
                 width: parent.width
                 spacing: 6
 
-                // Install & Restart button (when update is available)
-                Rectangle {
+                CraftActionButton {
                     visible: !!(host._host && host._host.updateAvailable)
-                    width: installLbl.implicitWidth + 18
-                    height: 26
-                    radius: 7
-                    color: (host._host && host._host.updateInstalling)
-                        ? "#55285a38"
-                        : (installHov.containsMouse ? "#b8367a4a" : "#96285a38")
-                    border.width: 1
-                    border.color: "#c888e8a2"
-
-                    Text {
-                        id: installLbl
-                        anchors.centerIn: parent
-                        text: (host._host && host._host.updateInstalling)
-                            ? ("Installing " + host._host.updateProgress + "%")
-                            : ("Update to v" + (host._host ? host._host.latestVersion : ""))
-                        color: "#f4fff6"
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: installHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: !!(host._host && !host._host.updateInstalling)
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host._host) host._host.installUpdate()
-                    }
+                    uiScale: 0.88
+                    enabled: !!(host._host && !host._host.updateInstalling)
+                    text: (host._host && host._host.updateInstalling)
+                        ? ("Installing " + host._host.updateProgress + "%")
+                        : ("Update v" + (host._host ? host._host.latestVersion : ""))
+                    onClicked: if (host._host) host._host.installUpdate()
                 }
 
-                // Check Again button
-                Rectangle {
-                    width: chkLbl.implicitWidth + 16
-                    height: 26
-                    radius: 7
-                    color: chkHov.containsMouse ? "#7838281c" : "#55241a12"
-                    border.width: 1
-                    border.color: "#78845e3c"
-                    opacity: (host._host && (host._host.updateChecking || host._host.updateInstalling)) ? 0.55 : 1.0
-
-                    Text {
-                        id: chkLbl
-                        anchors.centerIn: parent
-                        text: (host._host && host._host.updateChecking) ? "Checking..." : "Check Now"
-                        color: "#efe0ce"
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: chkHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: !!(host._host && !host._host.updateChecking && !host._host.updateInstalling)
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host._host) host._host.checkForUpdates()
-                    }
+                CraftActionButton {
+                    uiScale: 0.88
+                    enabled: !!(host._host && !host._host.updateChecking && !host._host.updateInstalling)
+                    text: (host._host && host._host.updateChecking) ? "Checking..." : "Check Now"
+                    onClicked: if (host._host) host._host.checkForUpdates()
                 }
 
-                // GitHub Releases page button
-                Rectangle {
-                    width: ghLbl.implicitWidth + 14
-                    height: 26
-                    radius: 7
-                    color: ghHov.containsMouse ? "#7838281c" : "#40241a12"
-                    border.width: 1
-                    border.color: "#55845e3c"
-
-                    Text {
-                        id: ghLbl
-                        anchors.centerIn: parent
-                        text: "GitHub ↗"
-                        color: "#cbb49c"
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-
-                    MouseArea {
-                        id: ghHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (host._host) host._host.openReleasePage()
-                    }
+                CraftActionButton {
+                    uiScale: 0.88
+                    text: "Releases"
+                    onClicked: if (host._host) host._host.openReleasePage()
                 }
             }
         }
     }
 
-    // ── Reusable Concise Setting Slider Row (used inside Settings Popover) ──
+    // ── Reusable Handcrafted Setting Slider Row (used inside Settings Popover) ──
     component SettingSliderRow: Item {
         id: sRow
+        property string iconName: ""
         property string iconText: ""
         property string labelText: ""
         property string valueText: ""
@@ -1914,49 +1637,41 @@ Item {
         signal valueEdited(real newVal)
 
         readonly property bool compact: host.height < 310
-        readonly property real frac: Math.max(0.0, Math.min(1.0, (currentVal - minVal) / Math.max(0.0001, maxVal - minVal)))
 
         width: parent ? parent.width : 260
-        height: compact ? 30 : 34
-
-        function applyFraction(f) {
-            var clamped = Math.max(0.0, Math.min(1.0, f));
-            var raw = minVal + clamped * (maxVal - minVal);
-            var stepped = stepVal > 0 ? (Math.round(raw / stepVal) * stepVal) : raw;
-            var finalVal = Math.max(minVal, Math.min(maxVal, Number(stepped.toFixed(3))));
-            sRow.valueEdited(finalVal);
-        }
+        height: compact ? 32 : 36
 
         function nudge(delta) {
             var finalVal = Math.max(minVal, Math.min(maxVal, Number((currentVal + delta).toFixed(3))));
             sRow.valueEdited(finalVal);
         }
 
-        // Top label + live value chip
+        // Top label + live value
         Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: sRow.compact ? 13 : 15
+            height: sRow.compact ? 14 : 16
 
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
 
-                Text {
+                CraftIcon {
+                    visible: sRow.iconName.length > 0
                     anchors.verticalCenter: parent.verticalCenter
-                    text: sRow.iconText
-                    color: "#e6cfa8"
-                    font.pixelSize: sRow.compact ? 9 : 10
+                    iconName: sRow.iconName
+                    width: sRow.compact ? 11 : 13
+                    height: width
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: sRow.labelText
-                    color: "#efe0ce"
-                    font.family: Theme.font
-                    font.pixelSize: sRow.compact ? 9 : 10
+                    color: CraftTheme.woodInk
+                    font.family: CraftTheme.serifFont
+                    font.pixelSize: sRow.compact ? 10 : 11
                     font.bold: true
                 }
             }
@@ -1965,38 +1680,41 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: sRow.valueText
-                color: "#f6d89e"
-                font.family: Theme.font
+                color: CraftTheme.woodGoldBright
+                font.family: CraftTheme.bodyFont
                 font.pixelSize: sRow.compact ? 9 : 10
                 font.bold: true
             }
         }
 
-        // Bottom track + optional - / + steppers
+        // Bottom carved wood slider + optional carved - / + steppers
         Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: sRow.compact ? 16 : 18
+            height: sRow.compact ? 18 : 20
 
-            // Optional "-" button
-            Rectangle {
+            Item {
                 id: minusBtn
                 visible: sRow.showSteppers
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 width: sRow.compact ? 18 : 20
-                height: sRow.compact ? 15 : 17
-                radius: 5
-                color: minusHov.containsMouse ? "#8860442a" : "#55281c14"
-                border.width: 1
-                border.color: minusHov.containsMouse ? "#c8e4c288" : "#60845e3c"
+                height: sRow.compact ? 16 : 18
+
+                Image {
+                    anchors.fill: parent
+                    mipmap: true
+                    source: minusHov.pressed
+                        ? Config.assetUrl("ui/btn_tile_pressed.png")
+                        : (minusHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                }
 
                 Text {
                     anchors.centerIn: parent
                     text: "−"
-                    color: "#fff2df"
-                    font.family: Theme.font
+                    color: CraftTheme.woodInk
+                    font.family: CraftTheme.displayFont
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -2010,24 +1728,27 @@ Item {
                 }
             }
 
-            // Optional "+" button
-            Rectangle {
+            Item {
                 id: plusBtn
                 visible: sRow.showSteppers
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: sRow.compact ? 18 : 20
-                height: sRow.compact ? 15 : 17
-                radius: 5
-                color: plusHov.containsMouse ? "#8860442a" : "#55281c14"
-                border.width: 1
-                border.color: plusHov.containsMouse ? "#c8e4c288" : "#60845e3c"
+                height: sRow.compact ? 16 : 18
+
+                Image {
+                    anchors.fill: parent
+                    mipmap: true
+                    source: plusHov.pressed
+                        ? Config.assetUrl("ui/btn_tile_pressed.png")
+                        : (plusHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                }
 
                 Text {
                     anchors.centerIn: parent
                     text: "+"
-                    color: "#fff2df"
-                    font.family: Theme.font
+                    color: CraftTheme.woodInk
+                    font.family: CraftTheme.displayFont
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -2041,101 +1762,50 @@ Item {
                 }
             }
 
-            // Interactive track area
-            Item {
-                id: trackBox
+            CraftWoodSlider {
                 anchors.left: sRow.showSteppers ? minusBtn.right : parent.left
                 anchors.right: sRow.showSteppers ? plusBtn.left : parent.right
-                anchors.leftMargin: sRow.showSteppers ? 7 : 0
-                anchors.rightMargin: sRow.showSteppers ? 7 : 0
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-
-                readonly property real padX: 6
-                readonly property real usableW: Math.max(1, width - padX * 2)
-
-                // Carved recessed wood groove track
-                Rectangle {
-                    x: trackBox.padX
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: trackBox.usableW
-                    height: 6
-                    radius: 3
-                    color: "#120a06"
-                    border.width: 1
-                    border.color: "#4a3322"
-                }
-
-                Rectangle {
-                    x: trackBox.padX + 1
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, Math.round((trackBox.usableW - 2) * sRow.frac))
-                    height: 4
-                    radius: 2
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.lighter(sRow.accentColor, 1.2) }
-                        GradientStop { position: 1.0; color: Qt.darker(sRow.accentColor, 1.15) }
-                    }
-                }
-
-                // Faceted brass & ivory knob thumb
-                Rectangle {
-                    x: Math.round(trackBox.padX + trackBox.usableW * sRow.frac) - width * 0.5
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: trackMouse.containsMouse || trackMouse.pressed ? 14 : 12
-                    height: width
-                    radius: width * 0.5
-                    border.width: 2
-                    border.color: sRow.accentColor
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#fffaf0" }
-                        GradientStop { position: 1.0; color: "#d8c2a0" }
-                    }
-                    Behavior on width { NumberAnimation { duration: 90 } }
-                }
-
-                MouseArea {
-                    id: trackMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPressed: function(mouse) { sRow.applyFraction((mouse.x - trackBox.padX) / trackBox.usableW); }
-                    onPositionChanged: function(mouse) { if (pressed) sRow.applyFraction((mouse.x - trackBox.padX) / trackBox.usableW); }
-                    onWheel: function(wheel) {
-                        if (!wheel.angleDelta || wheel.angleDelta.y === 0) return;
-                        sRow.nudge(wheel.angleDelta.y > 0 ? sRow.stepVal : -sRow.stepVal);
-                        wheel.accepted = true;
-                    }
-                }
+                anchors.leftMargin: sRow.showSteppers ? 6 : 0
+                anchors.rightMargin: sRow.showSteppers ? 6 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                from: sRow.minVal
+                to: sRow.maxVal
+                stepSize: sRow.stepVal
+                value: sRow.currentVal
+                uiScale: sRow.compact ? 0.84 : 0.92
+                onMoved: function(v) { sRow.valueEdited(Number(v.toFixed(3))); }
             }
         }
     }
 
-    // ── Concise Display & View Settings Popover ──
-    Rectangle {
+    // ── Handcrafted Display & View Settings Popover (Carved Walnut & Iron Tray) ──
+    Item {
         id: settingsPopup
         visible: host.settingsPopupOpen
         z: 150
         opacity: host.popupOpacity
-        width: host.isWindowHost ? 304 : Math.min(286, host.width - 16)
-        height: settingsPopupCol.implicitHeight + (host.height < 310 ? 16 : 20)
+        width: host.isWindowHost ? 344 : Math.min(318, host.width - 16)
+        height: settingsPopupCol.implicitHeight + (host.height < 310 ? 40 : 48)
         transformOrigin: Item.TopLeft
         scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
-        radius: 12
-        border.width: 1
-        border.color: "#b48850"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f4332217" }
-            GradientStop { position: 0.45; color: "#f423160f" }
-            GradientStop { position: 1.0; color: "#f6170e09" }
-        }
+
         Rectangle {
             anchors.fill: parent
+            anchors.topMargin: 4
             anchors.margins: 2
-            radius: 10
-            color: "transparent"
-            border.width: 1
-            border.color: "#36ffdfb4"
+            radius: 8
+            color: "#66080402"
+        }
+
+        BorderImage {
+            anchors.fill: parent
+            source: Config.assetUrl("ui/frame_walnut_iron_9s.png")
+            border.left: 30
+            border.right: 30
+            border.top: 30
+            border.bottom: 30
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
         }
 
         x: {
@@ -2151,53 +1821,77 @@ Item {
 
         MouseArea { anchors.fill: parent }
 
+        CraftWaxSealButton {
+            z: 10
+            variant: "close"
+            uiScale: 0.78
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: -5
+            anchors.rightMargin: -5
+            onClicked: host.settingsPopupOpen = false
+        }
+
         Column {
             id: settingsPopupCol
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: host.height < 310 ? 8 : 10
+            anchors.margins: host.height < 310 ? 20 : 24
             spacing: host.height < 310 ? 5 : 7
 
-            // Header: Title + Reset + Close
+            // Header: Title + Guide + Reset
             Item {
                 width: parent.width
-                height: 20
+                height: 22
 
-                Text {
+                Row {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "⚙ Display & View"
-                    color: "#fff2df"
-                    font.family: Theme.font
-                    font.pixelSize: host.height < 310 ? 10 : 11
-                    font.bold: true
+                    spacing: 6
+
+                    CraftIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconName: "gear"
+                        width: 16
+                        height: 16
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Display & View"
+                        color: CraftTheme.woodInk
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: host.height < 310 ? 11 : 12
+                        font.bold: true
+                    }
                 }
 
                 Row {
                     anchors.right: parent.right
+                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 5
 
-                    Rectangle {
+                    Item {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: guideLbl.implicitWidth + 10
-                        height: 18
-                        radius: 9
-                        color: guideHov.containsMouse ? "#78425e7a" : "#4024384c"
-                        border.width: 1
-                        border.color: guideHov.containsMouse ? "#c898cef8" : "#606a9ac4"
+                        width: guideLbl.implicitWidth + 14
+                        height: 20
 
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: guideHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png")
+                        }
                         Text {
                             id: guideLbl
                             anchors.centerIn: parent
-                            text: "? Guide"
-                            color: "#e6f2ff"
-                            font.family: Theme.font
-                            font.pixelSize: 8
+                            text: "Guide"
+                            color: CraftTheme.woodGoldBright
+                            font.family: CraftTheme.serifFont
+                            font.pixelSize: 9
                             font.bold: true
                         }
-
                         MouseArea {
                             id: guideHov
                             anchors.fill: parent
@@ -2212,25 +1906,25 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Item {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: resetLbl.implicitWidth + 10
-                        height: 18
-                        radius: 9
-                        color: resetHov.containsMouse ? "#785a4028" : "#40302218"
-                        border.width: 1
-                        border.color: resetHov.containsMouse ? "#c8e4c288" : "#55845e3c"
+                        width: resetLbl.implicitWidth + 14
+                        height: 20
 
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: resetHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png")
+                        }
                         Text {
                             id: resetLbl
                             anchors.centerIn: parent
-                            text: "↺ Reset"
-                            color: "#e6d2bc"
-                            font.family: Theme.font
-                            font.pixelSize: 8
+                            text: "Reset"
+                            color: CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
+                            font.pixelSize: 9
                             font.bold: true
                         }
-
                         MouseArea {
                             id: resetHov
                             anchors.fill: parent
@@ -2245,70 +1939,49 @@ Item {
                             }
                         }
                     }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 18
-                        height: 18
-                        radius: 9
-                        color: spCloseHov.containsMouse ? "#88844236" : "#44302218"
-                        border.width: 1
-                        border.color: "#55845e3c"
-                        Text { anchors.centerIn: parent; text: "✕"; color: "#e6d2bc"; font.pixelSize: 9; font.bold: true }
-                        MouseArea {
-                            id: spCloseHov
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: host.settingsPopupOpen = false
-                        }
-                    }
                 }
             }
 
-            // Thin divider
+            // Carved divider
             Rectangle {
                 width: parent.width
                 height: 1
-                color: "#38845e3c"
+                color: CraftTheme.woodRule
             }
 
             // 1. UI Size
             SettingSliderRow {
-                iconText: "⊞"
+                iconName: "expand"
                 labelText: "UI Size"
                 valueText: Math.round(host.effHudScale * 100) + "%"
                 minVal: 0.75
                 maxVal: 2.0
                 stepVal: 0.05
                 currentVal: host.effHudScale
-                accentColor: "#d4af7e"
                 onValueEdited: function(v) { host.setHudScaleRequested(v); }
             }
 
             // 2. UI Transparency
             SettingSliderRow {
-                iconText: "◐"
+                iconName: "gear"
                 labelText: "UI Transparency"
                 valueText: Math.round(host.hudTransparency * 100) + "%"
                 minVal: 0.0
                 maxVal: 0.80
                 stepVal: 0.05
                 currentVal: host.hudTransparency
-                accentColor: "#d4af7e"
                 onValueEdited: function(v) { host.setHudTransparencyRequested(v); }
             }
 
             // 3. Chat Bubble Size
             SettingSliderRow {
-                iconText: "💬"
+                iconName: "scroll"
                 labelText: "Chat Bubble Size"
                 valueText: Math.round(host.bubbleScale * 100) + "%"
                 minVal: 0.65
                 maxVal: 2.0
                 stepVal: 0.05
                 currentVal: host.bubbleScale
-                accentColor: "#98cef8"
                 onValueEdited: function(v) {
                     host.setBubbleScaleRequested(v);
                     if (host.activeScene) host.activeScene.showPreviewBubble();
@@ -2317,14 +1990,13 @@ Item {
 
             // 4. Chat Bubble Transparency
             SettingSliderRow {
-                iconText: "◌"
+                iconName: "scroll"
                 labelText: "Chat Bubble Transparency"
                 valueText: Math.round(host.bubbleTransparency * 100) + "%"
                 minVal: 0.0
                 maxVal: 0.80
                 stepVal: 0.05
                 currentVal: host.bubbleTransparency
-                accentColor: "#98cef8"
                 onValueEdited: function(v) {
                     host.setBubbleTransparencyRequested(v);
                     if (host.activeScene) host.activeScene.showPreviewBubble();
@@ -2333,7 +2005,7 @@ Item {
 
             // 5. Camera Zoom In / Out
             SettingSliderRow {
-                iconText: "🔍"
+                iconName: "spyglass"
                 labelText: "Zoom"
                 valueText: host.activeZoom <= 1.02
                     ? "All (1.0×)"
@@ -2342,16 +2014,15 @@ Item {
                 maxVal: 3.0
                 stepVal: 0.10
                 currentVal: host.activeZoom
-                accentColor: "#88e296"
                 showSteppers: true
                 onValueEdited: function(v) {
                     if (host.activeScene) host.activeScene.setZoom(v);
                 }
             }
 
-            // 6. News vs. Everyday Talk Probability (0% = Everyday Only .. 100% = News Only)
+            // 6. News vs. Everyday Talk Probability
             SettingSliderRow {
-                iconText: "📰"
+                iconName: "scroll"
                 labelText: "News Talk"
                 valueText: host.newsChance <= 0.001
                     ? "0% (Everyday)"
@@ -2362,43 +2033,177 @@ Item {
                 maxVal: 1.0
                 stepVal: 0.05
                 currentVal: host.newsChance
-                accentColor: "#f0c278"
                 onValueEdited: function(v) { host.setNewsChanceRequested(v); }
             }
 
-            // Thin divider before System Telemetry & Quick Actions
+            // 7. Window Size quick actions (16:9 snap & Default size reset)
+            Item {
+                width: parent.width
+                height: host.height < 310 ? 22 : 24
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Window Size"
+                    color: CraftTheme.woodInk
+                    font.family: CraftTheme.serifFont
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Item {
+                        width: aspectBtnLbl.implicitWidth + 14
+                        height: host.height < 310 ? 19 : 21
+
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: aspectBtnArea.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png")
+                        }
+                        Text {
+                            id: aspectBtnLbl
+                            anchors.centerIn: parent
+                            text: "16:9"
+                            color: aspectBtnArea.containsMouse ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                        MouseArea {
+                            id: aspectBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: host.snapAspect16by9Requested()
+                        }
+                    }
+
+                    Item {
+                        width: defSizeBtnLbl.implicitWidth + 14
+                        height: host.height < 310 ? 19 : 21
+
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: defSizeBtnArea.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png")
+                        }
+                        Text {
+                            id: defSizeBtnLbl
+                            anchors.centerIn: parent
+                            text: "Default"
+                            color: defSizeBtnArea.containsMouse ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                        MouseArea {
+                            id: defSizeBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (typeof Host !== "undefined" && Host && typeof Host.resetWindowSize === "function") {
+                                    Host.resetWindowSize();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 8. Eco Mode (throttles ambient & entity ticks to save battery)
+            Item {
+                width: parent.width
+                height: host.height < 310 ? 22 : 24
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Eco Mode"
+                    color: host.ecoActive ? CraftTheme.woodGoldBright : CraftTheme.woodInk
+                    font.family: CraftTheme.serifFont
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Repeater {
+                        model: [
+                            { id: "auto", label: "Auto" },
+                            { id: "on",   label: "On" },
+                            { id: "off",  label: "Off" }
+                        ]
+
+                        Item {
+                            required property var modelData
+                            readonly property bool selected: host.ecoMode === modelData.id
+                            width: ecoLbl.implicitWidth + 14
+                            height: host.height < 310 ? 19 : 21
+
+                            BorderImage {
+                                anchors.fill: parent
+                                border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                                source: selected
+                                    ? Config.assetUrl("ui/btn_tile_active.png")
+                                    : (ecoBtnArea.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                            }
+
+                            Text {
+                                id: ecoLbl
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                color: selected ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                                font.family: CraftTheme.serifFont
+                                font.pixelSize: 9
+                                font.bold: selected
+                            }
+
+                            MouseArea {
+                                id: ecoBtnArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: host.setEcoModeRequested(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Carved divider before System Telemetry & Quick Actions
             Rectangle {
                 width: parent.width
                 height: 1
-                color: "#38845e3c"
+                color: CraftTheme.woodRule
             }
 
-            // Unified Live PC Health Telemetry (CPU / RAM / Temps — available in ALL 6 villages!)
-            Rectangle {
+            // Unified Live PC Health Telemetry (handcrafted parchment inset strip)
+            CraftParchmentCard {
                 visible: !!host.pcHealthService
                 width: parent.width
-                height: host.height < 310 ? 19 : 21
-                radius: 6
-                color: (host.pcHealthService && host.pcHealthService.isHot)
-                    ? "#55642218"
-                    : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#484a3216" : "#341e1610")
-                border.width: 1
-                border.color: (host.pcHealthService && host.pcHealthService.isHot)
-                    ? "#98f07858"
-                    : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#78e0a858" : "#44845e3c")
+                height: host.height < 310 ? 22 : 24
 
                 Text {
                     anchors.centerIn: parent
-                    width: parent.width - 10
+                    width: parent.width - 14
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: host.pcHealthService ? ("🖥 " + host.pcHealthService.summaryLine) : ""
+                    text: host.pcHealthService ? host.pcHealthService.summaryLine : ""
                     color: (host.pcHealthService && host.pcHealthService.isHot)
-                        ? "#ffd6c8"
-                        : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#ffebc8" : "#d8c6b2")
-                    font.family: Theme.font
+                        ? CraftTheme.waxRed
+                        : ((host.pcHealthService && host.pcHealthService.isWarm) ? "#7d4a14" : CraftTheme.inkDark)
+                    font.family: CraftTheme.serifFont
                     font.pixelSize: 9
-                    font.bold: !!(host.pcHealthService && (host.pcHealthService.isWarm || host.pcHealthService.isHot))
+                    font.bold: true
                 }
 
                 MouseArea {
@@ -2419,23 +2224,24 @@ Item {
                     spacing: 5
 
                     // Shade / Art Palette Toggle (Glade / Sunlit)
-                    Rectangle {
-                        width: shadeBtnLbl.implicitWidth + 11
+                    Item {
+                        width: shadeBtnLbl.implicitWidth + 14
                         height: host.height < 310 ? 21 : 23
-                        radius: 7
-                        color: host.artPalette === "sunlit"
-                            ? (shadeBtnHov.containsMouse ? "#9c6d4a26" : "#805a3c1e")
-                            : (shadeBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12")
-                        border.width: 1
-                        border.color: host.artPalette === "sunlit" ? "#c8e4c288" : "#68845e3c"
-                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: host.artPalette === "sunlit"
+                                ? Config.assetUrl("ui/btn_tile_active.png")
+                                : (shadeBtnHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                        }
 
                         Text {
                             id: shadeBtnLbl
                             anchors.centerIn: parent
-                            text: host.artPalette === "glade" ? "🌲 Glade" : "☀ Sunlit"
-                            color: host.artPalette === "sunlit" ? "#fff6e5" : "#e2ceb8"
-                            font.family: Theme.font
+                            text: host.artPalette === "glade" ? "Glade" : "Sunlit"
+                            color: host.artPalette === "sunlit" ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
                             font.pixelSize: 9
                             font.bold: true
                         }
@@ -2449,27 +2255,39 @@ Item {
                         }
                     }
 
-                    // Free PC Games Modal (quick access alongside each village's designated Scout!)
-                    Rectangle {
+                    // Free PC Games Modal
+                    Item {
                         visible: !!host.gamesService
-                        width: gamesBtnLbl.implicitWidth + 11
+                        width: gamesRow.implicitWidth + 14
                         height: host.height < 310 ? 21 : 23
-                        radius: 7
-                        color: gamesBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12"
-                        border.width: 1
-                        border.color: "#68845e3c"
-                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Text {
-                            id: gamesBtnLbl
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: gamesBtnHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png")
+                        }
+
+                        Row {
+                            id: gamesRow
                             anchors.centerIn: parent
-                            text: (host.gamesService && host.gamesService.deals && host.gamesService.deals.length > 0)
-                                ? ("🎁 " + host.gamesService.deals.length)
-                                : "🎁 Games"
-                            color: "#e2ceb8"
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.bold: true
+                            spacing: 4
+
+                            CraftIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                iconName: "gift"
+                                width: 12
+                                height: 12
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (host.gamesService && host.gamesService.deals && host.gamesService.deals.length > 0)
+                                    ? String(host.gamesService.deals.length)
+                                    : "Games"
+                                color: CraftTheme.woodInkSoft
+                                font.family: CraftTheme.serifFont
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
                         }
 
                         MouseArea {
@@ -2487,28 +2305,29 @@ Item {
                     }
 
                     // Update Check / Installer (Standalone Only)
-                    Rectangle {
+                    Item {
                         visible: !!host._host
-                        width: updBtnLbl.implicitWidth + 11
+                        width: updBtnLbl.implicitWidth + 14
                         height: host.height < 310 ? 21 : 23
-                        radius: 7
-                        color: (host._host && host._host.updateAvailable)
-                            ? (updBtnHov.containsMouse ? "#b0326e44" : "#90285a38")
-                            : (updBtnHov.containsMouse ? "#783c2c1e" : "#4a241a12")
-                        border.width: 1
-                        border.color: (host._host && host._host.updateAvailable) ? "#c888e8a2" : "#68845e3c"
-                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: (host._host && host._host.updateAvailable)
+                                ? Config.assetUrl("ui/btn_tile_active.png")
+                                : (updBtnHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                        }
 
                         Text {
                             id: updBtnLbl
                             anchors.centerIn: parent
                             text: (host._host && host._host.updateInstalling)
-                                ? ("⏳ " + host._host.updateProgress + "%")
+                                ? (host._host.updateProgress + "%")
                                 : ((host._host && host._host.updateAvailable)
-                                    ? ("⬇ v" + host._host.latestVersion)
-                                    : "⬇ Update")
-                            color: (host._host && host._host.updateAvailable) ? "#eaffef" : "#e2ceb8"
-                            font.family: Theme.font
+                                    ? ("v" + host._host.latestVersion)
+                                    : "Update")
+                            color: (host._host && host._host.updateAvailable) ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
                             font.pixelSize: 9
                             font.bold: true
                         }
@@ -2530,25 +2349,25 @@ Item {
                     }
                 }
 
-                // Quit Button (Standalone Only — right-aligned)
+                // Quit Button (Standalone Only — stamped wax-crimson accent)
                 Rectangle {
                     visible: !!host._host
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: quitBtnLbl.implicitWidth + 11
+                    width: quitBtnLbl.implicitWidth + 14
                     height: host.height < 310 ? 21 : 23
-                    radius: 7
-                    color: quitBtnHov.containsMouse ? "#a8722824" : "#68421c1a"
+                    radius: 4
+                    color: quitBtnHov.containsMouse ? "#9e2d22" : "#702018"
                     border.width: 1
-                    border.color: quitBtnHov.containsMouse ? "#e89888" : "#90c8786e"
+                    border.color: quitBtnHov.containsMouse ? "#e89888" : "#a85648"
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {
                         id: quitBtnLbl
                         anchors.centerIn: parent
-                        text: "✕ Quit"
-                        color: quitBtnHov.containsMouse ? "#fff4f2" : "#f2d6d0"
-                        font.family: Theme.font
+                        text: "Quit"
+                        color: "#fff2e8"
+                        font.family: CraftTheme.serifFont
                         font.pixelSize: 9
                         font.bold: true
                     }
@@ -2569,8 +2388,9 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: "Scroll wheel zooms · Double-click toggles All · Hover reveals faded UI"
-                color: "#8e7b68"
-                font.family: Theme.font
+                color: CraftTheme.woodInkDim
+                font.family: CraftTheme.serifFont
+                font.italic: true
                 font.pixelSize: 8
             }
         }

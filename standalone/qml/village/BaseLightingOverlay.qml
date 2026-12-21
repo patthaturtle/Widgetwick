@@ -39,6 +39,10 @@ Item {
         { halo: "rgba(255, 178, 72, ",  outer: "#d86b2c", mid: "#f6a944", core: "#fff3c2", tassel: "#b83630" },
         { halo: "rgba(255, 214, 102, ", outer: "#c88a28", mid: "#f2c64e", core: "#fff9d8", tassel: "#c84238" }
     ]
+    property bool enableMidnightFlickers: biomeId !== "duskhollow"
+    property bool enableHearthEmbers: biomeId !== "duskhollow"
+    property bool enableLampMoths: false
+    property bool enableShootingStars: false
 
     width: 1536
     height: 864
@@ -48,6 +52,7 @@ Item {
     property var litLampIds: ({})
     property bool progressiveDuskActive: false
     property var sleepingHouseIds: ({})
+    property var midnightFlickerIds: ({})
 
     property var lightingState: SimEngine.computeLightingState(root.currentHour, root.currentMinute, root.biomeId)
     readonly property real lightIntensity: lightingState ? lightingState.lightIntensity : 0.0
@@ -94,7 +99,12 @@ Item {
     function getOccupancyFactor(src, idx) {
         if (!src || !src.indoor) return 1.0;
         var key = _sourceKey(src, idx);
-        if (root.sleepingHouseIds && root.sleepingHouseIds[key]) return 0.24;
+        if (root.sleepingHouseIds && root.sleepingHouseIds[key]) {
+            if (root.enableMidnightFlickers && root.midnightFlickerIds && root.midnightFlickerIds[key]) {
+                return 0.68;
+            }
+            return 0.24;
+        }
         return 1.0;
     }
 
@@ -152,6 +162,31 @@ Item {
         }
     }
 
+    // Midnight window flickers: occasionally a sleeping house lights a dim candle for ~20s
+    Timer {
+        id: midnightFlickerTimer
+        interval: 22000
+        running: root.simRunning && root.enableMidnightFlickers && root.lightIntensity > 0.55
+        repeat: true
+        onTriggered: {
+            var keys = [];
+            if (root.sleepingHouseIds) {
+                for (var k in root.sleepingHouseIds) {
+                    if (root.sleepingHouseIds[k]) keys.push(k);
+                }
+            }
+            if (keys.length === 0 || Math.random() < 0.30) {
+                root.midnightFlickerIds = ({});
+            } else {
+                var pick = keys[Math.floor(Math.random() * keys.length)];
+                var next = {};
+                next[pick] = true;
+                root.midnightFlickerIds = next;
+            }
+            canvas.requestPaint();
+        }
+    }
+
     Canvas {
         id: canvas
         anchors.fill: parent
@@ -169,14 +204,30 @@ Item {
             // 0. Unified Daytime Drifting Cloud Shadows on overcast / partly cloudy days (outdoor only)
             if (!root.isUnderground && root.isCloudy && root.currentHour >= 7 && root.currentHour < 18) {
                 ctx.globalCompositeOperation = "source-over";
-                ctx.fillStyle = "rgba(18, 28, 44, 0.11)";
                 for (var ci = 0; ci < 5; ci++) {
                     var cxC = ((ci * 340 + t * (9.0 + (ci % 2) * 3.5)) % 1840) - 180;
                     var cyC = 110 + (ci % 3) * 240 + Math.sin(t * 0.15 + ci) * 18;
-                    ctx.beginPath();
-                    ctx.ellipse(cxC, cyC, 220, 74, 0, 0, 2 * Math.PI);
-                    ctx.ellipse(cxC + 70, cyC - 18, 150, 56, 0, 0, 2 * Math.PI);
-                    ctx.fill();
+                    ctx.save();
+                    ctx.translate(cxC, cyC);
+                    ctx.scale(1.6, 0.56);
+                    var cg1 = ctx.createRadialGradient(0, 0, 12, 0, 0, 155);
+                    cg1.addColorStop(0.0, "rgba(18, 28, 44, 0.11)");
+                    cg1.addColorStop(0.5, "rgba(18, 28, 44, 0.06)");
+                    cg1.addColorStop(1.0, "rgba(18, 28, 44, 0.0)");
+                    ctx.fillStyle = cg1;
+                    ctx.fillRect(-160, -160, 320, 320);
+                    ctx.restore();
+
+                    ctx.save();
+                    ctx.translate(cxC + 82, cyC - 20);
+                    ctx.scale(1.5, 0.58);
+                    var cg2 = ctx.createRadialGradient(0, 0, 8, 0, 0, 112);
+                    cg2.addColorStop(0.0, "rgba(18, 28, 44, 0.06)");
+                    cg2.addColorStop(0.5, "rgba(18, 28, 44, 0.03)");
+                    cg2.addColorStop(1.0, "rgba(18, 28, 44, 0.0)");
+                    ctx.fillStyle = cg2;
+                    ctx.fillRect(-118, -118, 236, 236);
+                    ctx.restore();
                 }
             }
 
@@ -197,14 +248,26 @@ Item {
                 if (sAlpha > 0.02) {
                     var stretchX = 28 + sunProg * 42;
                     var stretchY = 8 + sunProg * 10;
-                    ctx.fillStyle = "rgba(42, 22, 46, " + sAlpha.toFixed(2) + ")";
-                    for (var sc = 0; sc < root.shadowCasters.length; sc++) {
-                        var b = root.shadowCasters[sc];
+                    for (var sci = 0; sci < root.shadowCasters.length; sci++) {
+                        var sc = root.shadowCasters[sci];
+                        var bw = sc.w || 28;
+                        var bh = sc.h || 72;
+                        var hScale = Math.max(0.65, Math.min(1.4, bh / 72.0));
+                        var dx = stretchX * hScale;
+                        var dy = stretchY * hScale;
+                        var xL = sc.x - bw * 0.5;
+                        var xR = sc.x + bw * 0.5;
+                        var yB = sc.y;
+                        var shGrad = ctx.createLinearGradient(sc.x, yB, sc.x + dx, yB + dy);
+                        shGrad.addColorStop(0.0, "rgba(42, 22, 46, " + sAlpha.toFixed(3) + ")");
+                        shGrad.addColorStop(0.65, "rgba(42, 22, 46, " + (sAlpha * 0.42).toFixed(3) + ")");
+                        shGrad.addColorStop(1.0, "rgba(42, 22, 46, 0.0)");
+                        ctx.fillStyle = shGrad;
                         ctx.beginPath();
-                        ctx.moveTo(b.x, b.y);
-                        ctx.lineTo(b.x, b.y - b.h * 0.65);
-                        ctx.lineTo(b.x + stretchX, b.y - b.h * 0.65 + stretchY);
-                        ctx.lineTo(b.x + stretchX, b.y + stretchY);
+                        ctx.moveTo(xL, yB);
+                        ctx.lineTo(xR, yB);
+                        ctx.lineTo(xR + dx, yB + dy);
+                        ctx.lineTo(xL + dx, yB + dy);
                         ctx.closePath();
                         ctx.fill();
                     }
@@ -381,35 +444,170 @@ Item {
                     var ff = root.fireflySpots[fi];
                     var pulse = Math.pow((Math.sin(t * 1.6 + fi * 1.9) + 1.0) * 0.5, 2.0);
                     if (pulse < 0.15) continue;
-                    var fx = ff.x + Math.sin(t * 0.55 + fi * 2.1) * 14;
-                    var fy = ff.y + Math.cos(t * 0.72 + fi * 1.3) * 8;
-                    ctx.fillStyle = "rgba(195, 240, 120, " + (0.24 * pulse * inten).toFixed(2) + ")";
-                    ctx.beginPath();
-                    ctx.arc(fx, fy, 4.0, 0, 2 * Math.PI);
-                    ctx.fill();
-                    ctx.fillStyle = "rgba(235, 255, 180, " + (0.85 * pulse * inten).toFixed(2) + ")";
-                    ctx.fillRect(Math.round(fx), Math.round(fy), 1.5, 1.5);
+                    var fxR = Math.round(ff.x + Math.sin(t * 0.55 + fi * 2.1) * 14);
+                    var fyR = Math.round(ff.y + Math.cos(t * 0.72 + fi * 1.3) * 8);
+                    var coreSz = (pulse > 0.65 && (fi % 2 === 0)) ? 2 : 1;
+                    var gx = fxR + coreSz * 0.5;
+                    var gy = fyR + coreSz * 0.5;
+                    var ffR = 5.0 + (fi % 3);
+                    var ffBox = Math.ceil(ffR) + 1;
+                    var ffGrad = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, ffR);
+                    ffGrad.addColorStop(0.0, "rgba(218, 252, 138, " + (0.48 * pulse * inten).toFixed(3) + ")");
+                    ffGrad.addColorStop(0.45, "rgba(176, 234, 96, " + (0.20 * pulse * inten).toFixed(3) + ")");
+                    ffGrad.addColorStop(1.0, "rgba(140, 210, 72, 0.0)");
+                    ctx.fillStyle = ffGrad;
+                    ctx.fillRect(fxR - ffBox, fyR - ffBox, ffBox * 2 + coreSz, ffBox * 2 + coreSz);
+                    ctx.fillStyle = "rgba(248, 255, 206, " + (0.92 * pulse * inten).toFixed(3) + ")";
+                    ctx.fillRect(fxR, fyR, coreSz, coreSz);
                 }
             }
 
-            // 4d. Silent Gliding Night Owl (outdoor sky only)
+            // 4d. Silent Gliding Night Owl (outdoor sky only, pixel-stepped 3-pose flap cycle)
             if (!root.isUnderground && root.owlConfig && inten > 0.55) {
                 var oc = root.owlConfig;
                 var owlCycle = t % (oc.period || 48.0);
                 if (owlCycle < 14.0) {
                     var op = owlCycle / 14.0;
-                    var ox = 1520 - op * 1560;
-                    var oy = (oc.baseY || 120) + Math.sin(op * 5.0) * 26 + op * 96;
-                    var wing = Math.sin(t * 8.2) * 3.5;
-                    ctx.strokeStyle = oc.stroke || "rgba(20, 22, 34, 0.72)";
-                    ctx.lineWidth = 1.5;
-                    ctx.beginPath();
-                    ctx.moveTo(ox - 6, oy + wing);
-                    ctx.quadraticCurveTo(ox - 2, oy - 2, ox, oy);
-                    ctx.quadraticCurveTo(ox + 2, oy - 2, ox + 6, oy + wing);
-                    ctx.stroke();
-                    ctx.fillStyle = oc.fill || "rgba(28, 30, 44, 0.80)";
-                    ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 3, 2);
+                    var oxR = Math.round(1520 - op * 1560);
+                    var oyR = Math.round((oc.baseY || 120) + Math.sin(op * 5.0) * 26 + op * 96);
+                    var wing = Math.sin(t * 7.5);
+                    var owlFade = Math.min(1.0, op * 8.0, (1.0 - op) * 8.0) * 0.92;
+                    if (owlFade > 0.05) {
+                        ctx.save();
+                        ctx.globalAlpha = owlFade;
+
+                        // Silhouette wings (3 distinct pixel-stepped poses)
+                        ctx.fillStyle = "#1a2234";
+                        if (wing > 0.33) {
+                            // Upstroke: swept high above body
+                            ctx.fillRect(oxR - 3, oyR - 3, 3, 2);
+                            ctx.fillRect(oxR - 5, oyR - 5, 3, 2);
+                            ctx.fillRect(oxR - 7, oyR - 6, 3, 2);
+                            ctx.fillRect(oxR - 8, oyR - 7, 2, 1);
+
+                            ctx.fillRect(oxR + 1, oyR - 3, 3, 2);
+                            ctx.fillRect(oxR + 3, oyR - 5, 3, 2);
+                            ctx.fillRect(oxR + 5, oyR - 6, 2, 2);
+                        } else if (wing < -0.33) {
+                            // Downstroke: swept deep below body
+                            ctx.fillRect(oxR - 3, oyR + 1, 3, 2);
+                            ctx.fillRect(oxR - 5, oyR + 3, 3, 2);
+                            ctx.fillRect(oxR - 7, oyR + 5, 3, 2);
+                            ctx.fillRect(oxR - 8, oyR + 6, 2, 1);
+
+                            ctx.fillRect(oxR + 1, oyR + 1, 3, 2);
+                            ctx.fillRect(oxR + 3, oyR + 3, 3, 2);
+                            ctx.fillRect(oxR + 5, oyR + 4, 2, 2);
+                        } else {
+                            // Mid-glide: broad horizontal owl wings
+                            ctx.fillRect(oxR - 6, oyR - 1, 4, 2);
+                            ctx.fillRect(oxR - 9, oyR,     4, 2);
+                            ctx.fillRect(oxR - 11, oyR + 1, 2, 1);
+
+                            ctx.fillRect(oxR + 2, oyR - 2, 4, 2);
+                            ctx.fillRect(oxR + 5, oyR - 1, 4, 2);
+                            ctx.fillRect(oxR + 8, oyR,     2, 1);
+                        }
+
+                        // Owl body, head, ear tufts, and tail (facing left)
+                        ctx.fillRect(oxR - 2, oyR - 1, 5, 3);
+                        ctx.fillRect(oxR - 4, oyR - 2, 3, 3);
+                        ctx.fillRect(oxR - 4, oyR - 3, 1, 1);
+                        ctx.fillRect(oxR - 2, oyR - 3, 1, 1);
+                        ctx.fillRect(oxR + 3, oyR,     2, 2);
+                        ctx.fillRect(oxR + 5, oyR + 1, 1, 1);
+
+                        // Subtle moonlit wing-edge & crown rim pixels
+                        ctx.fillStyle = "#526484";
+                        ctx.fillRect(oxR - 4, oyR - 2, 2, 1);
+                        ctx.fillRect(oxR - 1, oyR - 1, 3, 1);
+                        if (wing > 0.33) {
+                            ctx.fillRect(oxR - 8, oyR - 7, 2, 1);
+                            ctx.fillRect(oxR - 6, oyR - 6, 2, 1);
+                            ctx.fillRect(oxR - 4, oyR - 4, 2, 1);
+                            ctx.fillRect(oxR + 5, oyR - 6, 2, 1);
+                            ctx.fillRect(oxR + 3, oyR - 5, 2, 1);
+                            ctx.fillRect(oxR + 1, oyR - 3, 2, 1);
+                        } else if (wing < -0.33) {
+                            ctx.fillRect(oxR - 5, oyR + 3, 2, 1);
+                            ctx.fillRect(oxR - 7, oyR + 5, 2, 1);
+                            ctx.fillRect(oxR + 1, oyR + 1, 2, 1);
+                            ctx.fillRect(oxR + 3, oyR + 3, 2, 1);
+                        } else {
+                            ctx.fillRect(oxR - 6, oyR - 1, 4, 1);
+                            ctx.fillRect(oxR - 9, oyR,     3, 1);
+                            ctx.fillRect(oxR + 2, oyR - 2, 4, 1);
+                            ctx.fillRect(oxR + 5, oyR - 1, 3, 1);
+                        }
+
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // 4e. Shared Outdoor Lamp Moths (subtle orbiting moths around lit streetlamps)
+            if (root.enableLampMoths && inten > 0.45 && !root.isSnowing) {
+                var allMothSrc = root.getAllLightSources();
+                ctx.fillStyle = "rgba(255, 244, 210, " + (0.68 * inten).toFixed(2) + ")";
+                for (var ml = 0; ml < allMothSrc.length; ml++) {
+                    var ms = allMothSrc[ml];
+                    if (!ms || ms.indoor || ms.type !== "lamp" || !root.isSourceLit(ms, ml)) continue;
+                    if (ml % 2 !== 0) continue; // Keep density tasteful & low-cost
+                    for (var mb = 0; mb < 2; mb++) {
+                        var ang = t * (3.1 + mb * 1.4) + ml * 1.7 + mb * 2.9;
+                        var rad = 5.5 + mb * 3.2 + Math.sin(t * 2.1 + ml) * 1.6;
+                        var mxp = Math.round(ms.x + Math.cos(ang) * rad);
+                        var myp = Math.round(ms.y - 2 + Math.sin(ang) * rad * 0.6);
+                        ctx.fillRect(mxp, myp, 1.5, 1.5);
+                    }
+                }
+            }
+
+            // 4f. Banked Hearth & Bonfire Rising Embers
+            if (root.enableHearthEmbers && inten > 0.45) {
+                var allEmbSrc = root.getAllLightSources();
+                for (var el = 0; el < allEmbSrc.length; el++) {
+                    var es = allEmbSrc[el];
+                    if (!es || es.indoor || (es.type !== "fire" && es.type !== "hearth") || !root.isSourceLit(es, el)) continue;
+                    for (var eb = 0; eb < 2; eb++) {
+                        var ep = (t * 0.42 + el * 0.37 + eb * 0.51) % 1.0;
+                        var ex = es.x + Math.sin(ep * 6.2 + el + eb * 2.0) * 4.5;
+                        var ey = es.y - 4 - ep * 22.0;
+                        var ea = Math.sin(ep * Math.PI) * 0.78 * inten;
+                        if (ea > 0.08) {
+                            ctx.fillStyle = "rgba(255, 168, 64, " + ea.toFixed(2) + ")";
+                            ctx.fillRect(Math.round(ex), Math.round(ey), 1.5, 1.5);
+                        }
+                    }
+                }
+            }
+
+            // 4g. Occasional Night Shooting Star (outdoor sky opt-in, crisp stepped pixel trail)
+            if (root.enableShootingStars && !root.isUnderground && inten > 0.60) {
+                var starCycle = t % 34.0;
+                if (starCycle < 1.6) {
+                    var sp = starCycle / 1.6;
+                    var sx0 = Math.round(1120 - sp * 280);
+                    var sy0 = Math.round(36 + sp * 92);
+                    var sAlpha = Math.sin(sp * Math.PI) * 0.90 * inten;
+                    if (sAlpha > 0.03) {
+                        var trailSegs = [
+                            { dx: 2,  dy: -1, w: 6, h: 2, a: 0.68, col: "212, 246, 255" },
+                            { dx: 8,  dy: -2, w: 6, h: 1, a: 0.46, col: "184, 230, 252" },
+                            { dx: 14, dy: -4, w: 6, h: 1, a: 0.28, col: "152, 208, 244" },
+                            { dx: 20, dy: -6, w: 6, h: 1, a: 0.14, col: "130, 186, 232" }
+                        ];
+                        for (var tsi = 0; tsi < trailSegs.length; tsi++) {
+                            var sg = trailSegs[tsi];
+                            var sa = sAlpha * sg.a;
+                            if (sa > 0.01) {
+                                ctx.fillStyle = "rgba(" + sg.col + ", " + sa.toFixed(3) + ")";
+                                ctx.fillRect(sx0 + sg.dx, sy0 + sg.dy, sg.w, sg.h);
+                            }
+                        }
+                        ctx.fillStyle = "rgba(240, 253, 255, " + sAlpha.toFixed(3) + ")";
+                        ctx.fillRect(sx0, sy0, 2, 2);
+                    }
                 }
             }
 

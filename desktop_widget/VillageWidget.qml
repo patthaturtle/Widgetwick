@@ -29,6 +29,8 @@ Item {
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
+    property string ecoMode: "off" // "auto" (battery) | "on" | "off"
+    readonly property bool ecoActive: (root.ecoMode === "on") || (root.ecoMode === "auto" && powerSvc && !powerSvc.isPlugged)
     property bool cameraBarCollapsed: false
     property bool realmBarCollapsed: false
     property bool possessVagrant: false
@@ -87,6 +89,7 @@ Item {
     onBubbleScaleChanged: root.scheduleSaveState()
     onBubbleTransparencyChanged: root.scheduleSaveState()
     onNewsChanceChanged: root.scheduleSaveState()
+    onEcoModeChanged: root.scheduleSaveState()
     onCameraBarCollapsedChanged: root.scheduleSaveState()
     onRealmBarCollapsedChanged: root.scheduleSaveState()
     onArtPaletteChanged: root.scheduleSaveState()
@@ -99,6 +102,16 @@ Item {
         root.bubbleScale = 1.0;
         root.bubbleTransparency = 0.10;
         root.newsChance = 0.35;
+        root.ecoMode = "off";
+        if (typeof Host !== "undefined" && Host && typeof Host.resetWindowSize === "function") {
+            Host.resetWindowSize();
+        }
+    }
+
+    function snapAspect16by9() {
+        if (typeof Host !== "undefined" && Host && typeof Host.snapAspect16by9 === "function") {
+            Host.snapAspect16by9();
+        }
     }
 
     function quitStandaloneApp() {
@@ -164,6 +177,7 @@ Item {
             bubbleScale: root.bubbleScale,
             bubbleTransparency: root.bubbleTransparency,
             newsChance: root.newsChance,
+            ecoMode: root.ecoMode,
             cameraBarCollapsed: root.cameraBarCollapsed,
             realmBarCollapsed: root.realmBarCollapsed,
             weatherOffsetHours: weatherSvc ? weatherSvc.forecastOffsetHours : 0,
@@ -197,6 +211,9 @@ Item {
         }
         if (st.newsChance !== undefined && isFinite(Number(st.newsChance))) {
             root.newsChance = Math.max(0.0, Math.min(1.0, Number(st.newsChance)));
+        }
+        if (st.ecoMode === "auto" || st.ecoMode === "on" || st.ecoMode === "off") {
+            root.ecoMode = st.ecoMode;
         }
         if (st.cameraBarCollapsed !== undefined) root.cameraBarCollapsed = !!st.cameraBarCollapsed;
         if (st.realmBarCollapsed !== undefined) root.realmBarCollapsed = !!st.realmBarCollapsed;
@@ -401,6 +418,8 @@ Item {
             bubbleScale: root.bubbleScale
             bubbleTransparency: root.bubbleTransparency
             newsChance: root.newsChance
+            ecoMode: root.ecoMode
+            ecoActive: root.ecoActive
             cameraBarCollapsed: root.cameraBarCollapsed
             realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
@@ -430,7 +449,9 @@ Item {
             onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
             onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
             onSetNewsChanceRequested: function(v) { root.newsChance = v; }
+            onSetEcoModeRequested: function(m) { root.ecoMode = m; }
             onResetDisplaySettingsRequested: root.resetDisplaySettings()
+            onSnapAspect16by9Requested: root.snapAspect16by9()
             onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed
             onToggleRealmBarCollapsedRequested: root.realmBarCollapsed = !root.realmBarCollapsed
             onQuitAppRequested: root.quitStandaloneApp()
@@ -470,6 +491,8 @@ Item {
             bubbleScale: root.bubbleScale
             bubbleTransparency: root.bubbleTransparency
             newsChance: root.newsChance
+            ecoMode: root.ecoMode
+            ecoActive: root.ecoActive
             cameraBarCollapsed: root.cameraBarCollapsed
             realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
@@ -499,7 +522,9 @@ Item {
             onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
             onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
             onSetNewsChanceRequested: function(v) { root.newsChance = v; }
+            onSetEcoModeRequested: function(m) { root.ecoMode = m; }
             onResetDisplaySettingsRequested: root.resetDisplaySettings()
+            onSnapAspect16by9Requested: root.snapAspect16by9()
             onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed
             onToggleRealmBarCollapsedRequested: root.realmBarCollapsed = !root.realmBarCollapsed
             onQuitAppRequested: root.quitStandaloneApp()

@@ -78,7 +78,7 @@ def transform_undercanopy(text: str) -> str:
                             var cog = root.getVillagerItem("cog");
                             var cx = cog ? cog.currentX : 445;
                             var cy = cog ? cog.currentY : 582;
-                            bubble.show("Cog", "Scrapwick Boiler Alert!", "🔥 WHOA! Boiler's running hot—CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + "! Pump the bellows!", cx, cy);
+                            bubble.show("Cog", "Scrapwick Boiler Alert", "Boiler's running hot: CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + ". Pump the bellows.", cx, cy);
                         }
                     } else if (root.pcIsWarm) {
                         ucEffects.burstForgeSparks(445, 582, 9);
@@ -119,7 +119,7 @@ def transform_undercanopy(text: str) -> str:
                     var cog = root.getVillagerItem("cog");
                     var cx = cog ? cog.currentX : 445;
                     var cy = cog ? cog.currentY : 582;
-                    bubble.show("Cog", "Scrapwick Boiler Alert!", "🔥 WHOA! Boiler's running hot—CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + "! Pump the bellows!", cx, cy);
+                    bubble.show("Cog", "Scrapwick Boiler Alert", "Boiler's running hot: CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + ". Pump the bellows.", cx, cy);
                 }
             } else if (root.pcIsWarm) {
                 ucEffects.burstForgeSparks(445, 582, 9);

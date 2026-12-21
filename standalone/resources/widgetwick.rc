@@ -17,12 +17,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Widgetwick"
             VALUE "FileDescription",  "Widgetwick - Living Desktop Village"
-            VALUE "FileVersion",      "1.1.1.0"
+            VALUE "FileVersion",      "1.2.0.0"
             VALUE "InternalName",     "Widgetwick"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Widgetwick Contributors"
             VALUE "OriginalFilename", "Widgetwick.exe"
             VALUE "ProductName",      "Widgetwick"
-            VALUE "ProductVersion",   "1.1.1.0"
+            VALUE "ProductVersion",   "1.2.0.0"
         END
     END
     BLOCK "VarFileInfo"

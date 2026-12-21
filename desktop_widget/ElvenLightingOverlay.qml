@@ -8,6 +8,9 @@ BaseLightingOverlay {
 
     mistConfig: ({ xMin: 610, xSpan: 185, yBase: 676, yStep: 22, color: "202, 232, 246" })
     owlConfig: ({ stroke: "rgba(218, 234, 248, 0.62)", fill: "rgba(232, 244, 255, 0.75)", period: 46.0, baseY: 140 })
+    enableHearthEmbers: true
+    enableLampMoths: true
+    enableShootingStars: true
 
     shadowCasters: [
         { x: 980,  y: 382, h: 86 },

@@ -29,7 +29,7 @@ Item {
     property real moonFactor: 0.50
     property bool isFullMoon: false
 
-    readonly property string celestialSummary: moonGlyph + " " + moonPhaseName + " (" + moonIllumination + "% lit) · 🌅 " + sunriseTime + " · 🌇 " + sunsetTime
+    readonly property string celestialSummary: moonPhaseName + " (" + moonIllumination + "% lit) · Sunrise " + sunriseTime + " · Sunset " + sunsetTime
 
     function decodeWmo(code) {
         var c = Number(code);

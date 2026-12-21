@@ -1,8 +1,6 @@
 import QtQuick
 import "VillageConfig.js" as Config
 import QtQuick.Controls
-import "../Singletons"
-import Ryoku.Ui.Singletons
 
 Item {
     id: root
@@ -34,40 +32,48 @@ Item {
         }
     }
 
-    // Scout & Free Games Modal Card
-    Rectangle {
+    // Scout & Free Games Notice Board Card (Carved Oak & Aged Parchment)
+    CraftTimberFrame {
         id: card
-        width: Math.min(parent.width - 24 * root.s, 470 * root.s)
-        height: Math.min(parent.height - 16 * root.s, 290 * root.s)
+        width: Math.min(parent.width - 24 * root.s, 480 * root.s)
+        height: Math.min(parent.height - 16 * root.s, 312 * root.s)
         anchors.centerIn: parent
-        radius: Theme.radiusWidget * root.s
-        color: "#181412"
-        border.width: Math.max(1, Math.round(1 * root.s))
-        border.color: "#845e3c"
+        uiScale: root.s
+        contentPaddingH: Math.round(22 * root.s)
+        contentPaddingV: Math.round(18 * root.s)
+        onCloseClicked: root.open = false
+
+        // Absorb clicks on the parchment area so they don't close the modal
+        MouseArea {
+            anchors.fill: parent
+        }
 
         Column {
+            id: mainCol
             anchors.fill: parent
-            anchors.margins: 10 * root.s
-            spacing: 8 * root.s
+            spacing: 7 * root.s
 
             // 1. Scout Profile Header
             Item {
+                id: headerRow
                 width: parent.width
                 height: 38 * root.s
 
                 Row {
                     anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18 * root.s
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10 * root.s
+                    spacing: 9 * root.s
 
-                    // Ragnar Avatar Sprite Frame
+                    // Ragnar Avatar Sprite Frame (Warm Vellum Medallion)
                     Rectangle {
                         width: 36 * root.s
                         height: 36 * root.s
                         radius: 18 * root.s
-                        color: "#281d16"
+                        color: "#efe2c6"
                         border.width: 1
-                        border.color: "#a4764c"
+                        border.color: CraftTheme.inkRule
                         anchors.verticalCenter: parent.verticalCenter
                         clip: true
 
@@ -89,137 +95,72 @@ Item {
                         }
                     }
 
-                    // Scout Name & Role / Intel Summary
+                    // Scout Name & Deal Count / Intel Summary
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2 * root.s
+                        spacing: 1 * root.s
 
                         Row {
                             spacing: 6 * root.s
                             Text {
-                                text: "Ragnar"
-                                color: "#fffaee"
-                                font.family: Theme.font
-                                font.pixelSize: 13 * root.s
+                                text: "Ragnar's Notice Board"
+                                color: CraftTheme.inkDark
+                                font.family: CraftTheme.displayFont
+                                font.pixelSize: Math.max(10, Math.round(13 * root.s))
                                 font.bold: true
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: scoutBadgeText.implicitWidth + 8 * root.s
+                                width: dealCountText.implicitWidth + 10 * root.s
                                 height: 16 * root.s
                                 radius: 8 * root.s
-                                color: "#38281a"
+                                color: "#20a62b22"
                                 border.width: 1
-                                border.color: "#6e4e32"
+                                border.color: "#77a62b22"
                                 Text {
-                                    id: scoutBadgeText
+                                    id: dealCountText
                                     anchors.centerIn: parent
-                                    text: root.isNight ? "Frontier Scout · Night Dispatch" : "Frontier Scout & Ranger"
-                                    color: "#f6d89e"
-                                    font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    text: (root.deals ? root.deals.length : 0) + (root.deals && root.deals.length === 1 ? " deal" : " deals")
+                                    color: CraftTheme.waxRed
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.max(7, Math.round(9 * root.s))
                                     font.bold: true
                                 }
                             }
                         }
 
                         Text {
-                            text: root.isNight ? "Night scout dispatch · Uncovering free PC games & loot drops" : "Patrolling borderlands · Uncovering free PC games & loot drops"
-                            color: "#a89078"
-                            font.family: Theme.font
-                            font.pixelSize: 9 * root.s
+                            text: root.isNight ? "Night scout dispatch · Uncovering free PC games & loot drops" : "Frontier scout dispatch · Uncovering free PC games & loot drops"
+                            color: CraftTheme.inkMuted
+                            font.family: CraftTheme.bodyFont
+                            font.pixelSize: Math.max(7, Math.round(9 * root.s))
                         }
-                    }
-                }
-
-                // Close Button
-                Rectangle {
-                    width: 24 * root.s
-                    height: 24 * root.s
-                    radius: 12 * root.s
-                    color: closeHover.containsMouse ? "#42281a" : "#241812"
-                    border.width: 1
-                    border.color: closeHover.containsMouse ? "#c2935e" : "#845e3c"
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "✕"
-                        color: "#f6e2b6"
-                        font.pixelSize: 11 * root.s
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: closeHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.open = false
                     }
                 }
             }
 
-            // Divider
+            // Hand-inked divider
             Rectangle {
+                id: headerDivider
                 width: parent.width
                 height: 1
-                color: "#3a281c"
+                color: CraftTheme.inkRule
             }
 
-            // 2. Prominent Free Games Button (Top of Window)
-            Rectangle {
+            // 2. Prominent Free Games CTA Button (Carved Oak & Brass)
+            CraftActionButton {
                 id: topGamesButton
                 width: parent.width
-                height: 30 * root.s
-                radius: 6 * root.s
-                color: topBtnHover.containsMouse ? "#487434" : "#325224"
-                border.width: 1
-                border.color: topBtnHover.containsMouse ? "#82cc56" : "#568a38"
-
-                Behavior on color { ColorAnimation { duration: 150 } }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6 * root.s
-
-                    Text {
-                        text: "🎁"
-                        font.pixelSize: 12 * root.s
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "Free Games Available (" + (root.deals ? root.deals.length : 12) + " Deals · Steam / Epic / GOG)"
-                        color: "#ffffff"
-                        font.family: Theme.font
-                        font.pixelSize: 11 * root.s
-                        font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "↗"
-                        color: "#b6ea8e"
-                        font.family: Theme.font
-                        font.pixelSize: 11 * root.s
-                        font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: topBtnHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.deals && root.deals.length > 0 && root.deals[0].open_giveaway_url) {
-                            Qt.openUrlExternally(root.deals[0].open_giveaway_url);
-                        } else {
-                            Qt.openUrlExternally("https://store.epicgames.com/free-games");
-                        }
+                height: Math.round(30 * root.s)
+                uiScale: root.s
+                iconName: "gift"
+                text: "Free Games Available (" + (root.deals ? root.deals.length : 12) + " Deals · Steam / Epic / GOG)"
+                onClicked: {
+                    if (root.deals && root.deals.length > 0 && root.deals[0].open_giveaway_url) {
+                        Qt.openUrlExternally(root.deals[0].open_giveaway_url);
+                    } else {
+                        Qt.openUrlExternally("https://store.epicgames.com/free-games");
                     }
                 }
             }
@@ -227,93 +168,118 @@ Item {
             // 3. Deals List
             Item {
                 width: parent.width
-                height: card.height - (38 + 1 + 30 + 16 + 20) * root.s
+                height: Math.max(40 * root.s, mainCol.height - (headerRow.height + headerDivider.height + topGamesButton.height + mainCol.spacing * 3))
 
                 // Empty / Loading Placeholder
                 Text {
                     anchors.centerIn: parent
                     visible: !root.deals || root.deals.length === 0
-                    text: "🏹 Ragnar is scouting for free game drops..."
-                    color: "#a89078"
-                    font.family: Theme.font
-                    font.pixelSize: 11 * root.s
+                    text: "Ragnar is scouting for free game drops..."
+                    color: CraftTheme.inkMuted
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: Math.max(8, Math.round(10 * root.s))
                 }
 
                 ListView {
                     id: listView
                     anchors.fill: parent
                     clip: true
-                    spacing: 6 * root.s
+                    spacing: 0
+                    boundsBehavior: Flickable.StopAtBounds
                     model: root.deals
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        width: 4 * root.s
+                    }
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         required property var modelData
-                        width: listView.width
+                        required property int index
+                        width: listView.width - 6 * root.s
                         height: 44 * root.s
-                        radius: 6 * root.s
-                        color: itemHover.containsMouse ? "#2a1c14" : "#1f1814"
-                        border.width: 1
-                        border.color: itemHover.containsMouse ? "#c2935e" : "#3a281c"
 
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                        readonly property string platRaw: modelData.platforms || "PC"
+                        readonly property color platInk: platRaw.indexOf("Steam") >= 0
+                            ? CraftTheme.skyInk
+                            : (platRaw.indexOf("Epic") >= 0 ? CraftTheme.inkBody : CraftTheme.waxRed)
+                        readonly property color platWash: platRaw.indexOf("Steam") >= 0
+                            ? "#1a214461"
+                            : (platRaw.indexOf("Epic") >= 0 ? "#1a3d2717" : "#1aa62b22")
+
+                        // Translucent sepia row tint + bottom hand-inked divider
+                        Rectangle {
+                            anchors.fill: parent
+                            color: itemHover.containsMouse
+                                ? CraftTheme.parchmentRowHover
+                                : (index % 2 === 1 ? CraftTheme.parchmentRowBg : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 1
+                            color: CraftTheme.inkRule
+                            opacity: 0.75
+                        }
+
+                        MouseArea {
+                            id: itemHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (modelData.open_giveaway_url) {
+                                    Qt.openUrlExternally(modelData.open_giveaway_url);
+                                }
+                            }
+                        }
 
                         Item {
                             anchors.fill: parent
-                            anchors.margins: 6 * root.s
+                            anchors.leftMargin: 4 * root.s
+                            anchors.rightMargin: 4 * root.s
+                            anchors.topMargin: 6 * root.s
+                            anchors.bottomMargin: 6 * root.s
 
-                            // Platform Pill (Left)
+                            // Stamped Ink Platform Tag (Left)
                             Rectangle {
                                 id: platPill
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: platText.implicitWidth + 10 * root.s
-                                height: 22 * root.s
-                                radius: 4 * root.s
-                                color: (modelData.platforms || "").indexOf("Steam") >= 0 ? "#1b2838" : ((modelData.platforms || "").indexOf("Epic") >= 0 ? "#2a2a2a" : "#2e1a38")
+                                width: Math.min(82 * root.s, platText.implicitWidth + 10 * root.s)
+                                height: 20 * root.s
+                                radius: 3 * root.s
+                                color: platWash
                                 border.width: 1
-                                border.color: "#544436"
+                                border.color: platInk
 
                                 Text {
                                     id: platText
                                     anchors.centerIn: parent
-                                    text: modelData.platforms || "PC"
-                                    color: "#e0d6c8"
-                                    font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    width: parent.width - 6 * root.s
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    text: platRaw
+                                    color: platInk
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.max(7, Math.round(8 * root.s))
                                     font.bold: true
                                 }
                             }
 
                             // Claim Button (Right)
-                            Rectangle {
+                            CraftActionButton {
                                 id: claimBtn
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 72 * root.s
-                                height: 24 * root.s
-                                radius: 4 * root.s
-                                color: claimHover.containsMouse ? "#54823a" : "#3e6328"
-                                border.width: 1
-                                border.color: "#72a84c"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Claim ↗"
-                                    color: "#ffffff"
-                                    font.family: Theme.font
-                                    font.pixelSize: 10 * root.s
-                                    font.bold: true
-                                }
-
-                                MouseArea {
-                                    id: claimHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (modelData.open_giveaway_url) {
-                                            Qt.openUrlExternally(modelData.open_giveaway_url);
-                                        }
+                                text: "Claim"
+                                uiScale: root.s * 0.85
+                                minWidth: Math.round(58 * root.s)
+                                onClicked: {
+                                    if (modelData.open_giveaway_url) {
+                                        Qt.openUrlExternally(modelData.open_giveaway_url);
                                     }
                                 }
                             }
@@ -325,37 +291,25 @@ Item {
                                 anchors.right: claimBtn.left
                                 anchors.rightMargin: 8 * root.s
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2 * root.s
+                                spacing: 1 * root.s
 
                                 Text {
                                     width: parent.width
                                     text: modelData.title || ""
-                                    color: "#fffaee"
-                                    font.family: Theme.font
-                                    font.pixelSize: 11 * root.s
+                                    color: CraftTheme.inkDark
+                                    font.family: CraftTheme.serifFont
+                                    font.pixelSize: Math.max(9, Math.round(11 * root.s))
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
 
                                 Text {
                                     width: parent.width
-                                    text: (modelData.worth && modelData.worth !== "N/A" ? "Worth " + modelData.worth + " · " : "") + "Free to keep!"
-                                    color: "#a89078"
-                                    font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    text: (modelData.worth && modelData.worth !== "N/A" ? "Worth " + modelData.worth + " · " : "") + "Free to keep"
+                                    color: CraftTheme.inkMuted
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.max(7, Math.round(9 * root.s))
                                     elide: Text.ElideRight
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: itemHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (modelData.open_giveaway_url) {
-                                    Qt.openUrlExternally(modelData.open_giveaway_url);
                                 }
                             }
                         }

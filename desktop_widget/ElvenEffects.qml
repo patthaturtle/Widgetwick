@@ -21,10 +21,7 @@ Item {
     property var rainRipples: []
     property var jumpingFish: []
     property real jumpFishTimer: 2.5
-    property var shootingStar: null
-    property real shootingStarTimer: 11.0
     property var autumnLeaves: []
-    property var fireflies: []
     property var weatherDrops: []
     property var breadcrumbs: []
     property var butterflies: [
@@ -35,12 +32,8 @@ Item {
         { cx: 1185, cy: 688, rx: 38, ry: 24, phase: 4.8, speed: 2.2, col: "#fff098" },
         { cx: 1068, cy: 394, rx: 26, ry: 18, phase: 5.5, speed: 2.6, col: "#b4ecff" }
     ]
-    property bool skiffActive: false
-    property real skiffProgress: 0.0
     property int lembasLoafCount: 3
     property int mithrilIngotCount: 3
-
-    signal skiffExcursionFinished()
 
     function dropBreadcrumbs(lx, ly) {
         var nextB = root.breadcrumbs.slice();
@@ -57,28 +50,12 @@ Item {
         triggerMirrorRipple(lx, ly);
     }
 
-    function startSwanSkiffExcursion() {
-        if (root.skiffActive) return;
-        root.skiffActive = true;
-        root.skiffProgress = 0.0;
-        triggerMirrorRipple(762, 728);
-    }
-
     readonly property var chimneys: [
         { x: 886,  y: 302, phase: 0.2, rate: 0.34, tint: "warm" }, // Grand Hall Hearth
         { x: 434,  y: 682, phase: 1.4, rate: 0.38, tint: "warm" }, // Lembas Bakery Oven
         { x: 464,  y: 394, phase: 2.6, rate: 0.42, tint: "star" }, // Star-Forge Chimney
         { x: 460,  y: 180, phase: 3.8, rate: 0.28, tint: "warm" }, // NW Villa Hearth
         { x: 1325, y: 696, phase: 4.9, rate: 0.30, tint: "warm" }  // SE Willow Cottage
-    ]
-
-    readonly property var lanternMoths: [
-        { cx: 608,  cy: 120, rx: 6, ry: 4, phase: 0.4, speed: 4.3 },
-        { cx: 614,  cy: 390, rx: 7, ry: 4, phase: 1.9, speed: 4.0 },
-        { cx: 794,  cy: 482, rx: 6, ry: 5, phase: 2.8, speed: 4.5 },
-        { cx: 896,  cy: 482, rx: 6, ry: 4, phase: 3.7, speed: 4.2 },
-        { cx: 1052, cy: 196, rx: 7, ry: 5, phase: 4.6, speed: 3.9 },
-        { cx: 1120, cy: 570, rx: 6, ry: 4, phase: 5.5, speed: 4.4 }
     ]
 
     width: 1536
@@ -98,21 +75,6 @@ Item {
             });
         }
         root.autumnLeaves = leaves;
-
-        // Twilight & night starlight fireflies over waterfalls, Mirror Pool & Swan Lagoon
-        var flies = [
-            { cx: 1095, cy: 174, rx: 32, ry: 22, phase: 0.2, speed: 1.4, col: "#b4f8ff" },
-            { cx: 1085, cy: 192, rx: 24, ry: 16, phase: 2.1, speed: 1.7, col: "#fff09c" },
-            { cx: 665,  cy: 702, rx: 52, ry: 28, phase: 1.1, speed: 1.2, col: "#fff09c" },
-            { cx: 740,  cy: 718, rx: 48, ry: 24, phase: 3.4, speed: 1.3, col: "#b4f8ff" },
-            { cx: 568,  cy: 164, rx: 28, ry: 20, phase: 4.2, speed: 1.6, col: "#d2fbff" },
-            { cx: 845,  cy: 505, rx: 44, ry: 30, phase: 0.8, speed: 1.1, col: "#ffe98c" },
-            { cx: 654,  cy: 418, rx: 24, ry: 18, phase: 2.8, speed: 1.5, col: "#b4f8ff" },
-            { cx: 625,  cy: 582, rx: 24, ry: 18, phase: 5.1, speed: 1.5, col: "#ffe98c" },
-            { cx: 1160, cy: 556, rx: 34, ry: 22, phase: 1.9, speed: 1.4, col: "#ffe98c" },
-            { cx: 1130, cy: 708, rx: 42, ry: 24, phase: 3.9, speed: 1.3, col: "#b4f8ff" }
-        ];
-        root.fireflies = flies;
 
         var drops = [];
         for (var d = 0; d < 64; d++) {
@@ -162,7 +124,7 @@ Item {
                 vx: (Math.random() - 0.5) * 10,
                 vy: -(14 + Math.random() * 10),
                 life: 1.4 + Math.random() * 0.5,
-                glyph: (i % 2 === 0) ? "♪" : "♫"
+                kind: (i % 2 === 0) ? 0 : 1
             });
         }
         root.musicNotes = next;
@@ -287,28 +249,6 @@ Item {
                 root.jumpingFish = keptF;
             }
 
-            // Night shooting stars streaking across Imladris Glade!
-            if (root.isNight && !root.isRaining) {
-                root.shootingStarTimer -= dt;
-                if (root.shootingStarTimer <= 0 && !root.shootingStar) {
-                    root.shootingStarTimer = 16.0 + Math.random() * 20.0;
-                    root.shootingStar = {
-                        x: 240 + Math.random() * 980,
-                        y: 18 + Math.random() * 140,
-                        vx: 240 + Math.random() * 110,
-                        vy: 85 + Math.random() * 55,
-                        life: 0.55
-                    };
-                }
-            }
-            if (root.shootingStar) {
-                var ss = root.shootingStar;
-                ss.x += ss.vx * dt;
-                ss.y += ss.vy * dt;
-                ss.life -= dt;
-                if (ss.life <= 0) root.shootingStar = null;
-            }
-
             // Update floating Swan Lagoon breadcrumbs
             if (root.breadcrumbs.length > 0) {
                 var keptB = [];
@@ -318,16 +258,6 @@ Item {
                     if (bc.life > 0) keptB.push(bc);
                 }
                 root.breadcrumbs = keptB;
-            }
-
-            // Update gliding Ivory Swan-Skiff excursion across Swan Lagoon
-            if (root.skiffActive) {
-                root.skiffProgress += dt * 0.065; // ~15s scenic lagoon loop
-                if (root.skiffProgress >= 1.0) {
-                    root.skiffActive = false;
-                    root.skiffProgress = 0.0;
-                    root.skiffExcursionFinished();
-                }
             }
 
             // Update starfire sparks
@@ -393,15 +323,68 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        smooth: false
+        antialiasing: false
         renderTarget: Canvas.FramebufferObject
         renderStrategy: Canvas.Cooperative
+
+        function drawPixelEllipseRing(ctx, cx, cy, rx, ry) {
+            cx = Math.round(cx);
+            cy = Math.round(cy);
+            rx = Math.max(1, Math.round(rx));
+            ry = Math.max(1, Math.round(ry));
+            var rx2 = rx * rx;
+            var ry2 = ry * ry;
+            var twoRx2 = 2 * rx2;
+            var twoRy2 = 2 * ry2;
+            var x = 0;
+            var y = ry;
+            var px = 0;
+            var py = twoRx2 * y;
+
+            function plot4(qx, qy) {
+                ctx.fillRect(cx + qx, cy + qy, 1, 1);
+                if (qx !== 0) ctx.fillRect(cx - qx, cy + qy, 1, 1);
+                if (qy !== 0) {
+                    ctx.fillRect(cx + qx, cy - qy, 1, 1);
+                    if (qx !== 0) ctx.fillRect(cx - qx, cy - qy, 1, 1);
+                }
+            }
+
+            var p = Math.round(ry2 - (rx2 * ry) + (0.25 * rx2));
+            while (px < py) {
+                plot4(x, y);
+                x++;
+                px += twoRy2;
+                if (p < 0) {
+                    p += ry2 + px;
+                } else {
+                    y--;
+                    py -= twoRx2;
+                    p += ry2 + px - py;
+                }
+            }
+            p = Math.round(ry2 * (x + 0.5) * (x + 0.5) + rx2 * (y - 1) * (y - 1) - rx2 * ry2);
+            while (y >= 0) {
+                plot4(x, y);
+                y--;
+                py -= twoRx2;
+                if (p > 0) {
+                    p += rx2 - py;
+                } else {
+                    x++;
+                    px += twoRy2;
+                    p += rx2 - py + px;
+                }
+            }
+        }
 
         onPaint: {
             var ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
             var t = root.animTime;
 
-            // 1. Cascading Animated Cliff Waterfalls & Plunge-Pool Mist Spray (2 Natural Cliff Cascades)
+            // 1. Cascading Animated Cliff Waterfalls & Clustered Pixel Foam Spray (2 Natural Cliff Cascades)
             var falls = [
                 { x: 568,  y: 96,  w: 22, h: 48 }, // Great Bruinen North Cliff Waterfall
                 { x: 1095, y: 102, w: 14, h: 46 }  // East Starlight Grotto Cliff Waterfall
@@ -410,52 +393,61 @@ Item {
                 var wf = falls[fi];
                 ctx.fillStyle = "rgba(232, 252, 252, 0.78)";
                 for (var s = -wf.w / 2 + 2; s < wf.w / 2 - 1; s += 4) {
-                    var dropY = ((t * 52 + fi * 11 + s * 3) % wf.h);
-                    ctx.fillRect(wf.x + s, wf.y + dropY, 2, Math.min(8, wf.h - dropY));
+                    var dropY = Math.round((t * 52 + fi * 11 + s * 3) % wf.h);
+                    ctx.fillRect(Math.round(wf.x + s), Math.round(wf.y + dropY), 2, Math.max(1, Math.min(8, wf.h - dropY)));
                 }
-                // Pulsing mist ring at base of waterfall
-                var mistR = wf.w * 0.55 + Math.sin(t * 4.2 + fi) * 2.5;
-                ctx.strokeStyle = "rgba(228, 250, 252, 0.62)";
-                ctx.lineWidth = 1.5;
-                ctx.save();
-                ctx.translate(wf.x, wf.y + wf.h);
-                ctx.scale(1.0, 0.42);
-                ctx.beginPath();
-                ctx.arc(0, 0, mistR, 0, Math.PI * 2);
-                ctx.restore();
-                ctx.stroke();
+                // Clustered pixel foam & mist puffs at plunge-pool base
+                var baseX = Math.round(wf.x);
+                var baseY = Math.round(wf.y + wf.h);
+                var halfW = Math.round(wf.w * 0.55);
+                var pulse = Math.round(Math.sin(t * 4.2 + fi) * 2);
+                ctx.fillStyle = "rgba(196, 238, 248, 0.52)";
+                ctx.fillRect(baseX - halfW - 2 - Math.abs(pulse), baseY - 1, (halfW + 2 + Math.abs(pulse)) * 2, 2);
+                ctx.fillRect(baseX - halfW + 1, baseY - 3, (halfW - 1) * 2, 2);
+                ctx.fillStyle = "rgba(238, 254, 255, 0.78)";
+                var puffs = Math.max(3, Math.floor(wf.w / 5));
+                for (var pf = 0; pf < puffs; pf++) {
+                    var fxOff = Math.round(-halfW + 2 + pf * ((wf.w - 2) / Math.max(1, puffs - 1)));
+                    var fyOff = Math.round(Math.sin(t * 5.6 + fi * 2.1 + pf * 1.7) * 1.6);
+                    var pw = (pf % 2 === 0) ? 4 : 3;
+                    ctx.fillRect(baseX + fxOff - 1, baseY - 2 + fyOff, pw, 2);
+                    ctx.fillRect(baseX + fxOff, baseY - 3 + fyOff, Math.max(1, pw - 2), 1);
+                }
+                // Outer stepped foam flecks
+                var spr = Math.round(((t * 10 + fi * 3) % 5));
+                ctx.fillStyle = "rgba(230, 252, 255, 0.65)";
+                ctx.fillRect(baseX - halfW - 2 - spr, baseY + (spr % 2), 2, 1);
+                ctx.fillRect(baseX + halfW + spr, baseY + ((spr + 1) % 2), 2, 1);
+                // Expanding pixel-stepped plunge ring
+                var mistRx = Math.round(wf.w * 0.55 + Math.sin(t * 4.2 + fi) * 2);
+                var mistRy = Math.max(2, Math.round(mistRx * 0.42));
+                ctx.fillStyle = "rgba(220, 248, 252, 0.50)";
+                drawPixelEllipseRing(ctx, baseX, baseY + 1, mistRx, mistRy);
             }
 
-            // 2. Gentle Swan Lagoon & Plunge-Pool Shimmer Wavelets (soft, non-striped!)
+            // 2. Gentle Swan Lagoon & Plunge-Pool Shimmer Wavelets (crisp 1px horizontal pixel ticks)
             var wavelets = [
                 { x: 568, y: 170, len: 8 },
                 { x: 658, y: 696, len: 12 }, { x: 726, y: 688, len: 12 },
                 { x: 702, y: 730, len: 14 }, { x: 760, y: 722, len: 10 }
             ];
-            ctx.lineWidth = 1.0;
             for (var wi = 0; wi < wavelets.length; wi++) {
                 var wl = wavelets[wi];
                 var a = 0.18 + 0.22 * Math.sin(t * 2.2 + wi * 1.1);
                 var dx = Math.sin(t * 1.4 + wi) * 2.5;
-                ctx.strokeStyle = "rgba(214, 248, 250, " + a.toFixed(2) + ")";
-                ctx.beginPath();
-                ctx.moveTo(wl.x + dx - wl.len / 2, wl.y);
-                ctx.lineTo(wl.x + dx + wl.len / 2, wl.y);
-                ctx.stroke();
+                var wx = Math.round(wl.x + dx - wl.len / 2);
+                var wy = Math.round(wl.y);
+                ctx.fillStyle = "rgba(214, 248, 250, " + a.toFixed(2) + ")";
+                ctx.fillRect(wx, wy, wl.len, 1);
+                ctx.fillStyle = "rgba(240, 254, 255, " + Math.min(1, a + 0.14).toFixed(2) + ")";
+                ctx.fillRect(wx + Math.floor(wl.len / 2) - 1, wy, 2, 1);
             }
 
-            // 3. Sacred Mirror Pool Expanding Starlight Ripples
+            // 3. Sacred Mirror Pool Expanding Starlight Pixel Ripples
             for (var ri = 0; ri < root.mirrorRipples.length; ri++) {
                 var rp = root.mirrorRipples[ri];
-                ctx.strokeStyle = "rgba(198, 246, 255, " + Math.max(0, rp.alpha).toFixed(2) + ")";
-                ctx.lineWidth = 1.4;
-                ctx.save();
-                ctx.translate(rp.x, rp.y);
-                ctx.scale(1.0, 0.78);
-                ctx.beginPath();
-                ctx.arc(0, 0, rp.r, 0, Math.PI * 2);
-                ctx.restore();
-                ctx.stroke();
+                ctx.fillStyle = "rgba(198, 246, 255, " + Math.max(0, rp.alpha).toFixed(2) + ")";
+                drawPixelEllipseRing(ctx, rp.x, rp.y, rp.r, rp.r * 0.78);
             }
 
             // 4. Drifting Golden Autumn Beech Leaves (signature Rivendell breeze!)
@@ -467,59 +459,80 @@ Item {
                 }
             }
 
-            // 5. Flying & Stuck Silver-Fletched Arrows at Forest Archery Glade
+            // 5. Flying & Stuck Silver-Fletched Arrows at Forest Archery Glade (crisp pixel shafts)
             for (var sa = 0; sa < root.stuckArrows.length; sa++) {
                 var sar = root.stuckArrows[sa];
-                ctx.strokeStyle = "#e8eff5";
-                ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                ctx.moveTo(sar.x - 6, sar.y + 1);
-                ctx.lineTo(sar.x, sar.y);
-                ctx.stroke();
+                var sax = Math.round(sar.x);
+                var say = Math.round(sar.y);
+                ctx.fillStyle = "#e8eff5";
+                ctx.fillRect(sax - 6, say + 1, 3, 1);
+                ctx.fillRect(sax - 3, say, 3, 1);
                 ctx.fillStyle = "#ffe680";
-                ctx.fillRect(sar.x - 7, sar.y, 2, 2);
+                ctx.fillRect(sax - 7, say, 2, 2);
             }
             for (var ai = 0; ai < root.flyingArrows.length; ai++) {
                 var ar = root.flyingArrows[ai];
                 var p = ar.progress;
-                var ax = ar.startX + (ar.targetX - ar.startX) * p;
-                var ay = ar.startY + (ar.targetY - ar.startY) * p - Math.sin(p * Math.PI) * 10;
-                ctx.strokeStyle = "#f2f6fa";
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(ax - 7, ay);
-                ctx.lineTo(ax + 3, ay);
-                ctx.stroke();
+                var ax = Math.round(ar.startX + (ar.targetX - ar.startX) * p);
+                var ay = Math.round(ar.startY + (ar.targetY - ar.startY) * p - Math.sin(p * Math.PI) * 10);
+                ctx.fillStyle = "#f2f6fa";
+                ctx.fillRect(ax - 7, ay, 9, 1);
                 ctx.fillStyle = "#ffe680";
                 ctx.fillRect(ax + 2, ay - 1, 2, 2);
+                ctx.fillRect(ax - 8, ay - 1, 2, 1);
             }
 
-            // 5b. Rising Curling Hearth & Forge Chimney Smoke Plumes
+            // 5b. Rising Curling Hearth & Forge Chimney Smoke Puffs (pixel-clustered with warm-to-cool fade)
             for (var ch = 0; ch < root.chimneys.length; ch++) {
                 var cm = root.chimneys[ch];
                 for (var sp_i = 0; sp_i < 3; sp_i++) {
                     var pr = ((t * cm.rate + cm.phase + sp_i * 0.33) % 1.0);
-                    var sx = cm.x + Math.sin(t * 1.4 + cm.phase + sp_i) * 4.5 + pr * 7;
-                    var sy = cm.y - pr * 24;
-                    var sr = 2.4 + pr * 4.8;
-                    var al = (1.0 - pr) * (root.isNight ? 0.30 : 0.24);
-                    ctx.fillStyle = (cm.tint === "star")
-                        ? ("rgba(196, 236, 248, " + al.toFixed(2) + ")")
-                        : ("rgba(236, 232, 224, " + al.toFixed(2) + ")");
-                    ctx.beginPath();
-                    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-                    ctx.fill();
+                    var sx = Math.round(cm.x + Math.sin(t * 1.4 + cm.phase + sp_i) * 4.5 + pr * 7);
+                    var sy = Math.round(cm.y - pr * 24);
+                    var al = (1.0 - pr) * (root.isNight ? 0.34 : 0.28);
+                    var rC, gC, bC, hR, hG, hB;
+                    if (cm.tint === "star") {
+                        // Pale starlight cyan cooling into misty slate-blue
+                        rC = Math.round(220 - pr * 56);
+                        gC = Math.round(248 - pr * 42);
+                        bC = Math.round(255 - pr * 28);
+                        hR = Math.min(255, rC + 24); hG = Math.min(255, gC + 12); hB = 255;
+                    } else {
+                        // Warm hearth cream cooling into soft ash-gray
+                        rC = Math.round(244 - pr * 62);
+                        gC = Math.round(226 - pr * 40);
+                        bC = Math.round(202 - pr * 6);
+                        hR = Math.min(255, rC + 16); hG = Math.min(255, gC + 16); hB = Math.min(255, bC + 14);
+                    }
+                    ctx.fillStyle = "rgba(" + rC + ", " + gC + ", " + bC + ", " + al.toFixed(2) + ")";
+                    if (pr < 0.32) {
+                        // Small rounded cross puff
+                        ctx.fillRect(sx - 1, sy, 3, 1);
+                        ctx.fillRect(sx, sy - 1, 1, 3);
+                        ctx.fillStyle = "rgba(" + hR + ", " + hG + ", " + hB + ", " + Math.min(0.6, al * 1.35).toFixed(2) + ")";
+                        ctx.fillRect(sx, sy, 1, 1);
+                    } else if (pr < 0.68) {
+                        // Medium pixel-clustered puff
+                        ctx.fillRect(sx - 2, sy - 1, 5, 3);
+                        ctx.fillRect(sx - 1, sy - 2, 3, 5);
+                        ctx.fillStyle = "rgba(" + hR + ", " + hG + ", " + hB + ", " + Math.min(0.55, al * 1.3).toFixed(2) + ")";
+                        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+                    } else {
+                        // Wide airy dissipating puff
+                        ctx.fillRect(sx - 3, sy - 1, 7, 2);
+                        ctx.fillRect(sx - 2, sy - 2, 5, 4);
+                        ctx.fillStyle = "rgba(" + hR + ", " + hG + ", " + hB + ", " + (al * 0.85).toFixed(2) + ")";
+                        ctx.fillRect(sx - 2, sy - 1, 2, 1);
+                        ctx.fillRect(sx + 1, sy - 3, 2, 1);
+                    }
                 }
             }
 
-            // 5c. Raindrop Water Ripples & Jumping Silver Trout in Swan Lagoon
+            // 5c. Raindrop Pixel Water Ripples & Jumping Silver Trout in Swan Lagoon
             for (var rr_i = 0; rr_i < root.rainRipples.length; rr_i++) {
                 var rrp2 = root.rainRipples[rr_i];
-                ctx.strokeStyle = "rgba(218, 248, 255, " + Math.max(0, rrp2.alpha).toFixed(2) + ")";
-                ctx.lineWidth = 1.0;
-                ctx.beginPath();
-                ctx.ellipse(rrp2.x, rrp2.y, rrp2.r, rrp2.r * 0.55, 0, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.fillStyle = "rgba(218, 248, 255, " + Math.max(0, rrp2.alpha).toFixed(2) + ")";
+                drawPixelEllipseRing(ctx, rrp2.x, rrp2.y, rrp2.r, rrp2.r * 0.55);
             }
             for (var jf_i = 0; jf_i < root.jumpingFish.length; jf_i++) {
                 var jf2 = root.jumpingFish[jf_i];
@@ -532,28 +545,11 @@ Item {
                 ctx.fillRect(Math.round(fpx - jf2.dir * 3), Math.round(fpy), 2, 2);
             }
 
-            // 5d. Council Ring / Song-Shell Expanding Golden Chime Rings
+            // 5d. Council Ring / Song-Shell Expanding Golden Pixel Chime Rings
             for (var cr_i = 0; cr_i < root.chimeRings.length; cr_i++) {
                 var cr2 = root.chimeRings[cr_i];
-                ctx.strokeStyle = "rgba(255, 234, 146, " + Math.max(0, cr2.alpha).toFixed(2) + ")";
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.ellipse(cr2.x, cr2.y, cr2.r, cr2.r * 0.72, 0, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-
-            // 5e. Night Shooting Star Streak
-            if (root.shootingStar) {
-                var ss2 = root.shootingStar;
-                var sa2 = Math.min(1.0, ss2.life * 2.2);
-                ctx.strokeStyle = "rgba(232, 250, 255, " + sa2.toFixed(2) + ")";
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.moveTo(ss2.x, ss2.y);
-                ctx.lineTo(ss2.x - ss2.vx * 0.12, ss2.y - ss2.vy * 0.12);
-                ctx.stroke();
-                ctx.fillStyle = "#ffffff";
-                ctx.fillRect(Math.round(ss2.x - 1), Math.round(ss2.y - 1), 2, 2);
+                ctx.fillStyle = "rgba(255, 234, 146, " + Math.max(0, cr2.alpha).toFixed(2) + ")";
+                drawPixelEllipseRing(ctx, cr2.x, cr2.y, cr2.r, cr2.r * 0.72);
             }
 
             // 5f. Floating Breadcrumbs on Swan Lagoon
@@ -577,14 +573,46 @@ Item {
                 }
             }
 
-            // 5i. Live Visible Production Counters (Lembas Loaves at Bakery & Mithril Ingots at Forge!)
-            for (var lb = 0; lb < Math.min(5, root.lembasLoafCount); lb++) {
-                ctx.fillStyle = "#e6b85c";
-                ctx.fillRect(490 + (lb % 3) * 3, 722 + Math.floor(lb / 3) * 3, 2, 2);
+            // 5i. Live Visible Production Counters (Shaded Lembas Loaves at Bakery & Beveled Mithril Ingots at Forge)
+            var lembasTotal = Math.min(5, root.lembasLoafCount);
+            for (var lb = 0; lb < lembasTotal; lb++) {
+                var lx = (lb < 3) ? (486 + lb * 6) : (489 + (lb - 3) * 6);
+                var ly = (lb < 3) ? 720 : 724;
+                // Dark baked crust outline & base
+                ctx.fillStyle = "#7a4d22";
+                ctx.fillRect(lx + 1, ly, 3, 1);
+                ctx.fillRect(lx, ly + 1, 5, 3);
+                // Golden lembas body
+                ctx.fillStyle = "#dfa84b";
+                ctx.fillRect(lx + 1, ly + 1, 3, 2);
+                // Warm top highlight & scored center
+                ctx.fillStyle = "#ffe59c";
+                ctx.fillRect(lx + 1, ly + 1, 2, 1);
+                ctx.fillStyle = "#a86f2c";
+                ctx.fillRect(lx + 1, ly + 3, 3, 1);
+                ctx.fillRect(lx + 3, ly + 2, 1, 1);
             }
-            for (var mi = 0; mi < Math.min(5, root.mithrilIngotCount); mi++) {
-                ctx.fillStyle = "#aef0ff";
-                ctx.fillRect(417 + mi * 3, 451, 2, 3);
+            var mithrilTotal = Math.min(5, root.mithrilIngotCount);
+            var glintIdx = Math.floor(t * 1.4) % Math.max(1, mithrilTotal);
+            for (var mi = 0; mi < mithrilTotal; mi++) {
+                var ix = (mi < 3) ? (414 + mi * 6) : (417 + (mi - 3) * 6);
+                var iy = (mi < 3) ? 452 : 449;
+                // Bottom contact shadow
+                ctx.fillStyle = "#243e52";
+                ctx.fillRect(ix, iy + 3, 5, 1);
+                // Lower shaded side
+                ctx.fillStyle = "#4e8ba8";
+                ctx.fillRect(ix, iy + 2, 5, 1);
+                ctx.fillStyle = "#2f576e";
+                ctx.fillRect(ix + 4, iy + 2, 1, 1);
+                // Gleaming silver-cyan body
+                ctx.fillStyle = "#88dcf2";
+                ctx.fillRect(ix, iy + 1, 5, 1);
+                // Top bevel highlight
+                ctx.fillStyle = "#e6fcff";
+                ctx.fillRect(ix + 1, iy, 3, 1);
+                ctx.fillStyle = (mi === glintIdx) ? "#ffffff" : "#c8f7ff";
+                ctx.fillRect(ix + 1, iy + 1, 2, 1);
             }
 
             // 6. Starfire Silver-Forge Sparks
@@ -594,40 +622,47 @@ Item {
                 ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 2, 2);
             }
 
-            // 7. Rising Golden Harp Music Notes
+            // 7. Rising Golden Harp Pixel Music Notes (fillRect notehead + stem + flag/beam)
             if (root.musicNotes.length > 0) {
-                ctx.font = "bold 11px sans-serif";
                 for (var ni = 0; ni < root.musicNotes.length; ni++) {
                     var mn = root.musicNotes[ni];
-                    ctx.fillStyle = "rgba(255, 232, 138, " + Math.min(1, mn.life).toFixed(2) + ")";
-                    ctx.fillText(mn.glyph, mn.x, mn.y);
-                }
-            }
-
-            // 8. Enchanted Twilight & Night Fireflies + Star-Lantern Moths
-            if (root.isNight) {
-                for (var fli = 0; fli < root.fireflies.length; fli++) {
-                    var fl = root.fireflies[fli];
-                    var fx = fl.cx + Math.cos(t * fl.speed + fl.phase) * fl.rx;
-                    var fy = fl.cy + Math.sin(t * fl.speed * 0.8 + fl.phase) * fl.ry;
-                    var glow = 0.45 + 0.55 * Math.sin(t * 4.5 + fl.phase * 2.0);
-                    ctx.globalAlpha = glow;
-                    ctx.fillStyle = fl.col;
-                    ctx.beginPath();
-                    ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                for (var lm = 0; lm < root.lanternMoths.length; lm++) {
-                    var mo = root.lanternMoths[lm];
-                    var mx = mo.cx + Math.cos(t * mo.speed + mo.phase) * mo.rx;
-                    var my = mo.cy + Math.sin(t * mo.speed * 1.3 + mo.phase) * mo.ry;
-                    ctx.globalAlpha = 0.72;
-                    ctx.fillStyle = "#fff5d2";
-                    ctx.fillRect(Math.round(mx), Math.round(my), 2, 1);
+                    var nx = Math.round(mn.x);
+                    var ny = Math.round(mn.y);
+                    ctx.globalAlpha = Math.max(0, Math.min(1, mn.life));
+                    if (mn.kind === 1) {
+                        // Beamed double eighth note (♫)
+                        ctx.fillStyle = "#8f6218";
+                        ctx.fillRect(nx, ny + 6, 3, 1);
+                        ctx.fillRect(nx + 4, ny + 5, 3, 1);
+                        ctx.fillStyle = "#ffe678";
+                        ctx.fillRect(nx, ny + 5, 3, 2);
+                        ctx.fillRect(nx + 2, ny + 1, 1, 5);
+                        ctx.fillRect(nx + 4, ny + 4, 3, 2);
+                        ctx.fillRect(nx + 6, ny, 1, 5);
+                        ctx.fillRect(nx + 2, ny + 1, 5, 1);
+                        ctx.fillRect(nx + 4, ny, 3, 1);
+                        ctx.fillStyle = "#fffbe0";
+                        ctx.fillRect(nx + 1, ny + 5, 1, 1);
+                        ctx.fillRect(nx + 5, ny + 4, 1, 1);
+                        ctx.fillRect(nx + 4, ny, 2, 1);
+                    } else {
+                        // Single eighth note (♪)
+                        ctx.fillStyle = "#8f6218";
+                        ctx.fillRect(nx, ny + 5, 3, 1);
+                        ctx.fillStyle = "#ffe678";
+                        ctx.fillRect(nx, ny + 4, 3, 2);
+                        ctx.fillRect(nx + 2, ny, 1, 5);
+                        ctx.fillRect(nx + 3, ny, 1, 2);
+                        ctx.fillRect(nx + 4, ny + 1, 1, 2);
+                        ctx.fillStyle = "#fffbe0";
+                        ctx.fillRect(nx + 1, ny + 4, 1, 1);
+                        ctx.fillRect(nx + 2, ny, 1, 1);
+                    }
                 }
                 ctx.globalAlpha = 1.0;
             }
 
+            // 8. Fireflies, lamp moths, and shooting stars are rendered by ElvenLightingOverlay (BaseLightingOverlay)
             // 9. Weather Rain & Snow are rendered by shared VillagePrecipitation layer at z=2500
         }
     }

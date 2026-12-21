@@ -40,6 +40,7 @@ DuskhollowVillager 1.0 DuskhollowVillager.qml
 DuskhollowLightingOverlay 1.0 DuskhollowLightingOverlay.qml
 DuskhollowRam 1.0 DuskhollowRam.qml
 VillageSnowTrails 1.0 VillageSnowTrails.qml
+VillageSandTrails 1.0 VillageSandTrails.qml
 VillageAmbientOverlay 1.0 VillageAmbientOverlay.qml
 PixelFxSprite 1.0 PixelFxSprite.qml
 KragdurScene 1.0 KragdurScene.qml
@@ -57,6 +58,7 @@ VillageActivityDirector 1.0 VillageActivityDirector.qml
 VillageViewportHost 1.0 VillageViewportHost.qml
 GenericVillager 1.0 GenericVillager.qml
 GenericVillageScene 1.0 GenericVillageScene.qml
+VillageNightCritter 1.0 VillageNightCritter.qml
 VilewickFeature 1.0 VilewickFeature.qml
 VilewickVillager 1.0 VilewickVillager.qml
 VilewickScene 1.0 VilewickScene.qml
@@ -64,3 +66,12 @@ MrglmireFeature 1.0 MrglmireFeature.qml
 MrglmireVillager 1.0 MrglmireVillager.qml
 MrglmireScene 1.0 MrglmireScene.qml
 VillageSmiteOverlay 1.0 VillageSmiteOverlay.qml
+singleton CraftTheme 1.0 CraftTheme.qml
+CraftIcon 1.0 CraftIcon.qml
+CraftWaxSealButton 1.0 CraftWaxSealButton.qml
+CraftTimberFrame 1.0 CraftTimberFrame.qml
+CraftWalnutTray 1.0 CraftWalnutTray.qml
+CraftParchmentCard 1.0 CraftParchmentCard.qml
+CraftWoodButton 1.0 CraftWoodButton.qml
+CraftActionButton 1.0 CraftActionButton.qml
+CraftWoodSlider 1.0 CraftWoodSlider.qml

@@ -371,9 +371,9 @@ def draw_finfolk_v3_frame(v, direction, frame_idx):
         px_rect(px, 8, y0 + 1, 15, y0 + 6, S_M)
         px_rect(px, 9, y0, 14, y0 + 2, S_L)
         px_rect(px, 9, y0 + 6, 14, y0 + 9, S_D)
-        for sy in (y0 + 2, y0 + 4, y0 + 6, y0 + 8):
-            px_pt(px, 9, sy, SP_M); px_pt(px, 14, sy, SP_M)
-        px_pt(px, 10, y0 + 2, SP_L); px_pt(px, 13, y0 + 2, SP_L)
+        # Subtle staggered back spots so the true base skin color stays dominant in back view
+        px_pt(px, 9, y0 + 3, SP_L); px_pt(px, 14, y0 + 4, SP_M)
+        px_pt(px, 10, y0 + 6, SP_M); px_pt(px, 13, y0 + 7, SP_D)
 
         px_line(px, 7 + sway, max(1, y0 - 4), 9, y0 + 1, K_M); px_pt(px, 7 + sway, max(1, y0 - 4), K_L)
         px_line(px, 10 + sway, max(1, y0 - 7), 11, y0, K_L)
@@ -405,54 +405,193 @@ def draw_finfolk_v3_frame(v, direction, frame_idx):
 
 
 def draw_tadpole_frame(direction, frame_idx):
-    """Adorable tiny 24x24 hatchling (low center of gravity, giant eyes, stubby yellow dorsal spikes & tail!)."""
+    """Detailed, expressive baby Mirefin tadpole hatchling (24x24 frame, feet planted on y=21).
+    Rounded bulbous head, teal marsh-spots, glossy bulging eyes, toothy grin, curved amber-coral
+    baby dorsal crest, webbed orange-tipped flippers, and a waving fin-edged tadpole tail!"""
     im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
     px = im.load()
-    S_DD, S_D, S_M, S_L = ramp4((118, 214, 78))
-    B_DD, B_D, B_M, B_L = ramp4((226, 246, 178))
-    K_DD, K_D, K_M, K_L = ramp4((252, 186, 46))
-    EYE = (255, 132, 56, 255)
+
+    S_DD, S_D, S_M, S_L = ramp4((116, 212, 54))
+    SP_DD, SP_D, SP_M, SP_L = ramp4((34, 152, 158))
+    B_DD, B_D, B_M, B_L = ramp4((216, 242, 168))
+    K_DD, K_D, K_M, K_L = ramp4((232, 82, 42))
+    K_GOLD = (252, 198, 62, 255)
+    T_DD, T_D, T_M, T_L = ramp4((242, 128, 36))
+    TAIL_FIN = (176, 238, 126, 255)
+    EYE_M = (250, 122, 52, 255)
+    EYE_L = (255, 196, 112, 255)
+    EYE_D = (156, 54, 26, 255)
     PUPIL = (18, 14, 18, 255)
     WHITE = (250, 250, 244, 255)
+    MOUTH = (48, 16, 22, 255)
+    GUMS = (168, 62, 68, 255)
 
     bob = -1 if frame_idx in (0, 2) else 0
     step = -1 if frame_idx == 0 else (1 if frame_idx == 2 else 0)
-    y0 = 12 + bob
+    # Plant feet cleanly near bottom of 24x24 frame (outline lands at y=22..23)
+    y0 = 13 + bob
 
     if direction == 0:
-        px_pt(px, 10 + step, y0 - 2, K_L); px_pt(px, 12 + step, y0 - 3, K_L); px_pt(px, 14 + step, y0 - 2, K_L)
-        px_pt(px, 12, y0 - 2, K_M)
-        px_rect(px, 9, y0 - 1, 14, y0 + 4, S_M)
-        px_rect(px, 10, y0 - 1, 13, y0 + 1, S_L)
-        px_rect(px, 10, y0 + 4, 13, y0 + 5, B_M)
-        # Big cute eyes
-        px_rect(px, 8, y0, 9, y0 + 2, EYE); px_pt(px, 8, y0, WHITE); px_pt(px, 9, y0 + 1, PUPIL)
-        px_rect(px, 14, y0, 15, y0 + 2, EYE); px_pt(px, 15, y0, WHITE); px_pt(px, 14, y0 + 1, PUPIL)
-        # Tiny smile + single baby tooth
-        px_rect(px, 10, y0 + 3, 13, y0 + 3, (48, 20, 24, 255)); px_pt(px, 11, y0 + 3, WHITE)
-        # Tiny waddling flippers
-        px_pt(px, 9, y0 + 6 - (1 if step > 0 else 0), K_M); px_pt(px, 8, y0 + 7 - (1 if step > 0 else 0), K_D)
-        px_pt(px, 14, y0 + 6 - (1 if step < 0 else 0), K_M); px_pt(px, 15, y0 + 7 - (1 if step < 0 else 0), K_D)
+        # Curved baby dorsal crest fanning across the crown
+        px_line(px, 8 + step, y0 - 4, 10, y0 - 1, K_M)
+        px_pt(px, 8 + step, y0 - 4, K_GOLD); px_pt(px, 9 + step, y0 - 3, K_L)
+        px_line(px, 12 + step, y0 - 5, 12, y0 - 1, K_M)
+        px_pt(px, 12 + step, y0 - 5, K_GOLD); px_pt(px, 12, y0 - 3, K_L)
+        px_line(px, 16 + step, y0 - 4, 14, y0 - 1, K_M)
+        px_pt(px, 16 + step, y0 - 4, K_GOLD); px_pt(px, 15 + step, y0 - 3, K_L)
+
+        # Peek of wagging tail behind body
+        tx = 16 if step <= 0 else 7
+        px_pt(px, tx, y0 + 5, S_D)
+        px_pt(px, tx + (1 if step <= 0 else -1), y0 + 4, TAIL_FIN)
+
+        # Rounded bulbous baby head & plump cheeks
+        px_rect(px, 9, y0 - 1, 14, y0 + 5, S_M)
+        px_rect(px, 8, y0, 15, y0 + 4, S_M)
+        px_rect(px, 7, y0 + 1, 16, y0 + 3, S_M)
+        # Crown rim highlight + lower cheek shade
+        px_rect(px, 9, y0 - 1, 14, y0, S_L)
+        px_pt(px, 8, y0, S_L); px_pt(px, 15, y0, S_D)
+        px_rect(px, 8, y0 + 4, 15, y0 + 4, S_D)
+        # Dark crest seam right where spines meet forehead
+        px_rect(px, 10, y0 - 1, 13, y0 - 1, S_DD)
+        # Forehead & cheek teal Mirefin spots
+        px_pt(px, 10, y0 + 1, SP_L); px_pt(px, 13, y0 + 1, SP_L)
+        px_pt(px, 12, y0, SP_M)
+        px_pt(px, 7, y0 + 3, SP_M); px_pt(px, 16, y0 + 3, SP_M)
+
+        # Pale rounded belly
+        px_rect(px, 10, y0 + 5, 13, y0 + 6, B_M)
+        px_rect(px, 11, y0 + 5, 12, y0 + 5, B_L)
+        px_pt(px, 9, y0 + 5, B_D); px_pt(px, 14, y0 + 5, B_D)
+
+        # Expressive bulging murloc eyes with white glint & dark brow
+        px_rect(px, 7, y0, 9, y0 + 2, EYE_M)
+        px_pt(px, 7, y0, EYE_L); px_pt(px, 8, y0, WHITE)
+        px_pt(px, 8, y0 + 1, PUPIL); px_pt(px, 8, y0 + 2, EYE_D)
+        px_pt(px, 7, y0 + 2, EYE_D)
+        px_rect(px, 14, y0, 16, y0 + 2, EYE_M)
+        px_pt(px, 16, y0, EYE_L); px_pt(px, 15, y0, WHITE)
+        px_pt(px, 15, y0 + 1, PUPIL); px_pt(px, 15, y0 + 2, EYE_D)
+        px_pt(px, 16, y0 + 2, EYE_D)
+
+        # Cute wide murloc grin with rosy gums & baby fangs
+        px_rect(px, 9, y0 + 3, 14, y0 + 4, MOUTH)
+        px_pt(px, 10, y0 + 3, WHITE); px_pt(px, 13, y0 + 3, WHITE)
+        px_pt(px, 11, y0 + 4, GUMS); px_pt(px, 12, y0 + 4, GUMS)
+        px_pt(px, 14, y0 + 4, GUMS)
+
+        # Stubby little webbed arms at sides
+        la_y = y0 + 4 + (1 if step < 0 else 0)
+        ra_y = y0 + 4 + (1 if step > 0 else 0)
+        px_pt(px, 6, la_y, S_M); px_pt(px, 5, la_y + 1, T_L); px_pt(px, 6, la_y + 1, T_M)
+        px_pt(px, 17, ra_y, S_M); px_pt(px, 18, ra_y + 1, T_L); px_pt(px, 17, ra_y + 1, T_M)
+
+        # Chubby webbed orange-amber flippers planted on ground (y=21)
+        fy = min(21, y0 + 7)
+        lf_y = fy - (1 if step > 0 else 0)
+        rf_y = fy - (1 if step < 0 else 0)
+        px_pt(px, 10, lf_y - 1, S_D)
+        px_pt(px, 9, lf_y, T_M); px_pt(px, 10, lf_y, T_L)
+        px_pt(px, 8, min(21, lf_y + 1), T_D); px_pt(px, 9, min(21, lf_y + 1), T_M); px_pt(px, 10, min(21, lf_y + 1), T_D)
+        px_pt(px, 13, rf_y - 1, S_D)
+        px_pt(px, 13, rf_y, T_L); px_pt(px, 14, rf_y, T_M)
+        px_pt(px, 13, min(21, rf_y + 1), T_D); px_pt(px, 14, min(21, rf_y + 1), T_M); px_pt(px, 15, min(21, rf_y + 1), T_D)
+
     elif direction in (1, 2):
         flip = (direction == 2)
-        px_pt(px, 10, y0 - 2, K_L, flip); px_pt(px, 12, y0 - 3, K_L, flip); px_pt(px, 14, y0 - 2, K_M, flip)
-        px_rect(px, 8, y0 - 1, 14, y0 + 4, S_M, flip)
-        px_rect(px, 9, y0 - 1, 12, y0, S_L, flip)
-        px_rect(px, 8, y0 + 4, 11, y0 + 5, B_M, flip)
-        # Wiggling tadpole tail!
-        px_line(px, 15, y0 + 3, 18, y0 + 2 + step, S_D, flip)
-        px_pt(px, 18, y0 + 2 + step, K_M, flip)
-        # Big eye
-        px_rect(px, 8, y0, 10, y0 + 2, EYE, flip); px_pt(px, 9, y0, WHITE, flip); px_pt(px, 9, y0 + 1, PUPIL, flip)
-        # Tiny flippers
-        px_pt(px, 10 + step, y0 + 6, K_M, flip); px_pt(px, 9 + step, y0 + 7, K_D, flip)
-        px_pt(px, 13 - step, y0 + 6, K_D, flip)
+
+        # Curved baby dorsal crest arching along head and spine
+        px_line(px, 8, y0 - 4, 9, y0 - 1, K_M, flip); px_pt(px, 8, y0 - 4, K_GOLD, flip)
+        px_line(px, 11, y0 - 5, 11, y0 - 1, K_M, flip); px_pt(px, 11, y0 - 5, K_GOLD, flip); px_pt(px, 11, y0 - 3, K_L, flip)
+        px_line(px, 14, y0 - 4, 13, y0, K_M, flip); px_pt(px, 14, y0 - 4, K_GOLD, flip)
+        px_line(px, 17, y0 - 2, 15, y0 + 2, K_D, flip); px_pt(px, 17, y0 - 2, K_L, flip)
+
+        # Expressive waving tadpole tail with translucent lime fin membrane
+        tw = step
+        px_line(px, 14, y0 + 4, 18, y0 + 3 + tw, S_M, flip)
+        px_line(px, 15, y0 + 3, 19, y0 + 2 + tw, TAIL_FIN, flip)
+        px_pt(px, 20, y0 + 2 + tw, K_GOLD, flip)
+        px_pt(px, 19, y0 + 3 + tw, TAIL_FIN, flip)
+        px_pt(px, 18, y0 + 4 + tw, S_D, flip)
+
+        # Rounded hunched baby silhouette with slight forward snout
+        px_rect(px, 7, y0 - 1, 13, y0 + 5, S_M, flip)
+        px_rect(px, 6, y0 + 1, 14, y0 + 4, S_M, flip)
+        px_rect(px, 5, y0 + 2, 6, y0 + 4, S_M, flip)  # cute snout
+        px_rect(px, 8, y0 - 1, 12, y0, S_L, flip)
+        px_pt(px, 7, y0, S_L, flip)
+        px_rect(px, 12, y0 + 3, 14, y0 + 5, S_D, flip)
+        px_pt(px, 10, y0 - 1, S_DD, flip); px_pt(px, 12, y0 - 1, S_DD, flip)
+
+        # Teal spots along cheek & back
+        px_pt(px, 11, y0 + 1, SP_L, flip)
+        px_pt(px, 13, y0 + 2, SP_M, flip)
+        px_pt(px, 13, y0 + 4, SP_D, flip)
+        px_pt(px, 8, y0 + 4, SP_M, flip)
+
+        # Soft rounded belly
+        px_rect(px, 7, y0 + 5, 11, y0 + 6, B_M, flip)
+        px_rect(px, 8, y0 + 5, 10, y0 + 5, B_L, flip)
+
+        # Big glossy side-profile eye
+        px_rect(px, 6, y0, 9, y0 + 2, EYE_M, flip)
+        px_pt(px, 7, y0, WHITE, flip); px_pt(px, 6, y0, EYE_L, flip)
+        px_pt(px, 7, y0 + 1, PUPIL, flip); px_pt(px, 8, y0 + 2, EYE_D, flip)
+        px_pt(px, 6, y0 + 2, EYE_D, flip)
+
+        # Toothy little murloc grin
+        px_rect(px, 5, y0 + 3, 9, y0 + 4, MOUTH, flip)
+        px_pt(px, 6, y0 + 3, WHITE, flip); px_pt(px, 8, y0 + 3, WHITE, flip)
+        px_pt(px, 7, y0 + 4, GUMS, flip)
+
+        # Little webbed flippers mid-waddle
+        fy = min(21, y0 + 7)
+        bl_x = 13 - step
+        fl_x = 9 + step
+        px_pt(px, bl_x, fy - 1, S_DD, flip)
+        px_pt(px, bl_x, fy, T_D, flip); px_pt(px, bl_x - 1, min(21, fy + 1), T_DD, flip); px_pt(px, bl_x + 1, min(21, fy + 1), T_D, flip)
+        px_pt(px, fl_x, fy - 1, S_M, flip)
+        px_pt(px, fl_x, fy, T_L, flip); px_pt(px, fl_x - 1, fy, T_M, flip)
+        px_pt(px, fl_x - 2, min(21, fy + 1), T_D, flip); px_pt(px, fl_x, min(21, fy + 1), T_M, flip)
+
+        # Tiny foreground arm
+        ax = 10 + step
+        px_pt(px, 10, y0 + 4, S_L, flip); px_pt(px, ax, y0 + 5, T_M, flip); px_pt(px, ax - 1, y0 + 6, T_L, flip)
+
     else:
-        px_pt(px, 10 + step, y0 - 2, K_M); px_pt(px, 12 + step, y0 - 3, K_L); px_pt(px, 14 + step, y0 - 2, K_M)
+        # Back view: rounded silhouette, teal back spots, bold dorsal crest & waving tail!
         px_rect(px, 9, y0 - 1, 14, y0 + 5, S_M)
-        px_line(px, 12, y0, 12 + step, y0 + 6, K_M)
-        px_pt(px, 9, y0 + 6 - (1 if step > 0 else 0), K_D)
-        px_pt(px, 14, y0 + 6 - (1 if step < 0 else 0), K_D)
+        px_rect(px, 8, y0, 15, y0 + 4, S_M)
+        px_rect(px, 9, y0 - 1, 14, y0, S_L)
+        px_rect(px, 9, y0 + 4, 14, y0 + 6, S_D)
+        for sy in (y0 + 1, y0 + 3, y0 + 5):
+            px_pt(px, 9, sy, SP_M); px_pt(px, 14, sy, SP_M)
+        px_pt(px, 10, y0 + 2, SP_L); px_pt(px, 13, y0 + 2, SP_L)
+
+        # Mini fan crest & spine ridge down the back
+        px_line(px, 8 + step, y0 - 4, 10, y0 - 1, K_M); px_pt(px, 8 + step, y0 - 4, K_GOLD)
+        px_line(px, 12 + step, y0 - 5, 12, y0 - 1, K_L); px_pt(px, 12 + step, y0 - 5, K_GOLD)
+        px_line(px, 16 + step, y0 - 4, 14, y0 - 1, K_M); px_pt(px, 16 + step, y0 - 4, K_GOLD)
+        px_line(px, 12, y0, 12 + step, y0 + 5, K_M)
+        px_pt(px, 12, y0 + 1, K_L); px_pt(px, 12, y0 + 3, K_GOLD)
+
+        # Wiggling tadpole tail extending downward/sideways
+        px_pt(px, 12 + step, y0 + 6, S_M)
+        px_pt(px, 12 + step * 2, y0 + 7, TAIL_FIN)
+        px_pt(px, 13 + step * 2, y0 + 7, K_GOLD)
+
+        # Back-view stubby arms & webbed flippers
+        la_y = y0 + 4 + (1 if step < 0 else 0)
+        ra_y = y0 + 4 + (1 if step > 0 else 0)
+        px_pt(px, 6, la_y, S_D); px_pt(px, 5, la_y + 1, T_M)
+        px_pt(px, 17, ra_y, S_D); px_pt(px, 18, ra_y + 1, T_M)
+
+        fy = min(21, y0 + 7)
+        lf_y = fy - (1 if step > 0 else 0)
+        rf_y = fy - (1 if step < 0 else 0)
+        px_pt(px, 9, lf_y, T_M); px_pt(px, 8, min(21, lf_y + 1), T_D); px_pt(px, 10, min(21, lf_y + 1), T_D)
+        px_pt(px, 14, rf_y, T_M); px_pt(px, 13, min(21, rf_y + 1), T_D); px_pt(px, 15, min(21, rf_y + 1), T_D)
 
     return add_1px_outline(im)
 
@@ -592,6 +731,30 @@ def main():
             tad_sheet.paste(draw_tadpole_frame(r, c), (c * 24, r * 24))
     tad_sheet.save(os.path.join(OUT, "mrgl_tadpole.png"))
 
+    # Per-variant action sheets so no villager ever changes tribe color while working/chanting/spear-fishing!
+    variant_map = {v["file"]: v for v in CAST_VARIANTS}
+    action_combos = [
+        ("mrgl_chieftain.png", "spear"),
+        ("mrgl_deepfin.png", "chant"),
+        ("mrgl_deepfin.png", "work"),
+        ("mrgl_mirefin.png", "spear"),
+        ("mrgl_mirefin.png", "work"),
+        ("mrgl_mirefin_shaman.png", "chant"),
+        ("mrgl_mirefin_shaman.png", "work"),
+        ("mrgl_reefclaw.png", "spear"),
+        ("mrgl_reefclaw.png", "work"),
+        ("mrgl_reefclaw_scout.png", "spear"),
+        ("mrgl_reefclaw_scout.png", "work"),
+        ("mrgl_tidefin.png", "work"),
+        ("mrgl_tidefin_trader.png", "work"),
+    ]
+    for fn, mode in action_combos:
+        stem = fn.replace("mrgl_", "").replace(".png", "")
+        make_action_sheet_96x128(variant_map[fn], mode).save(
+            os.path.join(OUT, f"mrgl_action_{stem}_{mode}.png")
+        )
+
+    # Keep legacy fallback filenames matching their original tribes
     make_action_sheet_96x128(CAST_VARIANTS[5], "spear").save(os.path.join(OUT, "mrgl_action_spear.png"))
     make_action_sheet_96x128(CAST_VARIANTS[7], "chant").save(os.path.join(OUT, "mrgl_action_chant.png"))
     make_action_sheet_96x128(CAST_VARIANTS[3], "work").save(os.path.join(OUT, "mrgl_action_work.png"))

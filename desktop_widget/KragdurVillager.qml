@@ -20,6 +20,11 @@ BaseVillager {
     readonly property string vid: villagerData ? villagerData.id : ""
     readonly property int timeMins: currentHour * 60 + currentMinute
     readonly property bool isLamplighter: (vid === "gob_wick" && (currentHour >= 18 || currentHour < 2))
+    readonly property bool isNightMiner: (vid === "undin" || vid === "sigrun" || vid === "kaeld" || vid === "dondar" || vid === "gob_clank" || vid === "gob_ratchet")
+    readonly property bool isLateHallCrew: (vid === "thorv" || vid === "hvedra" || vid === "brevik")
+    readonly property bool isEarlyRiser: (vid === "hrothgar")
+    readonly property bool isNightShiftActive: isNightMiner && (currentHour >= 22 || currentHour < 2)
+    readonly property bool isDawnForgeActive: isEarlyRiser && (currentHour >= 4 && currentHour < 7)
     readonly property string jobType: (villagerData && villagerData.jobType) ? villagerData.jobType : "mine"
     readonly property string jobLabel: (villagerData && villagerData.jobLabel) ? villagerData.jobLabel : "Working the mines"
     readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
@@ -33,13 +38,18 @@ BaseVillager {
     isNightWatch: (vid === "vermund" && (currentHour >= 21 || currentHour < 5)) || isLamplighter
     isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (vid === "vermund"
         ? (currentHour >= 6 && currentHour < 13)
-        : (vid === "gob_wick" ? (currentHour >= 3 && currentHour < 10) : (currentHour < 7)))
+        : (vid === "gob_wick" ? (currentHour >= 3 && currentHour < 10)
+        : (isNightMiner ? (currentHour >= 2 && currentHour < 9)
+        : (isLateHallCrew ? (currentHour >= 2 && currentHour < 8)
+        : (isEarlyRiser ? (currentHour >= 0 && currentHour < 4)
+        : (currentHour < 7))))))
 
     readonly property bool isMorningPrep: (!isSleeping && !isNightWatch && timeMins >= 420 && timeMins < 480)
     readonly property bool isMiddayBreak: (!isSleeping && !isNightWatch && timeMins >= 720 && timeMins < 810)
-    readonly property bool isEveningSocial: (!isSleeping && !isNightWatch && currentHour >= 18)
+    readonly property bool isEveningSocial: (!isSleeping && !isNightWatch && !isNightShiftActive && !isDawnForgeActive
+        && (currentHour >= 18 || (isLateHallCrew && currentHour >= 0 && currentHour < 2)))
     readonly property string routinePhase: isSleeping ? "sleep"
-        : (isNightWatch ? "watch" : (isMorningPrep ? "morning" : (isMiddayBreak ? "midday" : (isEveningSocial ? "feast" : "work"))))
+        : (isNightWatch ? "watch" : (isNightShiftActive ? "nightshift" : (isDawnForgeActive ? "dawnforge" : (isMorningPrep ? "morning" : (isMiddayBreak ? "midday" : (isEveningSocial ? "feast" : "work"))))))
 
     isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0 && jobType !== "guard" && jobType !== "watch"
     moveSpeed: (isNightWatch ? 34 : 42) * (isRaining && !isSleeping ? 1.25 : 1.0)
@@ -105,6 +115,11 @@ BaseVillager {
                 currentX = villagerData.shelter.x; currentY = villagerData.shelter.y; facingDirection = villagerData.shelter.dir || 0; isWorking = false;
             } else if (isSleeping && villagerData.bed) {
                 currentX = villagerData.bed.x; currentY = villagerData.bed.y; facingDirection = 0; isWorking = false;
+            } else if (isNightShiftActive) {
+                var nsSpawn = (villagerIndex % 2 === 0) ? { x: 252, y: 372, dir: 3 } : { x: 724, y: 196, dir: 3 };
+                currentX = nsSpawn.x; currentY = nsSpawn.y; facingDirection = nsSpawn.dir; isWorking = true;
+            } else if (isDawnForgeActive) {
+                currentX = 252; currentY = 372; facingDirection = 3; isWorking = true;
             } else if (isEveningSocial && villagerData.hall) {
                 currentX = villagerData.hall.x; currentY = villagerData.hall.y;
                 facingDirection = villagerData.hall.dir !== undefined ? villagerData.hall.dir : 3;
@@ -178,6 +193,24 @@ BaseVillager {
             var bed = villagerData.bed || villagerData.home;
             if (Math.hypot(bed.x - currentX, bed.y - currentY) > 5) goToSpot(bed.x, bed.y, 0, false, false, "");
             else { setLocation(currentX, currentY, 0); isWorking = false; }
+            return;
+        }
+        if (isNightShiftActive) {
+            if (isWorking && !isMoving && Math.random() < 0.55) return;
+            var nsChoice = Math.random();
+            if (nsChoice < 0.30) {
+                goToSpot(252, 372, 3, true, false, "");
+            } else if (nsChoice < 0.60) {
+                goToSpot(724, 196, 3, true, false, "");
+            } else if (villagerData.workSpots && villagerData.workSpots.length > 0) {
+                var nws = pickLocalSpot(villagerData.workSpots);
+                goToSpot(nws.x, nws.y, nws.dir !== undefined ? nws.dir : 0, true, !!nws.inMine, nws.mineLabel || "");
+            }
+            return;
+        }
+        if (isDawnForgeActive) {
+            if (Math.hypot(252 - currentX, 372 - currentY) > 16) goToSpot(252, 372, 3, true, false, "");
+            else isWorking = true;
             return;
         }
         if (isMorningPrep) {

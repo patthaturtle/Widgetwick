@@ -90,12 +90,12 @@ BaseVillageScene {
 
     function syncSleepingHouses() {
         var homeLightMap = {
-            "in_elder": ["bramble", "pippin"], "in_apoth": ["glimmer", "puffkin"],
-            "in_chef": ["morel", "pipmew"],    "in_cloudcap": ["moss"],
-            "in_canteen1": ["bento", "miso"],  "in_canteen2": ["bento", "miso"],
-            "in_bell": ["clover_f", "nyx"],    "in_scout": ["barley"],
-            "in_lodge": ["nibble", "ginger"],  "in_forge": ["cog", "flint", "clank"],
-            "in_fizz": ["fizz"],               "in_bazaar": ["grumble", "sprocket"],
+            "in_elder": ["bramble", "sprocket"], "in_apoth": ["glimmer"],
+            "in_chef": ["pipmew", "nibble"],     "in_cloudcap": ["puffkin", "inky"],
+            "in_canteen1": ["bento"],            "in_canteen2": ["bento"],
+            "in_bell": ["nyx", "chai"],          "in_scout": ["miso", "barley"],
+            "in_lodge": ["flint", "clover_f"],   "in_forge": ["cog", "clank"],
+            "in_fizz": ["fizz"],                 "in_bazaar": ["grumble", "pippin"],
             "in_skillet": ["skillet", "twig"]
         };
         var sleepingMap = {};
@@ -151,7 +151,7 @@ BaseVillageScene {
         MouseArea { x: 400; y: 544; width: 92; height: 74; z: 12; cursorShape: Qt.PointingHandCursor; onClicked: root.showPcHealthReadout("Cog", "Scrapwick Forge · PC Health", 445, 582) },
         MouseArea {
             x: 444; y: 312; width: 64; height: 58; z: 12; cursorShape: Qt.PointingHandCursor
-            onClicked: { ucEffects.burstSporePuff(476, 342, "#86f4f8"); root.bubble.show("Bioluminescent Fairy Ring", "Bramblecap Glade", "✨ Cool cyan spore-light shimmers across the mossy toadstool ring!", 476, 336); }
+            onClicked: { ucEffects.burstSporePuff(476, 342, "#86f4f8"); root.bubble.show("Bioluminescent Fairy Ring", "Bramblecap Glade", "Pale cyan spores glow along the toadstool ring.", 476, 336); }
         },
 
         // 2. All 21 Villagers (7 Mycelin · 7 Felynes · 7 Goblins)
@@ -166,6 +166,7 @@ BaseVillageScene {
                 villagerIndex: index
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("undercanopy", modelData.id))
                 simRunning: root.simRunning && !isAway
+                ecoActive: root.ecoActive
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
                 eveningTarget: root.eveningAssignments[modelData.id] || null
@@ -180,18 +181,49 @@ BaseVillageScene {
                 }
                 onVillagerClicked: function(data, sx, sy) {
                     if (data.id === "miso") {
-                        root.bubble.show(data.name, data.role + " · Scout Report", "🐾 Guild Scout Dispatch: Checking the latest free PC game drops from the tall-folk world...", sx, sy);
+                        root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game drops from the tall-folk world.", sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
                     if (ucItem.isSleeping) {
-                        var msg = data.race === "mycelin" ? "z Z z... Curled up inside a warm leaf-quilted moss-nest."
-                            : (data.race === "felyne" ? "z Z z... Purring softly inside a plush plaid cat-basket." : "z Z z... Snoozing soundly in a stitched canvas hammock.");
+                        var msg = data.race === "mycelin" ? "Curled up inside a moss-nest."
+                            : (data.race === "felyne" ? "Fast asleep in a plaid basket." : "Snoozing in a canvas hammock.");
                         root.bubble.show(data.name, data.role + " · Resting", msg, sx, sy);
+                    } else if ((root.currentHour >= 23 || root.currentHour < 5) &&
+                               (data.id === "glimmer" || data.id === "puffkin" || data.id === "bento" ||
+                                data.id === "clover_f" || data.id === "pipmew" || data.id === "nibble")) {
+                        var lateLines = {
+                            "glimmer": [
+                                "The night-blooming spores only open after midnight.",
+                                "Still up? The Fairy Ring is bright at this hour."
+                            ],
+                            "puffkin": [
+                                "Night dew keeps the glowcaps fresh. Wait and watch them open.",
+                                "The night-blooming spores only open after midnight."
+                            ],
+                            "bento": [
+                                "Broth tastes best at 1 AM. Pull up a stool.",
+                                "Still awake? I left a ladle of stew simmering just in case."
+                            ],
+                            "clover_f": [
+                                "A quiet tune by the Kettle keeps the night from feeling too long.",
+                                "Still up? Stick around while the kettle steams."
+                            ],
+                            "pipmew": [
+                                "Up early to stoke the fire before dawn. Broth needs a slow start.",
+                                "Coals are warm. Breakfast will be ready once the canopy brightens."
+                            ],
+                            "nibble": [
+                                "Still up? All the trail lanterns are lit on my watch.",
+                                "Quiet night on the stepping stones. Just the moths and me."
+                            ]
+                        };
+                        var pool = lateLines[data.id] || ["Still up under the canopy?"];
+                        root.bubble.show(data.name, data.role + " · Late Night", pool[Math.floor(Math.random() * pool.length)], sx, sy);
                     } else if (data.id === "cog" || data.id === "sprocket" || data.id === "clank") {
                         root.showPcHealthReadout(data.name, data.role + " · PC Health", sx, sy);
                     } else {
-                        var thoughts = data.thoughts || ["Welcome to The Under-Canopy!"];
+                        var thoughts = data.thoughts || ["Welcome to The Under-Canopy."];
                         root.bubble.show(data.name, data.role, thoughts[Math.floor(Math.random() * thoughts.length)], sx, sy);
                     }
                 }
@@ -210,7 +242,17 @@ BaseVillageScene {
                         setLocation(l0.x, l0.y, l0.dir !== undefined ? l0.dir : 0);
                         return;
                     }
-                    var sleepingNow = (h >= 23 || h < 6 || (h === 6 && m < 30));
+                    var vid0 = modelData.id;
+                    var sleepingNow = false;
+                    if (vid0 === "glimmer" || vid0 === "puffkin") {
+                        sleepingNow = (h >= 3 && h < 9);
+                    } else if (vid0 === "bento" || vid0 === "clover_f") {
+                        sleepingNow = (h >= 1 && (h < 6 || (h === 6 && m < 30)));
+                    } else if (vid0 === "pipmew") {
+                        sleepingNow = (h >= 23 || h < 4);
+                    } else {
+                        sleepingNow = (h >= 23 || h < 6 || (h === 6 && m < 30));
+                    }
                     if (sleepingNow) {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
@@ -256,13 +298,13 @@ BaseVillageScene {
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
                 }
                 onVisitorTradeChatter: function(trip, sx, sy) {
                     if (!root.bubble.active) {
                         var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                         var line = (Math.random() < 0.5 && root.travelService) ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : trip.tradeLine;
-                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + line, sx, sy);
+                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, line, sx, sy);
                     }
                 }
             }
@@ -275,7 +317,7 @@ BaseVillageScene {
             stallX: 256; stallY: 288
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "🐌 *Happy eyestalk wiggle* Hauling fresh dew-berries through Bramblecap Glade!", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "Hauling dew-berries across the glade.", sx, sy - 6); }
         },
         VillageHorse {
             horseName: "Pebble"; horseRole: "Garden Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
@@ -283,7 +325,7 @@ BaseVillageScene {
             stallX: 1225; stallY: 740
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐌 Gliding slowly along the cool mossy stones by the SE Berry Greenhouse.", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Creeping along the mossy stones.", sx, sy - 6); }
         },
         VillageHorse {
             id: poogieBacon; horseName: "Bacon-Puff"; horseRole: "Striped Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
@@ -291,7 +333,7 @@ BaseVillageScene {
             stallX: 1085; stallY: 252
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "🐷 *Oink-oink!* Trotting proudly in red-and-cream striped pajamas outside Bento's Canteen!", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "Trotting outside the canteen in striped pajamas.", sx, sy - 6); }
         },
         VillageHorse {
             id: poogieTruffle; horseName: "Truffle-Pop"; horseRole: "Plaza Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
@@ -299,7 +341,7 @@ BaseVillageScene {
             stallX: 820; stallY: 242
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐷 *Snuffle!* Waiting hopefully by the Great Kettle Plaza for dropped mushroom fritters!", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Waiting near the kettle for dropped crumbs.", sx, sy - 6); }
         },
         VillageHorse {
             id: boarBristle; horseName: "Bristle"; horseRole: "Scruffy Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
@@ -307,7 +349,7 @@ BaseVillageScene {
             stallX: 416; stallY: 612
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 *Snort!* Patchwork saddlebags packed full of shiny copper rivets for Cog's Forge!", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Saddlebags packed with copper rivets.", sx, sy - 6); }
         },
         VillageHorse {
             horseName: "Snout"; horseRole: "Bazaar Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
@@ -315,17 +357,44 @@ BaseVillageScene {
             stallX: 256; stallY: 796
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🐗 Guarding Elder Grumble's favorite crate of polished brass buttons!", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Standing guard over a crate of brass buttons.", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Hoot-Mail"; critterKind: "Plump Delivery Owlet"; spriteSource: Config.assetUrl("felyne_owlet.png")
             minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0; simRunning: root.simRunning
-            onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "🦉 *Hoot!* Carrying cozy postcards between Meowstead, Widgetwick & Imladris!", sx, sy - 6); }
+            onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "Carrying mail between the neighboring villages.", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Glint"; critterKind: "Glitter-Winged Cave-Bat"; spriteSource: Config.assetUrl("goblin_bat.png")
             minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0; simRunning: root.simRunning
-            onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "🦇 *Squeak!* Swooping over Scrapwick Burrow with a shiny gold button!", sx, sy - 6); }
+            onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "Swooping over the burrow with a shiny button.", sx, sy - 6); }
+        },
+        VillageNightCritter {
+            critterName: "Lumina"; critterRole: "Bioluminescent Moth"; spriteAsset: "mycelin_moth.png"
+            frameW: 16; frameH: 16; glowColor: "#5568ffe8"; moveSpeed: 24
+            startHour: 20; endHour: 6; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining
+            waypoints: [{ x: 476, y: 342 }, { x: 340, y: 356 }, { x: 520, y: 440 }, { x: 768, y: 458 }]
+            clickLines: [
+                "Circling the fairy ring in the dark.",
+                "Sipping nectar from the night-blooming spores."
+            ]
+            onCritterClicked: function(name, role, line, sx, sy) {
+                ucEffects.burstSporePuff(sx, sy - 4, "#86f4f8");
+                root.bubble.show(name, role, line, sx, sy);
+            }
+        },
+        VillageNightCritter {
+            critterName: "Pip"; critterRole: "Canopy Bat"; spriteAsset: "goblin_bat.png"
+            frameW: 16; frameH: 20; moveSpeed: 32
+            startHour: 20; endHour: 6; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining
+            waypoints: [{ x: 633, y: 760 }, { x: 840, y: 680 }, { x: 1070, y: 622 }, { x: 960, y: 520 }]
+            clickLines: [
+                "Gliding over the creek above the lily pads.",
+                "Flitting past the mine lantern toward the dock."
+            ]
+            onCritterClicked: function(name, role, line, sx, sy) {
+                root.bubble.show(name, role, line, sx, sy);
+            }
         },
         VillageSkiff {
             id: leafSkiff; spriteSource: Config.assetUrl("undercanopy_leaf_skiff.png")
@@ -349,13 +418,6 @@ BaseVillageScene {
             isNight: root.isNight
             isRaining: root.isRaining
             isSnowing: root.isSnowing
-            onSkiffExcursionFinished: {
-                if (root.activeBoatFolk) {
-                    root.activeBoatFolk.inBoat = false; root.activeBoatFolk.busyWithEvent = false;
-                    root.activeBoatFolk.setLocation(1070, 616, 0); root.activeBoatFolk.showEmote("heart", 2200);
-                    root.activeBoatFolk = null;
-                }
-            }
         },
         UnderCanopyLightingOverlay {
             id: ucLighting
@@ -389,14 +451,14 @@ BaseVillageScene {
         var cpuStr = "CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" (" + root.pcCpuTemp + "°C)") : "");
         var ramStr = "RAM " + root.pcRamUsedGb.toFixed(1) + "/" + root.pcRamTotalGb.toFixed(1) + " GB (" + root.pcRamPct + "%)";
         var extra = (root.pcGpuTemp >= 0) ? (" · GPU " + root.pcGpuTemp + "°C") : ((root.pcNvmeTemp >= 0) ? (" · NVMe " + root.pcNvmeTemp + "°C") : "");
-        return "⚙️ " + cpuStr + " · " + ramStr + extra;
+        return cpuStr + " · " + ramStr + extra;
     }
 
     function showPcHealthReadout(speaker, role, sx, sy) {
         if (!pcHealthProc.running) pcHealthProc.running = true;
-        var mood = root.pcIsHot ? "🔥 WHOA! Boiler's running red-hot—Clank, crank the waterwheel bellows!"
-            : (root.pcIsWarm ? "⚡ Gears are spinning briskly—solid workout down here in Scrapwick Forge!"
-                : "🔧 Boiler's purring cool and steady—not a loose brass rivet in sight!");
+        var mood = root.pcIsHot ? "Boiler's running hot. Clank, crank the waterwheel bellows."
+            : (root.pcIsWarm ? "Gears are spinning briskly down here in the forge."
+                : "Boiler's running cool and steady. No loose rivets in sight.");
         ucEffects.burstForgeSparks(sx, sy - 6, root.pcIsHot ? 18 : 10);
         root.bubble.show(speaker, role, root.formatPcHealthLine() + "\n" + mood, sx, sy);
     }
@@ -427,7 +489,7 @@ BaseVillageScene {
                             var cog = root.getVillagerItem("cog");
                             var cx = cog ? cog.currentX : 445;
                             var cy = cog ? cog.currentY : 582;
-                            bubble.show("Cog", "Scrapwick Boiler Alert!", "🔥 WHOA! Boiler's running hot—CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + "! Pump the bellows!", cx, cy);
+                            bubble.show("Cog", "Scrapwick Boiler Alert", "Boiler's running hot: CPU " + root.pcCpu + "%" + (root.pcCpuTemp >= 0 ? (" / " + root.pcCpuTemp + "°C") : "") + ". Pump the bellows.", cx, cy);
                         }
                     } else if (root.pcIsWarm) {
                         ucEffects.burstForgeSparks(445, 582, 9);
@@ -458,7 +520,7 @@ BaseVillageScene {
                 uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, sp));
             }
         }
-        if (showBubble) root.bubble.show("The Great Kettle", "Communal 3-Race Hearth", "🍲 *Ding-ding!* Fresh chanterelle broth, grilled trout skewers & root-fritters—folk from all 3 quarters gather at the plaza!", 768, 440);
+        if (showBubble) root.bubble.show("The Great Kettle", "Communal Hearth", "Dinner bell. Chanterelle broth, trout skewers, and root-fritters at the plaza.", 768, 440);
     }
 
     function startLeafSkiffExcursion(showBubble) {
@@ -558,7 +620,7 @@ BaseVillageScene {
         onTriggered: {
             var h = root.currentHour;
             if ((h === 12 || h === 19) && root.lastKettleBellHour !== h) { root.lastKettleBellHour = h; root.ringKettleBell(!root.bubble.active); }
-            if ((h === 14 || h === 16) && root.lastSkiffHour !== h && !ucEffects.skiffActive) { root.lastSkiffHour = h; root.startLeafSkiffExcursion(!root.bubble.active); }
+            if ((h === 14 || h === 16) && root.lastSkiffHour !== h && !leafSkiff.onExcursion) { root.lastSkiffHour = h; root.startLeafSkiffExcursion(!root.bubble.active); }
             if ((h === 17 || h === 18) && root.lastLanternHour !== h && !root.nibbleLighting) { root.lastLanternHour = h; root.startNibbleLanternRounds(); }
             if (h >= 19 && ucLighting.progressiveDuskActive) ucLighting.lightAllLamps();
         }

@@ -199,10 +199,8 @@ Item {
         Text {
             id: nameLbl
             anchors.centerIn: parent
-            text: (root.animalName.length > 0 ? (root.animalName + " (" + root.speciesTitle + ")") : root.speciesTitle)
-                  + (root.isSettledAsleep
-                      ? (root.hasShelter ? (" · Asleep in " + root.shelterLabel) : " · Asleep")
-                      : (root.isSettledSheltered && root.hasShelter ? (" · Sheltering in " + root.shelterLabel) : ""))
+            text: (root.animalName.length > 0 ? root.animalName : root.speciesTitle)
+                  + (root.isSettledAsleep ? " · Asleep" : (root.isSettledSheltered ? " · Sheltering" : ""))
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

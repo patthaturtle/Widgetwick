@@ -24,6 +24,11 @@ Window {
         : (Qt.FramelessWindowHint | Qt.Window | (Host.pinnedToDesktop ? Qt.WindowStaysOnBottomHint : 0))
 
     function clampToDesktop() {
+        // Wait until Screen metrics are populated before clamping saved geometry;
+        // otherwise startup clamps width/height down to 480x320 and persists it.
+        if (Screen.desktopAvailableWidth <= 0 || Screen.desktopAvailableHeight <= 0) {
+            return;
+        }
         var availW = Math.max(480, Screen.desktopAvailableWidth);
         var availH = Math.max(320, Screen.desktopAvailableHeight);
         if (widgetWindow.width > availW) widgetWindow.width = availW;
@@ -83,6 +88,32 @@ Window {
             widgetWindow.y = Screen.virtualY + 80;
             widgetWindow.show();
             Host.applyDesktopPinning();
+        }
+        function onResetWindowSizeRequested() {
+            widgetWindow.width = widgetWindow.defaultW;
+            widgetWindow.height = widgetWindow.defaultH;
+            widgetWindow.clampToDesktop();
+            Host.saveSetting("window/width", widgetWindow.width);
+            Host.saveSetting("window/height", widgetWindow.height);
+        }
+        function onSnapAspect16by9Requested() {
+            var availW = Math.max(480, Screen.desktopAvailableWidth);
+            var availH = Math.max(320, Screen.desktopAvailableHeight);
+            var targetW = Math.max(384, Math.min(availW, widgetWindow.width));
+            var targetH = Math.round(targetW * 9.0 / 16.0);
+            if (targetH > availH) {
+                targetH = Math.max(216, availH);
+                targetW = Math.max(384, Math.round(targetH * 16.0 / 9.0));
+            }
+            if (targetH < 216) {
+                targetH = 216;
+                targetW = Math.max(384, Math.round(targetH * 16.0 / 9.0));
+            }
+            widgetWindow.width = targetW;
+            widgetWindow.height = targetH;
+            widgetWindow.clampToDesktop();
+            Host.saveSetting("window/width", widgetWindow.width);
+            Host.saveSetting("window/height", widgetWindow.height);
         }
         function onOpenWeatherSettingsRequested() {
             if (villageWidget.isWindowed && villageWidget._activeWinHost) {

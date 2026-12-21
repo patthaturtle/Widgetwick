@@ -440,20 +440,201 @@ def _draw_leviathan_skull_arch(d, cx, cy):
         d.line([(cx + fx, cy + 5), (cx + fx + (-1 if fx < 0 else 1), cy + 9)], fill=rgba(BONE["hl"]), width=2)
 
 
+def _hash2(x, y, seed=0):
+    n = (int(x) * 374761393 + int(y) * 668265263 + int(seed) * 1442695041) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _blend_px(im, x, y, col_rgba):
+    w, h = im.size
+    if not (0 <= x < w and 0 <= y < h):
+        return
+    px = im.load()
+    sr, sg, sb, sa = col_rgba
+    dr, dg, db, da = px[x, y]
+    a = sa / 255.0
+    inv = 1.0 - a
+    px[x, y] = (
+        int(sr * a + dr * inv),
+        int(sg * a + dg * inv),
+        int(sb * a + db * inv),
+        min(255, int(sa + da * inv)),
+    )
+
+
+def _stamp_with_shadow(base_im, draw_fn, dx=1, dy=2, shadow_alpha=115):
+    """Render an overlay onto a temp layer, drop a soft tinted contact shadow onto base_im, then composite."""
+    ov = Image.new("RGBA", base_im.size, (0, 0, 0, 0))
+    draw_fn(ov)
+    sh = Image.new("RGBA", base_im.size, (0, 0, 0, 0))
+    sp = ov.load()
+    shp = sh.load()
+    w, h = ov.size
+    for yy in range(h):
+        ty = yy + dy
+        if not (0 <= ty < h):
+            continue
+        for xx in range(w):
+            tx = xx + dx
+            if 0 <= tx < w and sp[xx, yy][3] > 24:
+                shp[tx, ty] = (16, 14, 22, int(sp[xx, yy][3] * (shadow_alpha / 255.0)))
+    base_im.alpha_composite(sh)
+    base_im.alpha_composite(ov)
+
+
+def _draw_curved_rib(im, x0, y0, x1, y1, bow_x, pal, thick=3, lash_step=7, lash_col=(186, 148, 92)):
+    """Draws a sculpted 3D rib arch that curves with the roof dome, with rim light, underside shade,
+    lashings, and a soft contact shadow cast onto the shingles beneath it."""
+    def _paint(ov):
+        px = ov.load()
+        w, h = ov.size
+        steps = max(abs(x1 - x0), abs(y1 - y0), 1) * 2
+        for i in range(steps + 1):
+            t = i / float(steps)
+            bx = x0 + (x1 - x0) * t + math.sin(t * math.pi) * bow_x
+            by = y0 + (y1 - y0) * t
+            ix, iy = int(round(bx)), int(round(by))
+            is_lash = (i % (lash_step * 2) in (0, 1)) and (0.12 < t < 0.88)
+            for ox in range(thick):
+                tx = ix + ox - thick // 2
+                if 0 <= tx < w and 0 <= iy < h:
+                    if is_lash:
+                        c = lash_col if ox == 0 else (max(0, lash_col[0] - 58), max(0, lash_col[1] - 52), max(0, lash_col[2] - 42))
+                    else:
+                        c = pal["hl"] if ox == 0 else (pal["b"] if ox < thick - 1 else pal["d"])
+                    px[tx, iy] = rgba(c)
+    _stamp_with_shadow(im, _paint, dx=1, dy=1, shadow_alpha=120)
+
+
+def _draw_round_shield(im, cx, cy, r, base_c, hi_c, dk_c, boss_c=(244, 236, 212)):
+    """Detailed riveted wooden buckler shield with vertical plank seams, bronze boss, rim studs & cast shadow."""
+    def _paint(ov):
+        d = ImageDraw.Draw(ov, "RGBA")
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=rgba(dk_c), outline=(34, 24, 20, 255))
+        d.ellipse([cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1], fill=rgba(base_c))
+        d.line([(cx - r + 3, cy - r + 2), (cx - r + 3, cy + r - 2)], fill=rgba(dk_c), width=1)
+        d.line([(cx + r - 3, cy - r + 2), (cx + r - 3, cy + r - 2)], fill=rgba(dk_c), width=1)
+        d.arc([cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1], start=185, end=330, fill=rgba(hi_c), width=1)
+        for rx_r, ry_r in ((cx, cy - r + 1), (cx, cy + r - 1), (cx - r + 1, cy), (cx + r - 1, cy)):
+            d.point((rx_r, ry_r), fill=(214, 198, 168, 255))
+        d.ellipse([cx - 1, cy - 1, cx + 1, cy + 1], fill=rgba(boss_c), outline=(66, 56, 46, 255))
+        d.point((cx - 1, cy - 1), fill=(255, 252, 240, 255))
+    _stamp_with_shadow(im, _paint, dx=1, dy=2, shadow_alpha=130)
+
+
+def _draw_tiny_glow_shroom(im, px_x, px_y, cap_c, hi_c, stem_c=(186, 214, 178), r=3):
+    """Shaded bioluminescent shelf mushroom with gill shadow, soft glow spill, and cast shadow."""
+    for dy in range(-r - 3, r + 4):
+        for dx in range(-r - 3, r + 4):
+            d2 = dx * dx + dy * dy
+            if d2 <= (r + 3) ** 2:
+                al = int(46 * (1.0 - d2 / float((r + 3) ** 2)))
+                if al > 2:
+                    _blend_px(im, px_x + dx, px_y + dy, (cap_c[0], cap_c[1], cap_c[2], al))
+
+    def _paint(ov):
+        d = ImageDraw.Draw(ov, "RGBA")
+        d.line([(px_x, px_y), (px_x, px_y + r + 1)], fill=rgba(stem_c), width=1)
+        d.point((px_x + 1, px_y + 1), fill=(116, 138, 114, 255))
+        d.ellipse([px_x - r, px_y - r, px_x + r, px_y + 1], fill=rgba(cap_c), outline=(28, 42, 34, 255))
+        d.line([(px_x - r + 1, px_y), (px_x + r - 1, px_y)], fill=(max(0, cap_c[0] - 50), max(0, cap_c[1] - 50), max(0, cap_c[2] - 32), 255))
+        d.point((px_x - 1, px_y - r + 1), fill=rgba(hi_c))
+        if r >= 3:
+            d.point((px_x + 1, px_y - r + 2), fill=rgba(hi_c))
+    _stamp_with_shadow(im, _paint, dx=1, dy=1, shadow_alpha=120)
+
+
+def _draw_tiny_starfish(im, cx, cy, col=(238, 112, 82)):
+    def _paint(ov):
+        d = ImageDraw.Draw(ov, "RGBA")
+        dk = (max(0, col[0] - 62), max(0, col[1] - 48), max(0, col[2] - 38), 255)
+        hi = (min(255, col[0] + 44), min(255, col[1] + 54), min(255, col[2] + 48), 255)
+        for dx, dy in ((0, -3), (0, -2), (0, -1), (-3, 0), (-2, 0), (-1, 0), (1, 0), (2, 0), (3, 0),
+                       (-1, 1), (-2, 2), (1, 1), (2, 2)):
+            c = hi if (dx <= 0 and dy <= 0 and (abs(dx) + abs(dy) <= 2)) else (dk if (dx > 1 or dy > 1) else rgba(col))
+            d.point((cx + dx, cy + dy), fill=c)
+        d.point((cx, cy), fill=(252, 212, 178, 255))
+    _stamp_with_shadow(im, _paint, dx=1, dy=1, shadow_alpha=115)
+
+
+def _draw_smoke_vent_hood(im, chx, chy, style):
+    """Detailed coastal woven-twig, coral-stone, or riveted-iron smoke hood seated with contact shadow."""
+    def _paint(ov):
+        sd = ImageDraw.Draw(ov, "RGBA")
+        if style == "deepfin":
+            sd.rectangle([chx, chy - 8, chx + 7, chy + 3], fill=rgba(CORAL_STONE["b"]), outline=OUTL)
+            sd.line([(chx + 1, chy - 7), (chx + 1, chy + 2)], fill=rgba(CORAL_STONE["hl"]))
+            sd.line([(chx + 6, chy - 7), (chx + 6, chy + 2)], fill=rgba(CORAL_STONE["dd"]))
+            sd.line([(chx + 1, chy - 4), (chx + 6, chy - 4)], fill=rgba(CORAL_STONE["mortar"]))
+            sd.line([(chx + 1, chy - 1), (chx + 6, chy - 1)], fill=rgba(CORAL_STONE["mortar"]))
+            sd.rectangle([chx - 1, chy - 10, chx + 8, chy - 8], fill=rgba(CORAL_STONE["hl"]), outline=OUTL)
+            sd.rectangle([chx + 2, chy - 9, chx + 5, chy - 9], fill=(92, 238, 242, 255))
+        elif style == "reefclaw":
+            sd.ellipse([chx - 1, chy + 1, chx + 8, chy + 5], fill=(42, 36, 36, 255))
+            sd.rectangle([chx + 1, chy - 8, chx + 6, chy + 3], fill=(66, 64, 70, 255), outline=(26, 24, 28, 255))
+            sd.line([(chx + 2, chy - 7), (chx + 2, chy + 2)], fill=(128, 124, 134, 255))
+            sd.line([(chx + 5, chy - 7), (chx + 5, chy + 2)], fill=(38, 36, 42, 255))
+            sd.line([(chx + 1, chy - 3), (chx + 6, chy - 3)], fill=(104, 74, 58, 255))
+            sd.polygon([(chx - 2, chy - 9), (chx + 3, chy - 14), (chx + 9, chy - 9)], fill=(112, 74, 56, 255), outline=(34, 26, 24, 255))
+            sd.line([(chx - 1, chy - 9), (chx + 3, chy - 13)], fill=(176, 124, 92, 255))
+        elif style == "tidefin":
+            sd.rectangle([chx, chy - 6, chx + 7, chy + 3], fill=rgba(DRIFT["b"]), outline=rgba(DRIFT["o"]))
+            sd.line([(chx + 1, chy - 5), (chx + 1, chy + 2)], fill=rgba(DRIFT["hl"]))
+            sd.line([(chx + 1, chy - 2), (chx + 6, chy - 2)], fill=rgba(DRIFT["dd"]))
+            sd.polygon([(chx - 2, chy - 6), (chx + 3, chy - 11), (chx + 9, chy - 6)], fill=rgba(BONE["l"]), outline=rgba(BONE["o"]))
+            sd.line([(chx - 1, chy - 6), (chx + 3, chy - 10)], fill=rgba(BONE["hl"]))
+        else:
+            sd.polygon([(chx, chy + 3), (chx + 1, chy - 7), (chx + 7, chy - 7), (chx + 8, chy + 3)],
+                       fill=rgba(BARK["b"]), outline=rgba(BARK["o"]))
+            sd.line([(chx + 1, chy + 2), (chx + 2, chy - 6)], fill=rgba(BARK["hl"]))
+            sd.line([(chx + 6, chy + 2), (chx + 6, chy - 6)], fill=rgba(BARK["dd"]))
+            sd.line([(chx, chy - 1), (chx + 8, chy - 1)], fill=(208, 168, 108, 255))
+            sd.line([(chx + 1, chy + 1), (chx + 7, chy + 1)], fill=(142, 104, 58, 255))
+            sd.rectangle([chx - 1, chy - 9, chx + 9, chy - 7], fill=rgba(DRIFT["l"]), outline=rgba(DRIFT["o"]))
+            sd.rectangle([chx + 2, chy - 8, chx + 6, chy - 8], fill=(32, 24, 22, 255))
+    for sy in range(chy + 2, chy + 6):
+        for sx in range(chx - 1, chx + 9):
+            _blend_px(im, sx, sy, (24, 20, 22, 58))
+    _stamp_with_shadow(im, _paint, dx=2, dy=2, shadow_alpha=128)
+
+
+def _draw_detailed_skull_gable(im, cx, cy):
+    """Sculpted bleached leviathan skull + timber gable mount + curved tusks + contact shadow."""
+    def _paint(d_im):
+        d = ImageDraw.Draw(d_im, "RGBA")
+        d.polygon([(cx - 19, cy + 7), (cx, cy - 10), (cx + 19, cy + 7)], fill=rgba(BARK["d"]), outline=OUTL)
+        d.line([(cx - 17, cy + 6), (cx, cy - 8)], fill=rgba(DRIFT["l"]), width=1)
+        d.line([(cx + 17, cy + 6), (cx, cy - 8)], fill=rgba(BARK["dd"]), width=1)
+        d.ellipse([cx - 12, cy - 6, cx + 12, cy + 6], fill=rgba(BONE["d"]), outline=rgba(BONE["o"]))
+        d.ellipse([cx - 11, cy - 5, cx + 10, cy + 4], fill=rgba(BONE["b"]))
+        d.ellipse([cx - 9, cy - 4, cx + 7, cy + 1], fill=rgba(BONE["l"]))
+        d.line([(cx - 6, cy - 4), (cx + 4, cy - 4)], fill=rgba(BONE["hl"]), width=1)
+        for ex in (cx - 7, cx + 3):
+            d.ellipse([ex, cy - 2, ex + 4, cy + 2], fill=(22, 18, 22, 255))
+            d.point((ex + 1, cy - 1), fill=(58, 52, 58, 255))
+        d.polygon([(cx - 2, cy + 1), (cx, cy - 1), (cx + 2, cy + 1)], fill=(28, 22, 26, 255))
+        for fx, sgn in ((-10, -1), (-5, -1), (5, 1), (10, 1)):
+            d.line([(cx + fx, cy + 4), (cx + fx + sgn * 2, cy + 9)], fill=rgba(BONE["o"]), width=3)
+            d.line([(cx + fx, cy + 4), (cx + fx + sgn * 2, cy + 9)], fill=rgba(BONE["hl"]), width=1)
+    _stamp_with_shadow(im, _paint, dx=1, dy=3, shadow_alpha=145)
+
+
 def _build_volumetric_pod_roof(bw, bh, style, hid, rnd):
-    """Grounded, full-overhang 3/4 hipped-arch finfolk roof (reed-thatch / scallop-shingle / coral-slate)
-    with full-width 3/4 front wall facade, shaded north back slope, driftwood ridge beam, seated chimney,
-    eaves shadow, and 100% coverage over the underlying open-roof walls (zero hanging corners!)."""
+    """Per-tribe sculpted 3/4 coastal-swamp roofs with real surface materiality, curved 3D ribs,
+    overlapping courses, cloth drape folds, and grounded contact shadows under every prop."""
     rox, roy = -10, -16
-    ox, oy = -rox, -roy  # b_im origin inside spr: (10, 16)
+    ox, oy = -rox, -roy
     sw, sh = bw + 20, bh + 20
     cx_s = ox + bw // 2
     cut = 9 if style != "chieftain" else 11
+    flip_var = (rnd.random() < 0.5)
+    seed_i = sum(ord(ch) for ch in hid)
 
     spr = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
     sd = ImageDraw.Draw(spr, "RGBA")
 
-    # 1. Full-Width Lower 3/4 Front Wall Facade matching b_im's exact outer width [ox .. ox+bw-1]!
+    # 1. Full-Width Lower 3/4 Front Wall Facade matching b_im's exact outer width [ox .. ox+bw-1]
     fw0, fw1 = ox, ox + bw - 1
     fy0, fy1 = oy + bh - 24, oy + bh - 1
     wall_tmp = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
@@ -471,7 +652,6 @@ def _build_volumetric_pod_roof(bw, bh, style, hid, rnd):
         draw_gnarled_bark(wd, fw0, fy0, fw1, fy1, rnd)
         win_col = (146, 246, 174) if hid == "hut_shaman" else (252, 214, 118)
 
-    # Clip lower corners to b_im's exact bottom chamfer (cut // 2) so zero corners poke out!
     c_bot = cut // 2
     w_mask = Image.new("L", (sw, sh), 0)
     ImageDraw.Draw(w_mask).polygon([
@@ -481,13 +661,11 @@ def _build_volumetric_pod_roof(bw, bh, style, hid, rnd):
     ], fill=255)
     spr.paste(wall_tmp, (0, 0), w_mask)
 
-    # Corner timber/bone posts + soft dark eaves shadow across top of front wall
     for px_post in (fw0 + 1, fw1 - 3):
         sd.rectangle([px_post, fy0 + 2, px_post + 2, fy1 - c_bot], fill=rgba(BONE["d"] if style == "deepfin" else BARK["d"]))
     eaves_base_y = oy + bh - 18
-    sd.rectangle([fw0 + 1, fy0, fw1 - 1, eaves_base_y + 5], fill=(12, 14, 18, 148))
+    sd.rectangle([fw0 + 1, fy0, fw1 - 1, eaves_base_y + 6], fill=(10, 12, 16, 158))
 
-    # Arched wooden/shell front doorway + flanking glowing windows with sills!
     sd.rounded_rectangle([cx_s - 9, fy1 - 15, cx_s + 9, fy1], radius=7, fill=rgba(DRIFT["b"]), outline=OUTL)
     for dx_p in (-4, 0, 4):
         sd.line([(cx_s + dx_p, fy1 - 13), (cx_s + dx_p, fy1 - 1)], fill=rgba(BARK["d"]))
@@ -499,109 +677,341 @@ def _build_volumetric_pod_roof(bw, bh, style, hid, rnd):
         sd.point((px_w + 2, fy1 - 11), fill=(255, 252, 236, 255))
         sd.line([(px_w, fy1 - 4), (px_w + 8, fy1 - 4)], fill=rgba(DRIFT["l"]))
 
-    # 2. 5-Tone Hue-Shifted Roof Ramps per Tribe
+    # 2. Rich Hue-Shifted Per-Tribe Ramps
     ramps = {
-        "mirefin":   [(30, 48, 24), (48, 76, 34), (74, 108, 44), (104, 142, 58), (138, 176, 78)],
-        "chieftain": [(38, 60, 28), (62, 94, 40), (92, 130, 54), (126, 166, 72), (164, 200, 96)],
-        "deepfin":   [(28, 36, 74), (44, 60, 110), (66, 90, 150), (96, 126, 188), (136, 172, 224)],
-        "tidefin":   [(40, 72, 52), (64, 106, 74), (94, 142, 92), (128, 178, 112), (168, 210, 138)],
-        "reefclaw":  [(74, 34, 30), (114, 54, 44), (154, 80, 60), (192, 112, 80), (228, 150, 104)],
+        "mirefin":   [(24, 42, 20), (44, 70, 28), (70, 104, 38), (108, 144, 52), (154, 188, 76)],
+        "chieftain": [(32, 50, 24), (56, 86, 34), (88, 126, 48), (130, 168, 66), (180, 210, 94)],
+        "deepfin":   [(18, 28, 60), (30, 52, 98), (44, 86, 148), (68, 134, 196), (120, 202, 236)],
+        "tidefin":   [(84, 72, 42), (124, 108, 62), (168, 148, 86), (208, 188, 118), (242, 224, 160)],
+        "reefclaw":  [(60, 26, 24), (98, 44, 36), (140, 68, 48), (182, 100, 66), (222, 142, 94)],
     }[style]
+    moss_ramp = [(22, 48, 24), (36, 76, 32), (58, 112, 42), (88, 150, 58), (128, 186, 82)]
+    shell_ramp = [(48, 96, 98), (78, 142, 140), (118, 186, 178), (164, 220, 210), (214, 246, 236)]
+    sail_ramp = [(126, 110, 84), (156, 140, 108), (188, 172, 138), (218, 204, 170), (244, 232, 202)]
 
-    # 3. Grounded 3/4 Hipped-Arch Roof Geometry (6px side overhang, 12px top overhang, zero exposed walls!)
     px = spr.load()
-    y_top = 4
-    y_ridge = 15
-    is_shingle = style in ("deepfin", "tidefin", "reefclaw")
+    y_top = 4 if style != "chieftain" else 3
+    y_ridge = 15 if style != "chieftain" else 14
 
-    for y_c in range(y_top, eaves_base_y + 3):
-        # Smooth hipped-arch width envelope: generous top ridge widening cleanly to 6px side eaves overhang!
-        if y_c <= y_ridge:
-            t_back = (y_c - y_top) / float(max(1, y_ridge - y_top))
-            # Overhangs b_im's chamfered top wall by 6px at every row!
-            inset = int(round((1.0 - math.sqrt(t_back)) * (cut - 1)))
-            xl = ox - 5 + inset
-            xr = ox + bw + 4 - inset
-        else:
-            t_front = (y_c - y_ridge) / float(max(1, eaves_base_y - y_ridge))
-            flare = int(round(2.0 * math.sin(min(1.0, t_front) * math.pi * 0.65)))
-            xl = ox - 5 - flare
-            xr = ox + bw + 4 + flare
+    def _roof_bounds(yc):
+        if style == "deepfin":
+            t_all = (yc - y_top) / float(max(1, eaves_base_y - y_top))
+            dome_w = math.sin(min(1.0, t_all ** 0.72) * math.pi * 0.52)
+            inset = int(round((1.0 - dome_w) * 20))
+            return ox - 5 + inset, ox + bw + 4 - inset
+        if style == "tidefin":
+            t_all = (yc - y_top) / float(max(1, eaves_base_y - y_top))
+            curve = math.sqrt(min(1.0, t_all * 1.12))
+            inset = int(round((1.0 - curve) * 18))
+            return ox - 6 + inset, ox + bw + 5 - inset
+        if style == "chieftain":
+            if yc <= y_ridge:
+                t_back = (yc - y_top) / float(max(1, y_ridge - y_top))
+                inset = int(round((1.0 - math.sqrt(t_back)) * (cut + 3)))
+                return ox - 6 + inset, ox + bw + 5 - inset
+            t_front = (yc - y_ridge) / float(max(1, eaves_base_y - y_ridge))
+            flare = int(round(3.5 * (t_front ** 1.25)))
+            return ox - 6 - flare, ox + bw + 5 + flare
+        if style == "mirefin":
+            t_all = (yc - y_top) / float(max(1, eaves_base_y - y_top))
+            dome = math.sin(min(1.0, t_all ** 0.78) * math.pi * 0.56)
+            inset = int(round((1.0 - dome) * 19))
+            return ox - 5 + inset, ox + bw + 4 - inset
+        if yc <= y_ridge:
+            t_back = (yc - y_top) / float(max(1, y_ridge - y_top))
+            inset = int(round((1.0 - t_back) * (cut + 4)))
+            return ox - 5 + inset, ox + bw + 4 - inset
+        t_front = (yc - y_ridge) / float(max(1, eaves_base_y - y_ridge))
+        flare = int(round(2.5 * t_front))
+        return ox - 5 - flare, ox + bw + 4 + flare
 
+    def _sail_mask(x_c, y_c, dx_norm):
+        if style != "reefclaw":
+            return False
+        sx_edge = (cx_s - 6) if not flip_var else (cx_s + 6)
+        side_ok = (x_c >= sx_edge + (y_c - y_ridge) // 3) if not flip_var else (x_c <= sx_edge - (y_c - y_ridge) // 3)
+        return side_ok and (y_c >= y_ridge + 2) and (y_c <= eaves_base_y - 4) and (abs(dx_norm) < 0.78)
+
+    # 3. Sculpted Roof Surface Shading (true overlapping courses, individual tile variation, cloth folds!)
+    for y_c in range(y_top, eaves_base_y + 4):
+        xl, xr = _roof_bounds(y_c)
         for x_c in range(max(2, xl), min(sw - 2, xr + 1)):
-            # Gentle 2px doorway arch & scalloped/thatched front eaves fringe
             dx_norm = (x_c - cx_s) / max(1.0, (xr - xl) * 0.5)
-            door_arch = 2.0 * max(0.0, 1.0 - (abs(x_c - cx_s) / 15.0) ** 2)
-            fringe = (1.2 * math.sin(x_c * 0.9)) if is_shingle else (((x_c * 7) % 3) * 0.6)
-            y_eave_here = eaves_base_y - door_arch + fringe * 0.5
+            saddle = (-2.6 * (dx_norm ** 2)) if style == "chieftain" else 0.0
+            door_arch = (3.2 if style == "chieftain" else 2.6) * max(0.0, 1.0 - (abs(x_c - cx_s) / 16.0) ** 2)
+            if style == "tidefin":
+                fringe = 2.0 * abs(math.sin((x_c - cx_s) * 0.34)) - 0.8
+            elif style == "deepfin":
+                fringe = 1.8 * abs(math.sin((x_c - cx_s) * 0.42)) - 0.6
+            elif style == "mirefin":
+                fringe = (_hash2(x_c // 2, 1, seed_i) * 3.6 - 1.2)
+            else:
+                fringe = (_hash2(x_c, 3, seed_i) * 2.2 - 0.8)
+            y_eave_here = eaves_base_y - door_arch + fringe
             if y_c > y_eave_here:
                 continue
 
-            # 3/4 Pitch & Hip Lighting (shaded north back slope above ridge, sunlit NW-biased front pitch below ridge!)
-            if y_c < y_ridge:
-                tb = (y_c - y_top) / float(max(1, y_ridge - y_top))
-                base_l = 0.24 + 0.20 * tb - 0.14 * dx_norm
+            eff_ridge = y_ridge + saddle
+            if style in ("deepfin", "tidefin", "mirefin"):
+                t_v = (y_c - y_top) / float(max(1, eaves_base_y - y_top))
+                nz = math.sqrt(max(0.08, 1.0 - 0.58 * (dx_norm ** 2)))
+                base_l = 0.88 - 0.38 * (t_v ** 1.08) - 0.22 * dx_norm + 0.14 * nz
+                if y_c < eff_ridge - 3:
+                    base_l -= 0.18
+            elif y_c < eff_ridge:
+                tb = (y_c - y_top) / float(max(1, eff_ridge - y_top))
+                base_l = 0.28 + 0.24 * tb - 0.16 * dx_norm
             else:
-                tf = (y_c - y_ridge) / float(max(1, eaves_base_y - y_ridge))
-                # Side hip darkening on left/right bevels + vertical roof curvature
-                hip_bevel = max(0.0, abs(dx_norm) - 0.62) / 0.38
-                hip_light = (0.12 * hip_bevel) if dx_norm < 0 else (-0.24 * hip_bevel)
-                base_l = 0.84 - 0.34 * (tf ** 1.15) - 0.12 * dx_norm + hip_light
+                tf = (y_c - eff_ridge) / float(max(1, eaves_base_y - eff_ridge))
+                hip_bevel = max(0.0, abs(dx_norm) - 0.60) / 0.40
+                hip_light = (0.14 * hip_bevel) if dx_norm < 0 else (-0.24 * hip_bevel)
+                base_l = 0.88 - 0.36 * (tf ** 1.15) - 0.14 * dx_norm + hip_light
 
-            # Course texture: overlapping 3D scallop tiles or marsh-reed thatch tiers!
-            course_h = 5 if is_shingle else 6
-            cy_mod = (y_c - y_ridge) % course_h
-            stagger = ((y_c - y_ridge) // course_h) % 2
-            if is_shingle:
-                tile_x = (x_c + stagger * 4) % 8
-                is_seam = (cy_mod == course_h - 1) or (tile_x == 0 and cy_mod >= 2)
-                tex = -0.15 if is_seam else (0.06 if cy_mod == 0 else 0.0)
+            active_ramp = ramps
+            tex = 0.0
+            if style == "deepfin":
+                course_h = 6
+                row = (y_c - y_top) // course_h
+                cy_mod = (y_c - y_top) % course_h
+                stagger = (row % 2) * 4
+                tx = (x_c + stagger) % 8
+                tile_id = (x_c + stagger) // 8
+                jitter = (_hash2(tile_id, row, seed_i) - 0.5) * 0.20
+                ux = (tx - 3.5) / 3.5
+                edge_y = course_h - 1 - int(round(ux * ux * 2.0))
+                if cy_mod == edge_y:
+                    tex = -0.26
+                elif cy_mod == edge_y + 1:
+                    tex = -0.32
+                elif cy_mod == 0:
+                    tex = 0.14 + jitter
+                else:
+                    tex = jitter - (0.08 if tx == 0 else 0.0)
+            elif style == "tidefin":
+                band = (y_c - y_top) // 8
+                cy_mod = (y_c - y_top) % 8
+                if band >= 2 and (band % 2 == 1):
+                    active_ramp = shell_ramp
+                    stagger = (band % 2) * 4
+                    tx = (x_c + stagger) % 9
+                    tile_id = (x_c + stagger) // 9
+                    jitter = (_hash2(tile_id, band, seed_i) - 0.5) * 0.14
+                    ux = (tx - 4.0) / 4.0
+                    edge_y = 7 - int(round(ux * ux * 2.2))
+                    flute = 0.09 * math.cos(ux * math.pi * 2.0)
+                    tex = -0.22 if cy_mod >= edge_y else (0.11 + jitter + flute)
+                else:
+                    reed_n = _hash2(x_c, band, seed_i + 7)
+                    tex = -0.24 if cy_mod == 7 else (0.10 if cy_mod == 0 else (reed_n - 0.5) * 0.16)
+            elif style == "reefclaw":
+                if _sail_mask(x_c, y_c, dx_norm):
+                    active_ramp = sail_ramp
+                    pleat = math.sin((x_c * 0.42 - y_c * 0.28) + (1.2 if flip_var else 0.0))
+                    weave = 0.05 if ((x_c + y_c) % 2 == 0) else -0.04
+                    tex = 0.16 * pleat + weave
+                else:
+                    course_h = 6
+                    row = (y_c - y_top) // course_h
+                    cy_mod = (y_c - y_top) % course_h
+                    stagger = (row % 2) * 4
+                    tx = (x_c + stagger) % 9
+                    tile_id = (x_c + stagger) // 9
+                    jitter = (_hash2(tile_id, row, seed_i) - 0.5) * 0.24
+                    if cy_mod == course_h - 1:
+                        tex = -0.28
+                    elif tx == 0:
+                        tex = -0.22
+                    elif cy_mod == 0:
+                        tex = 0.11 + jitter
+                    else:
+                        tex = jitter + (_hash2(x_c, y_c, seed_i) - 0.5) * 0.08
+                    if _sail_mask(x_c - 1, y_c - 1, dx_norm) or _sail_mask(x_c + 1, y_c - 1, dx_norm):
+                        tex -= 0.24
             else:
-                reed_str = ((x_c * 3 + stagger * 5) % 5 == 0)
-                tex = -0.11 if cy_mod == course_h - 1 else (0.06 if (cy_mod == 0 or reed_str) else 0.0)
+                course_h = 8 if style == "chieftain" else 7
+                row = (y_c - y_top) // course_h
+                cy_mod = (y_c - y_top) % course_h
+                stagger = (row % 2) * 3
+                bundle_n = _hash2(x_c + stagger, row, seed_i + 19)
+                grain_n = _hash2((x_c + stagger) // 2, row, seed_i + 3)
+                wave_e = int(round((grain_n - 0.5) * 2.0))
+                if cy_mod >= course_h - 1 + min(0, wave_e):
+                    tex = -0.30
+                elif cy_mod == 0:
+                    tex = 0.12 + (bundle_n - 0.5) * 0.10
+                else:
+                    tex = (bundle_n - 0.5) * 0.18 + (0.09 if ((x_c + stagger) % 4 == 0) else -0.05)
+                if style == "mirefin":
+                    m_macro = _hash2(x_c // 7, (y_c - y_top) // 6, seed_i + 91)
+                    m_micro = _hash2(x_c // 3, (y_c - y_top) // 3, seed_i + 47)
+                    if (m_macro * 0.65 + m_micro * 0.35) > 0.62 and y_c < eaves_base_y - 2:
+                        active_ramp = moss_ramp
+                        tex += 0.04
+
+            if y_eave_here - y_c < 2.2:
+                base_l -= 0.18
 
             val = max(0.0, min(0.999, base_l + tex))
-            scaled = val * (len(ramps) - 1)
+            scaled = val * (len(active_ramp) - 1)
             idx_lo = int(scaled)
             bayer_t = (BAYER4[y_c & 3][x_c & 3] + 0.5) / 16.0
-            idx = min(len(ramps) - 1, idx_lo + (1 if (scaled - idx_lo) > bayer_t else 0))
-            col = ramps[idx]
+            idx = min(len(active_ramp) - 1, idx_lo + (1 if (scaled - idx_lo) > bayer_t else 0))
+            col = active_ramp[idx]
             px[x_c, y_c] = (col[0], col[1], col[2], 255)
 
-    # 4. Carved Driftwood / Whalebone Horizontal Ridge Crest Beam & Subtle Hip Rafters!
-    rx0, rx1 = ox + cut - 3, ox + bw - cut + 2
-    ridge_pal = BONE if style in ("chieftain", "deepfin") else DRIFT
-    sd.rectangle([rx0, y_ridge - 2, rx1, y_ridge + 1], fill=rgba(ridge_pal["b"]), outline=rgba(ridge_pal["o"]))
-    sd.line([(rx0 + 1, y_ridge - 1), (rx1 - 1, y_ridge - 1)], fill=rgba(ridge_pal["hl"]))
-    # Subtle lashings along ridge pole + modest carved gable-end finials
-    for lx_r in range(rx0 + 8, rx1 - 6, 14):
-        sd.line([(lx_r, y_ridge - 2), (lx_r, y_ridge + 1)], fill=rgba(GOLD["b"] if style == "chieftain" else BARK["d"]))
-    for gx_end, sgn in ((rx0, -1), (rx1, 1)):
-        sd.polygon([(gx_end, y_ridge - 1), (gx_end + sgn * 4, y_ridge - 5), (gx_end + sgn * 2, y_ridge + 1)],
-                   fill=rgba(BONE["hl"] if sgn < 0 else BONE["b"]), outline=rgba(BONE["o"]))
+    # 4. Sculpted Curved Ribs, Contact-Shadowed Props & Tribe-Specific Craft!
+    rx0, rx1 = ox + cut - 1, ox + bw - cut
 
-    # Chieftain Longhouse gets a carved bone/gold doorway gable crest above the front eaves!
-    if style == "chieftain":
-        gy = eaves_base_y - 3
-        sd.polygon([(cx_s - 13, gy + 2), (cx_s, gy - 7), (cx_s + 13, gy + 2)], fill=rgba(BONE["b"]), outline=OUTL)
-        sd.line([(cx_s - 11, gy + 1), (cx_s, gy - 6)], fill=rgba(BONE["hl"]))
-        sd.ellipse([cx_s - 3, gy - 3, cx_s + 3, gy + 2], fill=rgba(GOLD["hl"]), outline=OUTL)
+    if style == "mirefin":
+        for rib_off, bow in ((-22, -4), (0, 0), (22, 4)):
+            rx_mid = cx_s + rib_off
+            if fw0 + 6 < rx_mid < fw1 - 6:
+                _draw_curved_rib(spr, rx_mid, y_ridge - 3, rx_mid + (bow // 2), eaves_base_y - 2, bow, DRIFT, thick=3, lash_step=6)
+        def _draw_mire_ridge(ov):
+            od = ImageDraw.Draw(ov, "RGBA")
+            od.rounded_rectangle([rx0 + 2, y_ridge - 5, rx1 - 2, y_ridge - 1], radius=2, fill=rgba(DRIFT["b"]), outline=rgba(DRIFT["o"]))
+            od.line([(rx0 + 4, y_ridge - 4), (rx1 - 4, y_ridge - 4)], fill=rgba(DRIFT["hl"]))
+            for lx_r in range(rx0 + 9, rx1 - 7, 13):
+                od.line([(lx_r, y_ridge - 5), (lx_r, y_ridge - 1)], fill=(198, 162, 102, 255), width=1)
+        _stamp_with_shadow(spr, _draw_mire_ridge, dx=0, dy=2, shadow_alpha=125)
+        for vx in (fw0 + 10, fw1 - 12, cx_s - 19, cx_s + 19):
+            if rnd.random() < 0.78:
+                vlen = rnd.randint(6, 11)
+                for vy_i in range(vlen):
+                    sw_v = int(round(math.sin(vy_i * 0.6) * 1.1))
+                    _blend_px(spr, vx + sw_v, eaves_base_y - 1 + vy_i, rgba(MOSS["b"] if vy_i % 2 else MOSS["hl"]))
+                    if vy_i in (3, 6):
+                        _blend_px(spr, vx + sw_v + 1, eaves_base_y - 1 + vy_i, rgba(MOSS["l"]))
+        sh_side = -1 if flip_var else 1
+        cap_c = (78, 242, 226) if hid == "hut_shaman" else (142, 232, 92)
+        hi_c = (196, 255, 248) if hid == "hut_shaman" else (218, 252, 168)
+        _draw_tiny_glow_shroom(spr, cx_s + sh_side * 24, eaves_base_y - 6, cap_c, hi_c, r=3)
+        _draw_tiny_glow_shroom(spr, cx_s + sh_side * 19, eaves_base_y - 3, cap_c, hi_c, r=2)
+        if hid == "hut_shaman":
+            _draw_tiny_glow_shroom(spr, cx_s - sh_side * 24, eaves_base_y - 5, (92, 248, 236), (210, 255, 252), r=3)
+            _draw_tiny_glow_shroom(spr, cx_s - sh_side * 18, eaves_base_y - 2, (152, 255, 118), (224, 255, 188), r=2)
+        _draw_smoke_vent_hood(spr, ox + bw - cut - 12, y_ridge - 1, style)
 
-    # 5. Properly Seated Masonry / Timber Chimney rising from the upper-right roof slope!
-    chx = ox + bw - cut - 10
-    chy = y_ridge - 2
-    ch_pal = CORAL_STONE if style == "deepfin" else BARK
-    sd.rectangle([chx, chy - 9, chx + 8, chy + 3], fill=rgba(ch_pal["b"]), outline=OUTL)
-    sd.line([(chx + 1, chy - 8), (chx + 1, chy + 2)], fill=rgba(ch_pal["hl"]))
-    sd.line([(chx + 7, chy - 8), (chx + 7, chy + 2)], fill=rgba(ch_pal["dd"]))
-    # Dark contact shadow where chimney meets roof shingles
-    sd.line([(chx, chy + 4), (chx + 9, chy + 4)], fill=(16, 14, 18, 160))
-    sd.rectangle([chx - 1, chy - 11, chx + 9, chy - 9], fill=rgba(DRIFT["l"] if style != "deepfin" else CORAL_STONE["hl"]), outline=OUTL)
-    sd.rectangle([chx + 2, chy - 10, chx + 6, chy - 10], fill=(28, 22, 22, 255))
+    elif style == "chieftain":
+        for rx_ra in range(ox + 12, ox + bw - 10, 20):
+            dx_r = (rx_ra - cx_s) / 60.0
+            _draw_curved_rib(spr, rx_ra, y_ridge + 1, rx_ra + int(dx_r * 4), eaves_base_y - 2, dx_r * 3.0, BARK, thick=3, lash_step=8, lash_col=(224, 178, 72))
+        def _draw_chief_ridge(ov):
+            od = ImageDraw.Draw(ov, "RGBA")
+            pts_r = [(rx0 - 6, y_ridge - 6), (cx_s - 28, y_ridge - 2), (cx_s, y_ridge - 1), (cx_s + 28, y_ridge - 2), (rx1 + 6, y_ridge - 6)]
+            od.line(pts_r, fill=rgba(BONE["o"]), width=5)
+            od.line(pts_r, fill=rgba(BONE["b"]), width=3)
+            od.line([(p[0], p[1] - 1) for p in pts_r], fill=rgba(BONE["hl"]), width=1)
+            for lx_r in range(rx0 + 4, rx1 - 2, 14):
+                od.line([(lx_r, y_ridge - 3), (lx_r, y_ridge + 1)], fill=rgba(GOLD["hl"]), width=2)
+            for gx_end, sgn in ((rx0 - 6, -1), (rx1 + 6, 1)):
+                od.polygon([(gx_end, y_ridge - 4), (gx_end + sgn * 9, y_ridge - 13), (gx_end + sgn * 4, y_ridge - 2)],
+                           fill=rgba(BONE["l"]), outline=rgba(BONE["o"]))
+                od.line([(gx_end + sgn * 2, y_ridge - 6), (gx_end + sgn * 8, y_ridge - 12)], fill=rgba(BONE["hl"]))
+        _stamp_with_shadow(spr, _draw_chief_ridge, dx=0, dy=2, shadow_alpha=135)
+        for bx_b in range(ox + 8, ox + bw - 8, 11):
+            if abs(bx_b - cx_s) < 20:
+                continue
+            bc = (232, 82, 58) if ((bx_b // 11) % 2 == 0) else (106, 236, 228)
+            sd = ImageDraw.Draw(spr, "RGBA")
+            sd.line([(bx_b, eaves_base_y - 1), (bx_b, eaves_base_y + 3)], fill=rgba(BONE["d"]), width=1)
+            sd.ellipse([bx_b - 1, eaves_base_y + 2, bx_b + 1, eaves_base_y + 4], fill=rgba(bc))
+        _draw_detailed_skull_gable(spr, cx_s, eaves_base_y - 7)
+        _draw_round_shield(spr, cx_s - 34, eaves_base_y - 11, 5, (198, 72, 52), (242, 134, 96), (132, 42, 34))
+        _draw_round_shield(spr, cx_s + 34, eaves_base_y - 11, 5, (52, 152, 156), (116, 212, 206), (32, 92, 102))
+        _draw_smoke_vent_hood(spr, ox + 14, y_ridge - 1, style)
+        _draw_smoke_vent_hood(spr, ox + bw - 22, y_ridge - 1, style)
+
+    elif style == "deepfin":
+        oc_y = y_top + 11
+        for ang_dx, bow in ((-28, -6), (-14, -3), (14, 3), (28, 6)):
+            _draw_curved_rib(spr, cx_s, oc_y + 1, cx_s + ang_dx, eaves_base_y - 2, bow, BONE, thick=3, lash_step=9, lash_col=(92, 198, 224))
+        for dy in range(-10, 11):
+            for dx in range(-14, 15):
+                d2 = (dx / 14.0) ** 2 + (dy / 10.0) ** 2
+                if d2 <= 1.0:
+                    _blend_px(spr, cx_s + dx, oc_y + dy, (78, 238, 246, int(54 * (1.0 - d2))))
+        def _draw_oculus(ov):
+            od = ImageDraw.Draw(ov, "RGBA")
+            od.ellipse([cx_s - 10, oc_y - 6, cx_s + 10, oc_y + 6], fill=rgba(CORAL_STONE["d"]), outline=rgba(CORAL_STONE["o"]))
+            od.ellipse([cx_s - 8, oc_y - 4, cx_s + 8, oc_y + 4], fill=rgba(CORAL_STONE["hl"]))
+            od.ellipse([cx_s - 6, oc_y - 3, cx_s + 6, oc_y + 3], fill=(28, 156, 192, 255))
+            od.ellipse([cx_s - 4, oc_y - 2, cx_s + 4, oc_y + 2], fill=(116, 248, 246, 255))
+            od.point((cx_s - 2, oc_y - 1), fill=(242, 255, 255, 255))
+            od.point((cx_s - 1, oc_y - 1), fill=(242, 255, 255, 255))
+            od.line([(cx_s, oc_y - 3), (cx_s, oc_y + 3)], fill=(38, 52, 78, 190), width=1)
+        _stamp_with_shadow(spr, _draw_oculus, dx=0, dy=2, shadow_alpha=125)
+        sd = ImageDraw.Draw(spr, "RGBA")
+        sd.line([(cx_s - 14, eaves_base_y - 1), (cx_s - 14, eaves_base_y + 2)], fill=rgba(CORAL_STONE["o"]), width=1)
+        sd.rectangle([cx_s - 16, eaves_base_y + 2, cx_s - 12, eaves_base_y + 6], fill=(48, 174, 198, 255), outline=(28, 34, 48, 255))
+        sd.rectangle([cx_s - 15, eaves_base_y + 3, cx_s - 13, eaves_base_y + 5], fill=(164, 252, 250, 255))
+        _draw_smoke_vent_hood(spr, ox + bw - cut - 12, y_ridge - 1, style)
+
+    elif style == "tidefin":
+        def _draw_scallop_crest(ov):
+            od = ImageDraw.Draw(ov, "RGBA")
+            od.ellipse([cx_s - 12, y_top + 1, cx_s + 12, y_top + 11], fill=(198, 98, 86, 255), outline=(86, 42, 38, 255))
+            od.ellipse([cx_s - 10, y_top + 2, cx_s + 10, y_top + 9], fill=(232, 136, 120, 255))
+            for ray_x in (-8, -5, -2, 1, 4, 7):
+                od.line([(cx_s, y_top + 10), (cx_s + ray_x, y_top + 2)], fill=(252, 214, 194, 255), width=1)
+                od.line([(cx_s + 1, y_top + 10), (cx_s + ray_x + 1, y_top + 3)], fill=(158, 72, 64, 185), width=1)
+            od.ellipse([cx_s - 4, y_top + 8, cx_s + 4, y_top + 11], fill=(214, 178, 134, 255), outline=(86, 56, 38, 255))
+        _stamp_with_shadow(spr, _draw_scallop_crest, dx=1, dy=2, shadow_alpha=125)
+        _draw_tiny_starfish(spr, (cx_s + 22) if not flip_var else (cx_s - 22), y_ridge + 8, (238, 112, 82))
+        _draw_smoke_vent_hood(spr, ox + bw - cut - 12 if not flip_var else ox + cut + 4, y_ridge - 1, style)
+
+    else:
+        def _draw_reef_ridge(ov):
+            od = ImageDraw.Draw(ov, "RGBA")
+            od.rounded_rectangle([rx0 - 2, y_ridge - 2, rx1 + 2, y_ridge + 1], radius=1, fill=rgba(DRIFT["b"]), outline=rgba(DRIFT["o"]))
+            od.line([(rx0 - 1, y_ridge - 1), (rx1 + 1, y_ridge - 1)], fill=rgba(DRIFT["hl"]))
+            for lx_r in range(rx0 + 6, rx1 - 4, 15):
+                od.line([(lx_r, y_ridge - 2), (lx_r, y_ridge + 1)], fill=(186, 72, 54, 255), width=1)
+        _stamp_with_shadow(spr, _draw_reef_ridge, dx=0, dy=2, shadow_alpha=125)
+        sx_edge = (cx_s - 6) if not flip_var else (cx_s + 6)
+        od = ImageDraw.Draw(spr, "RGBA")
+        for sy_st in range(y_ridge + 3, eaves_base_y - 4, 4):
+            sx_st = (sx_edge + (sy_st - y_ridge) // 3) if not flip_var else (sx_edge - (sy_st - y_ridge) // 3)
+            od.point((sx_st, sy_st), fill=(218, 184, 128, 255))
+            od.point((sx_st + 1, sy_st), fill=(102, 66, 38, 255))
+        gx_top = (sx_edge + 1) if not flip_var else (sx_edge - 1)
+        gx_bot = (sx_edge + (eaves_base_y - 4 - y_ridge) // 3) if not flip_var else (sx_edge - (eaves_base_y - 4 - y_ridge) // 3)
+        for gpx, gpy in ((gx_top, y_ridge + 2), (gx_bot, eaves_base_y - 4)):
+            od.rectangle([gpx - 1, gpy - 1, gpx + 1, gpy + 1], fill=(218, 178, 72, 255), outline=(86, 58, 24, 255))
+        od.line([(gx_top, y_ridge + 1), (gx_top - (3 if not flip_var else -3), y_ridge - 1)], fill=(198, 162, 102, 255), width=1)
+        def _draw_harpoons(ov):
+            hd = ImageDraw.Draw(ov, "RGBA")
+            gy = eaves_base_y - 5
+            hd.line([(cx_s - 12, gy + 4), (cx_s + 12, gy - 5)], fill=rgba(DRIFT["o"]), width=3)
+            hd.line([(cx_s - 12, gy + 4), (cx_s + 12, gy - 5)], fill=rgba(DRIFT["l"]), width=1)
+            hd.line([(cx_s + 12, gy + 4), (cx_s - 12, gy - 5)], fill=rgba(DRIFT["o"]), width=3)
+            hd.line([(cx_s + 12, gy + 4), (cx_s - 12, gy - 5)], fill=rgba(DRIFT["l"]), width=1)
+            hd.polygon([(cx_s + 11, gy - 5), (cx_s + 15, gy - 7), (cx_s + 12, gy - 2)], fill=rgba(BONE["hl"]), outline=rgba(BONE["o"]))
+            hd.polygon([(cx_s - 11, gy - 5), (cx_s - 15, gy - 7), (cx_s - 12, gy - 2)], fill=rgba(BONE["hl"]), outline=rgba(BONE["o"]))
+            hd.rectangle([cx_s - 2, gy - 2, cx_s + 2, gy + 1], fill=(198, 74, 54, 255))
+        _stamp_with_shadow(spr, _draw_harpoons, dx=1, dy=2, shadow_alpha=135)
+        sh_x = (cx_s - 22) if not flip_var else (cx_s + 22)
+        _draw_round_shield(spr, sh_x, y_ridge + 9, 5, (198, 72, 52), (242, 134, 96), (132, 42, 34))
+        _draw_smoke_vent_hood(spr, ox + bw - cut - 12 if not flip_var else ox + cut + 4, y_ridge - 1, style)
 
     spr = ups.material_outline(spr, ups.OUT_WARM, 0.44)
+    if style == "tidefin":
+        net_ov = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        nd = ImageDraw.Draw(net_ov, "RGBA")
+        nx0 = (ox + 10) if not flip_var else (cx_s + 6)
+        nx1 = (cx_s - 4) if not flip_var else (ox + bw - 10)
+        for gy_n in range(y_top + 11, eaves_base_y - 4, 6):
+            for gx_n in range(nx0, nx1, 7):
+                sag = int(round(math.sin((gx_n - nx0) / max(1.0, nx1 - nx0) * math.pi) * 2.0))
+                nd.line([(gx_n, gy_n + sag), (gx_n + 5, gy_n + sag + 4)], fill=(26, 78, 86, 82), width=1)
+                nd.line([(gx_n, gy_n + sag - 1), (gx_n + 5, gy_n + sag + 3)], fill=(48, 148, 152, 155), width=1)
+                nd.line([(gx_n + 5, gy_n + sag - 1), (gx_n, gy_n + sag + 3)], fill=(102, 206, 200, 145), width=1)
+                nd.point((gx_n, gy_n + sag - 1), fill=(186, 242, 238, 165))
+        for fx_n in range(nx0 + 2, nx1, 9):
+            nd.ellipse([fx_n - 1, eaves_base_y - 5, fx_n + 1, eaves_base_y - 3], fill=(228, 96, 70, 248))
+            nd.point((fx_n - 1, eaves_base_y - 5), fill=(252, 178, 142, 248))
+        spr.alpha_composite(net_ov)
     return spr, (rox, roy)
-
 
 def _build_caravel_shipwreck(spec, rnd):
     """True 3/4-perspective stranded two-deck oak caravel hull with clinker strakes,
@@ -1143,6 +1553,258 @@ def make_plankwright_bench():
     # Curled golden wood shavings scattered on deck below bench
     for sx, sy in ((16, 23), (22, 24), (29, 23), (34, 24)):
         px[sx, sy] = ups.PARCHMENT[3]; px[sx + 1, sy] = ups.WOOD_OAK[2]
+    return ups.material_outline(im, ups.OUT_WARM, 0.44)
+
+
+def make_seastack_watchtower():
+    """High-craft 3/4-perspective Offshore Sea-Stack Watchtower (92x96 px).
+    - Stepped circular coral-stone ashlar plinth anchored into the sea-stack rock
+    - Battered driftwood timber tower frame with diagonal X-bracing, coral rope lashings & shield crest
+    - Side wooden climbing ladder, supply barrel/coil & spare harpoons at the base
+    - Projecting timber crow's-nest lookout deck with fascia, picket/rope parapet & brass lookout horn
+    - Forged iron signal beacon brazier blazing cleanly beneath an open-air canopy
+    - 3D Bayer-dithered palm-thatch + patched sailcloth roof, hanging shell-lantern, bone finial
+      and fluttering coral-red swallowtail watch pennant!"""
+    w, h = 92, 96
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    d = ImageDraw.Draw(im, "RGBA")
+    cx = w // 2  # 46
+
+    def _safe_px(x, y, col):
+        if 1 <= x < w - 1 and 1 <= y < h - 1:
+            px[int(x), int(y)] = col
+
+    def _thick_beam(x0, y0, x1, y1, width, c_hi, c_mid, c_sh):
+        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for i in range(steps + 1):
+            t = i / float(steps)
+            bx = int(round(x0 + (x1 - x0) * t))
+            by = int(round(y0 + (y1 - y0) * t))
+            for ox in range(width):
+                col = c_hi if ox == 0 else (c_sh if ox == width - 1 else c_mid)
+                _safe_px(bx + ox, by, col)
+
+    def _rope_wrap(x0, y0, x1, y1, col_hi=(222, 186, 126, 255), col_mid=(176, 134, 78, 255), col_sh=(116, 82, 46, 255)):
+        d.rectangle([x0, y0, x1, y1], fill=col_mid)
+        d.line([(x0, y0), (x1, y0)], fill=col_hi)
+        d.line([(x0, y1), (x1, y1)], fill=col_sh)
+
+    # 1. Ground cast shadow falling SE on sea-stack slab
+    ups.soft_ground_shadow(im, 14, 72, 82, 93, 120)
+
+    # 2. Stepped circular Coral-Stone Ashlar Plinth (y: 70..91, clean rounded bottom ellipse)
+    for tier_y, rx, ry, th in ((77, 29, 9, 7), (72, 24, 7, 5)):
+        for yy in range(tier_y, tier_y + th + ry + 1):
+            for xx in range(cx - rx, cx + rx + 1):
+                nx = (xx - cx) / float(rx)
+                ell_bot = tier_y + int(round(ry * math.sqrt(max(0.0, 1.0 - nx * nx))))
+                if ell_bot <= yy <= ell_bot + th:
+                    row_i = (yy - ell_bot) // 3
+                    mortar = (yy == ell_bot + 3) or (yy == ell_bot + 6) or ((xx + row_i * 5) % 8 == 0)
+                    if mortar:
+                        c = CORAL_STONE["dd"]
+                    else:
+                        c = CORAL_STONE["l"] if nx < -0.32 else (CORAL_STONE["b"] if nx < 0.28 else CORAL_STONE["d"])
+                    # Mossy sea-spray specks along lower stone edge
+                    if yy >= ell_bot + th - 2 and ((xx * 13 + yy * 7) % 9 == 0):
+                        c = MOSS["b"]
+                    _safe_px(xx, yy, (*c, 255))
+        d.ellipse([cx - rx, tier_y - ry, cx + rx, tier_y + ry],
+                  fill=rgba(CORAL_STONE["b"]), outline=rgba(CORAL_STONE["o"]))
+        d.ellipse([cx - rx + 2, tier_y - ry + 1, cx + rx - 2, tier_y + ry - 1],
+                  fill=rgba(CORAL_STONE["l"]))
+        # Stone top joint cracks
+        for jx in (-12, -3, 8, 16):
+            d.line([(cx + jx, tier_y - ry + 2), (cx + jx + 2, tier_y + ry - 2)], fill=rgba(CORAL_STONE["mortar"]))
+
+    # Dark ambient shadow under the tower frame onto the plinth top
+    d.ellipse([cx - 21, 70, cx + 21, 80], fill=(18, 22, 30, 105))
+
+    # 3. Back structural tower legs (darker depth plane)
+    _thick_beam(cx - 17, 74, cx - 13, 46, 4, ups.WOOD_DARK[2], ups.WOOD_DARK[1], ups.WOOD_DARK[0])
+    _thick_beam(cx + 13, 74, cx + 10, 46, 4, ups.WOOD_DARK[2], ups.WOOD_DARK[1], ups.WOOD_DARK[0])
+    # Horizontal mid tie-beam (back)
+    ups.draw_wood_box(px, cx - 16, 61, cx + 16, 64, ups.WOOD_DARK, seed=201, horizontal=True)
+
+    # 4. Rear diagonal X-bracing (darker oak behind front legs)
+    _thick_beam(cx - 15, 73, cx + 13, 49, 2, ups.WOOD_DARK[2], ups.WOOD_DARK[1], ups.WOOD_DARK[0])
+    _thick_beam(cx + 13, 73, cx - 15, 49, 2, ups.WOOD_DARK[2], ups.WOOD_DARK[1], ups.WOOD_DARK[0])
+
+    # 5. Ground-level coastal clutter: supply barrel, coiled kelp rope & spare harpoons
+    # Wooden barrel tucked inside back-right leg
+    d.rectangle([cx + 4, 67, cx + 12, 77], fill=(118, 82, 48, 255))
+    d.line([(cx + 5, 68), (cx + 5, 76)], fill=(156, 114, 70, 255))
+    d.line([(cx + 11, 68), (cx + 11, 76)], fill=(76, 50, 30, 255))
+    d.line([(cx + 4, 70), (cx + 12, 70)], fill=(66, 70, 78, 255))
+    d.line([(cx + 4, 74), (cx + 12, 74)], fill=(66, 70, 78, 255))
+    d.ellipse([cx + 4, 66, cx + 12, 69], fill=(144, 104, 62, 255), outline=(48, 34, 22, 255))
+    # Coiled rope near center-left
+    d.ellipse([cx - 10, 73, cx - 1, 79], fill=(156, 122, 74, 255), outline=(66, 48, 28, 255))
+    d.ellipse([cx - 8, 74, cx - 3, 78], fill=(198, 162, 104, 255))
+    d.point((cx - 6, 76), fill=(76, 56, 32, 255))
+    # Leaning bone-tipped harpoon spears on right side
+    for hx0, hy0, hx1, hy1 in ((cx + 22, 79, cx + 18, 56), (cx + 25, 81, cx + 22, 59)):
+        d.line([(hx0, hy0), (hx1, hy1)], fill=(134, 96, 58, 255), width=1)
+        d.line([(hx1, hy1), (hx1 - 1, hy1 - 3)], fill=rgba(BONE["hl"]), width=1)
+
+    # 6. Front battered driftwood corner legs (foreground light & shadow)
+    _thick_beam(cx - 21, 80, cx - 16, 47, 4, ups.WOOD_OAK[3], ups.WOOD_OAK[2], ups.WOOD_DARK[1])
+    _thick_beam(cx + 17, 80, cx + 13, 47, 4, ups.WOOD_OAK[3], ups.WOOD_OAK[2], ups.WOOD_DARK[1])
+
+    # Front horizontal sill & mid cross-beams
+    ups.draw_wood_box(px, cx - 22, 76, cx + 21, 79, ups.WOOD_OAK, seed=202, horizontal=True)
+    ups.draw_wood_box(px, cx - 19, 60, cx + 19, 63, ups.WOOD_OAK, seed=203, horizontal=True)
+
+    # Front diagonal X-bracing beams
+    _thick_beam(cx - 19, 75, cx + 15, 50, 2, ups.WOOD_OAK[3], ups.WOOD_OAK[2], ups.WOOD_DARK[1])
+    _thick_beam(cx + 15, 75, cx - 19, 50, 2, ups.WOOD_OAK[3], ups.WOOD_OAK[2], ups.WOOD_DARK[1])
+
+    # Coral-red & hemp rope lashings wrapping every major timber joint
+    for rx, ry in ((cx - 21, 75), (cx + 16, 75), (cx - 19, 59), (cx + 14, 59), (cx - 17, 47), (cx + 12, 47)):
+        _rope_wrap(rx, ry, rx + 5, ry + 3)
+    # Coral cord accent wrapping the X-cross center
+    d.rectangle([cx - 3, 60, cx + 2, 64], fill=(186, 72, 54, 255))
+    d.line([(cx - 3, 60), (cx + 2, 60)], fill=(232, 128, 92, 255))
+    # Small hanging carved bone/shell lookout shield crest on center beam
+    d.ellipse([cx - 5, 58, cx + 5, 68], fill=(64, 152, 158, 255), outline=(44, 34, 28, 255))
+    d.ellipse([cx - 3, 60, cx + 3, 66], fill=(116, 212, 206, 255))
+    d.point((cx, 62), fill=(246, 238, 214, 255))
+    d.point((cx - 1, 63), fill=(246, 238, 214, 255))
+    d.point((cx + 1, 63), fill=(246, 238, 214, 255))
+
+    # 7. Wooden climbing ladder leaning up the south-left face (y: 48..84)
+    lx0, lx1 = cx - 12, cx - 5
+    for ly_r in range(52, 83, 5):
+        d.line([(lx0, ly_r), (lx1, ly_r)], fill=ups.WOOD_OAK[3], width=1)
+        d.line([(lx0, ly_r + 1), (lx1, ly_r + 1)], fill=ups.WOOD_DARK[1], width=1)
+    d.line([(lx0, 48), (lx0 - 1, 84)], fill=ups.WOOD_OAK[2], width=2)
+    d.line([(lx1, 48), (lx1 - 1, 84)], fill=ups.WOOD_DARK[1], width=2)
+    d.line([(lx0, 48), (lx0 - 1, 84)], fill=ups.WOOD_OAK[3], width=1)
+
+    # 8. Tall Flagstaff rising behind the right deck corner (for fluttering watch pennant)
+    d.rectangle([cx + 22, 2, cx + 24, 48], fill=(108, 80, 50, 255))
+    d.line([(cx + 22, 2), (cx + 22, 48)], fill=(166, 130, 86, 255))
+    # Bleached finial tip
+    d.rectangle([cx + 22, 1, cx + 24, 3], fill=rgba(BONE["l"]))
+    # Fluttering coral-red & cream swallowtail coastal pennant!
+    flag_pts = [
+        (cx + 24, 4), (cx + 39, 7), (cx + 34, 10), (cx + 40, 14), (cx + 24, 15)
+    ]
+    d.polygon(flag_pts, fill=(214, 72, 54, 255))
+    d.line([(cx + 25, 5), (cx + 37, 8)], fill=(246, 132, 96, 255))
+    d.line([(cx + 25, 9), (cx + 34, 10)], fill=(246, 232, 198, 255))
+    d.line([(cx + 25, 10), (cx + 34, 11)], fill=(246, 232, 198, 255))
+    d.line([(cx + 25, 14), (cx + 38, 14)], fill=(142, 42, 36, 255))
+
+    # 9. Elevated Lookout Crow's-Nest Balcony Deck (x: 16..76, y: 40..51)
+    # Notched floor joists projecting underneath deck
+    for jx in range(18, 76, 8):
+        d.rectangle([jx, 47, jx + 3, 52], fill=(82, 58, 38, 255))
+        d.point((jx, 51), fill=(52, 36, 24, 255))
+    # Deck plank floor top + 4px dark south fascia edge
+    ups.draw_wood_box(px, 16, 39, 76, 46, ups.WOOD_OAK, seed=204, horizontal=True)
+    ups.draw_wood_box(px, 16, 47, 76, 50, ups.WOOD_DARK, seed=205, horizontal=True)
+    # Ambient shadow inside the lookout under canopy
+    d.rectangle([19, 39, 73, 44], fill=(20, 22, 28, 82))
+
+    # Side & back picket parapet railings + rope rail
+    for rx_p in (18, 26, 34, 58, 66, 73):
+        ups.draw_wood_box(px, rx_p, 33, rx_p + 2, 42, ups.WOOD_OAK, seed=210 + rx_p, horizontal=False)
+    d.line([(18, 35), (36, 35)], fill=(214, 182, 126, 255), width=2)
+    d.line([(18, 35), (36, 35)], fill=(138, 102, 60, 255), width=1)
+    d.line([(56, 35), (75, 35)], fill=(214, 182, 126, 255), width=2)
+    d.line([(56, 35), (75, 35)], fill=(138, 102, 60, 255), width=1)
+    # Front rounded riveted wooden buckler shields guarding the parapet wings
+    for sx_c, sc_b, sc_l, sc_d in (
+        (25, (198, 72, 52), (242, 134, 96), (132, 42, 34)),
+        (66, (52, 148, 152), (116, 212, 206), (32, 92, 102)),
+    ):
+        d.ellipse([sx_c - 5, 34, sx_c + 5, 44], fill=rgba(sc_d), outline=(42, 30, 24, 255))
+        d.ellipse([sx_c - 4, 35, sx_c + 4, 43], fill=rgba(sc_b))
+        d.arc([sx_c - 4, 35, sx_c + 4, 43], start=185, end=330, fill=rgba(sc_l), width=1)
+        # Iron boss & rim rivets
+        d.ellipse([sx_c - 1, 38, sx_c + 1, 40], fill=rgba(BONE["hl"]), outline=(76, 68, 58, 255))
+        for rx_r, ry_r in ((sx_c, 36), (sx_c, 42), (sx_c - 3, 39), (sx_c + 3, 39)):
+            d.point((rx_r, ry_r), fill=rgba(BONE["l"]))
+
+    # Mounted brass/bone lookout spyglass resting on left rail!
+    d.line([(29, 34), (24, 31)], fill=(208, 166, 68, 255), width=2)
+    d.point((24, 31), fill=(248, 232, 158, 255))
+    d.point((29, 34), fill=(138, 98, 34, 255))
+
+    # 10. Forged Iron Signal Beacon Brazier & Blazing Fire on the Lookout Deck (center x=46, y=28..44)
+    # Dark ambient depth behind flame under the canopy
+    d.ellipse([cx - 12, 25, cx + 12, 40], fill=(22, 20, 26, 95))
+    # Iron tripod legs sitting firmly on deck planks
+    d.line([(cx - 6, 44), (cx - 3, 40)], fill=(66, 68, 78, 255), width=1)
+    d.line([(cx + 6, 44), (cx + 3, 40)], fill=(42, 44, 52, 255), width=1)
+    d.line([(cx, 45), (cx, 40)], fill=(78, 80, 92, 255), width=1)
+    # Sculpted dark iron bowl with metallic rim highlight & shadow
+    d.ellipse([cx - 8, 35, cx + 8, 42], fill=(42, 44, 52, 255), outline=(22, 22, 28, 255))
+    d.ellipse([cx - 7, 36, cx + 7, 41], fill=(56, 58, 68, 255))
+    d.arc([cx - 8, 35, cx + 8, 42], start=180, end=360, fill=(104, 108, 122, 255), width=1)
+    # Warm ember glow peeking between forged iron cage bars
+    d.ellipse([cx - 6, 33, cx + 6, 38], fill=(216, 72, 28, 255))
+    for bx_bar in (cx - 5, cx - 2, cx + 2, cx + 5):
+        d.line([(bx_bar, 34), (bx_bar, 40)], fill=(30, 30, 38, 255), width=1)
+    # Curling layered flame tongues
+    d.polygon([(cx - 5, 36), (cx - 2, 26), (cx + 1, 31), (cx + 3, 24), (cx + 6, 36)], fill=(238, 108, 34, 255))
+    d.polygon([(cx - 3, 36), (cx - 1, 28), (cx + 2, 32), (cx + 3, 27), (cx + 4, 36)], fill=(252, 198, 62, 255))
+    d.ellipse([cx - 2, 32, cx + 2, 36], fill=(255, 248, 188, 255))
+    # Subtle ember sparks rising near canopy beam
+    d.point((cx - 3, 25), fill=(255, 206, 92, 255))
+    d.point((cx + 5, 27), fill=(246, 138, 56, 255))
+
+    # 11. Four Canopy Corner Posts supporting the Lookout Roof (y: 20..44)
+    for px_p, is_front in ((20, False), (69, False), (18, True), (71, True)):
+        pal = ups.WOOD_OAK if is_front else ups.WOOD_DARK
+        ups.draw_wood_box(px, px_p, 21, px_p + 2, 44 if is_front else 40, pal, seed=220 + px_p, horizontal=False)
+        _rope_wrap(px_p, 22, px_p + 3, 24)
+
+    # 12. 3D Sloped Layered Palm-Thatch + Patched Sailcloth Watch-Canopy Roof (y: 8..25)
+    th_ramp = [(46, 72, 42), (70, 102, 54), (98, 134, 68), (132, 170, 84), (172, 206, 112)]
+    sail_ramp = [(134, 118, 92), (164, 148, 116), (194, 178, 144), (222, 208, 174), (244, 232, 202)]
+    for yy in range(8, 25):
+        t = (yy - 8) / 16.0
+        xl = int(round(36 - t * 26))
+        xr = int(round(56 + t * 26))
+        for xx in range(xl, xr + 1):
+            # Uneven thatched eave fringe along bottom row
+            if yy == 24 and ((xx * 5 + 3) % 3 == 0):
+                continue
+            if yy == 23 and ((xx * 7 + 1) % 6 == 0):
+                continue
+            # Salvaged caravel sailcloth patch draped diagonally across the right roof slope!
+            in_sail = (xx >= cx + 4 + (12 - yy) // 3) and (yy >= 11) and (yy <= 21) and (xx <= xr - 3)
+            course = ((yy - 8) % 4) / 4.0
+            norm_x = (xx - xl) / max(1.0, float(xr - xl))
+            val = max(0.0, min(0.999, 0.86 - t * 0.44 - norm_x * 0.24 + (0.08 if course < 0.35 else -0.06)))
+            sc = val * 4.0
+            ilo = int(sc)
+            bt = (BAYER4[yy & 3][xx & 3] + 0.5) / 16.0
+            ramp = sail_ramp if in_sail else th_ramp
+            _safe_px(xx, yy, (*ramp[min(4, ilo + (1 if (sc - ilo) > bt else 0))], 255))
+    # Rope stitch accents fastening the salvaged sail patch
+    for sy_st in (13, 17, 20):
+        sx_st = cx + 4 + (12 - sy_st) // 3
+        _safe_px(sx_st, sy_st, (112, 74, 42, 255))
+        _safe_px(sx_st + 1, sy_st, (214, 182, 126, 255))
+
+    # Ridge beam & crossed bleached fishbone/whalebone gable finial with rope lashing!
+    ups.draw_wood_box(px, 34, 7, 58, 9, ups.WOOD_OAK, seed=240, horizontal=True)
+    d.line([(cx - 5, 3), (cx + 1, 8)], fill=rgba(BONE["hl"]), width=2)
+    d.line([(cx + 5, 3), (cx - 1, 8)], fill=rgba(BONE["l"]), width=2)
+    d.point((cx - 5, 3), fill=rgba(BONE["hl"]))
+    d.point((cx + 5, 3), fill=rgba(BONE["hl"]))
+    d.rectangle([cx - 1, 5, cx + 1, 7], fill=(186, 72, 54, 255))
+
+    # 13. Hanging glowing cyan Pearl Shell-Lantern on the front-left eave
+    d.line([(23, 24), (23, 26)], fill=(64, 52, 40, 255), width=1)
+    d.rectangle([21, 26, 25, 30], fill=(42, 152, 168, 255), outline=(36, 30, 28, 255))
+    d.rectangle([22, 27, 24, 29], fill=(138, 248, 244, 255))
+    d.point((23, 27), fill=(236, 255, 254, 255))
+
     return ups.material_outline(im, ups.OUT_WARM, 0.44)
 
 

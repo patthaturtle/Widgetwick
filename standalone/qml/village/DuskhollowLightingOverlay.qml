@@ -7,6 +7,10 @@ BaseLightingOverlay {
     biomeId: "duskhollow"
     watchX: 128
     watchY: 218
+    enableMidnightFlickers: true
+    enableHearthEmbers: true
+    enableLampMoths: true
+    enableShootingStars: true
 
     pierReflection: ({ x: 664, yStart: 56 })
     mistConfig: ({ xMin: 440, xSpan: 140, yBase: 260, yStep: 120, color: "184, 212, 236" })

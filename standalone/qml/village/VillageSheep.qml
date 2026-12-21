@@ -323,7 +323,7 @@ Item {
         Text {
             id: nameLabel
             anchors.centerIn: parent
-            text: root.sheepName + " (Sheep)" + (root.isSettledAsleep ? " · Asleep in Warm Barn" : (root.isSettledSheltered ? " · Sheltering in Warm Barn" : ""))
+            text: root.sheepName + (root.isSettledAsleep ? " · Asleep" : (root.isSettledSheltered ? " · Sheltering" : ""))
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

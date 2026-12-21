@@ -246,7 +246,7 @@ Item {
         Text {
             id: tagText
             anchors.centerIn: parent
-            text: "Frostmane · Pack-Horse Cargo Cart"
+            text: "Frostmane · Cargo Cart"
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9

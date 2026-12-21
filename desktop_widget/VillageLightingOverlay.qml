@@ -9,6 +9,8 @@ BaseLightingOverlay {
     pierReflection: ({ x: 661, yStart: 48 })
     mistConfig: ({ xMin: 390, xSpan: 430, yBase: 32, yStep: 22, color: "188, 212, 232" })
     owlConfig: ({ stroke: "rgba(20, 22, 34, 0.72)", fill: "rgba(28, 30, 44, 0.80)", period: 48.0, baseY: 110 })
+    enableLampMoths: true
+    enableShootingStars: true
 
     shadowCasters: [
         { x: 1166, y: 760, h: 96 },

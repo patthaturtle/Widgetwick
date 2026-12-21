@@ -2465,62 +2465,102 @@ def draw_northside_mines(ground, depth, th):
     depth.add_sprite(layer_a.crop((44, 128, 86, 196)), 44 + 76, 128 + DY_M, base_y=248, channel="world", snow=False)
     depth.add_sprite(layer_a.crop((86, 102, 148, 168)), 86 + 76, 102 + DY_M, base_y=244, channel="world", snow=False)
 
-    # ── B. WEST TWIN IRON & COAL MINE ADITS (Sculpted Craggy Rock Mounds + 3D Recessed Arched Tunnels!) ──
+    # ── B. WEST TWIN IRON & COAL MINE ADITS (Deeply Carved Granite Cliff Portals + Weathered Timber Bents + Warm Lantern Glow!) ──
     layer_b = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     for idx_m, (mx, mw) in enumerate([(254, 44), (336, 52)]):
         my = 96
         hw = mw // 2
-        # 1. Sculpted Bayer-dithered mossy rock hillock anchoring each mine mouth into the cliff!
-        mound_w, mound_h = mw + 44, 78
+        # 1. Sculpted Bayer-dithered mossy rock hillock + heavier overhanging granite brow anchoring portal into cliff!
+        mound_w, mound_h = mw + 54, 86
         mound = _build_craggy_mine_mound(mound_w, mound_h, st, moss_cols, seed=610 + idx_m * 37)
-        layer_b.alpha_composite(mound, (mx - mound_w // 2, my - 18))
+        layer_b.alpha_composite(mound, (mx - mound_w // 2, my - 24))
         d = ImageDraw.Draw(layer_b, "RGBA")
 
-        # 2. Gravelly mine-mouth scree & shadowed ground apron
-        d.ellipse([mx - hw - 8, my + 48, mx + hw + 8, my + 60], fill=rgba((48, 46, 44), 165))
+        # 2. Deep ambient-occlusion cliff-seam shadow & spilled coal/iron scree apron
+        d.ellipse([mx - hw - 14, my + 46, mx + hw + 14, my + 63], fill=rgba((28, 26, 30), 155))
+        d.ellipse([mx - hw - 10, my + 48, mx + hw + 10, my + 60], fill=rgba((48, 45, 44), 195))
+        # Scattered crushed ore / coal scree pebbles spilling from mine mouth
+        scr_rnd = random.Random(901 + idx_m * 29)
+        for _ in range(22):
+            sx_s = mx + scr_rnd.randint(-hw - 9, hw + 9)
+            sy_s = my + scr_rnd.randint(50, 60)
+            sc_c = (32, 34, 40) if idx_m == 1 else (74, 66, 62)
+            d.rectangle([sx_s, sy_s, sx_s + 1, sy_s + 1], fill=rgba(sc_c, 220))
+            if scr_rnd.random() < 0.35:
+                d.point((sx_s, sy_s), fill=rgba((148, 138, 128), 210))
 
-        # 3. Vaulted dark tunnel opening with 3 receding stepped timber arch ribs for real 3D depth!
-        # Outer dark rocky vault
-        d.pieslice([mx - hw - 1, my + 6, mx + hw + 1, my + 54], 180, 360, fill=rgba((30, 24, 28)), outline=rgba(OUTL))
-        d.rectangle([mx - hw - 1, my + 30, mx + hw + 1, my + 54], fill=rgba((26, 22, 26)))
+        # 2b. Flanking dry-stone retaining cheek-walls anchoring timber frame into raw mountain rock
+        for side_s in (-1, 1):
+            wx0 = (mx - hw - 12) if side_s < 0 else (mx + hw + 3)
+            for row_i, wy_r in enumerate(range(my + 20, my + 54, 6)):
+                bw = 9 if (row_i % 2 == 0) else 7
+                bx0 = wx0 + (0 if side_s < 0 else (9 - bw))
+                col_r = st["d"] if (row_i % 2 == 0) else st["b"]
+                d.rectangle([bx0, wy_r, bx0 + bw, wy_r + 5], fill=rgba(col_r), outline=rgba(OUTL))
+                d.line([(bx0 + 1, wy_r + 1), (bx0 + bw - 1, wy_r + 1)], fill=rgba(st["l"]))
+
+        # 3. Vaulted dark tunnel opening with 3 receding stepped timber arch ribs & deep rock overhang shadow!
+        d.pieslice([mx - hw - 2, my + 4, mx + hw + 2, my + 54], 180, 360, fill=rgba((22, 18, 24)), outline=rgba(OUTL))
+        d.rectangle([mx - hw - 2, my + 29, mx + hw + 2, my + 55], fill=rgba((22, 18, 24)))
         # Inner receding timber rib 1
-        d.pieslice([mx - hw + 4, my + 12, mx + hw - 4, my + 52], 180, 360, fill=rgba((18, 15, 20)), outline=rgba(WOOD["dd"]), width=2)
-        d.rectangle([mx - hw + 4, my + 32, mx + hw - 4, my + 54], fill=rgba((18, 15, 20)))
-        d.line([(mx - hw + 4, my + 31), (mx - hw + 4, my + 53)], fill=rgba(WOOD["dd"]), width=2)
-        d.line([(mx + hw - 4, my + 31), (mx + hw - 4, my + 53)], fill=rgba(WOOD["dd"]), width=2)
+        d.pieslice([mx - hw + 4, my + 11, mx + hw - 4, my + 52], 180, 360, fill=rgba((15, 13, 18)), outline=rgba(WOOD["dd"]), width=2)
+        d.rectangle([mx - hw + 4, my + 31, mx + hw - 4, my + 54], fill=rgba((15, 13, 18)))
+        d.line([(mx - hw + 4, my + 30), (mx - hw + 4, my + 53)], fill=rgba(WOOD["dd"]), width=2)
+        d.line([(mx + hw - 4, my + 30), (mx + hw - 4, my + 53)], fill=rgba(WOOD["dd"]), width=2)
         # Inner receding timber rib 2 -> pitch-black mine depth
-        d.pieslice([mx - hw + 9, my + 18, mx + hw - 9, my + 50], 180, 360, fill=rgba((9, 8, 12)), outline=rgba((44, 30, 24)))
-        d.rectangle([mx - hw + 9, my + 34, mx + hw - 9, my + 52], fill=rgba((9, 8, 12)))
-        # Packed-gravel tunnel floor threshold
-        d.rectangle([mx - hw + 2, my + 48, mx + hw - 2, my + 55], fill=rgba((62, 56, 52)))
+        d.pieslice([mx - hw + 9, my + 18, mx + hw - 9, my + 50], 180, 360, fill=rgba((7, 7, 11)), outline=rgba((38, 26, 20)))
+        d.rectangle([mx - hw + 9, my + 34, mx + hw - 9, my + 52], fill=rgba((7, 7, 11)))
+        # Packed-gravel tunnel floor threshold with opaque warm-lit gravel center
+        d.rectangle([mx - hw + 2, my + 48, mx + hw - 2, my + 55], fill=rgba((58, 52, 48)))
+        d.ellipse([mx - 10, my + 48, mx + 10, my + 55], fill=rgba((86, 70, 52)))
 
-        # 4. Heavy wood-grained oak portal uprights, arched timber header, knee-braces & iron straps!
+        # 4. Heavy hand-beveled oak portal uprights, stacked cross-beam header, iron gusset plates & spare pit-props!
         for side_s, px_post in [(-1, mx - hw - 4), (1, mx + hw - 2)]:
+            # Cast shadow behind timber post
+            d.rectangle([px_post + (2 if side_s > 0 else -2), my + 12, px_post + 6 + (2 if side_s > 0 else -2), my + 56], fill=rgba((16, 14, 18), 110))
             d.rectangle([px_post, my + 10, px_post + 6, my + 55], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
             d.line([(px_post + 1, my + 11), (px_post + 1, my + 54)], fill=rgba(WOOD["hl"]))
-            d.line([(px_post + 4, my + 11), (px_post + 4, my + 54)], fill=rgba(WOOD["dd"]))
-            # Riveted iron binding collar mid-post
-            d.rectangle([px_post - 1, my + 34, px_post + 7, my + 38], fill=rgba(st["dd"]), outline=rgba(OUTL))
-            d.point((px_post + 3, my + 35), fill=rgba(st["hl"]))
-        # Curved arched double-beam oak lintel with weathered end-grain & mossy top tufts
-        d.polygon([
-            (mx - hw - 8, my + 12), (mx - hw + 2, my + 3), (mx + hw - 2, my + 3),
-            (mx + hw + 8, my + 12), (mx + hw + 5, my + 16), (mx + hw - 2, my + 10),
-            (mx - hw + 2, my + 10), (mx - hw - 5, my + 16),
-        ], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
-        d.line([(mx - hw + 2, my + 5), (mx + hw - 2, my + 5)], fill=rgba(WOOD["hl"]))
-        # Diagonal knee-braces inside corners
-        d.polygon([(mx - hw + 2, my + 11), (mx - hw + 11, my + 11), (mx - hw + 2, my + 20)], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
-        d.polygon([(mx + hw - 2, my + 11), (mx + hw - 11, my + 11), (mx + hw - 2, my + 20)], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
-        # Hanging glowing brass mine-lantern beneath center of lintel (crisp pixel art, no flat sticker halo!)
+            d.line([(px_post + 3, my + 11), (px_post + 3, my + 54)], fill=rgba(WOOD["d"]))
+            d.line([(px_post + 5, my + 11), (px_post + 5, my + 54)], fill=rgba(WOOD["dd"]))
+            # Wood grain knots & horizontal weathering notches
+            for gy_k in (my + 18, my + 27, my + 44):
+                d.line([(px_post + 1, gy_k), (px_post + 4, gy_k)], fill=rgba(WOOD["dd"]))
+            # Riveted iron binding collars (top & mid)
+            for cy_i in (my + 15, my + 35):
+                d.rectangle([px_post - 1, cy_i, px_post + 7, cy_i + 4], fill=rgba((52, 58, 68)), outline=rgba(OUTL))
+                d.point((px_post + 1, cy_i + 1), fill=rgba(st["hl"]))
+                d.point((px_post + 5, cy_i + 1), fill=rgba(st["hl"]))
+        # Heavy squared oak cap-beam + angled roof-beam overhang (replaces flat cartoon horseshoe!)
+        d.rectangle([mx - hw - 9, my + 4, mx + hw + 9, my + 12], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
+        d.line([(mx - hw - 8, my + 5), (mx + hw + 8, my + 5)], fill=rgba(WOOD["hl"]))
+        d.line([(mx - hw - 8, my + 10), (mx + hw + 8, my + 10)], fill=rgba(WOOD["dd"]))
+        # Overhanging rocky cliff ledges resting directly on top of the timber cap-beam (true integration!)
+        for rx_o, ry_o, rw_o, rh_o in [
+            (mx - hw - 7, my - 2, 16, 7), (mx - 6, my - 4, 18, 9), (mx + hw - 7, my - 1, 15, 7)
+        ]:
+            d.rectangle([rx_o, ry_o, rx_o + rw_o, ry_o + rh_o], fill=rgba(st["d"]), outline=rgba(OUTL))
+            d.line([(rx_o + 1, ry_o + 1), (rx_o + rw_o - 2, ry_o + 1)], fill=rgba(st["l"]))
+            d.line([(rx_o + 1, ry_o + rh_o - 1), (rx_o + rw_o - 1, ry_o + rh_o - 1)], fill=rgba(st["dd"]))
+        # Bolted iron corner gusset plates + diagonal knee-braces
+        d.polygon([(mx - hw + 2, my + 12), (mx - hw + 12, my + 12), (mx - hw + 2, my + 22)], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
+        d.polygon([(mx + hw - 2, my + 12), (mx + hw - 12, my + 12), (mx + hw - 2, my + 22)], fill=rgba(WOOD["d"]), outline=rgba(OUTL))
+        for gx_b in (mx - hw - 4, mx + hw - 2):
+            d.rectangle([gx_b, my + 5, gx_b + 6, my + 11], fill=rgba((54, 60, 70)), outline=rgba(OUTL))
+            d.point((gx_b + 2, my + 7), fill=rgba(st["hl"]))
+            d.point((gx_b + 4, my + 9), fill=rgba(st["hl"]))
+        # Small iron-trimmed mine placard (ore grade: Iron / Coal) mounted on top beam
+        d.rectangle([mx - 9, my + 3, mx + 9, my + 10], fill=rgba((46, 36, 30)), outline=rgba(OUTL))
+        d.line([(mx - 7, my + 6), (mx + 7, my + 6)], fill=rgba(BRASS["l"] if idx_m == 0 else (186, 198, 212)))
+        # Hanging brass mine-lantern beneath center of lintel (soft amber glow composited cleanly below!)
         d.line([(mx, my + 10), (mx, my + 14)], fill=rgba(OUTL))
         d.rectangle([mx - 3, my + 14, mx + 3, my + 21], fill=rgba(BRASS["b"]), outline=rgba(OUTL))
-        d.rectangle([mx - 2, my + 15, mx + 2, my + 19], fill=rgba((255, 244, 148)))
-        d.point((mx, my + 16), fill=rgba((255, 255, 232)))
-        # Hanging alpine ivy tendrils clinging to the rocky lintel corners!
-        for vx_m, vy_m in [(mx - hw - 5, my + 10), (mx + hw + 3, my + 11), (mx - hw - 8, my + 48), (mx + hw + 6, my + 50)]:
-            d.ellipse([vx_m - 4, vy_m - 2, vx_m + 4, vy_m + 3], fill=rgba(moss_cols[1]), outline=rgba(moss_cols[0]))
+        d.rectangle([mx - 2, my + 15, mx + 2, my + 19], fill=rgba((255, 244, 152)))
+        d.point((mx, my + 16), fill=rgba((255, 255, 236)))
+        # Hanging alpine moss clusters clinging to rock overhang & base stones
+        for vx_m, vy_m in [(mx - hw - 6, my + 4), (mx + hw + 4, my + 5), (mx - hw - 10, my + 50), (mx + hw + 8, my + 51)]:
+            d.rectangle([vx_m - 3, vy_m - 1, vx_m + 3, vy_m + 2], fill=rgba(moss_cols[1]), outline=rgba(moss_cols[0]))
             d.point((vx_m - 1, vy_m - 1), fill=rgba(moss_cols[2]))
+            d.point((vx_m + 1, vy_m), fill=rgba(moss_cols[2]))
 
     # Smooth Frenet-normal curved minecart railroad (constant parallel steel gauge + perpendicular oak ties!)
     def _sample_track(p_start, p_curve0, p_ctrl, p_curve1, p_end=None):
@@ -2629,40 +2669,54 @@ def draw_northside_mines(ground, depth, th):
 
     # ── D. CENTER GRAND VAULT-GATE & E. EAST CRYSTAL CAVERN (shifted cleanly +54px forward!) ──
     layer_de = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sh_left = _build_craggy_mine_mound(54, 88, st, moss_cols, seed=710)
-    sh_right = _build_craggy_mine_mound(54, 88, st, moss_cols, seed=721)
-    layer_de.alpha_composite(sh_left, (634, 80))
-    layer_de.alpha_composite(sh_right, (760, 80))
+    sh_left = _build_craggy_mine_mound(64, 96, st, moss_cols, seed=710)
+    sh_right = _build_craggy_mine_mound(64, 96, st, moss_cols, seed=721)
+    layer_de.alpha_composite(sh_left, (624, 72))
+    layer_de.alpha_composite(sh_right, (760, 72))
     d = ImageDraw.Draw(layer_de, "RGBA")
 
-    # 2. Stepped geometric Dwarven pediment & carved stone crown (tapered, NOT a flat box!)
+    # 1b. Angled stone retaining wing-walls & deep cliff-seam ambient occlusion anchoring the fortress into granite!
+    d.polygon([(644, 164), (664, 118), (664, 164)], fill=rgba(st["d"]), outline=rgba(OUTL))
+    d.polygon([(804, 164), (784, 118), (784, 164)], fill=rgba(st["d"]), outline=rgba(OUTL))
+    d.line([(646, 162), (663, 122)], fill=rgba(st["l"]))
+    d.line([(802, 162), (785, 122)], fill=rgba(st["dd"]))
+    # Deep AO cast shadow halo behind pediment & flanking buttresses
+    d.rectangle([658, 62, 790, 166], fill=rgba((14, 15, 22), 115))
+
+    # 2. Stepped geometric Dwarven pediment & carved stone crown (weathered ashlar + shadow courses!)
     d.polygon([
         (666, 68), (674, 54), (692, 54), (702, 42), (746, 42), (756, 54), (774, 54), (782, 68),
     ], fill=rgba(st["b"]), outline=rgba(OUTL), width=2)
-    # Beveled granite highlights & shadow courses on pediment
+    # Beveled granite highlights, weathering cracks & shadow courses on pediment
     d.line([(675, 55), (692, 55), (703, 44), (745, 44)], fill=rgba(st["hl"]), width=2)
     d.polygon([(704, 46), (744, 46), (751, 58), (697, 58)], fill=rgba(st["d"]), outline=rgba(st["mortar"]))
+    d.line([(682, 56), (684, 65)], fill=rgba(st["dd"]))
+    d.line([(764, 56), (762, 65)], fill=rgba(st["dd"]))
     # Carved Dwarven Hammer & Seven-Star Relief Crest in the pediment center!
     d.rectangle([722, 48, 726, 63], fill=rgba(BRASS["b"]), outline=rgba(OUTL))  # Hammer haft
     d.polygon([(715, 48), (733, 48), (731, 54), (717, 54)], fill=rgba(BRASS["l"]), outline=rgba(OUTL))  # Hammer head
     for sx_c, sy_c in [(708, 52), (712, 56), (736, 56), (740, 52)]:
         d.point((sx_c, sy_c), fill=rgba((252, 224, 118)))
-    # Hanging alpine moss tufts softening the top crown corners
+    # Pixel-clustered alpine moss drips softening the top crown corners
     for mx_g, my_g in [(676, 54), (700, 44), (746, 45), (768, 55)]:
-        d.ellipse([mx_g - 5, my_g - 2, mx_g + 5, my_g + 3], fill=rgba(moss_cols[1]), outline=rgba(moss_cols[0]))
+        d.rectangle([mx_g - 4, my_g - 2, mx_g + 4, my_g + 2], fill=rgba(moss_cols[1]), outline=rgba(moss_cols[0]))
+        d.rectangle([mx_g - 2, my_g + 2, mx_g + 1, my_g + 4], fill=rgba(moss_cols[0]))
         d.point((mx_g - 2, my_g - 1), fill=rgba(moss_cols[2]))
 
     # 3. Main recessed dressed-stone fortress portal wall with weathered ashlar masonry
     d.rectangle([668, 66, 780, 162], fill=rgba(st["b"]), outline=rgba(OUTL), width=2)
     ashlar_rows(d, 670, 68, 778, 160, row_h=6, block_w=12, seed=77)
-    # Recessed runic gold-and-basalt frieze band beneath cornice
+    # Recessed runic gold-and-basalt frieze band beneath cornice + deep cornice drop shadow
     d.rectangle([670, 68, 778, 78], fill=rgba(st["dd"]), outline=rgba(OUTL))
+    d.rectangle([670, 79, 778, 82], fill=rgba((18, 18, 26), 130))
     for rx_f in range(684, 766, 10):
         d.polygon([(rx_f, 70), (rx_f + 3, 73), (rx_f, 76), (rx_f - 3, 73)], fill=rgba(BRASS["b"]))
-        d.point((rx_f, 72), fill=rgba(BRASS["l"]))
+        d.point((rx_f, 72), fill=rgba((255, 232, 134)))
 
-    # 4. Stepped battered guard buttresses with carved capitals, bronze clan shields & flaming iron braziers!
+    # 4. Stepped battered guard buttresses with carved capitals, recessed rune-niches & torch rim-light!
     for side_g, px_p in [(-1, 662), (1, 764)]:
+        # Grounded plinth shadow
+        d.rectangle([px_p - 4, 162, px_p + 26, 167], fill=rgba((14, 14, 20), 135))
         # Tapered battered stone tower buttress (wider at foot!)
         d.polygon([
             (px_p + 2, 66), (px_p + 20, 66), (px_p + 22, 163), (px_p, 163)
@@ -2673,13 +2727,18 @@ def draw_northside_mines(ground, depth, th):
         d.line([(px_p + 19, 68), (px_p + 20, 161)], fill=rgba(st["dd"]), width=2)
         # Carved stone capital & stepped foot plinth
         d.rectangle([px_p, 64, px_p + 22, 71], fill=rgba(st["hl"]), outline=rgba(OUTL))
+        d.rectangle([px_p, 72, px_p + 22, 74], fill=rgba((18, 18, 26), 125))
         d.rectangle([px_p - 2, 157, px_p + 24, 164], fill=rgba(st["d"]), outline=rgba(OUTL))
-        # Embossed bronze Dwarven kite-shield plaque (live animated CraftPix wall torch mounts below in KragdurScene.qml!)
+        # Faint glowing carved Dwarven rune niche on lower buttress
+        rx_n = px_p + 8
+        d.rectangle([rx_n, 134, rx_n + 6, 149], fill=rgba((28, 30, 40)), outline=rgba(st["dd"]))
+        d.line([(rx_n + 3, 137), (rx_n + 3, 146)], fill=rgba((104, 224, 236), 190))
+        d.point((rx_n + 2, 140), fill=rgba((186, 248, 255), 210))
+        d.point((rx_n + 4, 143), fill=rgba((186, 248, 255), 210))
+        # Embossed bronze mount backing behind CraftPix shield (torch glow composited cleanly!)
         sx_sh = px_p + 11
         d.polygon([(sx_sh - 5, 92), (sx_sh + 5, 92), (sx_sh + 4, 102), (sx_sh, 107), (sx_sh - 4, 102)],
                   fill=rgba(BRASS["d"]), outline=rgba(OUTL))
-        d.line([(sx_sh, 94), (sx_sh, 104)], fill=rgba(BRASS["l"]))
-        d.line([(sx_sh - 3, 97), (sx_sh + 3, 97)], fill=rgba(BRASS["l"]))
 
     # 5. Deeply recessed multi-ring carved voussoir stone archway & keystone!
     d.pieslice([686, 84, 762, 160], 180, 360, fill=rgba(st["l"]), outline=rgba(OUTL), width=2)
@@ -2691,30 +2750,31 @@ def draw_northside_mines(ground, depth, th):
     d.polygon([(718, 81), (730, 81), (728, 95), (720, 95)], fill=rgba(st["hl"]), outline=rgba(OUTL))
     d.rectangle([723, 86, 725, 90], fill=rgba(BRASS["l"]))
     # Deep shadow recess inside the stone arch casting onto the double vault doors
-    d.pieslice([693, 91, 755, 153], 180, 360, fill=rgba((20, 18, 24)))
-    d.rectangle([693, 122, 755, 160], fill=rgba((20, 18, 24)))
+    d.pieslice([693, 91, 755, 153], 180, 360, fill=rgba((16, 14, 20)))
+    d.rectangle([693, 122, 755, 160], fill=rgba((16, 14, 20)))
 
     # 6. Richly Planked Iron-Banded Dwarven Oak Double Vault Doors
     d.pieslice([696, 95, 752, 151], 180, 360, fill=rgba(WOOD["b"]), outline=rgba(OUTL))
     d.rectangle([696, 123, 752, 160], fill=rgba(WOOD["b"]), outline=rgba(OUTL))
     for lx_d in range(701, 750, 5):
-        d.line([(lx_d, 100), (lx_d, 159)], fill=rgba(WOOD["d"]))
+        d.line([(lx_d, 100), (lx_d, 159)], fill=rgba(WOOD["dd"]))
         d.line([(lx_d + 1, 102), (lx_d + 1, 158)], fill=rgba(WOOD["l"] if (lx_d % 10 == 1) else WOOD["b"]))
     # Shadowed top arch band on doors (cast by stone overhang!)
-    d.arc([697, 96, 751, 150], 195, 345, fill=rgba((24, 16, 18), 160), width=4)
+    d.arc([697, 96, 751, 150], 195, 345, fill=rgba((18, 12, 16), 190), width=5)
     # Center iron astragal seam
     d.rectangle([722, 95, 726, 160], fill=rgba(st["dd"]), outline=rgba(OUTL))
     # Forged wrought-iron strap hinges with bright steel rivets
     for hy_d in (114, 134, 150):
-        d.rectangle([697, hy_d, 721, hy_d + 3], fill=rgba((46, 52, 64)), outline=rgba(OUTL))
-        d.rectangle([727, hy_d, 751, hy_d + 3], fill=rgba((46, 52, 64)), outline=rgba(OUTL))
+        d.rectangle([697, hy_d, 721, hy_d + 3], fill=rgba((44, 50, 62)), outline=rgba(OUTL))
+        d.rectangle([727, hy_d, 751, hy_d + 3], fill=rgba((44, 50, 62)), outline=rgba(OUTL))
         for rv_x in (701, 710, 717, 731, 738, 747):
             d.point((rv_x, hy_d + 1), fill=rgba(st["hl"]))
     # Ornate bronze lion-head ring knockers
     for kx_d in (714, 734):
         d.ellipse([kx_d - 4, 122, kx_d + 4, 130], fill=rgba(BRASS["d"]), outline=rgba(OUTL))
         d.ellipse([kx_d - 3, 126, kx_d + 3, 133], outline=rgba(BRASS["l"]), width=2)
-    # Weathered two-tier granite entrance steps with cheek-walls
+    # Weathered two-tier granite entrance steps with cheek-walls & grounded shadow
+    d.rectangle([680, 168, 768, 172], fill=rgba((18, 16, 22), 125))
     d.rectangle([688, 159, 760, 164], fill=rgba(st["l"]), outline=rgba(OUTL))
     d.line([(689, 160), (759, 160)], fill=rgba(st["hl"]))
     d.rectangle([682, 164, 766, 169], fill=rgba(st["b"]), outline=rgba(OUTL))
@@ -2725,49 +2785,70 @@ def draw_northside_mines(ground, depth, th):
     ca.paste_bottom_center(layer_de, ca.get_dungeon_object("chest_gold_1", trim=True, scale=0.85), 648, 168)
     ca.paste_bottom_center(layer_de, ca.get_dungeon_object("crates_pair", trim=True, scale=0.8), 798, 168)
 
-    # ── E. EAST CRYSTAL & GEMSTONE GEODE CAVERN (Craggy Sculpted Basalt Mouth + Faceted Prisms!) ──
+    # ── E. EAST CRYSTAL & GEMSTONE GEODE CAVERN (Fractured Basalt Arch + Varied Wet Stalactites + Colored Rim Bounce!) ──
     # 1. Sculpted craggy Bayer-dithered dark-granite cavern hillock studded with crystalline flecks!
-    cav_mound = _build_craggy_mine_mound(118, 92, st, moss_cols, seed=822, crystal_tint=(124, 214, 242))
-    layer_de.alpha_composite(cav_mound, (1186, 76))
+    cav_mound = _build_craggy_mine_mound(126, 98, st, moss_cols, seed=822, crystal_tint=(124, 214, 242))
+    layer_de.alpha_composite(cav_mound, (1182, 70))
     d = ImageDraw.Draw(layer_de, "RGBA")
 
-    # 2. Natural jagged subterranean cave opening with hanging stalactites & stepped depth!
+    # 2. Irregular fractured basalt cave lip with stepped strata & organic jagged depth!
+    # Outer fractured dark basalt overhang rim
     d.polygon([
-        (1208, 162), (1206, 132), (1214, 112), (1228, 100), (1246, 96),
-        (1264, 102), (1276, 116), (1282, 136), (1280, 162),
-    ], fill=rgba((24, 22, 34)), outline=rgba(st["o"]), width=2)
+        (1204, 163), (1201, 144), (1205, 126), (1212, 110), (1224, 98), (1237, 94),
+        (1253, 95), (1266, 102), (1276, 114), (1283, 130), (1286, 148), (1283, 163),
+    ], fill=rgba((36, 36, 48)), outline=rgba(OUTL), width=2)
+    # Recessed shadowy inner cavern arch
     d.polygon([
-        (1215, 162), (1214, 134), (1222, 116), (1236, 106), (1252, 106),
-        (1266, 116), (1274, 134), (1272, 162),
-    ], fill=rgba((14, 14, 24)))
+        (1210, 162), (1209, 136), (1216, 117), (1229, 104), (1245, 101),
+        (1260, 106), (1271, 119), (1278, 138), (1276, 162),
+    ], fill=rgba((18, 18, 28)))
+    # Deep abyssal interior core
     d.polygon([
-        (1223, 162), (1224, 136), (1234, 120), (1254, 120), (1264, 136), (1264, 162),
+        (1220, 162), (1221, 138), (1230, 120), (1245, 116), (1259, 122), (1267, 139), (1266, 162),
     ], fill=rgba((7, 8, 15)))
-    # Jagged stone stalactites hanging from the cavern roof
-    for stx, stlen in [(1226, 12), (1238, 15), (1250, 11), (1262, 13)]:
-        d.polygon([(stx - 3, 102), (stx + 3, 102), (stx, 102 + stlen)], fill=rgba(st["d"]), outline=rgba(st["o"]))
-        d.line([(stx - 1, 103), (stx, 101 + stlen)], fill=rgba(st["l"]))
-    # Tiny glowing turquoise & amethyst crystal veins sparkling inside the shadowed cavern walls!
-    for gx_c, gy_c, gc_c in [
-        (1218, 142, (82, 226, 244)), (1221, 139, (186, 250, 255)),
-        (1268, 138, (188, 114, 244)), (1265, 142, (236, 188, 255)),
-        (1234, 130, (72, 214, 236)), (1254, 128, (176, 98, 236)),
+    # Fractured rock rim highlights bathed in bounced cyan (west) & amethyst (east) crystal light!
+    d.line([(1206, 128), (1213, 111), (1224, 99)], fill=rgba((96, 206, 224), 190), width=2)
+    d.line([(1266, 103), (1276, 116), (1282, 133)], fill=rgba((188, 126, 236), 190), width=2)
+    # Natural varied wet basalt stalactites (different widths, angles, and damp cyan/violet specular glints!)
+    for stx, sty, stw, stlen, glint in [
+        (1222, 104, 3, 11, (124, 228, 244)),
+        (1231, 101, 2, 7, (140, 236, 248)),
+        (1239, 100, 4, 16, (156, 228, 246)),
+        (1248, 101, 2, 9, (186, 178, 244)),
+        (1257, 104, 3, 14, (206, 148, 248)),
+        (1266, 111, 2, 8, (224, 166, 252)),
     ]:
-        d.rectangle([gx_c, gy_c, gx_c + 2, gy_c + 3], fill=rgba(gc_c))
-        d.point((gx_c, gy_c), fill=rgba((250, 254, 255)))
-    # Gravelly stone threshold floor leading into the cavern
-    d.polygon([(1216, 158), (1272, 158), (1276, 165), (1212, 165)], fill=rgba((56, 56, 66)))
+        d.polygon([(stx - stw, sty), (stx + stw, sty), (stx + (1 if stw > 2 else 0), sty + stlen)],
+                  fill=rgba(st["d"]), outline=rgba((24, 24, 34)))
+        d.line([(stx - max(1, stw - 1), sty + 1), (stx, sty + stlen - 2)], fill=rgba(st["l"]))
+        d.point((stx, sty + stlen - 1), fill=rgba(glint))
+    # Faceted mini crystal clusters embedded inside the cavern walls (angled prisms, not lone square dots!)
+    for gx_c, gy_c, gc_d, gc_l in [
+        (1214, 144, (58, 194, 218), (178, 248, 255)),
+        (1226, 134, (64, 206, 232), (192, 252, 255)),
+        (1262, 136, (162, 84, 224), (232, 184, 255)),
+        (1271, 145, (176, 98, 236), (242, 204, 255)),
+    ]:
+        d.polygon([(gx_c - 2, gy_c + 4), (gx_c, gy_c - 3), (gx_c + 2, gy_c + 4)], fill=rgba(gc_d))
+        d.line([(gx_c, gy_c - 3), (gx_c - 1, gy_c + 3)], fill=rgba(gc_l))
+        d.point((gx_c, gy_c - 2), fill=rgba((250, 254, 255)))
+    # Gravelly stone threshold floor with subtle opaque cyan & amethyst tinted cobbles
+    d.polygon([(1210, 158), (1278, 158), (1283, 166), (1205, 166)], fill=rgba((52, 52, 64)))
+    d.polygon([(1212, 159), (1244, 159), (1242, 165), (1208, 165)], fill=rgba((54, 78, 88)))
+    d.polygon([(1246, 159), (1276, 159), (1280, 165), (1248, 165)], fill=rgba((74, 58, 92)))
 
     # 3. Subtle localized radial-gradient bioluminescent crystal glow (clamped >= 0 BEFORE squaring!)
     glow_arr = np.zeros((H, W, 4), dtype=np.uint8)
     yy_l, xx_l = np.mgrid[0:H, 0:W]
     for gx0, gy0, grad, gcol in [
-        (1176, 144, 42.0, (72, 224, 242)),
-        (1322, 150, 48.0, (176, 102, 242)),
+        (1176, 144, 46.0, (72, 224, 242)),
+        (1234, 142, 34.0, (68, 214, 236)),
+        (1262, 144, 34.0, (172, 102, 240)),
+        (1322, 150, 50.0, (176, 102, 242)),
     ]:
         dist = np.hypot((xx_l - gx0) * 0.85, (yy_l - gy0) * 1.1)
         falloff = np.maximum(0.0, 1.0 - dist / grad)
-        a_g = np.clip((falloff * falloff) * 44.0, 0.0, 44.0).astype(np.uint8)
+        a_g = np.clip((falloff * falloff) * 48.0, 0.0, 48.0).astype(np.uint8)
         m_g = a_g > 2
         glow_arr[m_g, 0] = gcol[0]
         glow_arr[m_g, 1] = gcol[1]

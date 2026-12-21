@@ -24,7 +24,15 @@ BaseVillager {
         chooseNextDestination();
     }
 
-    isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (currentHour >= 5 && currentHour < 12)
+    readonly property bool isMorningCaretaker: !!(villagerData && (villagerData.id === "talia" || villagerData.id === "garrick"))
+    readonly property bool isPreNoonStirrer: !!(villagerData && (villagerData.id === "pip" || villagerData.id === "nyx"))
+
+    isSleeping: {
+        if (isPossessed || (villagerData && villagerData.neverSleeps)) return false;
+        if (isMorningCaretaker) return (currentHour >= 5 && currentHour < 9);
+        if (isPreNoonStirrer) return (currentHour >= 5 && (currentHour < 10 || (currentHour === 10 && currentMinute < 30)));
+        return (currentHour >= 5 && currentHour < 12);
+    }
     isNightWatch: (jobType === "watch") && (currentHour >= 18 || currentHour < 6)
 
     // Unified 1.25x scale across BOTH human (16x20 -> 20x25) and werewolf (24x24 -> 30x30) forms!
@@ -132,7 +140,10 @@ BaseVillager {
         if (isWerewolf) {
             var r = Math.random();
             if (currentHour === 0 && jobType !== "watch") {
-                if (Math.hypot(1304 - currentX, 718 - currentY) < 62) return;
+                if (Math.hypot(1304 - currentX, 718 - currentY) < 62) {
+                    if (Math.random() < 0.52) showEmote("note", 2200);
+                    return;
+                }
                 if (r < 0.48) {
                     var ang = (villagerIndex / 32.0) * Math.PI * 2;
                     goToSpot(1304 + Math.cos(ang) * (20 + (villagerIndex % 3) * 10),

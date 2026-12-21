@@ -16,7 +16,8 @@ BaseVillageScene {
     hasMineCutaway: true
     mountainMaskFn: function(mx, my) { return KragData.isInsideMountain(mx, my); }
 
-    readonly property bool minesOnShift: (root.currentHour >= 8 && root.currentHour < 18)
+    readonly property bool isNightMineShift: (root.currentHour >= 22 || root.currentHour < 2)
+    readonly property bool minesOnShift: (root.currentHour >= 8 && root.currentHour < 18) || root.isNightMineShift
     property real vehicleClock: 0.0
     property real minecartU: 0.35
 
@@ -54,7 +55,7 @@ BaseVillageScene {
         if (Math.hypot(v.currentX - 724, v.currentY - 196) < 70) {
             root.toggleMineInteriorRequested();
             root.bubble.show("Gold Vault Portal", "Mountain Cutaway",
-                root.showMineInterior ? "⛏️ Opening the deep caverns of Kragdûr!" : "⛰️ Sealing the granite mountain face.",
+                root.showMineInterior ? "Mine cutaway open." : "Mountain face closed.",
                 724, 196);
             return true;
         }
@@ -111,11 +112,11 @@ BaseVillageScene {
             { x: 426, y: 606, dir: 2 }, { x: 724, y: 606, dir: 2 }, { x: 1038, y: 606, dir: 0 }
         ]
         deliveryErrands: [
-            { carrierId: "orin",   recipientId: "hrothgar", itemIcon: 2, lineCarrier: "⛏️ Fresh iron ingots from the West Adit for your blast furnace, Hrothgar!" },
-            { carrierId: "helva",  recipientId: "thorv",    itemIcon: 1, lineCarrier: "🍺 Hauling fresh hearth provisions to the Great Mead Hall, Thorv!" },
-            { carrierId: "kelda",  recipientId: "valka",    itemIcon: 4, lineCarrier: "💎 Sorted glow-crystals from the East Cavern for your cutting bench, Valka!" },
-            { carrierId: "borik",  recipientId: "morran",   itemIcon: 2, lineCarrier: "🔧 Freshly tempered minecart axles straight from the foundry, Mórran!" },
-            { carrierId: "kaeld",  recipientId: "sigrun",   itemIcon: 3, lineCarrier: "🪵 Heavy oak timbers for the stamp-mill waterwheel, Sigrún!" }
+            { carrierId: "orin",   recipientId: "hrothgar", itemIcon: 2, lineCarrier: "Brought up a load of iron ingots from the West Adit, Hrothgar." },
+            { carrierId: "helva",  recipientId: "thorv",    itemIcon: 1, lineCarrier: "Got the kitchen crate for the Mead Hall, Thorv." },
+            { carrierId: "kelda",  recipientId: "valka",    itemIcon: 4, lineCarrier: "Here's the sorted crystal tray from the East Cavern, Valka." },
+            { carrierId: "borik",  recipientId: "morran",   itemIcon: 2, lineCarrier: "Foundry finished those minecart axles, Mórran." },
+            { carrierId: "kaeld",  recipientId: "sigrun",   itemIcon: 3, lineCarrier: "Dropped off the oak timbers for the waterwheel, Sigrún." }
         ]
         homeLightMap: ({
             thorv: "mead_hearth_w", hvedra: "mead_hearth_e", hrothgar: "cot_1",
@@ -128,9 +129,9 @@ BaseVillageScene {
             role: "Kragdûr Shift Signal",
             x: 352, y: 520,
             lines: [
-                "📯 BRAAAM! The bronze shift horn echoes down the granite fjord!",
-                "📯 Hear the Clan Horn! Mead barrels are tapped and forge bellows roar!",
-                "📯 Shift change across Kragdûr Hold — raise a foaming tankard, kin!"
+                "The bronze horn echoes across the fjord.",
+                "Shift horn sounds. Time to tap the casks.",
+                "Shift change at Kragdûr Hold. Drinks are waiting."
             ]
         })
     }
@@ -140,6 +141,8 @@ BaseVillageScene {
         Canvas {
             id: waterfallAnim
             x: 806; y: 0; width: 118; height: 250; z: 242
+            smooth: false
+            antialiasing: false
             property real phase: 0.0
 
             Timer {
@@ -197,14 +200,43 @@ BaseVillageScene {
                     }
                 }
 
+                // Crisp pixel-clustered plunge mist foam puffs + rising spray droplets
                 for (var p = 0; p < 6; p++) {
                     var puff = Math.sin(ph * 1.8 + p * 1.15);
-                    ctx.fillStyle = "rgba(232, 248, 255, " + (0.42 + 0.24 * Math.abs(puff)).toFixed(2) + ")";
-                    ctx.save();
-                    ctx.translate(Math.round(28 + p * 7 + puff * 1.5), Math.round(212 + (p % 2) * 3 - Math.abs(puff) * 2.5));
-                    ctx.scale(1.0, 0.55);
-                    ctx.beginPath(); ctx.arc(0, 0, 4 + (p % 3) + Math.round((puff + 1.0) * 1.2), 0, Math.PI * 2); ctx.fill();
-                    ctx.restore();
+                    var bob = Math.round(Math.abs(puff) * 2.0);
+                    var px = Math.round(28 + p * 7 + puff * 1.2);
+                    var py = Math.round(212 + (p % 2) * 2 - bob);
+                    var rad = 4 + (p % 3) + (puff > 0.25 ? 1 : 0);
+                    var alphaBase = (0.62 + 0.24 * Math.abs(puff)).toFixed(2);
+                    // Lower & mid pale aqua pixel cluster (#c4eef8)
+                    ctx.fillStyle = "rgba(196, 238, 248, " + alphaBase + ")";
+                    ctx.fillRect(px - rad - 1, py + 1, rad * 2 + 2, 2);
+                    ctx.fillRect(px - rad, py - 1, rad * 2, 2);
+                    var topHalf = Math.max(2, rad - 2);
+                    ctx.fillRect(px - topHalf, py - 3, topHalf * 2, 2);
+                    // Bright white stepped foam crest (#f4fcff)
+                    ctx.fillStyle = "rgba(244, 252, 255, " + (0.76 + 0.20 * Math.abs(puff)).toFixed(2) + ")";
+                    var crestW = Math.max(4, rad * 2 - 4);
+                    ctx.fillRect(px - rad + 2, py - 2, crestW, 2);
+                    if (puff > -0.25) {
+                        var capHalf = Math.max(1, rad - 3);
+                        ctx.fillRect(px - capHalf, py - 4, capHalf * 2, 2);
+                    }
+                    // Subtle waterline foam dashes below puff
+                    ctx.fillStyle = "rgba(196, 238, 248, 0.58)";
+                    ctx.fillRect(px - rad + 1, py + 3, 4, 1);
+                    ctx.fillRect(px + rad - 4, py + 3, 3, 1);
+                }
+                // Rising pixel spray droplets from plunge base
+                for (var sd = 0; sd < 8; sd++) {
+                    var su = (ph * 0.85 + sd * 0.13) % 1.0;
+                    var sdx = Math.round(25 + (sd * 6) % 41 + Math.sin(ph * 1.4 + sd) * 1.5);
+                    var sdy = Math.round(210 - su * (10 + (sd % 3) * 4));
+                    var sz = (sd % 3 === 0 && su < 0.65) ? 2 : 1;
+                    ctx.fillStyle = (sd % 2 === 0)
+                        ? "rgba(244, 252, 255, " + (0.90 * (1.0 - su)).toFixed(2) + ")"
+                        : "rgba(196, 238, 248, " + (0.85 * (1.0 - su)).toFixed(2) + ")";
+                    ctx.fillRect(sdx, sdy, sz, sz);
                 }
 
                 ctx.fillStyle = "rgba(238, 252, 255, 0.85)";
@@ -213,24 +245,141 @@ BaseVillageScene {
                     ctx.fillRect(Math.round(57 + fu * 30), Math.round(182 + fu * 7), 4, 2);
                 }
 
-                // Spinning timber waterwheel
+                // Pixel-crisp stepped timber waterwheel (pure integer fillRect, no ctx.rotate/arc/lineTo)
                 var wcx = 86, wcy = 213;
-                ctx.save();
-                ctx.translate(wcx, wcy);
+                var wheelAng = ph * 0.52;
+
+                // 1) Dark recessed mill-pit backing (stepped pixel disc r=19, flush with inner rim)
                 ctx.fillStyle = "#1a3042";
-                ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
-                ctx.rotate(ph * 0.52);
-                for (var sp = 0; sp < 12; sp++) {
-                    var ang = sp * (Math.PI / 6.0);
-                    ctx.strokeStyle = (sp % 2 === 0) ? "#c88e5c" : "#9c683e";
-                    ctx.lineWidth = 2;
-                    ctx.beginPath(); ctx.moveTo(Math.cos(ang) * 4, Math.sin(ang) * 4); ctx.lineTo(Math.cos(ang) * 23, Math.sin(ang) * 23); ctx.stroke();
+                for (var bdy = -19; bdy <= 19; bdy++) {
+                    var hw = Math.floor(Math.sqrt(361 - bdy * bdy));
+                    ctx.fillRect(wcx - hw, wcy + bdy, hw * 2 + 1, 1);
                 }
-                ctx.strokeStyle = "#40261c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
-                ctx.strokeStyle = "#804e32"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke();
-                ctx.restore();
-                ctx.fillStyle = "#4a525e"; ctx.beginPath(); ctx.arc(wcx, wcy, 5.5, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = "#f8d662"; ctx.fillRect(wcx - 2, wcy - 2, 4, 4);
+
+                // 2) 8 stepped wooden spokes (solid inverse-projected shadow + oak beam, zero diagonal gaps)
+                for (var sp = 0; sp < 8; sp++) {
+                    var ang = wheelAng + sp * (Math.PI / 4.0);
+                    var ca = Math.cos(ang), sa = Math.sin(ang);
+                    var litSpoke = (ca < 0.45 && sa < 0.35);
+                    for (var sdy = -20; sdy <= 20; sdy++) {
+                        for (var sdx = -20; sdx <= 20; sdx++) {
+                            var projR = sdx * ca + sdy * sa;
+                            if (projR < 5.0 || projR > 19.6) continue;
+                            var projT = -sdx * sa + sdy * ca;
+                            if (projT < -1.1 || projT > 1.55) continue;
+                            if (projT > 0.75) {
+                                ctx.fillStyle = "#382018";
+                            } else if (litSpoke && projT < -0.25 && projR > 7.5 && projR < 17.5 && (Math.floor(projR) % 3 === 0)) {
+                                ctx.fillStyle = "#dfb080";
+                            } else {
+                                ctx.fillStyle = litSpoke ? "#c88e5c" : "#9c683e";
+                            }
+                            ctx.fillRect(wcx + sdx, wcy + sdy, 1, 1);
+                        }
+                    }
+                }
+
+                // 3) Outer pixel-stepped wooden rim (r=19..24.5 with dark outline & upper-left wet highlight)
+                for (var rdy = -24; rdy <= 24; rdy++) {
+                    for (var rdx = -24; rdx <= 24; rdx++) {
+                        var d2 = rdx * rdx + rdy * rdy;
+                        if (d2 < 361 || d2 > 600) continue;
+                        if (d2 < 400 || d2 >= 552) {
+                            ctx.fillStyle = "#382018";
+                        } else if (rdx + rdy < -11 && rdy < 5 && rdx < 6 && d2 >= 432 && d2 < 508) {
+                            ctx.fillStyle = "#a8744e";
+                        } else if (rdx + rdy > 16) {
+                            ctx.fillStyle = "#5a3522";
+                        } else {
+                            ctx.fillStyle = "#7c4c30";
+                        }
+                        ctx.fillRect(wcx + rdx, wcy + rdy, 1, 1);
+                    }
+                }
+
+                // 4) 8 chunky wooden paddle buckets mounted on the outer rim (inverse-projected, zero gaps)
+                for (var bk = 0; bk < 8; bk++) {
+                    var bang = wheelAng + bk * (Math.PI / 4.0);
+                    var bca = Math.cos(bang), bsa = Math.sin(bang);
+                    var bcx = Math.round(bca * 23.0), bcy = Math.round(bsa * 23.0);
+                    var isWetFall = (bca > 0.15 && bsa > -0.45);
+                    for (var pdy = -4; pdy <= 4; pdy++) {
+                        for (var pdx = -4; pdx <= 4; pdx++) {
+                            var rx = bcx + pdx, ry = bcy + pdy;
+                            var pr = rx * bca + ry * bsa;
+                            var pt = -rx * bsa + ry * bca;
+                            if (pr < 20.6 || pr > 25.4 || pt < -2.4 || pt > 2.4) continue;
+                            var bx = wcx + rx, by = wcy + ry;
+                            if (bx < 0 || by < 0 || bx >= width || by >= height) continue;
+                            if (Math.abs(pt) > 1.65 || pr < 21.3 || pr > 24.7) {
+                                ctx.fillStyle = "#382018";
+                            } else if (pr > 23.6 && pt < 0.0) {
+                                ctx.fillStyle = "#dfb080";
+                            } else if (pt < -0.25) {
+                                ctx.fillStyle = "#c88e5c";
+                            } else {
+                                ctx.fillStyle = "#9c683e";
+                            }
+                            ctx.fillRect(bx, by, 1, 1);
+                        }
+                    }
+                    // Water foam glint catching inside descending right-side paddles
+                    if (isWetFall) {
+                        var wx = Math.round(wcx + bca * 23.0 + bsa);
+                        var wy = Math.round(wcy + bsa * 23.0 - bca);
+                        ctx.fillStyle = (bk % 2 === 0) ? "#f4fcff" : "#c4eef8";
+                        ctx.fillRect(wx, wy, 2, 1);
+                    }
+                }
+
+                // 5) Octagonal pixel iron hub + steel specular + brass center axle bolt
+                ctx.fillStyle = "#343a44";
+                ctx.fillRect(wcx - 2, wcy - 5, 5, 11);
+                ctx.fillRect(wcx - 4, wcy - 4, 9, 9);
+                ctx.fillRect(wcx - 5, wcy - 3, 11, 7);
+                ctx.fillStyle = "#56606e";
+                ctx.fillRect(wcx - 2, wcy - 4, 5, 9);
+                ctx.fillRect(wcx - 3, wcy - 3, 7, 7);
+                ctx.fillRect(wcx - 4, wcy - 2, 9, 5);
+                // Lower-right iron bevel shade
+                ctx.fillStyle = "#434b57";
+                ctx.fillRect(wcx - 1, wcy + 3, 4, 1);
+                ctx.fillRect(wcx + 1, wcy + 2, 3, 1);
+                ctx.fillRect(wcx + 3, wcy + 1, 1, 1);
+                // Upper-left specular steel highlight & dark rim rivets
+                ctx.fillStyle = "#9aa6b4";
+                ctx.fillRect(wcx - 2, wcy - 3, 2, 1);
+                ctx.fillRect(wcx - 3, wcy - 2, 2, 1);
+                ctx.fillRect(wcx - 3, wcy - 1, 1, 2);
+                ctx.fillStyle = "#343a44";
+                ctx.fillRect(wcx - 3, wcy, 1, 1);
+                ctx.fillRect(wcx + 3, wcy, 1, 1);
+                ctx.fillRect(wcx, wcy - 3, 1, 1);
+                ctx.fillRect(wcx, wcy + 3, 1, 1);
+                // Brass center axle bolt (#d8b454)
+                ctx.fillStyle = "#d8b454";
+                ctx.fillRect(wcx - 1, wcy - 1, 3, 3);
+                ctx.fillStyle = "#f8e48c";
+                ctx.fillRect(wcx - 1, wcy - 1, 1, 1);
+                ctx.fillStyle = "#9e7b2b";
+                ctx.fillRect(wcx, wcy + 1, 2, 1);
+
+                // 6) Animated pixel water droplets flinging off lower-right paddles into mill race
+                for (var wd = 0; wd < 6; wd++) {
+                    var du = (ph * 0.95 + wd * 0.166) % 1.0;
+                    var wdx = Math.round(wcx + 15 + (wd % 3) * 2 + du * (8 + (wd % 2) * 3));
+                    var wdy = Math.round(wcy + 6 + (wd % 3) * 4 + du * du * 13 - du * 2);
+                    if (wdx < width - 2 && wdy < height - 2) {
+                        ctx.fillStyle = (wd % 2 === 0) ? "#f4fcff" : "#c4eef8";
+                        ctx.fillRect(wdx, wdy, (wd % 3 === 0) ? 2 : 1, 2);
+                    }
+                }
+                // Tiny mill-race splash ticks right under the lower-right wheel edge
+                ctx.fillStyle = "rgba(196, 238, 248, 0.72)";
+                var spOff = Math.round(Math.sin(ph * 2.6));
+                ctx.fillRect(wcx + 16 + spOff, wcy + 21, 3, 1);
+                ctx.fillRect(wcx + 21 - spOff, wcy + 23, 2, 1);
+                ctx.fillRect(wcx + 12, wcy + 24, 3, 1);
             }
         },
 
@@ -268,6 +417,7 @@ BaseVillageScene {
                 required property var modelData
                 x: Math.round(modelData.cx - 12); y: Math.round(modelData.by - 32)
                 width: 24; height: 32; z: 222; clip: true
+                visible: !root.showMineInterior
                 Image {
                     source: Config.assetUrl("krag_dungeon_torch.png")
                     smooth: false; fillMode: Image.Pad
@@ -276,9 +426,10 @@ BaseVillageScene {
             }
         },
         Repeater {
-            model: [{ cx: 141, by: 209, zVal: 249, phase: 1 }, { cx: 479, by: 368, zVal: 368, phase: 4 }]
+            model: [{ cx: 141, by: 209, zVal: 249, phase: 1, hideInMine: true }, { cx: 479, by: 368, zVal: 368, phase: 4, hideInMine: false }]
             delegate: Item {
                 required property var modelData
+                visible: !(modelData.hideInMine && root.showMineInterior)
                 x: Math.round(modelData.cx - 14); y: Math.round(modelData.by - 30)
                 width: 28; height: 30; z: modelData.zVal; clip: true
                 Image {
@@ -305,17 +456,60 @@ BaseVillageScene {
             readonly property real posY: u < 0.06 ? (204.0 + (u / 0.06) * 8.0) : (u < 0.30 ? (Math.pow(1 - (u - 0.06) / 0.24, 2) * 212.0 + 2 * (1 - (u - 0.06) / 0.24) * ((u - 0.06) / 0.24) * 244.0 + Math.pow((u - 0.06) / 0.24, 2) * 244.0) : 244.0)
             x: Math.round(posX - 14); y: Math.round(posY - 14); z: 246
         },
-        Image {
-            source: Config.assetUrl("krag_ore_barge.png")
-            smooth: false
-            readonly property real drift: root.minesOnShift ? Math.sin(root.vehicleClock * 0.22) * 26.0 : Math.sin(root.vehicleClock * 0.15) * 3.0
+        Item {
+            id: oreBargeGroup
+            width: 68; height: 36; z: 820
+            readonly property real driftFreq: root.minesOnShift ? 0.22 : 0.15
+            readonly property real driftAmp: root.minesOnShift ? 26.0 : 3.0
+            readonly property real drift: Math.sin(root.vehicleClock * driftFreq) * driftAmp
+            readonly property bool movingRight: Math.cos(root.vehicleClock * driftFreq) >= 0.0
+            readonly property int shimmerShift: Math.round(Math.sin(root.vehicleClock * 2.1))
             x: Math.round(752 + drift)
             y: Math.round(814 + Math.sin(root.vehicleClock * 1.4) * (root.minesOnShift ? 2.5 : 1.0))
-            z: 820
+
+            // Stepped pixel dark water contact shadow underneath hull (sprite hull bottom: y=28, x=12..56)
+            Rectangle { x: 10; y: 28; width: 48; height: 2; color: "#0d1f2d"; opacity: 0.56; antialiasing: false }
+            Rectangle { x: 14; y: 30; width: 40; height: 1; color: "#0d1f2d"; opacity: 0.36; antialiasing: false }
+            Rectangle { x: 19; y: 31; width: 30; height: 1; color: "#0d1f2d"; opacity: 0.20; antialiasing: false }
+
+            // Animated pixel wake / ripple dashes trailing behind the stern
+            Repeater {
+                model: [
+                    { dy: 27, w: 6, speed: 1.0, phase: 0.00, baseAlpha: 0.52 },
+                    { dy: 29, w: 5, speed: 1.0, phase: 0.34, baseAlpha: 0.44 },
+                    { dy: 31, w: 4, speed: 1.0, phase: 0.68, baseAlpha: 0.34 }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property real wakeSpan: root.minesOnShift ? 15.0 : 6.0
+                    readonly property real u: (root.vehicleClock * (root.minesOnShift ? 1.5 : 0.6) * modelData.speed + modelData.phase) % 1.0
+                    readonly property int trailPx: Math.round(u * wakeSpan)
+                    x: oreBargeGroup.movingRight ? (7 - trailPx - modelData.w) : (61 + trailPx)
+                    y: modelData.dy + Math.round(Math.sin(u * Math.PI * 2.0) * 0.6)
+                    width: Math.max(2, modelData.w - Math.round(u * 2))
+                    height: 1
+                    color: modelData.dy === 29 ? "#f4fcff" : "#a8e4f4"
+                    opacity: modelData.baseAlpha * (1.0 - u) * (root.minesOnShift ? 1.0 : 0.65)
+                    antialiasing: false
+                }
+            }
+
+            Image {
+                source: Config.assetUrl("krag_ore_barge.png")
+                smooth: false
+            }
+
+            // Subtle pixel waterline reflection highlight along hull seam
+            Rectangle { x: 15 + oreBargeGroup.shimmerShift; y: 29; width: 12; height: 1; color: "#a4e4f4"; opacity: 0.44; antialiasing: false }
+            Rectangle { x: 31 - oreBargeGroup.shimmerShift; y: 29; width: 10; height: 1; color: "#dcf6fc"; opacity: 0.36; antialiasing: false }
+            Rectangle { x: 45 + oreBargeGroup.shimmerShift; y: 29; width: 8; height: 1; color: "#a4e4f4"; opacity: 0.34; antialiasing: false }
+            Rectangle { x: 24 + oreBargeGroup.shimmerShift; y: 31; width: 8; height: 1; color: "#60483e"; opacity: 0.24; antialiasing: false }
+            Rectangle { x: 22 - oreBargeGroup.shimmerShift; y: 32; width: 18; height: 1; color: "#7ecae0"; opacity: 0.20; antialiasing: false }
+
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.bubble.show("Kragdûr Ore Barge", "Lake Trade Vessel", "⛵ Loaded with iron ingots & alpine crystals bound for Widgetwick Pier!", 768, 804)
+                onClicked: root.bubble.show("Kragdûr Ore Barge", "Lake Trade Vessel", "Loaded with iron and quartz for Widgetwick Pier.", 768, 804)
             }
         },
 
@@ -354,8 +548,8 @@ BaseVillageScene {
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: root.bubble.show(modelData.name, modelData.role + (shiftNow ? " · Deep Shift" : " · Break"),
-                        shiftNow ? "⛏️ Clang-clang! Chipping fresh veins deep inside the mountain!" : "🍺 Taking a breather by the underground lanterns.", mx, my)
+                    onClicked: root.bubble.show(modelData.name, modelData.role + (shiftNow ? (root.isNightMineShift ? " · Night Shift" : " · Deep Shift") : " · Break"),
+                        shiftNow ? "Working the deep ore seams." : "Taking a breather by the lanterns.", mx, my)
                 }
             }
         },
@@ -371,11 +565,11 @@ BaseVillageScene {
         },
         MouseArea {
             x: 1150; y: 156; width: 196; height: 64; z: 215; cursorShape: Qt.PointingHandCursor
-            onClicked: root.bubble.show("Crystal Arch Cavern", "Luminescent Seam", "💎 Cyan and violet quartz hum softly inside Kragdûr's eastern ridge.", 1248, 186)
+            onClicked: root.bubble.show("Crystal Arch Cavern", "Luminescent Seam", "Cyan and violet quartz runs along the eastern ridge.", 1248, 186)
         },
         MouseArea {
             x: 170; y: 322; width: 162; height: 96; z: 90; cursorShape: Qt.PointingHandCursor
-            onClicked: root.bubble.show("Grand Blast Foundry", "Clan Hearth", "🔥 Molten iron pours bright — tools & rails forged for all five realms!", 252, 360)
+            onClicked: root.bubble.show("Grand Blast Foundry", "Clan Hearth", "Molten iron poured for tools and minecart rails.", 252, 360)
         },
 
         // 6. Latrines & Livestock
@@ -413,6 +607,7 @@ BaseVillageScene {
                 villagerData: modelData
                 villagerIndex: index
                 simRunning: root.simRunning
+                ecoActive: root.ecoActive
                 showMineInterior: root.showMineInterior
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
@@ -421,15 +616,29 @@ BaseVillageScene {
                 spreadDestinationFn: root.spreadDestination
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("kragdur", modelData.id))
                 onClicked: function(data, sx, sy) {
+                    var lateNightIds = ["thorv", "hvedra", "brevik", "undin", "sigrun", "hrothgar", "vermund", "gob_wick"];
+                    var isLateNightCompanion = (root.currentHour >= 23 || root.currentHour < 5) && !isSleeping && lateNightIds.indexOf(data.id) >= 0;
                     if (data.id === "vermund") {
-                        root.bubble.show(data.name, data.role + " · Gate Dispatch", "🛡️ Gatehouse Scout Report: Checking fresh free PC game drops from the lowland caravans...", sx, sy);
+                        var vMsg = isLateNightCompanion
+                            ? "Still awake? Good, the gatehouse likes company. Checking fresh free PC game drops from the lowland caravans..."
+                            : "Gatehouse Scout Report: Checking fresh free PC game drops from the lowland caravans...";
+                        root.bubble.show(data.name, data.role + " · Gate Dispatch", vMsg, sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
                     if (isSleeping) {
                         root.bubble.show(data.name, data.role + " · Sleeping", "z Z z... Fast asleep in Kragdûr's stone halls.", sx, sy);
+                    } else if (isLateNightCompanion) {
+                        var nightPool = [
+                            "The deep seams don't know night from day.",
+                            "Pull up a stool. The mead's still warm.",
+                            "Still awake? Good, the forge likes company.",
+                            "Granite holds the hearth's warmth till dawn. Glad you're up with us.",
+                            "A quiet shift, steady lanterns, and a warm mug. Can't ask for more."
+                        ];
+                        root.bubble.show(data.name, data.role + " · Late Night", nightPool[Math.floor(Math.random() * nightPool.length)], sx, sy);
                     } else {
-                        var pool = data.thoughts || ["Barûk Khazâd! Rich iron ore today!"];
+                        var pool = data.thoughts || ["Barûk Khazâd. Rich iron ore today."];
                         root.bubble.show(data.name, data.role, pool[Math.floor(Math.random() * pool.length)], sx, sy);
                     }
                 }
@@ -457,14 +666,44 @@ BaseVillageScene {
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
                 }
                 onVisitorTradeChatter: function(trip, sx, sy) {
                     if (!root.bubble.active) {
                         var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
-                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + trip.tradeLine, sx, sy);
+                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, trip.tradeLine, sx, sy);
                     }
                 }
+            }
+        },
+
+        // 8b. Nocturnal Critter (Y-sorted beneath lighting overlay)
+        VillageNightCritter {
+            id: nightBatSootwing
+            critterName: "Sootwing"
+            critterRole: "Mine-Mouth Bat"
+            spriteAsset: "goblin_bat.png"
+            frameW: 16
+            frameH: 20
+            moveSpeed: 30
+            startHour: 20
+            endHour: 6
+            simRunning: root.simRunning
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
+            waypoints: [
+                { x: 724, y: 210 },
+                { x: 478, y: 340 },
+                { x: 865, y: 330 },
+                { x: 1248, y: 200 }
+            ]
+            clickLines: [
+                "Drifting through the warm air by the mine portal.",
+                "Circling the lit crystal arch.",
+                "Soot-dusted wings resting near the brazier."
+            ]
+            onCritterClicked: function(n, r, l, sx, sy) {
+                root.bubble.show(n, r, l, sx, sy);
             }
         },
 

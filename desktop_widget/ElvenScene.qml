@@ -35,8 +35,8 @@ BaseVillageScene {
         { x: 392, y: 232, col: 1, row: 1, hopRange: 14, phase: 3.8 }
     ]
     ambientPixelFx: [
-        { name: "wisp", x: 1095, y: 152, scale: 0.30, opacity: 0.72, nightOnly: true, offset: 0 },
-        { name: "wisp", x: 740,  y: 518, scale: 0.28, opacity: 0.65, nightOnly: true, mirrorX: true, offset: 11 }
+        { name: "wisp", x: 1095, y: 152, scale: 0.5, opacity: 0.72, nightOnly: true, offset: 0 },
+        { name: "wisp", x: 740,  y: 518, scale: 0.5, opacity: 0.65, nightOnly: true, mirrorX: true, offset: 11 }
     ]
 
     snowExtraEntitiesFn: function() {
@@ -109,8 +109,8 @@ BaseVillageScene {
             "fern_hearth": ["faelar", "tinnu"],      "bakery_hearth": ["idril"],
             "weaver_lamp": ["miriel"],               "song_brazier": ["lindirion"],
             "cons_lantern": ["aredhel", "calenon"],  "willow_hearth": ["elowen", "lirien"],
-            "dewdrop_glow": ["dewdrop"],             "biscuit_glow": ["biscuit"],
-            "clover_glow": ["clover"]
+            "dewdrop_glow": ["mycelin_dewdrop"],     "biscuit_glow": ["mycelin_biscuit"],
+            "clover_glow": ["mycelin_clover"]
         };
         var sleepingMap = {};
         for (var lid in homeLightMap) {
@@ -164,15 +164,6 @@ BaseVillageScene {
             isNight: root.currentHour >= 18 || root.currentHour < 6
             isRaining: root.isRaining
             isSnowing: root.isSnowing
-            onSkiffExcursionFinished: {
-                if (root.activeBoatElf) {
-                    root.activeBoatElf.inBoat = false;
-                    root.activeBoatElf.busyWithEvent = false;
-                    root.activeBoatElf.setLocation(774, 710, 1);
-                    root.activeBoatElf.showEmote("heart", 2200);
-                    root.activeBoatElf = null;
-                }
-            }
         },
 
         // 2. Interactive Elven Landmarks
@@ -180,10 +171,10 @@ BaseVillageScene {
             x: 1060; y: 146; width: 70; height: 58; z: 5; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 elvenEffects.triggerMirrorRipple(1095, 174);
-                var cel = root.weatherService ? root.weatherService.celestialSummary : "🌙 Reading the stars...";
+                var cel = root.weatherService ? root.weatherService.celestialSummary : "Reading the night sky.";
                 var fullNote = (root.weatherService && root.weatherService.isFullMoon)
-                    ? "\n✨ Tonight's Full Moon floods the Mirror Pool with bright silver radiance!"
-                    : "\n✨ The waters mirror the night sky above Imladris.";
+                    ? "\nThe full moon hangs over the water."
+                    : "\nStill water reflecting the canopy.";
                 root.bubble.show("Sacred Mirror Pool", "Lunar Reflection", cel + fullNote, 1095, 160);
             }
         },
@@ -234,6 +225,7 @@ BaseVillageScene {
                 villagerIndex: index
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("elven", modelData.id))
                 simRunning: root.simRunning && !isAway
+                ecoActive: root.ecoActive
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
                 isRaining: root.isRaining
@@ -261,11 +253,17 @@ BaseVillageScene {
                         setLocation(l0.x, l0.y, l0.dir);
                         return;
                     }
+                    var isReverie = (modelData.id === "silmariel" || modelData.id === "lindirion");
+                    var isEarly = (modelData.id === "idril");
                     var sleepingNow = modelData.worksLate
                         ? (h >= (modelData.sleepStartHour || 3) && h < (modelData.sleepEndHour || 9))
                         : (modelData.isChild
                             ? (h > 20 || (h === 20 && m >= 30) || h < 7 || (h === 7 && m < 30))
-                            : (h >= 23 || h < 6 || (h === 6 && m < 30)));
+                            : (isReverie
+                                ? (h >= 2 && (h < 6 || (h === 6 && m < 30)))
+                                : (isEarly
+                                    ? (h >= 23 || h < 4)
+                                    : (h >= 23 || h < 6 || (h === 6 && m < 30)))));
                     if (sleepingNow) {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
@@ -297,14 +295,23 @@ BaseVillageScene {
 
                 onVillagerClicked: function(data, sx, sy) {
                     if (data.id === "caelumir") {
-                        root.bubble.show(data.name, data.role + " · Scout Report", "🏹 Ranger Dispatch: Unrolling the latest free PC game drops from beyond the valley...", sx, sy);
+                        root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game dispatches from beyond the valley.", sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
-                    if (elfItem.isSleeping) { root.bubble.show(data.name, data.role + " · Resting", "z Z z... Resting peacefully in starlit silence.", sx, sy); return; }
+                    if (elfItem.isSleeping) { root.bubble.show(data.name, data.role + " · Resting", "Resting quietly until morning.", sx, sy); return; }
+                    if ((root.currentHour >= 23 || root.currentHour < 5) && (data.id === "orophin" || data.id === "silmariel" || data.id === "lindirion" || data.id === "idril")) {
+                        var nightLines = [
+                            "Still awake at this hour?",
+                            "Quiet watch along the river tonight.",
+                            "The pool clears nicely once the valley sleeps."
+                        ];
+                        root.bubble.show(data.name, data.role + " · Night Watch", nightLines[Math.floor(Math.random() * nightLines.length)], sx, sy);
+                        return;
+                    }
                     if (data.id === "orophin") { root.showCelestialReading(sx, sy); return; }
                     if (data.id === "elanor" || data.id === "silmariel") { root.showWellbeingStatus(data.name, data.role, sx, sy); return; }
-                    var thoughts = data.thoughts || ["Mae govannen, traveler!"];
+                    var thoughts = data.thoughts || ["Mae govannen, traveler."];
                     root.bubble.show(data.name, data.role, thoughts[Math.floor(Math.random() * thoughts.length)], sx, sy);
                 }
             }
@@ -325,13 +332,13 @@ BaseVillageScene {
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
                 }
                 onVisitorTradeChatter: function(trip, sx, sy) {
                     if (!root.bubble.active) {
                         var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                         var line = (Math.random() < 0.5 && root.travelService) ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : trip.tradeLine;
-                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + line, sx, sy);
+                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, line, sx, sy);
                     }
                 }
             }
@@ -376,30 +383,64 @@ BaseVillageScene {
         ElvenSwan {
             id: swanAlqualonde; swanName: "Alqualondë"; currentX: 662; currentY: 702; targetX: 748; targetY: 712
             shelterX: 644; shelterY: 676; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
-            onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "🦢 Gliding serenely beneath the weeping willows of Swan Lagoon.", sx, sy - 6); }
+            onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "Drifting beneath the willows.", sx, sy - 6); }
         },
         ElvenSwan {
             id: swanVingilot; swanName: "Vingilot"; currentX: 742; currentY: 724; targetX: 646; targetY: 696
             shelterX: 668; shelterY: 678; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
-            onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "🦢 Rippling mirror-bright reflections across the turquoise forest pond.", sx, sy - 6); }
+            onSwanClicked: function(name, sx, sy) { root.bubble.show(name, "White Lagoon Swan", "Paddling past the reeds.", sx, sy - 6); }
         },
         VillageHorse {
             id: hartElen; horseName: "Elen"; horseRole: "Royal White Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
             minX: 774; maxX: 862; minY: 566; maxY: 624; currentX: 818; currentY: 596; facingDirection: 1; moveSpeed: 16.0; simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Watching serenely from the sunlit forest meadow above Swan Lagoon.", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Grazing on the ridge above the lagoon.", sx, sy - 6); }
         },
         VillageHorse {
             id: hartCala; horseName: "Cala"; horseRole: "White Forest Hart"
             spriteSource: Config.assetUrl("elven_deer.png")
             minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0; simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "🦌 Nibbling tender niphredil leaves in the Golden Orchard.", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Browsing the orchard edge.", sx, sy - 6); }
         },
         VillageWildlife {
             critterName: "Lómelindë"; critterKind: "Rivendell Nightingale"
             spriteSource: Config.assetUrl("animal_bird.png")
             minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0; simRunning: root.simRunning
             onCritterClicked: function(name, kind, sx, sy) { elvenEffects.emitHarpNotes(sx, sy - 8, 2); }
+        },
+        VillageNightCritter {
+            critterName: "Aurelion"; critterRole: "Starlight Spirit"
+            spriteAsset: "elven_deer.png"; frameW: 24; frameH: 24
+            renderOpacity: 0.78; glowColor: "#55a8e6ff"; moveSpeed: 22
+            startHour: 20; endHour: 6
+            currentHour: root.currentHour; isRaining: root.isRaining; simRunning: root.simRunning
+            waypoints: [
+                { x: 1095, y: 214 }, { x: 940, y: 360 }, { x: 845, y: 482 },
+                { x: 720, y: 620 }, { x: 580, y: 480 }
+            ]
+            clickLines: [
+                "A pale stag walking the night trail.",
+                "Pauses beside the Mirror Pool.",
+                "Quiet hooves across the damp grass."
+            ]
+            onCritterClicked: function(name, role, line, sx, sy) { root.bubble.show(name, role, line, sx, sy); }
+        },
+        VillageNightCritter {
+            critterName: "Silvawisp"; critterRole: "Moon Moth"
+            spriteAsset: "mycelin_moth.png"; frameW: 16; frameH: 16
+            renderOpacity: 0.9; glowColor: "#44c8fff0"; moveSpeed: 24
+            startHour: 20; endHour: 6
+            currentHour: root.currentHour; isRaining: root.isRaining; simRunning: root.simRunning
+            waypoints: [
+                { x: 1084, y: 230 }, { x: 1160, y: 380 }, { x: 1160, y: 556 },
+                { x: 980, y: 510 }
+            ]
+            clickLines: [
+                "Pale wings circling the lantern glass.",
+                "Hovering near the birch arbor.",
+                "A moth dusted with faint pollen."
+            ]
+            onCritterClicked: function(name, role, line, sx, sy) { root.bubble.show(name, role, line, sx, sy); }
         },
         VillageLatrine {
             style: "elven"; doorX: 1426; doorY: 524; villagerRepeater: elvenRepeater; simRunning: root.simRunning
@@ -411,35 +452,35 @@ BaseVillageScene {
             id: entFangornis; entName: "Fangornis"; entRole: "Elder Oak Ent"; spriteSource: Config.assetUrl("elven_ent_oak.png")
             isJuvenile: false; currentX: 754; currentY: 496; lastNodeKey: "birch_swing"; facingDirection: 0; moveSpeed: 9.8; simRunning: root.simRunning
             patrolNodes: ["birch_swing", "council_w", "council_s", "bridge3_e", "se_lagoon_shore", "council_e", "bridge2_e"]
-            quotes: ["🌳 Hoom, hom... The waters of Bruinen sing steadily over the mossy stones today.", "🌳 Do not be hasty, little folk of the glade... good roots take centuries to settle."]
+            quotes: ["Hoom, hom. The Bruinen runs steady over the stones today.", "Do not be hasty. Good roots take centuries to settle."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
         ElvenEnt {
             id: entBregalad; entName: "Bregalad"; entRole: "Young Oak Ent"; spriteSource: Config.assetUrl("elven_ent_oak_young.png")
             isJuvenile: true; currentX: 455; currentY: 616; lastNodeKey: "sw_clearing"; facingDirection: 2; moveSpeed: 15.2; simRunning: root.simRunning
             patrolNodes: ["sw_clearing", "sw_river_bend", "bridge3_w", "bridge3_e", "council_w", "bridge2_e", "bridge2_w", "forge_door"]
-            quotes: ["🌱 Hoo! Look how swiftly the white swans glide across Swan Lagoon!", "🌱 The elders say I stride too fast—I only want to cross every bridge before dusk!"]
+            quotes: ["Hoo. The swans are out on the lagoon early today.", "The elders say I walk too fast. I just want to cross every bridge before dusk."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
         ElvenEnt {
             id: entAldalome; entName: "Aldalómë"; entRole: "Elder Autumn-Beech Ent"; spriteSource: Config.assetUrl("elven_ent_beech.png")
             isJuvenile: false; currentX: 1095; currentY: 242; lastNodeKey: "mirror_overlook"; facingDirection: 0; moveSpeed: 10.4; simRunning: root.simRunning
             patrolNodes: ["north_junc", "ne_villa_door", "mirror_overlook", "lore_door", "east_loop_mid", "silk_trellis", "council_n"]
-            quotes: ["🍂 Hoom... When golden beech leaves drift upon the wind, the whole valley glows like amber.", "🍂 The starlight in the Mirror Pool remembers the first springs of the world."]
+            quotes: ["Hoom. Beech leaves are turning early along the north ridge.", "The pool up here holds the same sky it held in the first springs."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
         ElvenEnt {
             id: entLasselanta; entName: "Lasselanta"; entRole: "Young Autumn-Beech Ent"; spriteSource: Config.assetUrl("elven_ent_beech_young.png")
             isJuvenile: true; currentX: 1126; currentY: 726; lastNodeKey: "golden_orchard"; facingDirection: 1; moveSpeed: 15.6; simRunning: root.simRunning
             patrolNodes: ["golden_orchard", "cons_door", "se_lagoon_shore", "council_e", "song_shell", "weaver_door", "east_loop_mid"]
-            quotes: ["🍁 Catching drifting autumn leaves is the finest game in Imladris!", "🍁 The golden pears in the orchard smell wonderful—Cala the white hart agrees!"]
+            quotes: ["Catching falling leaves beats standing still all afternoon.", "The orchard pears are ripe. Cala has been eyeing them too."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
         ElvenEnt {
             id: entMalleth; entName: "Malleth"; entRole: "Elder Silver Mallorn Ent"; spriteSource: Config.assetUrl("elven_ent_mallorn.png")
             isJuvenile: false; currentX: 460; currentY: 250; lastNodeKey: "nw_villa_door"; facingDirection: 2; moveSpeed: 10.0; simRunning: root.simRunning
             patrolNodes: ["north_junc", "bridge1_w", "nw_villa_door", "healing_door", "west_mid_junc", "paddock_gate", "bridge2_w", "bridge2_e"]
-            quotes: ["✨ May star-blossom and silver dew keep your path gentle, friend.", "✨ Asfaloth and Rochallor always nod politely when I pass the sunlit paddock."]
+            quotes: ["Walk easy, friend. The dew makes the mossy stones slick.", "Asfaloth and Rochallor always nod when I pass the paddock."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
 
@@ -477,7 +518,7 @@ BaseVillageScene {
             ev.navigateTo(ElvenData.getPath({ x: ev.currentX, y: ev.currentY }, seat));
         }
         elvenEffects.emitHarpNotes(1160, 546, 5);
-        if (showBubble) root.bubble.show("Lindirion's Song-Shell Concert", "Golden Harp Ballad", "🎶 Clear golden harp notes drift from the birch Song-Shell Arbor across the valley!", 1160, 546);
+        if (showBubble) root.bubble.show("Lindirion's Song-Shell Concert", "Harp Ballad", "Harp notes drifting out from the birch arbor.", 1160, 546);
         concertEndTimer.restart();
     }
 
@@ -549,11 +590,11 @@ BaseVillageScene {
             entLasselanta.goToNode(ringLoop[(root.entmootPhase + 2) % 4]);
             if (root.entmootPhase === 2) {
                 entFangornis.faceTowards(845, 505); entAldalome.faceTowards(845, 505); entMalleth.faceTowards(845, 505);
-                if (!root.bubble.active) root.bubble.show("Fangornis", "Entmoot · Council Ring", "🌳 Hoom, hom... Good morning, old friends—or have we already reached late afternoon?", entFangornis.currentX, entFangornis.currentY - 22);
+                if (!root.bubble.active) root.bubble.show("Fangornis", "Entmoot · Council Ring", "Hoom, hom. Good morning, old friends. Or is it afternoon already?", entFangornis.currentX, entFangornis.currentY - 22);
             } else if (root.entmootPhase === 3 && !root.bubble.active) {
-                root.bubble.show("Aldalómë", "Entmoot · Council Ring", "🍂 Do not be hasty, Fangornis! We have only just finished saying hello...", entAldalome.currentX, entAldalome.currentY - 22);
+                root.bubble.show("Aldalómë", "Entmoot · Council Ring", "Do not be hasty, Fangornis. We have only just finished saying hello.", entAldalome.currentX, entAldalome.currentY - 22);
             } else if (root.entmootPhase === 4 && !root.bubble.active) {
-                root.bubble.show("Bregalad", "Impatient Young Ent", "🌱 Hoo! While the Elders finish saying hello, Lasselanta and I lapped the Council Ring twice!", entBregalad.currentX, entBregalad.currentY - 16);
+                root.bubble.show("Bregalad", "Impatient Young Ent", "Hoo. While you elders were greeting each other, Lasselanta and I lapped the ring twice.", entBregalad.currentX, entBregalad.currentY - 16);
             } else if (root.entmootPhase >= 5) {
                 entFangornis.inEvent = false; entAldalome.inEvent = false; entMalleth.inEvent = false; entBregalad.inEvent = false; entLasselanta.inEvent = false;
                 root.entmootActive = false; entmootTimer.stop();
@@ -567,11 +608,11 @@ BaseVillageScene {
 
     function showCelestialReading(sx, sy) {
         var ws = root.weatherService;
-        var summary = ws ? ws.celestialSummary : "🌙 Observing the constellations...";
-        var note = (ws && ws.isFullMoon) ? "The Full Moon shines brightly tonight—even the Mirror Pool glows silver!"
-            : "The brass astrolabe aligns cleanly with tonight's lunar phase and sun arc.";
+        var summary = ws ? ws.celestialSummary : "Observing the constellations.";
+        var note = (ws && ws.isFullMoon) ? "Full moon tonight. The Mirror Pool is bright."
+            : "The astrolabe matches tonight's lunar phase.";
         elvenEffects.triggerMirrorRipple(1095, 174);
-        root.bubble.show("Orophin", "Master Astromancer · Sky Chart", summary + "\n🔭 " + note, sx, sy);
+        root.bubble.show("Orophin", "Master Astromancer · Sky Chart", summary + "\n" + note, sx, sy);
     }
 
     function showWellbeingStatus(speaker, role, sx, sy) {
@@ -580,10 +621,10 @@ BaseVillageScene {
             : "Gentle posture & break reminders are paused.";
         var refs = ElvenData.SILMARIEL_REFLECTIONS;
         var tip = refs[Math.floor(Math.random() * refs.length)];
-        var btn = root.breakRemindersEnabled ? "🌿 Reset Break Timer" : "🌿 Enable Break Reminders";
-        root.bubble.showWithAction(speaker, role, "🫖 " + tip + "\n" + stateTxt, sx, sy, btn, function() {
+        var btn = root.breakRemindersEnabled ? "Reset Break Timer" : "Enable Break Reminders";
+        root.bubble.showWithAction(speaker, role, tip + "\n" + stateTxt, sx, sy, btn, function() {
             root.breakRemindersEnabled = true; root.activeMinutesSinceBreak = 0;
-            root.bubble.show(speaker, role, "🍵 Break timer refreshed—enjoy the stillness of Imladris.", sx, sy);
+            root.bubble.show(speaker, role, "Break timer refreshed. Take things at your own pace.", sx, sy);
         });
     }
 
@@ -594,15 +635,15 @@ BaseVillageScene {
             if (root.activeMinutesSinceBreak >= 55) {
                 root.activeMinutesSinceBreak = 0;
                 var prompts = [
-                    { who: "elanor", title: "Posture Check", msg: "🌿 Soften your shoulders, unclench your jaw, and lengthen your spine beneath the golden beeches." },
-                    { who: "silmariel", title: "20-20-20 Eye Rest", msg: "✨ Rest your gaze on something far away for 20 seconds—let your eyes unwind from the screen." },
-                    { who: "elanor", title: "Hydration Pause", msg: "🍵 Elanor steeped warm athelas tea in the House of Healing—take a slow sip of water and stretch!" }
+                    { who: "elanor", title: "Posture Check", msg: "Drop your shoulders, unclench your jaw, and sit tall for a moment." },
+                    { who: "silmariel", title: "20-20-20 Eye Rest", msg: "Look at something distant for 20 seconds and give your eyes a break from the screen." },
+                    { who: "elanor", title: "Hydration Pause", msg: "Good time for a sip of water and a quick stretch." }
                 ];
                 var p = prompts[root.breakPromptIdx++ % prompts.length];
                 var v = root.getVillagerItem(p.who);
                 var bx = v ? v.currentX : 845; var by = v ? v.currentY : 505;
                 elvenEffects.emitHarpNotes(bx, by - 12, 2);
-                root.bubble.showWithAction(v ? v.villagerData.name : "Elanor", "Gentle Wellbeing · " + p.title, p.msg, bx, by, "🔕 Pause Reminders", function() {
+                root.bubble.showWithAction(v ? v.villagerData.name : "Elanor", "Gentle Wellbeing · " + p.title, p.msg, bx, by, "Pause Reminders", function() {
                     root.breakRemindersEnabled = false;
                 }, 10500);
             }
@@ -676,7 +717,7 @@ BaseVillageScene {
         interval: 18000; running: root.simRunning; repeat: true
         onTriggered: {
             var h = root.currentHour;
-            if ((h === 13 || h === 16) && root.lastSkiffHour !== h && !elvenEffects.skiffActive) { root.lastSkiffHour = h; root.startSwanSkiffExcursion(!root.bubble.active); }
+            if ((h === 13 || h === 16) && root.lastSkiffHour !== h && !swanSkiff.onExcursion) { root.lastSkiffHour = h; root.startSwanSkiffExcursion(!root.bubble.active); }
             if ((h === 15 || h === 19) && root.lastConcertHour !== h && !root.concertActive) { root.lastConcertHour = h; root.startHarpConcert(!root.bubble.active); }
             if ((h === 17 || h === 18) && root.lastLanternHour !== h && !root.vanyaLighting) { root.lastLanternHour = h; root.startVanyaLanternRounds(); }
             if (h >= 19 && lightingOverlay.progressiveDuskActive) lightingOverlay.lightAllLamps();

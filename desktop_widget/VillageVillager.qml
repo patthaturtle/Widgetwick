@@ -15,6 +15,10 @@ BaseVillager {
     readonly property bool worksLate: !!(villagerData && villagerData.worksLate)
     readonly property bool isEarlyBaker: !!(villagerData && villagerData.id === "astrid" && currentHour >= 4 && currentHour < 6)
     readonly property bool isClosingTavern: !!(villagerData && villagerData.id === "leif" && currentHour === 0)
+    readonly property bool isLateTavernStraggler: !!(villagerData && currentHour === 0 && (villagerData.id === "soren" || villagerData.id === "ragnar" || villagerData.id === "gunnar"))
+    property bool isStargazing: false
+    readonly property bool isNightInsomniac: !!(villagerData && (villagerData.id === "vera" || villagerData.id === "fenn"))
+    readonly property bool inInsomniacWindow: (currentHour >= 0 && (currentHour < 4 || (currentHour === 4 && currentMinute <= 30)))
     readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
 
     onVagrantNeedsShelterChanged: {
@@ -28,7 +32,7 @@ BaseVillager {
     }
 
     isNightWatch: !!(villagerData && villagerData.id === "lina" && (currentHour >= 19 || currentHour < 6))
-    isSleeping: (neverSleeps || isPossessed || hasTaskOverride || isEarlyBaker || isClosingTavern)
+    isSleeping: (neverSleeps || isPossessed || hasTaskOverride || isEarlyBaker || isClosingTavern || isLateTavernStraggler || isStargazing)
         ? false
         : (worksLate
             ? (currentHour >= (villagerData.sleepStartHour || 2) && currentHour < (villagerData.sleepEndHour || 6))
@@ -113,7 +117,11 @@ BaseVillager {
             }
 
             if (root.isEarlyBaker) {
-                var ovenSpot = { x: 566, y: 176, dir: 3 };
+                var bakerSpots = [
+                    { x: 380, y: 506, dir: 3 },
+                    { x: 444, y: 530, dir: 3 }
+                ];
+                var ovenSpot = (Math.random() < 0.5) ? bakerSpots[0] : bakerSpots[1];
                 if (Math.hypot(ovenSpot.x - root.currentX, ovenSpot.y - root.currentY) > 10) {
                     root.targetFacingDir = ovenSpot.dir;
                     root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, ovenSpot));
@@ -126,6 +134,24 @@ BaseVillager {
                     root.targetFacingDir = barSpot.dir;
                     root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, barSpot));
                 }
+                return;
+            }
+            if (root.isLateTavernStraggler) {
+                var stragglerSpots = [
+                    { x: 226, y: 77, dir: 0 },
+                    { x: 230, y: 92, dir: 3 }
+                ];
+                var stSpot = (data.id === "soren") ? stragglerSpots[0]
+                    : ((data.id === "gunnar") ? stragglerSpots[1] : stragglerSpots[Math.floor(Math.random() * stragglerSpots.length)]);
+                if (Math.hypot(stSpot.x - root.currentX, stSpot.y - root.currentY) > 10) {
+                    root.targetFacingDir = stSpot.dir;
+                    root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, stSpot));
+                } else if (Math.random() < 0.45) {
+                    root.showEmote("toast", 1800);
+                }
+                return;
+            }
+            if (root.isStargazing) {
                 return;
             }
             if (root.isNightWatch) {
@@ -209,6 +235,48 @@ BaseVillager {
             } else if (data.work) {
                 root.targetFacingDir = 0;
                 root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, data.work));
+            }
+        }
+    }
+
+    onInInsomniacWindowChanged: {
+        if (!inInsomniacWindow && isStargazing) {
+            insomniacReturnTimer.stop();
+            isStargazing = false;
+        }
+    }
+
+    Timer {
+        id: insomniacTimer
+        interval: 42000
+        running: root.simRunning && root.isNightInsomniac && root.inInsomniacWindow && !root.isPossessed && !root.isDragging && !root.hasTaskOverride
+        repeat: true
+        onTriggered: {
+            if (!root.villagerData || root.inDialogue || root.busyWithEvent || root.isMounted || root.inBoat) return;
+            if (!root.isStargazing) {
+                root.isStargazing = true;
+                var spot = (root.villagerData.id === "vera")
+                    ? { x: 661, y: 68, dir: 3 }
+                    : { x: 444, y: 530, dir: 3 };
+                root.targetFacingDir = spot.dir;
+                root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, spot));
+                insomniacReturnTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: insomniacReturnTimer
+        interval: 18000
+        running: false
+        repeat: false
+        onTriggered: {
+            root.isStargazing = false;
+            if (!root.villagerData || root.isPossessed || root.isDragging || root.hasTaskOverride) return;
+            var targetBed = root.villagerData.bed || root.villagerData.home;
+            if (targetBed && Math.hypot(targetBed.x - root.currentX, targetBed.y - root.currentY) > 4) {
+                root.targetFacingDir = 0;
+                root.navigateTo(VillageData.getPath({ x: root.currentX, y: root.currentY }, targetBed));
             }
         }
     }

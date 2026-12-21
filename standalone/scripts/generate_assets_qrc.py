@@ -37,11 +37,11 @@ def main():
 
     entries = []
 
-    # 1. Collect all runtime PNGs from app/assets/ (skip Godot .import & build metadata)
+    # 1. Collect all runtime PNGs and UI fonts from app/assets/ (skip Godot .import & build metadata)
     for root, dirs, files in os.walk(assets_dir):
         dirs.sort()
         for fn in sorted(files):
-            if not fn.lower().endswith(".png"):
+            if not fn.lower().endswith((".png", ".ttf", ".otf")):
                 continue
             full = os.path.join(root, fn)
             rel_from_assets = os.path.relpath(full, assets_dir).replace("\\", "/")

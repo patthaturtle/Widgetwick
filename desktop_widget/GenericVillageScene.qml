@@ -24,6 +24,7 @@ BaseVillageScene {
     }
 
     villagerRepeater: genericRepeater
+    property alias visitorRepeater: visitorRepeater
     dialogueDirector: genericDialogue
 
     ambientButterflies: (dataModule && dataModule.AMBIENT_BUTTERFLIES) ? dataModule.AMBIENT_BUTTERFLIES : []
@@ -69,6 +70,7 @@ BaseVillageScene {
             villagerData: modelData
             villagerIndex: index
             simRunning: root.simRunning
+            ecoActive: root.ecoActive
             currentHour: root.currentHour
             currentMinute: root.currentMinute
             isRaining: root.isRaining
@@ -78,8 +80,17 @@ BaseVillageScene {
             onClicked: function(data, sx, sy) {
                 if (isSleeping) {
                     root.bubble.show(data.name, data.role + " · Resting", "z Z z... Fast asleep indoors.", sx, sy);
+                } else if ((root.currentHour >= 23 || root.currentHour < 5) && (data.nightOwlBuddy || isStargazing || data.nightThoughts)) {
+                    var nPool = data.nightThoughts || [
+                        "Burning the midnight oil too?",
+                        "Quiet night... best time to think.",
+                        "Still up? The village is peaceful at this hour.",
+                        "Couldn't sleep. The night air clears the head."
+                    ];
+                    var subtitle = isStargazing ? (data.role + " · Stargazing") : (data.role + " · Night Owl");
+                    root.bubble.show(data.name, subtitle, nPool[Math.floor(Math.random() * nPool.length)], sx, sy);
                 } else {
-                    var pool = data.thoughts || ["Welcome to " + Config.getRealm(root.biomeId).label + "!"];
+                    var pool = data.thoughts || ["Welcome to " + Config.getRealm(root.biomeId).label + "."];
                     root.bubble.show(data.name, data.role, pool[Math.floor(Math.random() * pool.length)], sx, sy);
                 }
             }
@@ -128,6 +139,7 @@ BaseVillageScene {
 
         // 4. Inter-Realm Visitors
         Repeater {
+            id: visitorRepeater
             model: (root.travelService && root.travelService.version >= 0) ? root.travelService.visitorsFor(root.biomeId) : []
             delegate: VillageVisitor {
                 required property var modelData
@@ -143,7 +155,7 @@ BaseVillageScene {
                 onVisitorDeparted: function(trip) { if (root.travelService) root.travelService.completeTrip(trip.origin, trip.id); }
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine, sx, sy);
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine, sx, sy);
                 }
             }
         },

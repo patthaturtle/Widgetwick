@@ -4,6 +4,7 @@ Item {
     id: root
 
     property bool simRunning: true
+    property bool ecoActive: false
     property int currentHour: (new Date()).getHours()
     property bool isNight: false
     property bool isRaining: false
@@ -16,8 +17,6 @@ Item {
     property var campfireEmbers: []
     property real ambientEmberTimer: 0.0
     property var breadcrumbs: []
-    property var shootingStar: null
-    property real shootingStarTimer: 12.0
     property var bellRings: []
 
     function dropBreadcrumbs(lx, ly) {
@@ -109,15 +108,6 @@ Item {
         root.flyingArrows = nextArrows;
         canvas.requestPaint();
     }
-    property var lanternMoths: [
-        { cx: 163,  cy: 134, rx: 6, ry: 4, phase: 0.3, speed: 4.4 },
-        { cx: 303,  cy: 198, rx: 7, ry: 4, phase: 1.7, speed: 4.1 },
-        { cx: 723,  cy: 198, rx: 6, ry: 5, phase: 2.9, speed: 4.6 },
-        { cx: 661,  cy: 31,  rx: 7, ry: 4, phase: 4.1, speed: 3.9 },
-        { cx: 923,  cy: 418, rx: 6, ry: 4, phase: 5.2, speed: 4.3 },
-        { cx: 739,  cy: 638, rx: 7, ry: 5, phase: 1.1, speed: 4.0 },
-        { cx: 1005, cy: 760, rx: 6, ry: 4, phase: 3.6, speed: 4.5 }
-    ]
 
     function triggerBellRing(bx, by) {
         var nextRings = root.bellRings.slice();
@@ -197,45 +187,14 @@ Item {
     // Pier Pilings
     readonly property var pierPosts: [652, 682, 711, 741]
 
-    // Chimney, Kiln, Blast Forge & Campfire Sources
-    readonly property var smokeSources: [
-        { x: 63, y: 38, isFire: false },   // Cabin 1 stove pipe
-        { x: 147, y: 32, isFire: false },  // Tavern stone hearth
-        { x: 598, y: 142, isFire: false }, // Lakeside Bakery oven
-        { x: 955, y: 344, isFire: false }, // Town Hall hearth (moved to South Ave)
-        { x: 1059, y: 155, isFire: false }, // Tove's Apiary Cottage hearth
-        { x: 899, y: 587, isFire: false }, // Thorfinn's Farmhouse hearth
-        { x: 1336, y: 535, isFire: false }, // Rowan's Studio hearth
-        { x: 1418, y: 530, isFire: true },  // Outdoor Beehive Dome Pottery Kiln flue
-        { x: 199, y: 587, isFire: false }, // Alden's relocated Shepherd's Cottage hearth
-        { x: 1019, y: 717, isFire: false }, // Oskar's Windmill Cottage hearth
-        { x: 371, y: 348, isFire: false }, // Blacksmith Forge chimney
-        { x: 305, y: 290, isFire: true },  // Outdoor Blacksmith Blast Forge
-        { x: 136, y: 302, isFire: true }   // Campfire
-    ]
-
     property real animTime: 0.0
     property var fishRipples: [
         { x: 445, y: 52, r: 3.5, alpha: 0.65 },
         { x: 575, y: 82, r: 5.5, alpha: 0.45 }
     ]
     property real fishTimer: 0.0
-    property var smokeParticles: []
-    property real smokeTimer: 0.0
     property var forgeSparks: []
     property real sparkTimer: 0.0
-    property var fireflies: []
-    property var butterflies: [
-        { baseX: 545, baseY: 372, phase: 0.4, speed: 1.5, color: "#ffe46b" }, // West farm crops
-        { baseX: 622, baseY: 382, phase: 2.1, speed: 1.3, color: "#fff5d6" }, // East wheat field
-        { baseX: 76,  baseY: 246, phase: 3.7, speed: 1.6, color: "#8ae2ff" }, // Herbalist garden
-        { baseX: 212, baseY: 192, phase: 1.2, speed: 1.4, color: "#ffd27a" }, // Plaza wildflowers
-        { baseX: 465, baseY: 256, phase: 4.8, speed: 1.2, color: "#ffb8d2" }, // Meadow flowers
-        { baseX: 580, baseY: 274, phase: 5.5, speed: 1.5, color: "#ffe46b" }, // Oak grove meadow
-        { baseX: 1172, baseY: 178, phase: 2.7, speed: 1.6, color: "#ffe46b" }, // Apiary wildflowers
-        { baseX: 1045, baseY: 510, phase: 1.4, speed: 1.3, color: "#ffb8d2" }, // Berry orchard
-        { baseX: 874,  baseY: 510, phase: 3.9, speed: 1.4, color: "#e0b8ff" }  // Lavender meadow
-    ]
     property var bees: [
         { cx: 1130, cy: 162, rx: 8,  ry: 5, phase: 0.2, speed: 4.2 },
         { cx: 1152, cy: 162, rx: 9,  ry: 6, phase: 1.8, speed: 3.8 },
@@ -245,28 +204,13 @@ Item {
         { cx: 1170, cy: 170, rx: 9,  ry: 7, phase: 0.9, speed: 4.0 }
     ]
 
-    Component.onCompleted: {
-        var ff = [];
-        for (var i = 0; i < 28; i++) {
-            ff.push({
-                baseX: 60 + Math.random() * 1400,
-                baseY: 80 + Math.random() * 720,
-                x: 0,
-                y: 0,
-                phase: Math.random() * 6.28,
-                speed: 0.4 + Math.random() * 0.8
-            });
-        }
-        root.fireflies = ff;
-    }
-
     Timer {
         id: animTimer
-        interval: 125 // ~8 FPS retro pixel-art cadence (light on CPU)
+        interval: root.ecoActive ? 220 : 125 // ~8 FPS normal, ~4.5 FPS eco (light on CPU)
         running: root.simRunning
         repeat: true
         onTriggered: {
-            var dt = 0.125;
+            var dt = animTimer.interval / 1000.0;
             root.animTime += dt;
             root.windmillAngle += dt * 0.72 * root.windBoost;
             if (root.windBoost > 1.0) {
@@ -466,36 +410,7 @@ Item {
             }
             root.fishRipples = activeR;
 
-            // 2. Update Chimney & Campfire Smoke
-            root.smokeTimer += dt;
-            if (root.smokeTimer >= 0.35) {
-                root.smokeTimer = 0.0;
-                for (var sIdx = 0; sIdx < root.smokeSources.length; sIdx++) {
-                    var src = root.smokeSources[sIdx];
-                    root.smokeParticles.push({
-                        x: src.x + (Math.random() * 3 - 1.5),
-                        y: src.y,
-                        size: src.isFire ? 1.0 : 1.5,
-                        vx: Math.random() * 5 - 2.5,
-                        vy: -(9.0 + Math.random() * 5.0),
-                        alpha: 0.32 + Math.random() * 0.20,
-                        isFire: src.isFire && Math.random() < 0.45
-                    });
-                }
-            }
-            var activeS = [];
-            for (var s = 0; s < root.smokeParticles.length; s++) {
-                var sp = root.smokeParticles[s];
-                sp.y += sp.vy * dt;
-                sp.x += (sp.vx + Math.sin(sp.y * 0.1 + root.animTime) * 2.0) * dt;
-                sp.alpha -= dt * 0.22;
-                if (sp.alpha > 0.05) {
-                    activeS.push(sp);
-                }
-            }
-            root.smokeParticles = activeS;
-
-            // 3. Update Forge, Anvil & Craft Particles (Outdoor Anvil 337,310, Indoor Forge 316,364, Shipyard 880,168, Carving 1214,396, Joinery 484,598)
+            // 2. Update Forge, Anvil & Craft Particles (Outdoor Anvil 337,310, Indoor Forge 316,364, Shipyard 880,168, Carving 1214,396, Joinery 484,598)
             root.sparkTimer += dt;
             if (!root.isNight && root.sparkTimer >= 0.35) {
                 root.sparkTimer = 0.0;
@@ -551,15 +466,6 @@ Item {
             }
             root.forgeSparks = activeSparks;
 
-            // 4. Update Fireflies
-            if (root.isNight) {
-                for (var f = 0; f < root.fireflies.length; f++) {
-                    var fly = root.fireflies[f];
-                    fly.x = fly.baseX + Math.sin(root.animTime * fly.speed + fly.phase) * 12.0;
-                    fly.y = fly.baseY + Math.cos(root.animTime * fly.speed * 0.7 + fly.phase) * 8.0;
-                }
-            }
-
             canvas.requestPaint();
         }
     }
@@ -567,19 +473,41 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        smooth: false
+        antialiasing: false
         renderTarget: Canvas.FramebufferObject
         renderStrategy: Canvas.Cooperative
 
-        function drawPixelRing(ctx, cx, cy, rx, ry, color) {
+        function drawPixelLine(ctx, x0, y0, x1, y1, size, color) {
             ctx.fillStyle = color;
-            var steps = Math.max(12, Math.round((rx + ry) * 3.5));
+            var ix0 = Math.round(x0), iy0 = Math.round(y0);
+            var ix1 = Math.round(x1), iy1 = Math.round(y1);
+            var dx = Math.abs(ix1 - ix0), dy = Math.abs(iy1 - iy0);
+            var sx = ix0 < ix1 ? 1 : -1, sy = iy0 < iy1 ? 1 : -1;
+            var err = dx - dy;
+            var s = size || 1;
+            var half = Math.floor(s / 2);
+            while (true) {
+                ctx.fillRect(ix0 - half, iy0 - half, s, s);
+                if (ix0 === ix1 && iy0 === iy1) break;
+                var e2 = err * 2;
+                if (e2 > -dy) { err -= dy; ix0 += sx; }
+                if (e2 < dx) { err += dx; iy0 += sy; }
+            }
+        }
+
+        function drawPixelRing(ctx, cx, cy, rx, ry, color, size) {
+            ctx.fillStyle = color;
+            var s = size || 1;
+            var half = Math.floor(s / 2);
+            var steps = Math.max(12, Math.round((rx + ry) * 3.8));
             var prevX = -999, prevY = -999;
             for (var i = 0; i < steps; i++) {
                 var a = (i / steps) * 6.283185;
                 var px = Math.round(cx + Math.cos(a) * rx);
                 var py = Math.round(cy + Math.sin(a) * ry);
                 if (px !== prevX || py !== prevY) {
-                    ctx.fillRect(px, py, 1, 1);
+                    ctx.fillRect(px - half, py - half, s, s);
                     prevX = px;
                     prevY = py;
                 }
@@ -666,14 +594,27 @@ Item {
                 ctx.fillRect(lfx, lfy, 2, 1);
             }
 
-            // ── 4. Gunnar's Floating Fishing Bobber ──────────────────────────
+            // ── 4. Gunnar's Floating Pixel-Art Fishing Bobber ──────────────
             var bobY = Math.round(35.0 + Math.sin(t * 2.6) * 1.2);
-            ctx.fillStyle = "#eb3d38";
-            ctx.fillRect(685, bobY, 2, 2);
+            var bobR = 3.0 + (Math.sin(t * 2.6) + 1.0) * 1.4;
+            drawPixelRing(ctx, 686, bobY + 2, bobR, bobR * 0.48, "rgba(194, 236, 236, 0.56)");
+            // Contact shadow under cork
+            ctx.fillStyle = "rgba(14, 34, 48, 0.52)";
+            ctx.fillRect(684, bobY + 2, 4, 1);
+            // Dark pixel outline
+            ctx.fillStyle = "#261816";
+            ctx.fillRect(685, bobY - 3, 2, 1);
+            ctx.fillRect(684, bobY - 2, 4, 4);
+            ctx.fillRect(685, bobY + 2, 2, 1);
+            // White float top & stem
             ctx.fillStyle = "#f5f5fa";
             ctx.fillRect(685, bobY - 2, 2, 2);
-            var bobR = 3.0 + (Math.sin(t * 2.6) + 1.0) * 1.4;
-            drawPixelRing(ctx, 686, bobY + 1, bobR, bobR * 0.48, "rgba(194, 236, 236, 0.52)");
+            ctx.fillRect(685, bobY - 3, 1, 1);
+            // Red cork bottom + specular highlight
+            ctx.fillStyle = "#e03a34";
+            ctx.fillRect(685, bobY, 2, 2);
+            ctx.fillStyle = "#ff8c7a";
+            ctx.fillRect(685, bobY, 1, 1);
 
             // ── 5. Expanding Pixel-Stepped Water Drop & Fish Rings ──────────
             for (var r = 0; r < root.fishRipples.length; r++) {
@@ -696,29 +637,7 @@ Item {
             ctx.fillStyle = "rgba(168, 228, 255, 0.60)";
             ctx.fillRect(246, 193, 4, 3);
 
-            // ── 7. Chimney Smoke Wisps & Campfire Embers ────────────────────
-            for (var sm = 0; sm < root.smokeParticles.length; sm++) {
-                var sp = root.smokeParticles[sm];
-                if (sp.isFire) {
-                    ctx.fillStyle = "rgba(255, 173, 56, " + sp.alpha.toFixed(2) + ")";
-                    ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
-                } else {
-                    ctx.fillStyle = "rgba(224, 224, 235, " + (sp.alpha * 0.55).toFixed(2) + ")";
-                    ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size);
-                }
-            }
-
-            // ── 8. Micro Animations: Campfire Flame, Hearth/Forge Embers, Sparks & Butterflies ──
-            // Campfire dancing pixel flame (exact sprite center 136, 303)
-            var cfPulse = Math.sin(t * 7.5);
-            var cfTip = Math.round(cfPulse);
-            ctx.fillStyle = "rgba(255, 118, 36, 0.90)";
-            ctx.fillRect(135, 302, 3, 2);
-            ctx.fillStyle = "rgba(255, 198, 70, 0.95)";
-            ctx.fillRect(135 + (cfTip > 0 ? 1 : 0), 300, 2, 2);
-            ctx.fillStyle = "rgba(255, 244, 175, 0.95)";
-            ctx.fillRect(136, 301 + (cfTip < 0 ? 1 : 0), 1, 1);
-
+            // ── 7. Micro Animations: Hearth/Forge Embers & Sparks ──────────
             // Blacksmith indoor & outdoor blast forge coals, pumping double bellows, quenching steam & craft sparks
             var fgGlow = 0.55 + 0.35 * (Math.sin(t * 5.2) + 1.0) * 0.5;
             ctx.fillStyle = "rgba(255, 130, 38, " + fgGlow.toFixed(2) + ")";
@@ -812,34 +731,61 @@ Item {
                 ctx.fillStyle = "#f8ce58";
                 ctx.fillRect(1101, 740 + (Math.floor(t * 8.0) % 5), 1, 2);
 
-                // 7. Bard Soren's Amphitheater Stage floating musical notes (714..728, 576..592)
+                // 7. Bard Soren's Amphitheater Stage floating pixel-art eighth notes (714..728, 576..592)
                 var noteY1 = Math.round(588 - ((t * 5.5) % 12.0));
                 var noteX1 = Math.round(714 + Math.sin(t * 2.5) * 3.0);
                 var noteY2 = Math.round(588 - (((t * 5.5) + 6.0) % 12.0));
                 var noteX2 = Math.round(726 + Math.cos(t * 2.5) * 3.0);
-                ctx.fillStyle = "rgba(255, 224, 96, 0.90)";
-                ctx.fillRect(noteX1, noteY1, 2, 2);
-                ctx.fillRect(noteX1 + 1, noteY1 - 3, 1, 3);
-                ctx.fillStyle = "rgba(255, 168, 196, 0.88)";
-                ctx.fillRect(noteX2, noteY2, 2, 2);
-                ctx.fillRect(noteX2 + 1, noteY2 - 3, 1, 3);
+                // Note 1 (warm gold)
+                ctx.fillStyle = "#3a2214";
+                ctx.fillRect(noteX1 - 1, noteY1, 4, 3);
+                ctx.fillStyle = "#ffe060";
+                ctx.fillRect(noteX1, noteY1, 3, 2);
+                ctx.fillRect(noteX1 + 2, noteY1 - 4, 1, 5);
+                ctx.fillRect(noteX1 + 3, noteY1 - 4, 1, 1);
+                ctx.fillRect(noteX1 + 3, noteY1 - 3, 2, 1);
+                ctx.fillStyle = "#fff8c4";
+                ctx.fillRect(noteX1, noteY1, 1, 1);
+                // Note 2 (rose)
+                ctx.fillStyle = "#3a1e28";
+                ctx.fillRect(noteX2 - 1, noteY2, 4, 3);
+                ctx.fillStyle = "#ffa8c4";
+                ctx.fillRect(noteX2, noteY2, 3, 2);
+                ctx.fillRect(noteX2 + 2, noteY2 - 4, 1, 5);
+                ctx.fillRect(noteX2 + 3, noteY2 - 4, 1, 1);
+                ctx.fillRect(noteX2 + 3, noteY2 - 3, 2, 1);
+                ctx.fillStyle = "#ffe4ee";
+                ctx.fillRect(noteX2, noteY2, 1, 1);
             }
 
-            // 7b. Evening Amphitheater Concert Notes & Glowing String Lanterns (when isNight is active)
+            // 7b. Evening Amphitheater Concert Pixel-Art Eighth Notes (when isNight is active)
             if (root.isNight) {
                 var eNoteY1 = Math.round(588 - ((t * 4.5) % 12.0));
                 var eNoteX1 = Math.round(714 + Math.sin(t * 2.2) * 3.0);
                 var eNoteY2 = Math.round(588 - (((t * 4.5) + 6.0) % 12.0));
                 var eNoteX2 = Math.round(726 + Math.cos(t * 2.2) * 3.0);
-                ctx.fillStyle = "rgba(255, 234, 128, 0.92)";
-                ctx.fillRect(eNoteX1, eNoteY1, 2, 2);
-                ctx.fillRect(eNoteX1 + 1, eNoteY1 - 3, 1, 3);
-                ctx.fillStyle = "rgba(255, 184, 212, 0.90)";
-                ctx.fillRect(eNoteX2, eNoteY2, 2, 2);
-                ctx.fillRect(eNoteX2 + 1, eNoteY2 - 3, 1, 3);
+                ctx.fillStyle = "#2c1a10";
+                ctx.fillRect(eNoteX1 - 1, eNoteY1, 4, 3);
+                ctx.fillStyle = "#ffea80";
+                ctx.fillRect(eNoteX1, eNoteY1, 3, 2);
+                ctx.fillRect(eNoteX1 + 2, eNoteY1 - 4, 1, 5);
+                ctx.fillRect(eNoteX1 + 3, eNoteY1 - 4, 1, 1);
+                ctx.fillRect(eNoteX1 + 3, eNoteY1 - 3, 2, 1);
+                ctx.fillStyle = "#fffad0";
+                ctx.fillRect(eNoteX1, eNoteY1, 1, 1);
+
+                ctx.fillStyle = "#2c1620";
+                ctx.fillRect(eNoteX2 - 1, eNoteY2, 4, 3);
+                ctx.fillStyle = "#ffb8d4";
+                ctx.fillRect(eNoteX2, eNoteY2, 3, 2);
+                ctx.fillRect(eNoteX2 + 2, eNoteY2 - 4, 1, 5);
+                ctx.fillRect(eNoteX2 + 3, eNoteY2 - 4, 1, 1);
+                ctx.fillRect(eNoteX2 + 3, eNoteY2 - 3, 2, 1);
+                ctx.fillStyle = "#ffeaf2";
+                ctx.fillRect(eNoteX2, eNoteY2, 1, 1);
             }
 
-            // 7c. Volumetric 3/4-View Creek Overshot Waterwheel (518, 566) with Dual Rim Rings, 8 Deep Wooden Buckets & Sluice Waterfall
+            // 7c. Crisp Pixel-Art 3/4-View Creek Overshot Waterwheel (518, 566) — integer fillRect only
             var wwX = 518;
             var wwY = 566;
             var wwR = 12;
@@ -847,200 +793,283 @@ Item {
             var depthDY = -2;
             var wwAng = root.waterwheelAngle;
 
-            // 1. Far wheel rim & far spokes (shifted by depthDX, depthDY for 3/4 cylindrical depth)
-            ctx.strokeStyle = "#3a2012";
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.arc(wwX + depthDX, wwY + depthDY, wwR, 0, 2 * Math.PI);
-            ctx.stroke();
+            // 1. Far wheel rim & far spokes (stepped pixel ring + Bresenham lines)
+            drawPixelRing(ctx, wwX + depthDX, wwY + depthDY, wwR, wwR, "#3a2012", 2);
             for (var fpIdx = 0; fpIdx < 8; fpIdx++) {
                 var fpAng = wwAng + fpIdx * (Math.PI * 0.25);
-                ctx.strokeStyle = "#54301c";
-                ctx.lineWidth = 1.0;
-                ctx.beginPath();
-                ctx.moveTo(wwX + depthDX, wwY + depthDY);
-                ctx.lineTo(wwX + depthDX + Math.cos(fpAng) * wwR, wwY + depthDY + Math.sin(fpAng) * wwR);
-                ctx.stroke();
+                drawPixelLine(ctx,
+                    wwX + depthDX, wwY + depthDY,
+                    wwX + depthDX + Math.cos(fpAng) * wwR,
+                    wwY + depthDY + Math.sin(fpAng) * wwR,
+                    1, "#54301c");
             }
 
-            // 2. 3D Wooden Paddle Buckets spanning between Far Rim and Near Rim + Cascading Water
+            // 2. Stepped Wooden Paddle Buckets spanning Far Rim -> Near Rim + Cascading Water Flecks
             for (var bIdx_w = 0; bIdx_w < 8; bIdx_w++) {
                 var bAng = wwAng + bIdx_w * (Math.PI * 0.25);
                 var cB = Math.cos(bAng);
                 var sB = Math.sin(bAng);
-                var nx_w = wwX + cB * wwR;
-                var ny_w = wwY + sB * wwR;
+                var nx_w = Math.round(wwX + cB * wwR);
+                var ny_w = Math.round(wwY + sB * wwR);
                 var fx_w = nx_w + depthDX;
                 var fy_w = ny_w + depthDY;
-                // Bucket timber plank connecting far rim to near rim
-                ctx.strokeStyle = (sB < 0) ? "#dca062" : "#8c542e";
-                ctx.lineWidth = 2.2;
-                ctx.beginPath();
-                ctx.moveTo(fx_w, fy_w);
-                ctx.lineTo(nx_w, ny_w);
-                ctx.stroke();
-                // Descending overshot buckets (right/front side cB > 0) brim with blue-white water & spill foam
+                // Dark pixel edge + sunlit/shaded timber paddle plank
+                drawPixelLine(ctx, fx_w, fy_w + 1, nx_w, ny_w + 1, 2, "#2e180e");
+                drawPixelLine(ctx, fx_w, fy_w, nx_w, ny_w, 2, (sB < 0) ? "#dca062" : "#8c542e");
+                // Descending overshot buckets brim with crisp water & splash flecks
                 if (cB > -0.1) {
-                    ctx.fillStyle = "rgba(154, 226, 250, 0.90)";
-                    ctx.fillRect(Math.round(nx_w - 2), Math.round(ny_w - 1), 3, 2);
-                    ctx.fillStyle = "rgba(236, 252, 255, 0.92)";
-                    ctx.fillRect(Math.round(nx_w - 1), Math.round(ny_w + 1), 2, 2);
+                    ctx.fillStyle = "rgba(154, 226, 250, 0.92)";
+                    ctx.fillRect(nx_w - 2, ny_w - 1, 3, 2);
+                    ctx.fillStyle = "rgba(236, 252, 255, 0.95)";
+                    ctx.fillRect(nx_w - 1, ny_w + 1, 2, 2);
+                    ctx.fillRect(nx_w + 1, ny_w + 2 + (bIdx_w % 2), 1, 1);
                 }
             }
 
-            // 3. Elevated Sluice Flume Waterfall pouring onto the top crown of the wheel (522..528, 549..556)
+            // 3. Elevated Sluice Flume Waterfall pouring onto the top crown (520..528, 550..556)
             var crestPulse = Math.floor(t * 12.0) % 3;
-            ctx.fillStyle = "rgba(138, 218, 248, 0.88)";
+            ctx.fillStyle = "rgba(138, 218, 248, 0.90)";
             ctx.fillRect(520, 550, 6, 4);
-            ctx.fillStyle = "rgba(235, 252, 255, 0.95)";
+            ctx.fillStyle = "rgba(235, 252, 255, 0.96)";
             ctx.fillRect(521 + crestPulse, 551, 3, 5);
+            ctx.fillRect(522 + ((crestPulse + 1) % 3), 554, 1, 2);
 
-            // 4. Near wheel oak rim with dark outline, warm highlight & 8 rotating near spokes
+            // 4. Near wheel oak rim & 8 rotating near spokes (integer pixel ring + Bresenham)
             for (var npIdx = 0; npIdx < 8; npIdx++) {
                 var npAng = wwAng + npIdx * (Math.PI * 0.25);
-                ctx.strokeStyle = "#9e6236";
-                ctx.lineWidth = 1.4;
-                ctx.beginPath();
-                ctx.moveTo(wwX, wwY);
-                ctx.lineTo(wwX + Math.cos(npAng) * wwR, wwY + Math.sin(npAng) * wwR);
-                ctx.stroke();
+                drawPixelLine(ctx,
+                    wwX, wwY,
+                    wwX + Math.cos(npAng) * (wwR - 1),
+                    wwY + Math.sin(npAng) * (wwR - 1),
+                    1, "#9e6236");
             }
-            ctx.strokeStyle = "#2e180e";
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.arc(wwX, wwY, wwR, 0, 2 * Math.PI);
-            ctx.stroke();
-            ctx.strokeStyle = "#c8864b";
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.arc(wwX, wwY, wwR, 0, 2 * Math.PI);
-            ctx.stroke();
-            // Heavy iron-banded oak axle hub & brass journal cap
+            drawPixelRing(ctx, wwX, wwY, wwR, wwR, "#2e180e", 3);
+            drawPixelRing(ctx, wwX, wwY, wwR, wwR, "#c8864b", 1);
+            // Iron-banded oak axle hub & brass journal cap
             ctx.fillStyle = "#2e180e";
             ctx.fillRect(wwX - 3, wwY - 3, 6, 6);
-            ctx.fillStyle = "#7a8294";
+            ctx.fillStyle = "#6c7486";
             ctx.fillRect(wwX - 2, wwY - 2, 4, 4);
+            ctx.fillStyle = "#9aa6b8";
+            ctx.fillRect(wwX - 2, wwY - 2, 2, 1);
             ctx.fillStyle = "#f2c874";
             ctx.fillRect(wwX - 1, wwY - 1, 2, 2);
 
-            // 5. Churning tailrace whitewater foam & splash droplets at wheel base (512..530, 577..583)
+            // 5. Churning tailrace whitewater foam & pixel splash flecks at wheel base
             var foamOff = Math.floor(t * 10.0) % 5;
-            ctx.fillStyle = "rgba(235, 252, 255, 0.90)";
+            ctx.fillStyle = "rgba(235, 252, 255, 0.92)";
             ctx.fillRect(wwX - 5 + foamOff, wwY + 12, 6, 2);
             ctx.fillRect(wwX + 1 - foamOff, wwY + 14, 5, 1);
-            ctx.fillStyle = "rgba(154, 224, 248, 0.80)";
+            ctx.fillStyle = "rgba(154, 224, 248, 0.84)";
             ctx.fillRect(wwX - 2, wwY + 11 + (foamOff % 2), 4, 2);
             ctx.fillRect(wwX + 4, wwY + 10 + ((foamOff + 1) % 2), 2, 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(wwX - 6 + (foamOff % 3), wwY + 10, 1, 1);
+            ctx.fillRect(wwX + 6 - (foamOff % 2), wwY + 11, 1, 1);
 
-            // 7d. Jumping Silver Trout Arcs in the Lake & South Pond
+            // 7d. Crisp Pixel-Art Jumping Silver Trout Arcs in the Lake & South Pond
             for (var jfi = 0; jfi < root.jumpingFish.length; jfi++) {
                 var jfItem = root.jumpingFish[jfi];
                 var pArc = jfItem.progress;
-                var fx_j = Math.round(jfItem.startX + jfItem.dir * pArc * 10.0);
+                var d = jfItem.dir;
+                var fx_j = Math.round(jfItem.startX + d * pArc * 10.0);
                 var fy_j = Math.round(jfItem.startY - Math.sin(pArc * Math.PI) * 9.0);
-                // Silver-blue trout body + tail fin + water droplet
-                ctx.fillStyle = "#d8f0ff";
+                // Dark pixel outline / dorsal shadow
+                ctx.fillStyle = "#1c384e";
+                ctx.fillRect(fx_j, fy_j - 1, 3, 1);
+                ctx.fillRect(fx_j - d, fy_j, 1, 1);
+                // Silver-blue trout body + highlight belly
+                ctx.fillStyle = "#4d8db8";
                 ctx.fillRect(fx_j, fy_j, 3, 2);
-                ctx.fillStyle = "#5a9ec8";
-                ctx.fillRect(fx_j - jfItem.dir, fy_j + 1, 2, 1);
-                ctx.fillStyle = "rgba(240, 252, 255, 0.90)";
-                ctx.fillRect(fx_j + jfItem.dir * 2, fy_j - 1, 1, 1);
+                ctx.fillStyle = "#d8f0ff";
+                ctx.fillRect(fx_j, fy_j + 1, 3, 1);
+                // Eye & forked pixel tail
+                ctx.fillStyle = "#1a2838";
+                ctx.fillRect(fx_j + (d > 0 ? 2 : 0), fy_j, 1, 1);
+                ctx.fillStyle = "#6cb2dc";
+                ctx.fillRect(fx_j - d * 1, fy_j, 1, 2);
+                ctx.fillRect(fx_j - d * 2, fy_j - 1, 1, 1);
+                ctx.fillRect(fx_j - d * 2, fy_j + 2, 1, 1);
+                // Splash droplets
+                ctx.fillStyle = "rgba(240, 252, 255, 0.92)";
+                ctx.fillRect(fx_j + d * 3, fy_j - 1, 1, 1);
+                ctx.fillRect(fx_j - d * 1, fy_j + 3, 1, 1);
             }
 
-            // 7e. Ragnar's Flying Feathered Archery Arrows & Embedded Target Arrows
+            // 7e. Crisp Pixel-Art Archery Arrows (integer fillRect shaft, fletching & steel tip)
             for (var saIdx = 0; saIdx < root.stuckArrows.length; saIdx++) {
                 var sa = root.stuckArrows[saIdx];
-                ctx.strokeStyle = "#d8b46c";
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(sa.x - 5, sa.y + 1);
-                ctx.lineTo(sa.x, sa.y);
-                ctx.stroke();
+                var sax = Math.round(sa.x), say = Math.round(sa.y);
+                drawPixelLine(ctx, sax - 5, say + 1, sax, say, 1, "#3a2414");
+                drawPixelLine(ctx, sax - 5, say, sax, say - 1, 1, "#d8b46c");
                 ctx.fillStyle = "#e23e36";
-                ctx.fillRect(Math.round(sa.x - 6), Math.round(sa.y), 2, 2);
+                ctx.fillRect(sax - 6, say, 2, 1);
+                ctx.fillStyle = "#f4ece0";
+                ctx.fillRect(sax - 6, say + 1, 2, 1);
             }
             for (var faIdx = 0; faIdx < root.flyingArrows.length; faIdx++) {
                 var fa = root.flyingArrows[faIdx];
                 var pA = fa.progress;
-                var ax_f = fa.startX + (fa.targetX - fa.startX) * pA;
-                var ay_f = fa.startY + (fa.targetY - fa.startY) * pA - Math.sin(pA * Math.PI) * 5.0;
-                ctx.strokeStyle = "#f2d892";
-                ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                ctx.moveTo(ax_f - 6, ay_f);
-                ctx.lineTo(ax_f + 2, ay_f);
-                ctx.stroke();
+                var ax_f = Math.round(fa.startX + (fa.targetX - fa.startX) * pA);
+                var ay_f = Math.round(fa.startY + (fa.targetY - fa.startY) * pA - Math.sin(pA * Math.PI) * 5.0);
+                // Subtle shadow underneath shaft
+                ctx.fillStyle = "rgba(28, 20, 14, 0.35)";
+                ctx.fillRect(ax_f - 6, ay_f + 4, 7, 1);
+                // Shaft outline + wooden shaft
+                ctx.fillStyle = "#3a2414";
+                ctx.fillRect(ax_f - 6, ay_f - 1, 9, 3);
+                ctx.fillStyle = "#f2d892";
+                ctx.fillRect(ax_f - 6, ay_f, 8, 1);
+                // Red & white fletching feathers
                 ctx.fillStyle = "#e8423a";
-                ctx.fillRect(Math.round(ax_f - 7), Math.round(ay_f - 1), 2, 2);
-                ctx.fillStyle = "#e8f4ff";
-                ctx.fillRect(Math.round(ax_f + 2), Math.round(ay_f), 1, 1);
+                ctx.fillRect(ax_f - 7, ay_f - 1, 2, 1);
+                ctx.fillStyle = "#f8f4ec";
+                ctx.fillRect(ax_f - 7, ay_f + 1, 2, 1);
+                // Steel broadhead tip
+                ctx.fillStyle = "#c8dce8";
+                ctx.fillRect(ax_f + 2, ay_f, 2, 1);
             }
 
-            // 7f. Real Multi-Step Production Chains (Boatwright Skiff Stages, Windmill Flour Sacks, Bakery Loaves, Forge Ingots)
+            // 7f. Real Multi-Step Production Chains (outlined, highlighted & grounded with contact shadows)
             // 1) Sigurd's Boatwright Shipyard Skiff Hull Progression (868..902, 168..184)
             var skStage = root.skiffBuildStage;
             if (skStage >= 1) {
-                // Half-planked lower strakes over oak ribs
+                // Ground contact shadow
+                ctx.fillStyle = "rgba(26, 20, 16, 0.34)";
+                ctx.fillRect(871, 178, 24, 2);
+                // Stepped dark hull outline
+                ctx.fillStyle = "#2c1a12";
+                ctx.fillRect(870, 173, 26, 6);
+                ctx.fillRect(871, 179, 24, 1);
+                // Lower clinker strakes & keel shadow
+                ctx.fillStyle = "#8a5228";
+                ctx.fillRect(871, 176, 24, 2);
                 ctx.fillStyle = "#b8763e";
-                ctx.fillRect(871, 174, 24, 4);
+                ctx.fillRect(871, 174, 24, 2);
                 ctx.fillStyle = "#e2a462";
-                ctx.fillRect(873, 173, 20, 1);
+                ctx.fillRect(872, 173, 22, 1);
+                // Oak rib marks
+                ctx.fillStyle = "#5c341a";
+                ctx.fillRect(875, 174, 1, 4);
+                ctx.fillRect(882, 174, 1, 4);
+                ctx.fillRect(889, 174, 1, 4);
             }
             if (skStage >= 2) {
-                // Full clinker-built upper strakes & wooden thwarts
+                // Full clinker-built upper strakes with stepped bow/stern outline
+                ctx.fillStyle = "#2c1a12";
+                ctx.fillRect(868, 169, 30, 6);
+                ctx.fillRect(867, 170, 1, 4);
+                ctx.fillRect(898, 170, 1, 4);
+                // Inner hull shadow & planking
+                ctx.fillStyle = "#965d30";
+                ctx.fillRect(869, 172, 28, 2);
                 ctx.fillStyle = "#c8864b";
-                ctx.fillRect(869, 170, 28, 4);
+                ctx.fillRect(869, 170, 28, 2);
+                // Highlighted gunwale
                 ctx.fillStyle = "#f0be7a";
-                ctx.fillRect(870, 170, 26, 1);
-                ctx.fillStyle = "#6e4022";
+                ctx.fillRect(869, 170, 28, 1);
+                // Wooden thwarts (benches)
+                ctx.fillStyle = "#5e361c";
                 ctx.fillRect(876, 171, 2, 3);
-                ctx.fillRect(884, 171, 2, 3);
+                ctx.fillRect(883, 171, 2, 3);
                 ctx.fillRect(890, 171, 2, 3);
+                ctx.fillStyle = "#d99e60";
+                ctx.fillRect(876, 171, 2, 1);
+                ctx.fillRect(883, 171, 2, 1);
+                ctx.fillRect(890, 171, 2, 1);
             }
             if (skStage >= 3) {
-                // Tarred waterproof hull trim, brass oarlocks & finished oak oars resting across gunwale
-                ctx.fillStyle = "#3a241a";
+                // Tarred waterproof bottom hull trim, brass oarlocks & finished oak oars
+                ctx.fillStyle = "#241610";
                 ctx.fillRect(870, 177, 26, 2);
+                ctx.fillStyle = "#483024";
+                ctx.fillRect(871, 177, 24, 1);
                 ctx.fillStyle = "#f2c858";
-                ctx.fillRect(881, 169, 2, 1);
-                ctx.fillRect(885, 169, 2, 1);
+                ctx.fillRect(880, 169, 2, 1);
+                ctx.fillRect(886, 169, 2, 1);
+                ctx.fillStyle = "#4a2c16";
+                ctx.fillRect(873, 168, 20, 1);
                 ctx.fillStyle = "#f6d492";
                 ctx.fillRect(874, 169, 18, 1);
+                // Oar blades
+                ctx.fillStyle = "#d9a458";
+                ctx.fillRect(872, 168, 2, 2);
+                ctx.fillRect(892, 168, 2, 2);
             }
 
-            // 2) Oskar's Monumental Windmill Flour Sack Stack on Grinding Deck (1088..1110, 755..761)
+            // 2) Oskar's Monumental Windmill Flour Sack Stack (1088..1110, 753..761)
             for (var flIdx = 0; flIdx < Math.min(5, root.flourSackCount); flIdx++) {
                 var flx = 1088 + (flIdx % 3) * 6 + (flIdx >= 3 ? 3 : 0);
                 var fly = (flIdx < 3) ? 757 : 753;
+                // Contact shadow under bottom-row sacks
+                if (flIdx < 3) {
+                    ctx.fillStyle = "rgba(24, 18, 14, 0.38)";
+                    ctx.fillRect(flx - 1, fly + 5, 6, 1);
+                }
+                // Stepped pixel outline (tucked bag corners)
                 ctx.fillStyle = "#2c1a14";
-                ctx.fillRect(flx - 1, fly - 1, 6, 6);
-                ctx.fillStyle = "#ece0be";
+                ctx.fillRect(flx, fly - 2, 4, 1);
+                ctx.fillRect(flx - 1, fly, 6, 4);
+                ctx.fillRect(flx, fly - 1, 4, 6);
+                // Burlap bag body, shaded bottom, highlight shoulder & twine tie
+                ctx.fillStyle = "#c4b082";
                 ctx.fillRect(flx, fly, 4, 4);
+                ctx.fillStyle = "#ece0be";
+                ctx.fillRect(flx, fly, 4, 3);
                 ctx.fillStyle = "#fff8e4";
                 ctx.fillRect(flx, fly, 2, 2);
-                ctx.fillStyle = "#a67642";
+                ctx.fillStyle = "#926236";
                 ctx.fillRect(flx + 1, fly - 1, 2, 1);
+                ctx.fillStyle = "#e6d2a4";
+                ctx.fillRect(flx + 1, fly - 2, 2, 1);
             }
 
             // 3) Astrid's Outdoor Bakery Cooling Rack Warm Sourdough Loaves (620..634, 176..189)
             for (var brIdx = 0; brIdx < Math.min(6, root.bakeryLoafCount); brIdx++) {
                 var brx = 621 + (brIdx % 3) * 5;
                 var bry = 176 + Math.floor(brIdx / 3) * 7;
+                // Contact shadow under loaf
+                ctx.fillStyle = "rgba(30, 18, 12, 0.36)";
+                ctx.fillRect(brx, bry + 3, 4, 1);
+                // Dark stepped outline
+                ctx.fillStyle = "#341d12";
+                ctx.fillRect(brx - 1, bry, 6, 3);
+                ctx.fillRect(brx, bry - 1, 4, 4);
+                // Crust base, golden dome, highlight & slash score
                 ctx.fillStyle = "#8a4822";
                 ctx.fillRect(brx, bry, 4, 3);
                 ctx.fillStyle = "#e69c46";
                 ctx.fillRect(brx, bry, 3, 2);
                 ctx.fillStyle = "#ffd684";
-                ctx.fillRect(brx + 1, bry, 1, 1);
+                ctx.fillRect(brx + 1, bry, 2, 1);
+                ctx.fillStyle = "#b8682c";
+                ctx.fillRect(brx + 1, bry + 1, 1, 1);
             }
 
-            // 4) Hakon's Outdoor Forge Anvil Rack Glowing Forged Ingots & Horseshoes (344..360, 309)
+            // 4) Hakon's Outdoor Forge Anvil Rack Glowing Forged Ingots & Bars (344..360, 309)
             for (var fgIdx = 0; fgIdx < Math.min(5, root.forgeIngotCount); fgIdx++) {
                 var igx = 345 + fgIdx * 3;
-                ctx.fillStyle = (fgIdx === 0) ? "#ff9436" : "#9aa4b8";
-                ctx.fillRect(igx, 309, 2, 3);
+                // Contact shadow
+                ctx.fillStyle = "rgba(18, 14, 14, 0.42)";
+                ctx.fillRect(igx - 1, 312, 4, 1);
+                // Dark pixel outline
+                ctx.fillStyle = "#201616";
+                ctx.fillRect(igx - 1, 308, 4, 5);
                 if (fgIdx === 0) {
-                    ctx.fillStyle = "#ffe680";
+                    // Freshly glowing red-hot bar
+                    ctx.fillStyle = "#d94e1a";
+                    ctx.fillRect(igx, 309, 2, 3);
+                    ctx.fillStyle = "#ff9c38";
+                    ctx.fillRect(igx, 309, 2, 2);
+                    ctx.fillStyle = "#ffe880";
+                    ctx.fillRect(igx, 309, 1, 1);
+                } else {
+                    // Cooled beveled steel ingot
+                    ctx.fillStyle = "#5a6478";
+                    ctx.fillRect(igx, 309, 2, 3);
+                    ctx.fillStyle = "#9aa4b8";
+                    ctx.fillRect(igx, 309, 2, 2);
+                    ctx.fillStyle = "#d6e0f0";
                     ctx.fillRect(igx, 309, 1, 1);
                 }
             }
@@ -1055,50 +1084,67 @@ Item {
                 ctx.fillRect(waveX + 3, wy_w + 1, 8, 1);
             }
             if (root.isRaining) {
-                // Dark glistening rain puddles & wet stone reflections across Fountain Plaza, East District & South Village
+                // Irregular stepped pixel-dithered rain puddles with sky/lantern glints
                 var puddles = [
-                    { x: 186, y: 196, w: 12, h: 4 },
-                    { x: 256, y: 214, w: 14, h: 4 },
-                    { x: 224, y: 238, w: 10, h: 3 },
-                    { x: 432, y: 220, w: 14, h: 3 },
-                    { x: 642, y: 221, w: 12, h: 3 },
-                    { x: 368, y: 441, w: 14, h: 3 },
-                    { x: 912, y: 441, w: 12, h: 3 },
-                    { x: 696, y: 659, w: 14, h: 3 },
+                    { x: 186, y: 196, w: 12, h: 4, lit: true },
+                    { x: 256, y: 214, w: 14, h: 4, lit: true },
+                    { x: 224, y: 238, w: 10, h: 4, lit: false },
+                    { x: 432, y: 220, w: 14, h: 4, lit: false },
+                    { x: 642, y: 221, w: 12, h: 4, lit: false },
+                    { x: 368, y: 441, w: 14, h: 4, lit: true },
+                    { x: 912, y: 441, w: 12, h: 4, lit: true },
+                    { x: 696, y: 659, w: 14, h: 4, lit: true },
                     // East District avenues
-                    { x: 1060, y: 222, w: 14, h: 3 },
-                    { x: 1280, y: 222, w: 12, h: 3 },
-                    { x: 1150, y: 441, w: 14, h: 3 },
-                    { x: 1360, y: 386, w: 12, h: 3 },
+                    { x: 1060, y: 222, w: 14, h: 4, lit: false },
+                    { x: 1280, y: 222, w: 12, h: 4, lit: false },
+                    { x: 1150, y: 441, w: 14, h: 4, lit: false },
+                    { x: 1360, y: 386, w: 12, h: 4, lit: true },
                     // South Village avenues
-                    { x: 272,  y: 659, w: 14, h: 3 },
-                    { x: 480,  y: 659, w: 12, h: 3 },
-                    { x: 960,  y: 659, w: 14, h: 3 },
-                    { x: 1220, y: 659, w: 12, h: 3 },
-                    { x: 720,  y: 784, w: 14, h: 3 },
-                    { x: 1080, y: 784, w: 12, h: 3 }
+                    { x: 272,  y: 659, w: 14, h: 4, lit: true },
+                    { x: 480,  y: 659, w: 12, h: 4, lit: true },
+                    { x: 960,  y: 659, w: 14, h: 4, lit: true },
+                    { x: 1220, y: 659, w: 12, h: 4, lit: true },
+                    { x: 720,  y: 784, w: 14, h: 4, lit: true },
+                    { x: 1080, y: 784, w: 12, h: 4, lit: false }
                 ];
                 for (var pi = 0; pi < puddles.length; pi++) {
                     var pud = puddles[pi];
-                    ctx.fillStyle = "rgba(38, 62, 88, 0.36)";
-                    ctx.fillRect(pud.x, pud.y, pud.w, pud.h);
-                    ctx.fillStyle = "rgba(182, 224, 248, 0.42)";
-                    ctx.fillRect(pud.x + 2, pud.y + 1, Math.max(3, pud.w - 4), 1);
+                    var shift = (pi % 2 === 0) ? 1 : -1;
+                    // Darker wet rim step
+                    ctx.fillStyle = "rgba(28, 46, 68, 0.34)";
+                    ctx.fillRect(pud.x + 2, pud.y, pud.w - 4, 1);
+                    ctx.fillRect(pud.x + 1, pud.y + 3, pud.w - 3, 1);
+                    // Main irregular puddle body
+                    ctx.fillStyle = "rgba(42, 68, 96, 0.38)";
+                    ctx.fillRect(pud.x, pud.y + 1, pud.w - 1, 2);
+                    ctx.fillRect(pud.x + 2 + (shift > 0 ? 1 : 0), pud.y + 2, pud.w - 3, 1);
+                    // Crisp sky-blue pixel-dithered glint dashes
+                    ctx.fillStyle = "rgba(182, 224, 248, 0.44)";
+                    ctx.fillRect(pud.x + 2, pud.y + 1, 3, 1);
+                    ctx.fillRect(pud.x + pud.w - 5, pud.y + 2, 2, 1);
+                    // Warm amber lantern glint at night near lit avenues
+                    if (root.isNight && pud.lit) {
+                        var lGlow = 0.28 + 0.16 * Math.sin(t * 3.0 + pi);
+                        ctx.fillStyle = "rgba(255, 204, 112, " + lGlow.toFixed(2) + ")";
+                        ctx.fillRect(pud.x + Math.floor(pud.w * 0.5) - 1, pud.y + 1, 2, 1);
+                    }
                 }
-                // Drifting translucent silver mist wisps rising over the Lake, Creek & South Pond
+                // Drifting stepped translucent silver mist wisps rising over the Lake, Creek & South Pond
                 for (var ms = 0; ms < 5; ms++) {
                     var mx_m = Math.round(390 + ((ms * 92 + t * 8.0) % 380));
                     var my_m = 42 + (ms % 3) * 26;
-                    ctx.fillStyle = "rgba(224, 240, 252, 0.18)";
-                    ctx.fillRect(mx_m, my_m, 34, 4);
-                    ctx.fillRect(mx_m + 6, my_m - 2, 20, 2);
+                    ctx.fillStyle = "rgba(224, 240, 252, 0.16)";
+                    ctx.fillRect(mx_m, my_m, 34, 3);
+                    ctx.fillRect(mx_m + 5, my_m - 2, 22, 2);
+                    ctx.fillRect(mx_m + 8, my_m + 3, 18, 1);
                 }
                 var smx = Math.round(544 + Math.sin(t * 0.9) * 8);
-                ctx.fillStyle = "rgba(224, 240, 252, 0.20)";
-                ctx.fillRect(smx, 804, 28, 4);
+                ctx.fillStyle = "rgba(224, 240, 252, 0.18)";
+                ctx.fillRect(smx, 804, 28, 3);
+                ctx.fillRect(smx + 5, 802, 18, 2);
             }
 
-            // 8. Carved Stone Shrine Swinging Bronze Bell Glint, Votive Flame & Soundwave Rings (800, 670)
+            // 8. Carved Stone Shrine Swinging Bronze Bell Glint, Votive Flame & Pixel Soundwave Rings (800, 670)
             var bellSwing = Math.round(Math.sin(t * (root.bellRings.length > 0 ? 11.0 : 2.4)) * (root.bellRings.length > 0 ? 2.0 : 1.0));
             ctx.fillStyle = "#ffe88a";
             ctx.fillRect(800 + bellSwing, 668, 2, 3);
@@ -1106,21 +1152,13 @@ Item {
             ctx.fillRect(800, 674, 1, 1);
             for (var bri = 0; bri < root.bellRings.length; bri++) {
                 var bring = root.bellRings[bri];
-                ctx.strokeStyle = "rgba(255, 224, 108, " + bring.alpha.toFixed(2) + ")";
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(bring.x, bring.y, bring.r, 0, 2 * Math.PI);
-                ctx.stroke();
+                drawPixelRing(ctx, bring.x, bring.y, bring.r, bring.r, "rgba(255, 224, 108, " + bring.alpha.toFixed(2) + ")");
             }
 
-            // 8b. Live Raindrop Splash Ripples on Lake, South Pond & Flagstone Plaza
+            // 8b. Live Pixel-Stepped Raindrop Splash Ripples on Lake, South Pond & Flagstone Plaza
             for (var rni = 0; rni < root.rainRipples.length; rni++) {
                 var rrip = root.rainRipples[rni];
-                ctx.strokeStyle = "rgba(204, 236, 255, " + rrip.alpha.toFixed(2) + ")";
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.arc(rrip.x, rrip.y, rrip.r, 0, 2 * Math.PI);
-                ctx.stroke();
+                drawPixelRing(ctx, rrip.x, rrip.y, rrip.r, rrip.r * 0.65, "rgba(204, 236, 255, " + rrip.alpha.toFixed(2) + ")");
             }
 
             // Connected River & South Pond Shimmer Glints
@@ -1131,7 +1169,7 @@ Item {
             ctx.fillRect(558 + Math.round(Math.sin(t * 1.4) * 2), 806, 8, 1);
             ctx.fillRect(564 - Math.round(Math.cos(t * 1.6) * 2), 813, 7, 1);
 
-            // Monumental 3-Story Rotating Windmill Sails at (1136, 678) (48px radius = 96px wingspan!)
+            // Monumental 3-Story Rotating Pixel-Art Windmill Sails at (1136, 678) (integer fillRect only)
             var wmX = 1136;
             var wmY = 678;
             var baseAng = root.windmillAngle;
@@ -1139,56 +1177,42 @@ Item {
                 var ang = baseAng + bIdx * (Math.PI * 0.5);
                 var cosA = Math.cos(ang);
                 var sinA = Math.sin(ang);
+                var perpX = -sinA;
+                var perpY = cosA;
+                // Cream canvas sail vane rendered with crisp integer-snapped pixel rects
+                for (var rStep = 11; rStep <= 47; rStep++) {
+                    var sxBase = wmX + cosA * rStep;
+                    var syBase = wmY + sinA * rStep;
+                    var isCrossBar = (rStep === 17 || rStep === 26 || rStep === 35 || rStep === 44 || rStep === 47 || rStep === 11);
+                    for (var wStep = 2; wStep <= 9; wStep++) {
+                        var pxS = Math.round(sxBase + perpX * wStep);
+                        var pyS = Math.round(syBase + perpY * wStep);
+                        if (wStep === 9 || isCrossBar) {
+                            ctx.fillStyle = (wStep === 9) ? "#5c3e26" : "#8a5834";
+                        } else if (wStep === 8) {
+                            ctx.fillStyle = "#e0caa0";
+                        } else {
+                            ctx.fillStyle = "rgba(246, 238, 214, 0.96)";
+                        }
+                        ctx.fillRect(pxS, pyS, 1, 1);
+                    }
+                }
+                // Heavy oak main stock spar (pixel-snapped dark outline + lit timber)
                 var tipX = wmX + cosA * 48;
                 var tipY = wmY + sinA * 48;
-                var px = -sinA * 8.5;
-                var py = cosA * 8.5;
-                // Cream canvas sail vane with warm golden edge
-                ctx.fillStyle = "rgba(246, 238, 214, 0.94)";
-                ctx.beginPath();
-                ctx.moveTo(wmX + cosA * 11, wmY + sinA * 11);
-                ctx.lineTo(wmX + cosA * 47, wmY + sinA * 47);
-                ctx.lineTo(wmX + cosA * 47 + px, wmY + sinA * 47 + py);
-                ctx.lineTo(wmX + cosA * 11 + px, wmY + sinA * 11 + py);
-                ctx.closePath();
-                ctx.fill();
-                // Lattice cross-bars across each sail
-                ctx.strokeStyle = "rgba(138, 88, 52, 0.85)";
-                ctx.lineWidth = 1;
-                for (var rStep = 17; rStep <= 44; rStep += 9) {
-                    ctx.beginPath();
-                    ctx.moveTo(wmX + cosA * rStep, wmY + sinA * rStep);
-                    ctx.lineTo(wmX + cosA * rStep + px, wmY + sinA * rStep + py);
-                    ctx.stroke();
-                }
-                // Heavy oak main stock spar
-                ctx.strokeStyle = "#4a2c1c";
-                ctx.lineWidth = 2.2;
-                ctx.beginPath();
-                ctx.moveTo(wmX, wmY);
-                ctx.lineTo(tipX, tipY);
-                ctx.stroke();
+                drawPixelLine(ctx, wmX, wmY, tipX, tipY, 3, "#361e12");
+                drawPixelLine(ctx, wmX, wmY, tipX, tipY, 1, "#8c5a36");
             }
-            ctx.fillStyle = "#3a2216";
+            // Crisp iron-banded windmill hub & brass cap
+            ctx.fillStyle = "#26160e";
+            ctx.fillRect(wmX - 4, wmY - 4, 8, 8);
+            ctx.fillStyle = "#4e301e";
             ctx.fillRect(wmX - 3, wmY - 3, 6, 6);
             ctx.fillStyle = "#d6a456";
             ctx.fillRect(wmX - 1, wmY - 1, 2, 2);
 
-            // Daytime Butterflies & Tove's Apiary Bees
+            // Tove's Apiary Bees (daytime only; butterflies moved to VillageAmbientOverlay)
             if (!root.isNight) {
-                for (var bi = 0; bi < root.butterflies.length; bi++) {
-                    var bfly = root.butterflies[bi];
-                    var bx = Math.round(bfly.baseX + Math.sin(t * bfly.speed + bfly.phase) * 9.0);
-                    var by = Math.round(bfly.baseY + Math.cos(t * bfly.speed * 1.3 + bfly.phase) * 5.0);
-                    var wingOpen = Math.sin(t * 14.0 + bfly.phase) > 0;
-                    ctx.fillStyle = bfly.color;
-                    if (wingOpen) {
-                        ctx.fillRect(bx - 1, by, 1, 1);
-                        ctx.fillRect(bx + 1, by, 1, 1);
-                    } else {
-                        ctx.fillRect(bx, by - 1, 1, 2);
-                    }
-                }
                 for (var bei = 0; bei < root.bees.length; bei++) {
                     var bee = root.bees[bei];
                     var bex = Math.round(bee.cx + Math.sin(t * bee.speed + bee.phase) * bee.rx);
@@ -1200,29 +1224,8 @@ Item {
                 }
             }
 
-            // ── 9. Night Fireflies & Fluttering Lantern Moths ───────────────
+            // ── 9. Twinkling Lake Starlight Reflections (fireflies/moths/shooting stars moved to VillageLightingOverlay) ──
             if (root.isNight) {
-                for (var ff = 0; ff < root.fireflies.length; ff++) {
-                    var fly = root.fireflies[ff];
-                    var glow = (Math.sin(t * 3.0 + fly.phase) + 1.0) * 0.5;
-                    ctx.fillStyle = "rgba(255, 238, 115, " + (0.35 + glow * 0.60).toFixed(2) + ")";
-                    ctx.fillRect(Math.round(fly.x), Math.round(fly.y), 2, 2);
-                }
-                for (var mi = 0; mi < root.lanternMoths.length; mi++) {
-                    var moth = root.lanternMoths[mi];
-                    var mx = Math.round(moth.cx + Math.cos(t * moth.speed + moth.phase) * moth.rx);
-                    var my = Math.round(moth.cy + Math.sin(t * moth.speed * 1.4 + moth.phase) * moth.ry);
-                    var mOpen = Math.sin(t * 16.0 + moth.phase) > 0;
-                    ctx.fillStyle = "rgba(255, 240, 200, 0.85)";
-                    if (mOpen) {
-                        ctx.fillRect(mx - 1, my, 1, 1);
-                        ctx.fillRect(mx + 1, my, 1, 1);
-                    } else {
-                        ctx.fillRect(mx, my, 1, 2);
-                    }
-                }
-
-                // 9b. Twinkling Lake Starlight Reflections & Rare Shooting Star across Lake
                 var lakeStars = [
                     { x: 412, y: 26, p: 0.2 }, { x: 468, y: 48, p: 1.4 }, { x: 524, y: 22, p: 2.6 },
                     { x: 576, y: 62, p: 3.8 }, { x: 618, y: 34, p: 0.9 }, { x: 716, y: 24, p: 2.1 },
@@ -1237,22 +1240,6 @@ Item {
                         ctx.fillStyle = "rgba(220, 238, 255, 0.25)";
                         ctx.fillRect(st.x - 1, st.y, 3, 1);
                     }
-                }
-                // Rare quiet shooting star reflected in the lake (~every 26s)
-                var starCycle = t % 26.0;
-                if (starCycle < 1.1) {
-                    var sp = starCycle / 1.1;
-                    var sx_st = 430 + sp * 220;
-                    var sy_st = 22 + sp * 52;
-                    var sAlpha = Math.sin(sp * Math.PI) * 0.85;
-                    ctx.strokeStyle = "rgba(232, 246, 255, " + sAlpha.toFixed(2) + ")";
-                    ctx.lineWidth = 1.2;
-                    ctx.beginPath();
-                    ctx.moveTo(sx_st, sy_st);
-                    ctx.lineTo(sx_st - 18, sy_st - 4.5);
-                    ctx.stroke();
-                    ctx.fillStyle = "rgba(255, 255, 255, " + sAlpha.toFixed(2) + ")";
-                    ctx.fillRect(Math.round(sx_st), Math.round(sy_st), 2, 2);
                 }
             }
 
@@ -1279,40 +1266,7 @@ Item {
                 ctx.globalAlpha = 1.0;
             }
 
-            // ── 11. Daytime Artisan Flourishes (Forge Anvil Sparks, Boatyard Wood Shavings, Bakery Aroma) ──
-            if (!root.isNight && !root.isRaining) {
-                // Hakon's outdoor forge anvil sparks (326, 314)
-                var sparkPulse = (t * 2.2) % 1.0;
-                if (sparkPulse < 0.45) {
-                    for (var spk = 0; spk < 4; spk++) {
-                        var ang = -2.4 + spk * 0.65 + Math.sin(t * 5 + spk) * 0.2;
-                        var sd = sparkPulse * 24;
-                        var spx = 326 + Math.cos(ang) * sd;
-                        var spy = 313 + Math.sin(ang) * sd + sparkPulse * sparkPulse * 14;
-                        ctx.fillStyle = (spk % 2 === 0) ? "#ffcf54" : "#ff7e2e";
-                        ctx.fillRect(Math.round(spx), Math.round(spy), 1, 1);
-                    }
-                }
-                // Sigurd's boatyard wood-shaving flecks (876, 176)
-                var shv = (t * 1.6) % 1.0;
-                if (shv < 0.55) {
-                    for (var wi = 0; wi < 3; wi++) {
-                        var wx_s = 876 + (wi - 1) * 5 + Math.sin(t * 4 + wi) * 3;
-                        var wy_s = 175 - shv * 8 + shv * shv * 14;
-                        ctx.fillStyle = "#e6bc78";
-                        ctx.fillRect(Math.round(wx_s), Math.round(wy_s), 2, 1);
-                    }
-                }
-            }
-
-            // ── 12. Interactive Campfire Stoke Burst Embers (136, 303) ──
-            if (root.campfireBoost > 0.02) {
-                var bh = Math.round(4 + root.campfireBoost * 6);
-                ctx.fillStyle = "rgba(255, 162, 46, " + (0.65 * root.campfireBoost).toFixed(2) + ")";
-                ctx.fillRect(134, 303 - bh, 4, bh);
-                ctx.fillStyle = "rgba(255, 236, 138, " + (0.80 * root.campfireBoost).toFixed(2) + ")";
-                ctx.fillRect(135, 303 - Math.max(2, bh - 2), 2, Math.max(2, bh - 2));
-            }
+            // ── 11. Interactive Campfire Stoke Burst Embers (136, 303; flame sprite handled in VillageScene) ──
             for (var ei = 0; ei < root.campfireEmbers.length; ei++) {
                 var emb = root.campfireEmbers[ei];
                 var ea = Math.max(0, Math.min(1, emb.life / emb.maxLife));
@@ -1495,37 +1449,80 @@ Item {
                 var col = wp % 3;
                 var lx = 1338 + col * 6 + row * 3;
                 var ly = 160 - row * 4;
-                ctx.fillStyle = "#3b2314";
-                ctx.fillRect(lx - 1, ly - 1, 7, 5);
+                // Contact shadow beneath bottom-row logs
+                if (row === 0) {
+                    ctx.fillStyle = "rgba(24, 16, 12, 0.40)";
+                    ctx.fillRect(lx - 1, ly + 4, 8, 1);
+                }
+                // Stepped dark outline
+                ctx.fillStyle = "#2c180e";
+                ctx.fillRect(lx, ly - 1, 6, 5);
+                ctx.fillRect(lx - 1, ly, 8, 3);
+                // Bark cylinder body + sunlit ridge + underside shadow
+                ctx.fillStyle = "#5c361c";
+                ctx.fillRect(lx, ly + 2, 5, 1);
                 ctx.fillStyle = "#7e4d28";
-                ctx.fillRect(lx, ly, 5, 3);
+                ctx.fillRect(lx, ly + 1, 5, 1);
+                ctx.fillStyle = "#a66c3c";
+                ctx.fillRect(lx, ly, 5, 1);
+                // Cut wood end grain & heartwood ring
                 ctx.fillStyle = "#d8b07a";
                 ctx.fillRect(lx + 4, ly, 2, 3);
+                ctx.fillStyle = "#966436";
+                ctx.fillRect(lx + 5, ly + 1, 1, 1);
             }
 
             // ── 16. Market Setup / Teardown (Stall display wares open 07:00-19:00, tarped at dusk) ──
             var stalls = [
-                { x: 174, y: 168, colA: "#d8483c", colB: "#e8b43c" }, // Produce & Honey
-                { x: 254, y: 168, colA: "#d89a48", colB: "#78a8c4" }, // Bakery & Fish
-                { x: 174, y: 254, colA: "#4c9662", colB: "#b66898" }  // Crafts & Textiles
+                { x: 174, y: 168, colA: "#d8483c", hiA: "#ff8c78", colB: "#e8b43c", hiB: "#fff09c" }, // Produce & Honey
+                { x: 254, y: 168, colA: "#d89a48", hiA: "#ffd68a", colB: "#78a8c4", hiB: "#d0ecfa" }, // Bakery & Fish
+                { x: 174, y: 254, colA: "#4c9662", hiA: "#8ee09e", colB: "#b66898", hiB: "#f0b4d8" }  // Crafts & Textiles
             ];
             for (var si = 0; si < stalls.length; si++) {
                 var st = stalls[si];
                 if (root.marketOpen) {
-                    // Open display crates with colorful wares
-                    ctx.fillStyle = "#4a2e1a";
-                    ctx.fillRect(st.x, st.y, 10, 6);
-                    ctx.fillRect(st.x + 14, st.y, 10, 6);
+                    // Grounded contact shadow under pair of crates
+                    ctx.fillStyle = "rgba(24, 16, 12, 0.36)";
+                    ctx.fillRect(st.x, st.y + 6, 10, 1);
+                    ctx.fillRect(st.x + 14, st.y + 6, 10, 1);
+                    // Dark pixel-outlined wooden crates with plank slat shading
+                    ctx.fillStyle = "#26160e";
+                    ctx.fillRect(st.x - 1, st.y - 1, 12, 7);
+                    ctx.fillRect(st.x + 13, st.y - 1, 12, 7);
+                    ctx.fillStyle = "#5a3820";
+                    ctx.fillRect(st.x, st.y, 10, 5);
+                    ctx.fillRect(st.x + 14, st.y, 10, 5);
+                    ctx.fillStyle = "#7c502e";
+                    ctx.fillRect(st.x, st.y + 4, 10, 1);
+                    ctx.fillRect(st.x + 14, st.y + 4, 10, 1);
+                    // Distinct pixel-art wares + top highlights
                     ctx.fillStyle = st.colA;
-                    ctx.fillRect(st.x + 1, st.y + 1, 8, 3);
+                    ctx.fillRect(st.x + 1, st.y + 1, 3, 2);
+                    ctx.fillRect(st.x + 5, st.y + 1, 4, 2);
+                    ctx.fillStyle = st.hiA;
+                    ctx.fillRect(st.x + 1, st.y + 1, 1, 1);
+                    ctx.fillRect(st.x + 6, st.y + 1, 2, 1);
                     ctx.fillStyle = st.colB;
-                    ctx.fillRect(st.x + 15, st.y + 1, 8, 3);
+                    ctx.fillRect(st.x + 15, st.y + 1, 3, 2);
+                    ctx.fillRect(st.x + 19, st.y + 1, 4, 2);
+                    ctx.fillStyle = st.hiB;
+                    ctx.fillRect(st.x + 15, st.y + 1, 1, 1);
+                    ctx.fillRect(st.x + 20, st.y + 1, 2, 1);
                 } else {
-                    // Packed-up canvas-tarped crates for the night
-                    ctx.fillStyle = "#3a2e26";
-                    ctx.fillRect(st.x + 1, st.y + 1, 9, 5);
-                    ctx.fillStyle = "#6e6256";
-                    ctx.fillRect(st.x + 2, st.y + 1, 7, 3);
+                    // Packed-up canvas-tarped crates with dark outline, fold highlight & rope tie
+                    ctx.fillStyle = "rgba(18, 14, 12, 0.38)";
+                    ctx.fillRect(st.x + 1, st.y + 6, 10, 1);
+                    ctx.fillStyle = "#221a14";
+                    ctx.fillRect(st.x, st.y, 11, 6);
+                    ctx.fillStyle = "#544a40";
+                    ctx.fillRect(st.x + 1, st.y + 1, 9, 4);
+                    ctx.fillStyle = "#827668";
+                    ctx.fillRect(st.x + 1, st.y + 1, 7, 2);
+                    ctx.fillStyle = "#b0a292";
+                    ctx.fillRect(st.x + 2, st.y + 1, 4, 1);
+                    // Rope cross-tie
+                    ctx.fillStyle = "#3a281c";
+                    ctx.fillRect(st.x + 5, st.y + 1, 1, 4);
                 }
             }
 

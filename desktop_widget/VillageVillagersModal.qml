@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import "../Singletons"
-import Ryoku.Ui.Singletons
 import "VillageData.js" as VillageData
 
 Item {
@@ -92,129 +90,122 @@ Item {
         }
     }
 
-    // Villagers Roster Modal Card
-    Rectangle {
+    // Villagers Ledger Modal Card (Carved Oak & Aged Parchment)
+    CraftTimberFrame {
         id: card
-        width: Math.min(parent.width - 24 * root.s, 470 * root.s)
-        height: Math.min(parent.height - 16 * root.s, 300 * root.s)
+        width: Math.min(parent.width - 24 * root.s, 480 * root.s)
+        height: Math.min(parent.height - 16 * root.s, 316 * root.s)
         anchors.centerIn: parent
-        radius: Theme.radiusWidget * root.s
-        color: "#181412"
-        border.width: Math.max(1, Math.round(1 * root.s))
-        border.color: "#845e3c"
+        uiScale: root.s
+        contentPaddingH: Math.round(22 * root.s)
+        contentPaddingV: Math.round(18 * root.s)
+        onCloseClicked: root.open = false
 
-        // Absorb clicks on the card background so they don't close the modal
+        // Absorb clicks on the ledger background so they don't close the modal
         MouseArea {
             anchors.fill: parent
         }
 
         Column {
+            id: mainCol
             anchors.fill: parent
-            anchors.margins: 10 * root.s
             spacing: 7 * root.s
 
             // 1. Header
             Item {
                 id: headerRow
                 width: parent.width
-                height: 30 * root.s
+                height: 32 * root.s
 
-                Column {
+                Row {
                     anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18 * root.s
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2 * root.s
+                    spacing: 8 * root.s
 
-                    Row {
-                        spacing: 6 * root.s
-                        Text {
-                            text: root.modalTitle
-                            color: "#fffaee"
-                            font.family: Theme.font
-                            font.pixelSize: 13 * root.s
-                            font.bold: true
-                        }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: countText.implicitWidth + 10 * root.s
-                            height: 16 * root.s
-                            radius: 8 * root.s
-                            color: "#38281a"
-                            border.width: 1
-                            border.color: "#6e4e32"
+                    CraftIcon {
+                        iconName: "villagers"
+                        width: Math.round(22 * root.s)
+                        height: Math.round(22 * root.s)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1 * root.s
+
+                        Row {
+                            spacing: 6 * root.s
                             Text {
-                                id: countText
-                                anchors.centerIn: parent
-                                text: root.filteredVillagers.length + " / " + (root.villagersList ? root.villagersList.length : 0)
-                                color: "#f6d89e"
-                                font.family: Theme.font
-                                font.pixelSize: 9 * root.s
+                                text: root.modalTitle
+                                color: CraftTheme.inkDark
+                                font.family: CraftTheme.displayFont
+                                font.pixelSize: Math.max(10, Math.round(14 * root.s))
                                 font.bold: true
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: countText.implicitWidth + 10 * root.s
+                                height: 16 * root.s
+                                radius: 8 * root.s
+                                color: "#20a62b22"
+                                border.width: 1
+                                border.color: "#77a62b22"
+                                Text {
+                                    id: countText
+                                    anchors.centerIn: parent
+                                    text: root.filteredVillagers.length + " / " + (root.villagersList ? root.villagersList.length : 0)
+                                    color: CraftTheme.waxRed
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.max(7, Math.round(9 * root.s))
+                                    font.bold: true
+                                }
                             }
                         }
-                    }
 
-                    Text {
-                        text: "Click any villager to pan the camera to them"
-                        color: "#a89078"
-                        font.family: Theme.font
-                        font.pixelSize: 9 * root.s
-                    }
-                }
-
-                // Close Button
-                Rectangle {
-                    width: 24 * root.s
-                    height: 24 * root.s
-                    radius: 12 * root.s
-                    color: closeHover.containsMouse ? "#42281a" : "#241812"
-                    border.width: 1
-                    border.color: closeHover.containsMouse ? "#c2935e" : "#845e3c"
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "✕"
-                        color: "#f6e2b6"
-                        font.pixelSize: 11 * root.s
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: closeHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.open = false
+                        Text {
+                            text: "Click any villager to pan the camera to them"
+                            color: CraftTheme.inkMuted
+                            font.family: CraftTheme.bodyFont
+                            font.pixelSize: Math.max(7, Math.round(9 * root.s))
+                        }
                     }
                 }
             }
 
-            // Divider
+            // Hand-inked divider
             Rectangle {
+                id: headerDivider
                 width: parent.width
                 height: 1
-                color: "#3a281c"
+                color: CraftTheme.inkRule
             }
 
-            // 2. Search Filter Bar
-            Rectangle {
+            // 2. Search Filter Bar (Inset Parchment Card)
+            CraftParchmentCard {
                 id: searchBox
                 width: parent.width
-                height: 24 * root.s
-                radius: 6 * root.s
-                color: "#120e0c"
-                border.width: 1
-                border.color: searchInput.activeFocus ? "#c2935e" : "#3a281c"
+                height: Math.round(26 * root.s)
 
-                Text {
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Math.round(4 * root.s)
+                    color: "transparent"
+                    border.width: searchInput.activeFocus ? Math.max(1, Math.round(1.5 * root.s)) : 1
+                    border.color: searchInput.activeFocus ? CraftTheme.inkMuted : CraftTheme.inkRule
+                }
+
+                CraftIcon {
                     id: searchIcon
+                    iconName: "spyglass"
                     anchors.left: parent.left
                     anchors.leftMargin: 8 * root.s
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "⌕"
-                    color: "#a89078"
-                    font.pixelSize: 11 * root.s
+                    width: Math.round(13 * root.s)
+                    height: Math.round(13 * root.s)
+                    opacity: 0.85
                 }
 
                 TextInput {
@@ -224,10 +215,11 @@ Item {
                     anchors.right: clearBtn.visible ? clearBtn.left : parent.right
                     anchors.rightMargin: 6 * root.s
                     anchors.verticalCenter: parent.verticalCenter
-                    color: "#fffaee"
-                    selectionColor: "#6e4e32"
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
+                    color: CraftTheme.inkDark
+                    selectionColor: "#55a8824c"
+                    selectedTextColor: CraftTheme.inkDark
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: Math.max(8, Math.round(10 * root.s))
                     clip: true
                     text: root.searchQuery
                     onTextChanged: root.searchQuery = text
@@ -237,9 +229,9 @@ Item {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         text: "Filter by name or role..."
-                        color: "#6b5a4b"
-                        font.family: Theme.font
-                        font.pixelSize: 10 * root.s
+                        color: CraftTheme.inkFaint
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: Math.max(8, Math.round(10 * root.s))
                         visible: searchInput.text.length === 0
                     }
                 }
@@ -253,13 +245,15 @@ Item {
                     width: 16 * root.s
                     height: 16 * root.s
                     radius: 8 * root.s
-                    color: clearHover.containsMouse ? "#3a281c" : "transparent"
+                    color: clearHover.containsMouse ? CraftTheme.parchmentRowHover : "transparent"
 
                     Text {
                         anchors.centerIn: parent
-                        text: "✕"
-                        color: "#cbb49c"
-                        font.pixelSize: 8 * root.s
+                        text: "×"
+                        color: CraftTheme.inkMuted
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: Math.max(9, Math.round(12 * root.s))
+                        font.bold: true
                     }
 
                     MouseArea {
@@ -278,22 +272,22 @@ Item {
             // 3. Villagers List
             Item {
                 width: parent.width
-                height: Math.max(40 * root.s, card.height - (20 + 30 + 1 + 24 + 21) * root.s)
+                height: Math.max(40 * root.s, mainCol.height - (headerRow.height + headerDivider.height + searchBox.height + mainCol.spacing * 3))
 
                 Text {
                     anchors.centerIn: parent
                     visible: root.filteredVillagers.length === 0
                     text: "No villagers match \"" + root.searchQuery + "\""
-                    color: "#a89078"
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
+                    color: CraftTheme.inkMuted
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: Math.max(8, Math.round(10 * root.s))
                 }
 
                 ListView {
                     id: listView
                     anchors.fill: parent
                     clip: true
-                    spacing: 5 * root.s
+                    spacing: 0
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.filteredVillagers
                     ScrollBar.vertical: ScrollBar {
@@ -301,22 +295,49 @@ Item {
                         width: 4 * root.s
                     }
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         required property var modelData
+                        required property int index
                         width: listView.width - 6 * root.s
-                        height: 40 * root.s
-                        radius: 6 * root.s
-                        color: rowHover.containsMouse ? "#2a1c14" : "#1f1814"
-                        border.width: 1
-                        border.color: rowHover.containsMouse ? "#c2935e" : "#3a281c"
+                        height: 42 * root.s
 
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
+                        // Translucent sepia row tint + bottom hand-inked divider
+                        Rectangle {
+                            anchors.fill: parent
+                            color: rowHover.containsMouse
+                                ? CraftTheme.parchmentRowHover
+                                : (index % 2 === 1 ? CraftTheme.parchmentRowBg : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 1
+                            color: CraftTheme.inkRule
+                            opacity: 0.75
+                        }
+
+                        MouseArea {
+                            id: rowHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.open = false;
+                                root.villagerSelected(modelData.id);
+                            }
+                        }
 
                         Item {
                             anchors.fill: parent
-                            anchors.margins: 5 * root.s
+                            anchors.leftMargin: 4 * root.s
+                            anchors.rightMargin: 4 * root.s
+                            anchors.topMargin: 5 * root.s
+                            anchors.bottomMargin: 5 * root.s
 
-                            // Villager Sprite Avatar
+                            // Villager Sprite Avatar (Warm Vellum Portrait Frame)
                             Rectangle {
                                 id: avatarFrame
                                 anchors.left: parent.left
@@ -324,9 +345,9 @@ Item {
                                 width: 30 * root.s
                                 height: 30 * root.s
                                 radius: 15 * root.s
-                                color: "#281d16"
+                                color: "#efe2c6"
                                 border.width: 1
-                                border.color: "#7e5a3a"
+                                border.color: CraftTheme.inkRule
                                 clip: true
 
                                 Item {
@@ -350,37 +371,28 @@ Item {
                                 }
                             }
 
-                            // Locate Badge (Right)
-                            Rectangle {
-                                id: locatePill
+                            // Locate Button (Right)
+                            CraftActionButton {
+                                id: findBtn
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: locateText.implicitWidth + 12 * root.s
-                                height: 22 * root.s
-                                radius: 4 * root.s
-                                color: rowHover.containsMouse ? "#523822" : "#2e2016"
-                                border.width: 1
-                                border.color: rowHover.containsMouse ? "#c2935e" : "#5a402a"
-
-                                Text {
-                                    id: locateText
-                                    anchors.centerIn: parent
-                                    text: "Find ⌖"
-                                    color: rowHover.containsMouse ? "#fff2df" : "#d8be9e"
-                                    font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
-                                    font.bold: true
+                                text: "Find"
+                                uiScale: root.s * 0.85
+                                minWidth: Math.round(52 * root.s)
+                                onClicked: {
+                                    root.open = false;
+                                    root.villagerSelected(modelData.id);
                                 }
                             }
 
-                            // Name, Role Pill, and Live Status (Middle)
+                            // Name, Role Stamp, and Live Status (Middle)
                             Column {
                                 anchors.left: avatarFrame.right
                                 anchors.leftMargin: 8 * root.s
-                                anchors.right: locatePill.left
+                                anchors.right: findBtn.left
                                 anchors.rightMargin: 8 * root.s
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2 * root.s
+                                spacing: 1 * root.s
 
                                 Row {
                                     spacing: 6 * root.s
@@ -388,9 +400,9 @@ Item {
 
                                     Text {
                                         text: modelData.name || ""
-                                        color: "#fffaee"
-                                        font.family: Theme.font
-                                        font.pixelSize: 11 * root.s
+                                        color: CraftTheme.inkDark
+                                        font.family: CraftTheme.serifFont
+                                        font.pixelSize: Math.max(9, Math.round(11 * root.s))
                                         font.bold: true
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
@@ -400,18 +412,18 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: roleLbl.implicitWidth + 8 * root.s
                                         height: 14 * root.s
-                                        radius: 7 * root.s
-                                        color: "#38281a"
+                                        radius: 3 * root.s
+                                        color: "#1ea8824c"
                                         border.width: 1
-                                        border.color: "#6e4e32"
+                                        border.color: CraftTheme.inkRule
 
                                         Text {
                                             id: roleLbl
                                             anchors.centerIn: parent
                                             text: modelData.role || ""
-                                            color: "#f6d89e"
-                                            font.family: Theme.font
-                                            font.pixelSize: 8 * root.s
+                                            color: CraftTheme.inkBody
+                                            font.family: CraftTheme.bodyFont
+                                            font.pixelSize: Math.max(7, Math.round(8 * root.s))
                                             font.bold: true
                                         }
                                     }
@@ -420,22 +432,11 @@ Item {
                                 Text {
                                     width: parent.width
                                     text: root.liveStatusLine(modelData.id, root.statusTick)
-                                    color: "#a89078"
-                                    font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    color: CraftTheme.inkMuted
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.max(7, Math.round(9 * root.s))
                                     elide: Text.ElideRight
                                 }
-                            }
-                        }
-
-                        MouseArea {
-                            id: rowHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.open = false;
-                                root.villagerSelected(modelData.id);
                             }
                         }
                     }

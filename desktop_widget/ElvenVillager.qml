@@ -12,6 +12,8 @@ BaseVillager {
     readonly property bool isChild: !!(villagerData && villagerData.isChild)
     readonly property bool worksLate: !!(villagerData && villagerData.worksLate)
     readonly property bool isLanternWatch: !!(villagerData && villagerData.isLanternKeeper && (currentHour >= 18 || currentHour < 6))
+    readonly property bool isStarlightReverie: !!(villagerData && (villagerData.id === "silmariel" || villagerData.id === "lindirion") && (currentHour >= 23 || currentHour < 2))
+    readonly property bool isEarlyRiser: !!(villagerData && villagerData.id === "idril")
     readonly property bool isMycelin: !!(villagerData && villagerData.gender === "mycelin")
     readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
 
@@ -33,7 +35,12 @@ BaseVillager {
         ? (currentHour >= (villagerData.sleepStartHour || 3) && currentHour < (villagerData.sleepEndHour || 9))
         : (isChild
             ? (currentHour > 20 || (currentHour === 20 && currentMinute >= 30) || currentHour < 7 || (currentHour === 7 && currentMinute < 30))
-            : (isLanternWatch ? false : (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30)))))
+            : ((isLanternWatch || isStarlightReverie) ? false
+                : (isEarlyRiser
+                    ? (currentHour >= 23 || currentHour < 4)
+                    : ((villagerData && (villagerData.id === "silmariel" || villagerData.id === "lindirion"))
+                        ? (currentHour >= 2 && (currentHour < 6 || (currentHour === 6 && currentMinute < 30)))
+                        : (currentHour >= 23 || currentHour < 6 || (currentHour === 6 && currentMinute < 30)))))))
 
     moveSpeed: (isLanternWatch ? 34 : (isChild ? 54 : 44)) * (isRaining && !isSleeping ? 1.28 : 1.0)
     property int lanternWatchIdx: 0
@@ -55,13 +62,14 @@ BaseVillager {
         if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed) return false;
         var vid = villagerData.id;
         if (vid === "lindirion") {
-            return (currentHour >= 7 && currentHour < 23 && (
+            return (((currentHour >= 7 && currentHour < 23) || isStarlightReverie) && (
                 (currentX >= 1126 && currentX <= 1196 && currentY >= 526 && currentY <= 582) ||
                 (currentX >= 910 && currentX <= 964 && currentY >= 326 && currentY <= 372) ||
                 (currentX >= 814 && currentX <= 876 && currentY >= 476 && currentY <= 534)));
         }
         if (vid === "vanya") return (currentHour >= 17 || currentHour < 6);
-        if (currentHour < 7 || currentHour >= 20 || currentHour === 12) return false;
+        var isEarlyBaking = (isEarlyRiser && currentHour >= 4 && currentHour < 7);
+        if (!isEarlyBaking && (currentHour < 7 || currentHour >= 20 || currentHour === 12)) return false;
         var zones = {
             caelumir: [312, 360, 546, 604], taurielis: [312, 360, 546, 604],
             thalorien: [376, 530, 390, 468], elanor: [150, 224, 192, 260],
@@ -117,6 +125,22 @@ BaseVillager {
                     root.targetFacingDir = (ls.dir !== undefined) ? ls.dir : 0;
                     root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, ls));
                 }
+                return;
+            }
+            if (root.isStarlightReverie) {
+                var reverieSpots = [
+                    { x: 1095, y: 214, dir: 3 },
+                    { x: 1160, y: 556, dir: 0 }
+                ];
+                if (root.isAtAnySpot(reverieSpots, 24)) {
+                    if (Math.random() < 0.35) root.showEmote("note", 2000);
+                    if (Math.random() < 0.72) return;
+                }
+                var rs = (data.id === "silmariel")
+                    ? reverieSpots[Math.random() < 0.65 ? 0 : 1]
+                    : reverieSpots[Math.random() < 0.65 ? 1 : 0];
+                root.targetFacingDir = rs.dir;
+                root.navigateTo(ElvenData.getPath({ x: root.currentX, y: root.currentY }, rs));
                 return;
             }
             if (root.isSleeping) {

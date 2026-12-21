@@ -18,9 +18,9 @@ var VILLAGERS = [
             { x: 736, y: 168, dir: 3 }, { x: 1174, y: 774, dir: 2 }
         ],
         thoughts: [
-            "Mwahahaha! Today we shall steal... the neighbor's Wi-Fi password!",
-            "Practicing my dramatic cape swirl in front of the Evil Laugh Mirror!",
-            "All twenty-five chambers operating at peak mischievous efficiency!"
+            "Mwahahaha. Today we claim the neighbor's Wi-Fi password.",
+            "Checking my cape swirl in the training mirror.",
+            "All twenty-five chambers running on schedule."
         ]
     },
     {
@@ -33,8 +33,8 @@ var VILLAGERS = [
             { x: 554, y: 294, dir: 1 }, { x: 760, y: 404, dir: 3 }
         ],
         thoughts: [
-            "Zero days without a lair incident... again! We've literally never reached 001!",
-            "Filing Form 666-B: 'Dental Coverage for Carnivorous Plant Bites'."
+            "Zero days without an incident again. We've never made it to 001.",
+            "Filing Form 666-B: dental coverage for plant bites."
         ]
     },
     {
@@ -47,8 +47,8 @@ var VILLAGERS = [
             { x: 1030, y: 110, dir: 1 }, { x: 968, y: 504, dir: 3 }
         ],
         thoughts: [
-            "Updating the Lair Handbook: 'Please stop feeding slimes espresso beans.'",
-            "Drafting strongly worded villainous manifestos on parchment."
+            "Updating the handbook: stop feeding the slimes roasted beans.",
+            "Drafting another stern memo on fresh parchment."
         ]
     },
     {
@@ -62,8 +62,8 @@ var VILLAGERS = [
             { x: 1304, y: 146, dir: 3 }, { x: 128, y: 118, dir: 3 }
         ],
         thoughts: [
-            "Special delivery! Urgent ominous memos racing through all 25 rooms!",
-            "Delivering Sir Cedric's fresh Earl Grey tea tray to Holding Cell #1!"
+            "Urgent memos running across all twenty-five chambers.",
+            "Bringing Sir Cedric's Earl Grey tray to Cell #1."
         ]
     },
     {
@@ -77,8 +77,8 @@ var VILLAGERS = [
             { x: 168, y: 254, dir: 0 }, { x: 376, y: 304, dir: 3 }
         ],
         thoughts: [
-            "Look at those sculpted soil mounds and stepping stones in the plantation!",
-            "Note to self: stop wearing salad-green cloaks near Chompers."
+            "The new soil beds are holding moisture well this week.",
+            "Note to self: stop wearing green cloaks near Chompers."
         ]
     },
     {
@@ -92,8 +92,8 @@ var VILLAGERS = [
             { x: 128, y: 424, dir: 3 }, { x: 352, y: 276, dir: 0 }
         ],
         thoughts: [
-            "Tossing cave-beetles into the plantation—watch your fingers!",
-            "Fetching fresh seed sacks from the Botany Tool Shed next door!"
+            "Feeding cave-beetles to the back row. Mind your sleeves.",
+            "Fetching seed sacks from the tool shed next door."
         ]
     },
     {
@@ -107,8 +107,8 @@ var VILLAGERS = [
             { x: 184, y: 536, dir: 1 }, { x: 304, y: 134, dir: 3 }
         ],
         thoughts: [
-            "Hauling rich mushroom cellar compost straight up into the plantation!",
-            "If the mulch glows faintly green, that means it's organic."
+            "Hauling mushroom compost up from the cellar.",
+            "If the mulch glows green, it's organic."
         ]
     },
     {
@@ -122,8 +122,8 @@ var VILLAGERS = [
             { x: 1268, y: 548, dir: 3 }, { x: 1168, y: 486, dir: 2 }
         ],
         thoughts: [
-            "Easy there, Big Jiggle! Keep all fourteen slimes near the feeding troughs!",
-            "Herding slimes is easy once you accept getting a little sticky."
+            "Easy, Big Jiggle. Keep the herd near the troughs.",
+            "Herding slimes is fine once you accept being sticky."
         ]
     },
     {
@@ -137,8 +137,8 @@ var VILLAGERS = [
             { x: 1316, y: 548, dir: 3 }, { x: 1172, y: 544, dir: 2 }
         ],
         thoughts: [
-            "Bloop! Refilling the wooden slime troughs with glowing moss pellets!",
-            "Cyan slimes bounce twice as high after snacks!"
+            "Refilling the troughs with moss pellets.",
+            "Cyan slimes bounce twice as high after snacks."
         ]
     },
     {
@@ -147,13 +147,18 @@ var VILLAGERS = [
         actionSprite: Config.assetUrl("vile_action_crump.png"),
         home: { x: 112, y: 748 }, bed: { x: 180, y: 812 },
         hall: { x: 562, y: 772, dir: 3 },
+        sleepEndHour: 4,
         workSpots: [
             { x: 524, y: 444, dir: 3 }, { x: 484, y: 496, dir: 2 },
             { x: 556, y: 496, dir: 1 }, { x: 570, y: 756, dir: 0 }
         ],
         thoughts: [
-            "Baking warm garlic scones and mushroom pies right above the Canteen!",
-            "Nobody steals Widgetwick's cinnamon pie recipe faster than us!"
+            "Garlic scones and mushroom pies coming down to the canteen.",
+            "Still trying to crack Widgetwick's crust recipe."
+        ],
+        nightThoughts: [
+            "Pre-dawn scones won't bake themselves.",
+            "The brick oven's already warm before sunrise."
         ]
     },
     {
@@ -166,8 +171,8 @@ var VILLAGERS = [
             { x: 332, y: 108, dir: 1 }, { x: 398, y: 276, dir: 3 }
         ],
         thoughts: [
-            "Bottling glow-cap tinctures in the Apothecary between Lab & Archives!",
-            "One drop of frog-mint, two drops of ominous sparkle!"
+            "Bottling glow-cap tinctures for the dispensary shelves.",
+            "One drop of frog-mint, two drops of cave soot."
         ]
     },
 
@@ -182,8 +187,8 @@ var VILLAGERS = [
             { x: 1216, y: 478, dir: 0 }, { x: 1284, y: 526, dir: 2 }
         ],
         thoughts: [
-            "Counting fourteen bouncy slimes... wait, stop hopping so I can count!",
-            "Grape slimes love napping in the mossy corner nests."
+            "Trying to count fourteen slimes while they keep hopping.",
+            "The purple ones always nap in the mossy corners."
         ]
     },
     {
@@ -191,13 +196,19 @@ var VILLAGERS = [
         sprite: Config.assetUrl("vile_zapp.png"),
         home: { x: 320, y: 748 }, bed: { x: 290, y: 734 },
         hall: { x: 612, y: 772, dir: 3 },
+        isInsomniac: true,
+        stargazeSpot: { x: 674, y: 298 },
         workSpots: [
             { x: 128, y: 118, dir: 3 }, { x: 160, y: 118, dir: 3 },
             { x: 96, y: 116, dir: 1 }, { x: 304, y: 134, dir: 3 }
         ],
         thoughts: [
-            "IT'S ALIVE!! ...Well, technically it's mildly fizzy, which is a start!",
-            "Cranking the arcane Tesla coil up to 1.21 gigasparks!"
+            "It's alive. Well, it's fizzy, which is close enough.",
+            "Pushing the Tesla coil another notch higher."
+        ],
+        nightThoughts: [
+            "Couldn't sleep. Had a thought about the mutagen vat.",
+            "Checking whether the gong hums at 2 AM."
         ]
     },
     {
@@ -210,8 +221,8 @@ var VILLAGERS = [
             { x: 274, y: 108, dir: 2 }, { x: 128, y: 112, dir: 3 }
         ],
         thoughts: [
-            "Checking the glass specimen vats—the cyan eyeball just winked at me!",
-            "Never mix slime jelly with lightning unless you want disco foam."
+            "The cyan eyeball in vat three just blinked at me.",
+            "Never mix slime jelly with lightning unless you want foam."
         ]
     },
     {
@@ -219,13 +230,19 @@ var VILLAGERS = [
         sprite: Config.assetUrl("vile_malakor.png"),
         home: { x: 320, y: 748 }, bed: { x: 418, y: 734 },
         hall: { x: 496, y: 800, dir: 0 },
+        sleepStartHour: 2,
+        sleepEndHour: 8,
         workSpots: [
             { x: 736, y: 72, dir: 0 }, { x: 682, y: 120, dir: 2 },
             { x: 736, y: 168, dir: 3 }, { x: 484, y: 92, dir: 3 }
         ],
         thoughts: [
-            "Look how bright our inlaid summoning pentagram glows now!",
-            "Preparing the Grand Summoning Ritual—please no rubber chickens!"
+            "The summoning circle is holding a clean charge tonight.",
+            "Setting up the ritual. Hoping for something with teeth this time."
+        ],
+        nightThoughts: [
+            "The veil between realms thins after midnight.",
+            "Summoning runes glow truest in the dark."
         ]
     },
     {
@@ -238,8 +255,8 @@ var VILLAGERS = [
             { x: 736, y: 168, dir: 3 }, { x: 690, y: 156, dir: 2 }
         ],
         thoughts: [
-            "Ooga-Booga-Latte! ...Wait, did I just summon another Fire-Imp barista?",
-            "Lighting all six wax ritual candles around the Sanctum circle!"
+            "Mispronounced the last syllable again. Smells like burnt toast.",
+            "Lighting all six wax candles around the circle."
         ]
     },
     {
@@ -253,8 +270,8 @@ var VILLAGERS = [
             { x: 682, y: 120, dir: 2 }, { x: 524, y: 540, dir: 3 }
         ],
         thoughts: [
-            "Simmering spicy cave-mushroom stew right above the Minion Canteen!",
-            "Freshly roasted brimstone biscuits coming right down!"
+            "Simmering cave-mushroom stew above the canteen.",
+            "Fresh brimstone biscuits coming out of the oven."
         ]
     },
     {
@@ -267,8 +284,8 @@ var VILLAGERS = [
             { x: 532, y: 92, dir: 3 }, { x: 484, y: 140, dir: 3 }
         ],
         thoughts: [
-            "SHHH!! Even evil laughter must stay below 40 decibels in the Archives!",
-            "Shelf B is biting people again—I'll go fetch the oven mitts."
+            "Keep it down. Even plotting stays under forty decibels here.",
+            "Shelf B is biting again. Fetching the oven mitts."
         ]
     },
     {
@@ -282,8 +299,8 @@ var VILLAGERS = [
             { x: 452, y: 92, dir: 0 }, { x: 532, y: 140, dir: 1 }
         ],
         thoughts: [
-            "Get back here, you overdue grimoire! Stop flapping above the shelves!",
-            "Cataloging 400 volumes of 'Mildly Inconvenient Hexes'."
+            "Back on the shelf, you overdue grimoire.",
+            "Shelving four hundred volumes of petty hexes."
         ]
     },
     {
@@ -296,8 +313,8 @@ var VILLAGERS = [
             { x: 1030, y: 110, dir: 1 }, { x: 1156, y: 118, dir: 3 }
         ],
         thoughts: [
-            "Phase 1: Tunnel under Widgetwick's bakery. Phase 2: Acquire ALL cinnamon pies!",
-            "Inspecting the Guardhouse checkpoint right outside the Holding Cells!"
+            "Phase one: tunnel under Widgetwick's bakery. Phase two: acquire the tarts.",
+            "Checking the guard post outside the holding cells."
         ]
     },
     {
@@ -310,8 +327,8 @@ var VILLAGERS = [
             { x: 382, y: 502, dir: 1 }, { x: 570, y: 742, dir: 3 }
         ],
         thoughts: [
-            "Tapping a fresh oak keg of non-explosive Brimstone Root Beer!",
-            "Rolling barrels straight from the Brewery Cellar to the Canteen!"
+            "Tapping a fresh keg of brimstone root beer.",
+            "Rolling barrels from the cellar down to the canteen."
         ]
     },
     {
@@ -324,8 +341,8 @@ var VILLAGERS = [
             { x: 1004, y: 506, dir: 2 }, { x: 1296, y: 274, dir: 2 }
         ],
         thoughts: [
-            "Dusting the cursed trophies and golden goblets in the Relic Gallery!",
-            "This haunted goblet only makes water taste slightly like pickles!"
+            "Dusting the cursed trophies in the gallery.",
+            "This goblet only makes water taste faintly of pickles."
         ]
     },
 
@@ -341,8 +358,8 @@ var VILLAGERS = [
             { x: 1134, y: 260, dir: 0 }, { x: 1004, y: 286, dir: 1 }
         ],
         thoughts: [
-            "Nothing gets past our Trap Workshop into the Treasury Vault!",
-            "Polishing the floor spikes until they gleam... wait, don't step there!"
+            "Nothing gets past the workshop into the vault.",
+            "Polishing the floor spikes. Mind your step."
         ]
     },
     {
@@ -356,8 +373,8 @@ var VILLAGERS = [
             { x: 1130, y: 336, dir: 3 }, { x: 992, y: 316, dir: 3 }
         ],
         thoughts: [
-            "Greasing the suspicious trapdoor hinges with fresh lime-slime jelly!",
-            "BOING! That spring coil just launched my wrench into the ceiling!"
+            "Greasing the trapdoor hinges with lime-slime jelly.",
+            "That spring coil just launched my wrench into the ceiling."
         ]
     },
     {
@@ -371,8 +388,8 @@ var VILLAGERS = [
             { x: 992, y: 316, dir: 3 }, { x: 1134, y: 260, dir: 0 }
         ],
         thoughts: [
-            "CLANG! Forging spiky pauldrons and extra-dramatic cape clasps!",
-            "Supplying steel springs straight to the Trap Workshop next door!"
+            "Forging pauldrons and heavy cape clasps today.",
+            "Bringing fresh steel springs over to the trap bay."
         ]
     },
     {
@@ -385,8 +402,8 @@ var VILLAGERS = [
             { x: 1432, y: 274, dir: 1 }, { x: 968, y: 504, dir: 3 }
         ],
         thoughts: [
-            "Safe behind the Trap Workshop! 4,912 shiny gold coins and one suspicious button.",
-            "Polishing every single gold piece until my eyes glow brighter!"
+            "Four thousand nine hundred twelve gold coins and one suspicious button.",
+            "Polishing the vault stack before Malkor counts it again."
         ]
     },
     {
@@ -399,8 +416,8 @@ var VILLAGERS = [
             { x: 1432, y: 146, dir: 3 }, { x: 1156, y: 118, dir: 3 }
         ],
         thoughts: [
-            "Cell #1 check: Sir Cedric says the Earl Grey is top-notch today!",
-            "Cell #2 check: Timeout Slime is behaving nicely on its woven mat."
+            "Cell #1 check: Sir Cedric says the Earl Grey is good today.",
+            "Cell #2 check: the timeout slime is behaving on its mat."
         ]
     },
     {
@@ -409,13 +426,21 @@ var VILLAGERS = [
         actionSprite: Config.assetUrl("vile_action_vexia.png"),
         home: { x: 1328, y: 748 }, bed: { x: 1280, y: 812 },
         hall: { x: 656, y: 772, dir: 3 },
+        nightOwlBuddy: true,
+        sleepStartHour: 3,
+        sleepEndHour: 9,
         workSpots: [
             { x: 760, y: 404, dir: 3 }, { x: 700, y: 336, dir: 2 },
             { x: 820, y: 336, dir: 1 }, { x: 524, y: 540, dir: 3 }
         ],
         thoughts: [
-            "Stirring the hammered cast-iron Grand Doom Cauldron over hot coals!",
-            "If the bubbles turn neon chartreuse, step back three paces!"
+            "Stirring the cauldron over low coals.",
+            "If the bubbles turn bright green, step back three paces."
+        ],
+        nightThoughts: [
+            "Midnight is the only hour the cauldron holds an even simmer.",
+            "Still up at this hour? Malkor would approve.",
+            "A pinch of nightshade and a quiet lair."
         ]
     },
     {
@@ -428,8 +453,8 @@ var VILLAGERS = [
             { x: 952, y: 770, dir: 2 }, { x: 920, y: 748, dir: 3 }
         ],
         thoughts: [
-            "Dipping fresh midnight-crimson capes in oak Dye Vat #1—maximum billow!",
-            "Already patched three plant-bite holes in Bramble's cloak this week!"
+            "Dipping crimson capes in Dye Vat #1.",
+            "Patched three plant-bite holes in Bramble's cloak this week."
         ]
     },
     {
@@ -442,8 +467,8 @@ var VILLAGERS = [
             { x: 706, y: 412, dir: 0 }, { x: 816, y: 412, dir: 0 }
         ],
         thoughts: [
-            "Keeping every iron brazier, wall torch and ritual candle blazing bright!",
-            "A well-lit underground fortress is a safe underground fortress!"
+            "Keeping every brazier, torch, and candle lit.",
+            "A well-lit fortress means fewer bruised shins."
         ]
     },
     {
@@ -457,8 +482,8 @@ var VILLAGERS = [
             { x: 1132, y: 804, dir: 3 }, { x: 1156, y: 142, dir: 3 }
         ],
         thoughts: [
-            "Practice your menacing eyebrow raise in the baroque Evil Laugh Mirror!",
-            "Take that, Sir Straw-Man! Watch the straw fly!"
+            "Keep your chin down and your brow low in the mirror.",
+            "Another round on Sir Straw-Man."
         ]
     },
     {
@@ -473,8 +498,8 @@ var VILLAGERS = [
             { x: 760, y: 274, dir: 3 }
         ],
         thoughts: [
-            "All quiet across all twenty-five chambers... dramatically quiet.",
-            "Patrolling the crimson-carpeted Grand Avenue from Gatehouse to Sanctum!"
+            "All quiet across the chambers tonight.",
+            "Walking the Grand Avenue from Gatehouse to Sanctum."
         ]
     },
 
@@ -492,8 +517,8 @@ var VILLAGERS = [
             { x: 968, y: 444, dir: 0 }, { x: 484, y: 140, dir: 3 }
         ],
         thoughts: [
-            "Clack-clack! Sorting left femurs from right femurs in the Ossuary!",
-            "Best part of being a skeleton intern? Zero dental bills!"
+            "Sorting left femurs from right femurs in the Ossuary.",
+            "Best part of interning as a skeleton: zero dental bills."
         ]
     },
     {
@@ -508,8 +533,8 @@ var VILLAGERS = [
             { x: 1156, y: 118, dir: 3 }, { x: 752, y: 512, dir: 0 }
         ],
         thoughts: [
-            "Halt! Who goes there? ...Oh, hi Malkor! Sorry, my helmet slipped over my eye sockets.",
-            "Guarding the Ossuary and keeping an eye on the stolen pie in Cell #3!"
+            "Halt, who goes... oh, hi Malkor. Helmet slipped over my sockets.",
+            "Watching the Ossuary and keeping an eye on Cell #3."
         ]
     },
     {
@@ -525,8 +550,8 @@ var VILLAGERS = [
             { x: 570, y: 742, dir: 0 }, { x: 968, y: 504, dir: 3 }
         ],
         thoughts: [
-            "Scrubbing soapy soup bowls in the Kitchen scullery sink—my knuckles are sparkling!",
-            "Wait, did a finger bone fall into the dishwater again? Found it!"
+            "Scrubbing soup bowls at the scullery sink.",
+            "Dropped a finger bone in the dishwater again. Found it."
         ]
     }
 ];
@@ -595,53 +620,53 @@ var LAMPLIGHT_ROUTE = [
 var DELIVERY_ERRANDS = [
     {
         fromId: "pips", toId: "latch", cargo: 1,
-        giveText: "☕ Fresh Earl Grey & scones for Sir Cedric in Cell #1, Latch!",
-        recvText: "Lovely! He'll be delighted—very polite prisoner, that one."
+        giveText: "Earl Grey and scones for Cell #1, Latch.",
+        recvText: "Set them on the tray. He'll be pleased."
     },
     {
         fromId: "nettle", toId: "zapp", cargo: 2,
-        giveText: "🌿 Fresh mushroom compost & nectar for the Tesla mutagens, Zapp!",
-        recvText: "EXCELLENT! This will make the specimen vat glow twice as bright!"
+        giveText: "Brought up that mushroom compost you asked for.",
+        recvText: "Good timing. Should brighten the specimen vat nicely."
     },
     {
         fromId: "wisp", toId: "vexia", cargo: 2,
-        giveText: "🧪 Glow-cap essence straight from the Apothecary for the Grand Cauldron!",
-        recvText: "Splendid! Just the spark our Damp Socks elixir needed!"
+        giveText: "Glow-cap essence from the shelves for the cauldron.",
+        recvText: "Just what the brew was missing. Leave it by the ladle."
     },
     {
         fromId: "squelch", toId: "sprocket", cargo: 4,
-        giveText: "🟢 Prime bouncy slime jelly to grease the Trap Workshop springs!",
-        recvText: "BOING! Now the spike pad resets 30% faster!"
+        giveText: "Bucket of slime jelly for the trap springs.",
+        recvText: "Should keep the spike pad from sticking."
     },
     {
         fromId: "crump", toId: "gribble", cargo: 1,
-        giveText: "🥧 Warm mushroom scones straight from the Kitchen Bakery to HR!",
-        recvText: "Bless you, Crump! Paperwork is much easier with warm scones!"
+        giveText: "Warm scones from the oven, Gribble.",
+        recvText: "Appreciate it. Makes the incident ledger go down easier."
     },
     {
         fromId: "grit", toId: "cinder", cargo: 4,
-        giveText: "🍺 Fresh Brimstone Root Beer from the Brewery Cellar for the Canteen!",
-        recvText: "Roll it right in! The minions are going to cheer!"
+        giveText: "New keg of root beer from the cellar.",
+        recvText: "Roll it by the counter. Crew's thirsty."
     },
     {
         fromId: "bellow", toId: "clank", cargo: 3,
-        giveText: "⚒️ Freshly forged steel springs from the Smithy for the Trap Bay!",
-        recvText: "Top-notch tempering, Bellow! Ready for testing!"
+        giveText: "Tempered steel springs off the anvil.",
+        recvText: "Clean work, Bellow. I'll swap them in now."
     },
     {
         fromId: "stitch", toId: "malkor", cargo: 5,
-        giveText: "🧵 Freshly dyed midnight-crimson cloak straight from the Tailor Studio!",
-        recvText: "Magnificent billow! Now I look 40% more menacing!"
+        giveText: "Your crimson cloak is out of the dye vat and dry.",
+        recvText: "Good weight on the hem. Hang it by the stairs."
     },
     {
         fromId: "inkwell", toId: "malakor", cargo: 5,
-        giveText: "📖 Caught the runaway Ritual Grimoire for the next summoning!",
-        recvText: "Splendid! Maybe this time we won't summon a rubber chicken."
+        giveText: "Caught the ritual grimoire before it reached the flue.",
+        recvText: "Put it on the lectern. Hoping for fewer fowl tonight."
     },
     {
         fromId: "quill", toId: "vorn", cargo: 5,
-        giveText: "📋 Updated Widgetwick bakery reconnaissance pins for the War Room!",
-        recvText: "Aha! Step 1 of our cinnamon-pie strategy begins at dusk!"
+        giveText: "Updated bakery scout pins for the map table.",
+        recvText: "Good. We'll look it over before dusk."
     }
 ];
 
@@ -662,52 +687,52 @@ var LANDMARKS = [
     {
         x: 648, y: 254, w: 52, h: 50, isBell: true,
         title: "Doomsday Gong", role: "Stronghold Signal",
-        text: "🔔 BONG! All 32 minions echo 'MWAHAHAHA!' down every stone corridor!"
+        text: "Heavy bronze gong for summoning the whole lair."
     },
     {
         x: 954, y: 92, w: 48, h: 32,
         title: "Evil Strategy Map", role: "War Room Table",
-        text: "🗺️ Red pins mark every bakery in Widgetwick. Top objective: 'Acquire Cinnamon Pies.'"
+        text: "Red pins mark every bakery across Widgetwick."
     },
     {
         x: 1320, y: 274, w: 88, h: 52,
         title: "Lair Treasury Hoard", role: "Dead-End Vault",
-        text: "💰 Guarded behind the Trap Workshop: 4,912 gold coins and a 'World's Okayest Overlord' mug."
+        text: "4,912 gold coins and a chipped overlord mug."
     },
     {
         x: 1194, y: 740, w: 28, h: 58,
         title: "Evil Laugh Practice Mirror", role: "Training Dojo",
-        text: "🪞 Ornate baroque mirror! Sign reads: 'Chin up, hood low, eyes glowing—now MWAHAHA!'"
+        text: "Tall mirror for rehearsing glares and posture."
     },
     {
         x: 930, y: 232, w: 48, h: 36,
         title: "Dungeon Smithy Forge", role: "Smithy & Anvil",
-        text: "⚒️ Glowing coals & wrought-iron anvil—forging trap springs and dramatic cape clasps!"
+        text: "Coal forge for trap springs and cape clasps."
     },
     {
         x: 280, y: 424, w: 128, h: 32,
         title: "Brimstone Oak Kegs", role: "Brewery Cellar",
-        text: "🍺 Three heavy oak barrels aging extra-fizzy Brimstone Root Beer for the Canteen!"
+        text: "Three oak barrels aging brimstone root beer."
     },
     {
         x: 842, y: 734, w: 156, h: 86,
         title: "Coopered Cape Dye Vats", role: "Tailor Studio",
-        text: "🎨 Four iron-hooped oak vats of Midnight Crimson, Abyssal Violet, Slime Emerald & Arcane Cyan!"
+        text: "Four oak vats filled with dark cloak dyes."
     },
     {
         x: 452, y: 392, w: 88, h: 46,
         title: "Brick Bakery Oven & Stew Stove", role: "Dungeon Kitchen",
-        text: "🍞 Wood-fired baking oven & simmering copper stew-pot—smells like cinnamon pies and garlic bread!"
+        text: "Wood-fired oven and simmering stew pot."
     },
     {
         x: 942, y: 462, w: 52, h: 34,
         title: "Necromancy Bone-Assembly Table", role: "Ossuary & Bone Crypt",
-        text: "💀 Instruction scroll reads: 'Step 1: Attach hip bone to thigh bone. Step 2: Add glowing eyes!'"
+        text: "Diagrammed workbench for sorting spare skeletons."
     },
     {
         x: 472, y: 460, w: 76, h: 32,
         title: "Kitchen Butcher Block & Counter", role: "Dungeon Kitchen",
-        text: "🍲 Chopped cave-mushrooms, cheese wedges & fresh loaves prepped right above the Canteen!"
+        text: "Prep counter for cave-mushrooms, cheese, and bread."
     }
 ];
 
@@ -716,9 +741,9 @@ var BELL_CONFIG = {
     title: "Doomsday Gong",
     role: "Stronghold Signal",
     lines: [
-        "🔔 BONG! All 32 minions echo 'MWAHAHAHA!' down every stone corridor of the stronghold!",
-        "🔔 GOOOONG! The bronze rumble rattles every skull in the Ossuary and wakes the slimes!",
-        "🔔 BONG! Overlord Malkor clears his throat dramatically across all twenty-five chambers!"
+        "Bong. A slow echo runs down every stone corridor.",
+        "Gong. The rumble rattles the skulls in the Ossuary and wakes the slimes.",
+        "Bong. Malkor clears his throat somewhere upstairs."
     ]
 };
 

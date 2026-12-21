@@ -259,7 +259,7 @@ Item {
         Text {
             id: catText
             anchors.centerIn: parent
-            text: root.catName + " (Village Cat)" + (root.isSleeping ? " · Napping Indoors" : (root.shouldShelter ? " · Sheltering Indoors" : ""))
+            text: root.catName + (root.isSleeping ? " · Napping" : (root.shouldShelter ? " · Indoors" : ""))
             color: "#ffdba4"
             font.family: Theme.font
             font.pixelSize: 9

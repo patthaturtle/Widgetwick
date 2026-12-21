@@ -18,6 +18,62 @@ Item {
     anchors.fill: parent
     z: 20
 
+    // Crisp pixel-art "zZ" sleep glyph (zero TTF / anti-aliasing slop).
+    component PixelZzz: Item {
+        id: zGlyph
+        property color tint: "#b8e6ff"
+        property color hiColor: "#eaf7ff"
+        property color shadowColor: "#b00c1422"
+        property bool large: false
+        width: large ? 12 : 10
+        height: large ? 9 : 8
+        // Lowercase 'z' (4x4) bottom-left
+        Item {
+            x: 0; y: zGlyph.large ? 4 : 3; width: 4; height: 5
+            Rectangle { x: 0; y: 1; width: 4; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 2; y: 2; width: 1; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 1; y: 3; width: 1; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 0; y: 4; width: 4; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 0; y: 0; width: 4; height: 1; color: zGlyph.hiColor; antialiasing: false }
+            Rectangle { x: 2; y: 1; width: 1; height: 1; color: zGlyph.tint; antialiasing: false }
+            Rectangle { x: 1; y: 2; width: 1; height: 1; color: zGlyph.tint; antialiasing: false }
+            Rectangle { x: 0; y: 3; width: 4; height: 1; color: zGlyph.tint; antialiasing: false }
+        }
+        // Uppercase 'Z' (5x5) upper-right
+        Item {
+            x: zGlyph.large ? 6 : 5; y: 0; width: 5; height: 6
+            Rectangle { x: 0; y: 1; width: 5; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 3; y: 2; width: 1; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 2; y: 3; width: 1; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 1; y: 4; width: 1; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 0; y: 5; width: 5; height: 1; color: zGlyph.shadowColor; antialiasing: false }
+            Rectangle { x: 0; y: 0; width: 5; height: 1; color: zGlyph.hiColor; antialiasing: false }
+            Rectangle { x: 3; y: 1; width: 1; height: 1; color: zGlyph.tint; antialiasing: false }
+            Rectangle { x: 2; y: 2; width: 1; height: 1; color: zGlyph.tint; antialiasing: false }
+            Rectangle { x: 1; y: 3; width: 1; height: 1; color: zGlyph.tint; antialiasing: false }
+            Rectangle { x: 0; y: 4; width: 5; height: 1; color: zGlyph.tint; antialiasing: false }
+        }
+    }
+
+    // Crisp pixel-art "0" digit (5x9) built from 1px segments for the Safety Board.
+    component PixelZeroDigit: Item {
+        id: zeroDigit
+        property color fgColor: "#ff8e76"
+        property color hiColor: "#ffc4b4"
+        property color dimColor: "#331418"
+        width: 5; height: 9
+        // Unlit center cell backdrop
+        Rectangle { x: 1; y: 1; width: 3; height: 7; color: zeroDigit.dimColor; antialiasing: false }
+        // Corner-clipped 1px LED segments
+        Rectangle { x: 1; y: 0; width: 3; height: 1; color: zeroDigit.hiColor; antialiasing: false }
+        Rectangle { x: 1; y: 8; width: 3; height: 1; color: zeroDigit.fgColor; antialiasing: false }
+        Rectangle { x: 0; y: 1; width: 1; height: 7; color: zeroDigit.fgColor; antialiasing: false }
+        Rectangle { x: 4; y: 1; width: 1; height: 7; color: zeroDigit.fgColor; antialiasing: false }
+        // Crisp 1px top-left edge glint & subtle stencil diagonal slash pixel
+        Rectangle { x: 0; y: 1; width: 1; height: 2; color: zeroDigit.hiColor; antialiasing: false }
+        Rectangle { x: 2; y: 4; width: 1; height: 1; color: zeroDigit.fgColor; opacity: 0.45; antialiasing: false }
+    }
+
     readonly property bool simRunning: scene ? scene.simRunning : true
     readonly property var worldLayer: scene ? scene.worldLayer : featureRoot
     readonly property int curHour: scene ? scene.currentHour : 12
@@ -74,10 +130,10 @@ Item {
     property int summonedIdx: -1
     property int lastRitualHour: -1
     readonly property var summonCatalog: [
-        { name: "Lord Quackmort",   role: "Summoned Demon-Duck",    line: "🦆 QUACK OF DOOM!! ...Wait, do you have any breadcrumbs?" },
-        { name: "Cinder-Bean",      role: "Summoned Fire-Imp",      line: "🔥 I rise from the abyss! Point me to the espresso machine!" },
-        { name: "Prickles the Hex", role: "Cursed Potted Cactus",   line: "🌵 *glows ominously* ...Please water me twice a week." },
-        { name: "Cluck-Wraith",     role: "Spectral Rubber Chicken",line: "👻 *eerie echoing SQUEAK!* ...Another flawless dark ritual!" }
+        { name: "Lord Quackmort",   role: "Summoned Demon-Duck",    line: "Quack of doom. Got any breadcrumbs?" },
+        { name: "Cinder-Bean",      role: "Summoned Fire-Imp",      line: "Back from the pit. Kettle still on?" },
+        { name: "Prickles the Hex", role: "Cursed Potted Cactus",   line: "Water me twice a week. Do not overdo it." },
+        { name: "Cluck-Wraith",     role: "Spectral Fowl",          line: "Another successful summoning. Same time next Tuesday?" }
     ]
 
     // Fast fire & animation ticker (speeds up subtly when PC is under heavy load!)
@@ -172,10 +228,10 @@ Item {
             }
         }
         var lines = [
-            "👑 MWAHAHAHA!! *dramatic cape swirl!* (" + count + " minions snap to attention!)",
-            "👑 BEHOLD MY MILDLY MENACING PRESENCE!! (" + count + " minions salute enthusiastically!)"
+            "Mwahahaha. (" + count + " minions straighten up.)",
+            "At ease, lot. Look busy. (" + count + " minions salute.)"
         ];
-        showBubble("Overlord Malkor", "Dramatic Cape Swirl!", lines[salutesGiven % lines.length], saluteX, saluteY - 12);
+        showBubble("Overlord Malkor", "Dramatic Cape Swirl", lines[salutesGiven % lines.length], saluteX, saluteY - 12);
         return true;
     }
 
@@ -206,7 +262,7 @@ Item {
                 v.navigateTo(spots[i].x, spots[i].y, spots[i].dir);
             }
         }
-        showBubble("Grand Summoning Ritual", "Summoning Sanctum", "🕯️ *Ominous chanting echoes through the stone halls...* 'OOGA-BOOGA-LATTE!'", 736, 98);
+        showBubble("Grand Summoning Ritual", "Summoning Sanctum", "Low chanting rolls down the stone hall. Someone lights the circle.", 736, 98);
         ritualAnimTimer.restart();
     }
 
@@ -244,8 +300,8 @@ Item {
             if (m && !m.isSleeping && !m.isAway && !m.isPossessed) m.navigateTo(pts[i].x, pts[i].y, pts[i].d);
         }
         var speeches = [
-            "🗺️ BRIEFING: Item 1—Steal all left socks in Widgetwick! Item 2—Mandatory cinnamon scones at 3 PM!",
-            "🗺️ BRIEFING: Remember minions—evil laughter is 40% posture and 60% dramatic cape billow!"
+            "Briefing. Item one: acquire Widgetwick's left socks. Item two: scones at three.",
+            "Remember, posture is half the glare. The other half is lighting."
         ];
         showBubble("Overlord Malkor", "Daily Evil Briefing", speeches[Math.floor(Math.random() * speeches.length)], 978, 106);
     }
@@ -254,9 +310,9 @@ Item {
         if (!scene) return;
         var candidates = ["sable", "pips", "gribble", "stitch"];
         var lines = [
-            "🪞 MWAHAHAHA!! ...Wait, let me try that one octave lower!",
-            "🪞 *clears throat* MWAHA—*cough*—ahem! Nailed it!",
-            "🪞 *poses fiercely at the baroque mirror* ...teehee! (Oops, try again!)"
+            "Mwahahaha. Needs to sit lower in the chest.",
+            "Mwaha... cough. One more pass.",
+            "Checking the eyebrow raise. Still a little polite."
         ];
         for (var i = 0; i < 2; i++) {
             var m = scene.getVillagerItem(candidates[i]);
@@ -277,7 +333,7 @@ Item {
             lt.navigateTo(1432, 146, 3);
             lt.showEmote("wave", 3500);
         }
-        showBubble("The Great Pie Heist!", "Holding Cell #3", "🐭 *squeak!* A rogue dungeon mouse is eyeing the Maximum-Security Cinnamon Pie—Latch, stop it!", 1438, 118);
+        showBubble("The Great Pie Heist", "Holding Cell #3", "A mouse just bolted past Cell #3 toward the pie. Latch, head it off.", 1438, 118);
     }
 
     Timer { id: pieHeistTimer; interval: 9000; repeat: false; onTriggered: featureRoot.pieHeistActive = false }
@@ -285,7 +341,7 @@ Item {
     function triggerCedricOpenCellGag() {
         if (cedricSteppedOut) return;
         cedricSteppedOut = true;
-        showBubble("Sir Cedric the Polite", "Holding Cell #1", "🛡️ Oh! Latch left my cell unlocked! *steps out* Brr—terribly drafty hallway! *politely shuts door*", 1286, 112);
+        showBubble("Sir Cedric the Polite", "Holding Cell #1", "Oh, the latch is open. Terrible draft out here. Better close it again.", 1286, 112);
         cedricReturnTimer.restart();
     }
 
@@ -301,7 +357,7 @@ Item {
             ooz.navigateTo(1264, 656, 1);
             ooz.showEmote("sweat", 4000);
         }
-        showBubble("CODE JIGGLE!", "Slime Escape Drill", "🟢 A rogue mini-slime hopped out the South Gate! Oozbert, fetch the wooden bucket!", 1266, 616);
+        showBubble("Code Jiggle", "Slime Escape Drill", "A stray slime slipped under the South Gate. Oozbert, grab the bucket.", 1266, 616);
         codeJiggleTimer.restart();
     }
 
@@ -338,7 +394,7 @@ Item {
         if (st && !st.isSleeping && !st.isAway && !st.isPossessed) {
             st.navigateTo(v.currentX, v.currentY, 0);
         }
-        showBubble(v.villagerData.name, "Cape-Dye Mix-Up!", "🎨 Oops—splashed into the Neon-Pink dye vat! Stitch, hold the scrub brush!", v.currentX, v.currentY - 10);
+        showBubble(v.villagerData.name, "Cape-Dye Mix-Up", "Fell straight into the pink dye vat. Stitch, fetch the brush.", v.currentX, v.currentY - 10);
         dyeVictimId = vid;
         capeDyeResetTimer.restart();
     }
@@ -429,7 +485,7 @@ Item {
         stampedeNonce += 1;
         slimesFedCount += 1;
         stampedeClearTimer.restart();
-        showBubble("Slime Feeding Trough", "Slime Stampede!", "🟢 *SPLASH!* Fresh glowing moss pellets dropped—all 14 slimes stampede to munch!", tx, ty - 4);
+        showBubble("Slime Feeding Trough", "Slime Stampede", "Moss pellets hit the trough. All fourteen slimes make a break for it.", tx, ty - 4);
     }
     Timer { id: stampedeClearTimer; interval: 8000; repeat: false; onTriggered: { featureRoot.stampedeX = -1; featureRoot.stampedeY = -1; } }
 
@@ -442,7 +498,7 @@ Item {
         beetlesTossed += 1;
         beetleSnapNonce += 1;
         beetleHideTimer.restart();
-        showBubble("Cave-Beetle Snack", "Carnivorous Plantation", "🪲 *BZZT—CHOMP!* Nearby carnivorous plants lunge for the crunchy snack!", bx, by - 10);
+        showBubble("Cave-Beetle Snack", "Carnivorous Plantation", "The nearest plants snap awake and lunge for the beetle.", bx, by - 10);
     }
     Timer { id: beetleHideTimer; interval: 1100; repeat: false; onTriggered: featureRoot.beetleActive = false }
 
@@ -512,13 +568,13 @@ Item {
         if (!scene || activeMishap !== "") return;
         var bramble = scene.getVillagerItem("bramble");
         if (!bramble || bramble.isSleeping || bramble.isAway || bramble.isPossessed) {
-            if (forceBubble) showBubble("Chompers", "Carnivorous Plant", "🌿 SNAP! (Bramble isn't around to nibble right now.)", 236, 320);
+            if (forceBubble) showBubble("Chompers", "Carnivorous Plant", "Snap. Bramble is off-duty right now.", 236, 320);
             return;
         }
         activeMishap = "plant"; mishapTick = 0;
         bramble.busyWithEvent = true; bramble.visible = false; bramble.setLocation(274, 332, 1);
         flashIncidentZero(true);
-        showBubble("Bramble", "Plant Mishap!", "🌿 Mmph—CHOMPERS! Let go of my hood!!", 236, 314);
+        showBubble("Bramble", "Plant Mishap", "Chompers, let go of the hood.", 236, 314);
         mishapAnimTimer.restart();
     }
 
@@ -526,13 +582,13 @@ Item {
         if (!scene || activeMishap !== "") return;
         var ooz = scene.getVillagerItem("oozbert");
         if (!ooz || ooz.isSleeping || ooz.isAway || ooz.isPossessed) {
-            if (forceBubble) showBubble("Big Jiggle", "Mega-Slime", "🟢 *wobbles innocently* (Oozbert is off-duty!)", megaSlimeItem.x + 16, megaSlimeItem.y);
+            if (forceBubble) showBubble("Big Jiggle", "Mega-Slime", "Wobbles quietly. Oozbert is away.", megaSlimeItem.x + 16, megaSlimeItem.y);
             return;
         }
         activeMishap = "slime"; mishapTick = 0;
         ooz.busyWithEvent = true; ooz.visible = false; ooz.setLocation(megaSlimeItem.x + 16, megaSlimeItem.y + 18, 0);
         flashIncidentZero(true);
-        showBubble("Oozbert", "Slime Mishap!", "🫧 Blub-blub!! Big Jiggle, NOT AGAIN!!", megaSlimeItem.x + 16, megaSlimeItem.y - 4);
+        showBubble("Oozbert", "Slime Mishap", "Big Jiggle, not again.", megaSlimeItem.x + 16, megaSlimeItem.y - 4);
         mishapAnimTimer.restart();
     }
 
@@ -543,9 +599,9 @@ Item {
         flashIncidentZero(false);
         if (clank && !clank.isSleeping && !clank.isAway && !clank.isPossessed) {
             clank.setLocation(1130, 336, 3); clank.showEmote("dizzy", 2800);
-            showBubble("Clank", "Trap Test!", "⚙️ SHING! Whoa—spring tension… confirmed!", 1130, 294);
+            showBubble("Clank", "Trap Test", "Spring tension confirmed.", 1130, 294);
         } else if (forceBubble) {
-            showBubble("Spike-Trap Pad", "Lair Hazard", "⚙️ CLANK-SHING! Razor spikes tested and polished!", 1130, 294);
+            showBubble("Spike-Trap Pad", "Lair Hazard", "Steel spikes tested and reset.", 1130, 294);
         }
         mishapAnimTimer.restart();
     }
@@ -557,9 +613,9 @@ Item {
         flashIncidentZero(false);
         if (vex && !vex.isSleeping && !vex.isAway && !vex.isPossessed) {
             vex.setLocation(760, 404, 3); vex.showEmote("dizzy", 2800);
-            showBubble("Vexia", "Brew Backfire!", "🧪 POOF! *cough* One newt-spleen too many…", 760, 322);
+            showBubble("Vexia", "Brew Backfire", "One newt spleen too many.", 760, 322);
         } else if (forceBubble) {
-            showBubble("Grand Doom Cauldron", "Evil Brew", "🧪 POOF! A billowing cloud of mint-sulfur erupts!", 760, 322);
+            showBubble("Grand Doom Cauldron", "Evil Brew", "A thick cloud of mint-sulfur rolls over the rim.", 760, 322);
         }
         mishapAnimTimer.restart();
     }
@@ -572,9 +628,9 @@ Item {
         var cpuNote = scene ? (" [CPU " + scene.pcCpu + "% · RAM " + scene.pcRamPct + "%]") : "";
         if (zapp && !zapp.isSleeping && !zapp.isAway && !zapp.isPossessed) {
             zapp.setLocation(128, 118, 3); zapp.showEmote("dizzy", 2800);
-            showBubble("Zapp", "Lab Overload!", "⚡ BZZT-POOF!! My hood is standing straight up!" + cpuNote, 128, 102);
+            showBubble("Zapp", "Lab Overload", "My hood is standing straight up." + cpuNote, 128, 102);
         } else if (forceBubble) {
-            showBubble("Arcane Tesla Coil", "Mad Lab Telemetry", "⚡ BZZT! High-voltage arcs crackling!" + cpuNote, 128, 102);
+            showBubble("Arcane Tesla Coil", "Mad Lab Telemetry", "High-voltage arcs jumping between the coils." + cpuNote, 128, 102);
         }
         mishapAnimTimer.restart();
     }
@@ -583,13 +639,13 @@ Item {
         if (!scene || activeMishap !== "") return;
         var rat = scene.getVillagerItem("rattles");
         if (!rat || rat.isAway || rat.isPossessed) {
-            if (forceBubble) showBubble("Ossuary Bones", "Bone Crypt", "💀 *clack-clack* Rattles is out on an errand!", 964, 504);
+            if (forceBubble) showBubble("Ossuary Bones", "Bone Crypt", "Rattles is out on an errand.", 964, 504);
             return;
         }
         activeMishap = "skel_collapse"; mishapTick = 0;
         rat.busyWithEvent = true; rat.visible = false; rat.setLocation(954, 512, 0);
         flashIncidentZero(true);
-        showBubble("Rattles", "Skeleton Mishap!", "💀 *CLATTER-CRACK!* Oops—tripped over my own tibia! Hold on, snapping back together!", 958, 498);
+        showBubble("Rattles", "Skeleton Mishap", "Tripped over my own tibia. Give me a second.", 958, 498);
         mishapAnimTimer.restart();
     }
 
@@ -608,19 +664,19 @@ Item {
                 if (kind === "plant" && featureRoot.scene) {
                     var br = featureRoot.scene.getVillagerItem("bramble");
                     if (br) { br.visible = true; br.busyWithEvent = false; br.setLocation(274, 332, 1); br.showEmote("dizzy", 2800); }
-                    featureRoot.showBubble("Bramble", "Head Plant Botanist", "💫 PTOOEY! ...Third time this week, Chompers!", 274, 322);
+                    featureRoot.showBubble("Bramble", "Head Plant Botanist", "Third time this week, Chompers.", 274, 322);
                 } else if (kind === "slime" && featureRoot.scene) {
                     var ooz = featureRoot.scene.getVillagerItem("oozbert");
                     if (ooz) {
                         ooz.visible = true; ooz.busyWithEvent = false;
                         ooz.setLocation(Math.min(1400, megaSlimeItem.x + 34), megaSlimeItem.y + 14, 1);
                         ooz.showEmote("dizzy", 2800);
-                        featureRoot.showBubble("Oozbert", "Head Slime Herder", "🟢 POP! I'm fine! At least it's mint-flavored!", ooz.currentX, ooz.currentY - 10);
+                        featureRoot.showBubble("Oozbert", "Head Slime Herder", "I'm fine. At least it smells like mint.", ooz.currentX, ooz.currentY - 10);
                     }
                 } else if (kind === "skel_collapse" && featureRoot.scene) {
                     var rat = featureRoot.scene.getVillagerItem("rattles");
                     if (rat) { rat.visible = true; rat.busyWithEvent = false; rat.setLocation(954, 512, 0); rat.showEmote("wave", 2400); }
-                    featureRoot.showBubble("Rattles", "Skeleton Intern", "💀 *SNAP!* Good as new! ...Wait, is my left foot on backwards?", 954, 498);
+                    featureRoot.showBubble("Rattles", "Skeleton Intern", "All back together. Left foot might be backwards.", 954, 498);
                 }
             }
         }
@@ -633,6 +689,8 @@ Item {
         id: ambientFxCanvas
         parent: featureRoot.worldLayer
         x: 0; y: 0; width: 1536; height: 864; z: 1105
+        smooth: false
+        antialiasing: false
         property int tick: featureRoot.animTick
         onTickChanged: if (tick % 2 === 0) requestPaint()
         onPaint: {
@@ -656,45 +714,76 @@ Item {
             for (var sp = 0; sp < 4; sp++) {
                 var ph = (tick + sp * 5) % 20;
                 if (ph < 10) {
-                    var sx = 958 + Math.cos(sp * 1.6) * ph * 1.4;
-                    var sy = 248 - ph * 1.2 + ph * ph * 0.08;
+                    var sx = Math.round(958 + Math.cos(sp * 1.6) * ph * 1.4);
+                    var sy = Math.round(248 - ph * 1.2 + ph * ph * 0.08);
                     ctx.fillStyle = "rgba(255, 228, 102, " + (1.0 - ph / 10.0) + ")";
                     ctx.fillRect(sx, sy, 2, 2);
                 }
             }
 
-            // C. Scullery Sink Rising Soap Bubbles (Marrow's sink at 466, 532)
+            // C. Scullery Sink Rising Pixel Soap Bubbles (Marrow's sink at 466, 532)
             for (var sb = 0; sb < 4; sb++) {
                 var sph = (tick + sb * 7) % 28;
-                var sbx = 462 + (sb * 4) + Math.sin(t + sb) * 2;
-                var sby = 532 - sph * 0.85;
-                ctx.strokeStyle = "rgba(210, 244, 255, " + (0.85 - sph / 32.0) + ")";
-                ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.arc(sbx, sby, 2, 0, Math.PI * 2); ctx.stroke();
+                var sbx = Math.round(462 + (sb * 4) + Math.sin(t + sb) * 2);
+                var sby = Math.round(532 - sph * 0.85);
+                var sa = Math.max(0, 0.90 - sph / 30.0);
+                // Translucent interior wash
+                ctx.fillStyle = "rgba(200, 240, 255, " + (sa * 0.25) + ")";
+                ctx.fillRect(sbx - 1, sby - 1, 2, 2);
+                // Crisp 4x4 corner-clipped pixel rim
+                ctx.fillStyle = "rgba(176, 232, 255, " + sa + ")";
+                ctx.fillRect(sbx - 1, sby - 2, 2, 1);
+                ctx.fillRect(sbx - 1, sby + 1, 2, 1);
+                ctx.fillRect(sbx - 2, sby - 1, 1, 2);
+                ctx.fillRect(sbx + 1, sby - 1, 1, 2);
+                // Specular white pixel rim highlight
+                ctx.fillStyle = "rgba(255, 255, 255, " + sa + ")";
+                ctx.fillRect(sbx - 1, sby - 1, 1, 1);
             }
 
             // D. Room-Specific Ambient Particles:
             //    1. Warm embers rising in Grand Hub & Smithy
             for (var ei = 0; ei < 6; ei++) {
                 var eph = (tick + ei * 11) % 44;
-                var ex = 700 + (ei * 24) + Math.sin(t * 0.7 + ei) * 6;
-                var ey = 420 - eph * 2.4;
+                var ex = Math.round(700 + (ei * 24) + Math.sin(t * 0.7 + ei) * 6);
+                var ey = Math.round(420 - eph * 2.4);
                 ctx.fillStyle = "rgba(255, 178, 72, " + (0.65 * (1.0 - eph / 44.0)) + ")";
                 ctx.fillRect(ex, ey, 2, 2);
+                ctx.fillStyle = "rgba(255, 236, 152, " + (0.75 * (1.0 - eph / 44.0)) + ")";
+                ctx.fillRect(ex, ey, 1, 1);
             }
-            //    2. Glowing green botanical spores over Plantation & Compost Cellar
+            //    2. Glowing green pixel botanical spores over Plantation & Compost Cellar
             for (var gi = 0; gi < 8; gi++) {
-                var gx = 78 + (gi * 23) + Math.sin(t * 0.45 + gi * 1.3) * 10;
-                var gy = (gi < 5 ? 340 : 534) + Math.cos(t * 0.35 + gi * 1.9) * 26;
-                ctx.fillStyle = "rgba(154, 255, 118, " + (0.35 + 0.3 * Math.sin(t + gi)) + ")";
-                ctx.beginPath(); ctx.arc(gx, gy, 1.6, 0, Math.PI * 2); ctx.fill();
+                var gx = Math.round(78 + (gi * 23) + Math.sin(t * 0.45 + gi * 1.3) * 10);
+                var gy = Math.round((gi < 5 ? 340 : 534) + Math.cos(t * 0.35 + gi * 1.9) * 26);
+                var ga = 0.38 + 0.3 * Math.sin(t + gi);
+                ctx.fillStyle = "rgba(130, 240, 96, " + (ga * 0.55) + ")";
+                ctx.fillRect(gx - 1, gy, 3, 1);
+                ctx.fillRect(gx, gy - 1, 1, 3);
+                ctx.fillStyle = "rgba(220, 255, 180, " + ga + ")";
+                ctx.fillRect(gx, gy, 1, 1);
             }
-            //    3. Faint cyan necromantic soul-wisps drifting lazily in the Ossuary (890..1040, 430..550)
+            //    3. Faint cyan necromantic soul-wisps with soft pixel cross-glow halos in the Ossuary
             for (var wi = 0; wi < 5; wi++) {
-                var wx = 910 + wi * 28 + Math.sin(t * 0.38 + wi * 1.8) * 14;
-                var wy = 485 + Math.cos(t * 0.30 + wi * 2.2) * 32;
-                ctx.fillStyle = "rgba(116, 248, 224, " + (0.32 + 0.25 * Math.sin(t * 0.8 + wi)) + ")";
-                ctx.beginPath(); ctx.arc(wx, wy, 2.2, 0, Math.PI * 2); ctx.fill();
+                var wx = Math.round(910 + wi * 28 + Math.sin(t * 0.38 + wi * 1.8) * 14);
+                var wy = Math.round(485 + Math.cos(t * 0.30 + wi * 2.2) * 32);
+                var wa = 0.42 + 0.25 * Math.sin(t * 0.8 + wi);
+                // Outer pixel cross-glow halo
+                ctx.fillStyle = "rgba(72, 232, 204, " + (wa * 0.28) + ")";
+                ctx.fillRect(wx - 3, wy, 7, 1);
+                ctx.fillRect(wx, wy - 3, 1, 7);
+                ctx.fillRect(wx - 2, wy - 1, 5, 3);
+                ctx.fillRect(wx - 1, wy - 2, 3, 5);
+                // Mid glow
+                ctx.fillStyle = "rgba(132, 252, 232, " + (wa * 0.58) + ")";
+                ctx.fillRect(wx - 1, wy - 1, 3, 3);
+                // Bright soul-wisp core
+                ctx.fillStyle = "rgba(232, 255, 251, " + wa + ")";
+                ctx.fillRect(wx, wy, 1, 1);
+                // Trailing 1px wisp tail
+                var tailDx = Math.sin(t * 0.38 + wi * 1.8) >= 0 ? -2 : 2;
+                ctx.fillStyle = "rgba(116, 248, 224, " + (wa * 0.45) + ")";
+                ctx.fillRect(wx + tailDx, wy + 2, 1, 1);
             }
 
             // E. Overlord Malkor's Dramatic Theatrical Ceiling Spotlight!
@@ -788,27 +877,105 @@ Item {
     Canvas {
         parent: featureRoot.worldLayer
         x: 78; y: 64; width: 108; height: 72; z: 180
+        smooth: false
+        antialiasing: false
         visible: featureRoot.activeMishap === "lab" || featureRoot.pcIsWarm || featureRoot.pcIsHot
         property int tick: featureRoot.activeMishap === "lab" ? featureRoot.mishapTick : featureRoot.fireFrame
         onTickChanged: requestPaint()
         onPaint: {
             var ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
+
+            // Pixel-stepped line helper (integer fillRect, zero AA stroke slop)
+            function drawPixelSeg(x0, y0, x1, y1, sz, col) {
+                var dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+                var dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+                var err = dx + dy, cx = x0, cy = y0;
+                var off = Math.floor(sz / 2);
+                ctx.fillStyle = col;
+                for (var step = 0; step < 200; step++) {
+                    ctx.fillRect(cx - off, cy - off, sz, sz);
+                    if (cx === x1 && cy === y1) break;
+                    var e2 = err * 2;
+                    if (e2 >= dy) { err += dy; cx += sx; }
+                    if (e2 <= dx) { err += dx; cy += sy; }
+                }
+            }
+
+            // Pixel-clustered smoke/spark puff helper
+            function drawPixelPuff(cx, cy, r, edgeCol, bodyCol, hiCol) {
+                var ir = Math.round(r);
+                ctx.fillStyle = edgeCol;
+                ctx.fillRect(cx - ir, cy - ir + 2, ir * 2, ir * 2 - 4);
+                ctx.fillRect(cx - ir + 2, cy - ir, ir * 2 - 4, ir * 2);
+                var mr = Math.max(2, ir - 2);
+                ctx.fillStyle = bodyCol;
+                ctx.fillRect(cx - mr, cy - mr + 1, mr * 2, mr * 2 - 2);
+                ctx.fillRect(cx - mr + 1, cy - mr, mr * 2 - 2, mr * 2);
+                var hr = Math.max(1, Math.floor(ir / 2));
+                ctx.fillStyle = hiCol;
+                ctx.fillRect(cx - mr + 2, cy - mr + 1, hr + 1, hr);
+            }
+
             if (featureRoot.activeMishap === "lab") {
-                ctx.fillStyle = "rgba(134, 244, 255, 0.55)";
-                ctx.beginPath(); ctx.arc(54, 36, 22 + (tick % 3) * 4, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = "rgba(255, 224, 118, 0.60)";
-                ctx.beginPath(); ctx.arc(40, 30, 14, 0, Math.PI * 2); ctx.arc(68, 30, 14, 0, Math.PI * 2); ctx.fill();
+                var p = tick % 3;
+                // Outer dark smoke & cyan overload clusters
+                drawPixelPuff(34, 34 - p, 11 + p, "rgba(28, 34, 48, 0.72)", "rgba(74, 92, 118, 0.62)", "rgba(134, 244, 255, 0.65)");
+                drawPixelPuff(72, 32 + (p === 1 ? -2 : 0), 11 + ((tick + 1) % 3), "rgba(28, 34, 48, 0.72)", "rgba(74, 92, 118, 0.62)", "rgba(134, 244, 255, 0.65)");
+                drawPixelPuff(54, 26 - p, 14 + p, "rgba(38, 128, 168, 0.52)", "rgba(122, 232, 255, 0.64)", "rgba(242, 254, 255, 0.85)");
+                drawPixelPuff(46, 36, 10, "rgba(184, 112, 28, 0.48)", "rgba(255, 206, 86, 0.68)", "rgba(255, 248, 198, 0.88)");
+                drawPixelPuff(62, 35, 9, "rgba(184, 112, 28, 0.48)", "rgba(255, 206, 86, 0.68)", "rgba(255, 248, 198, 0.88)");
+                // Crackling mini pixel arcs inside overload cloud
+                drawPixelSeg(32, 30, 54, 22 + p * 3, 2, "#86f4ff");
+                drawPixelSeg(54, 22 + p * 3, 74, 28, 2, "#ffec72");
+                drawPixelSeg(32, 30, 54, 22 + p * 3, 1, "#ffffff");
+                drawPixelSeg(54, 22 + p * 3, 74, 28, 1, "#ffffff");
+                // Flying pixel sparks
+                var sparks = [
+                    [20 - p * 2, 18 + p, "#ffec72"], [84 + p * 2, 16 + p, "#86f4ff"],
+                    [26, 46 + p * 2, "#86f4ff"], [80 - p, 48 + p, "#ffec72"],
+                    [52 + (p - 1) * 6, 10 - p, "#ffffff"], [40 - p, 14, "#ffec72"],
+                    [66 + p, 12, "#86f4ff"]
+                ];
+                for (var si = 0; si < sparks.length; si++) {
+                    ctx.fillStyle = sparks[si][2];
+                    ctx.fillRect(Math.round(sparks[si][0]), Math.round(sparks[si][1]), si < 4 ? 2 : 1, si < 4 ? 2 : 1);
+                }
             } else if (featureRoot.pcIsWarm || featureRoot.pcIsHot) {
-                // High-voltage arc jumping directly between the two Tesla coils under real CPU load!
-                ctx.strokeStyle = featureRoot.pcIsHot ? "#ffec72" : "#86f4ff";
-                ctx.lineWidth = featureRoot.pcIsHot ? 2.5 : 1.5;
-                ctx.beginPath();
-                ctx.moveTo(18, 22);
-                ctx.lineTo(38, 16 + ((tick % 2) * 8));
-                ctx.lineTo(62, 26 - ((tick % 3) * 5));
-                ctx.lineTo(82, 22);
-                ctx.stroke();
+                // High-voltage pixel arc jumping between the two Tesla coils under real CPU load!
+                var pts = [
+                    [18, 22],
+                    [34, 15 + ((tick % 2) * 8)],
+                    [48, 26 - ((tick % 3) * 4)],
+                    [64, 17 + (((tick + 1) % 3) * 4)],
+                    [82, 22]
+                ];
+                var glowCol = featureRoot.pcIsHot ? "rgba(255, 192, 64, 0.34)" : "rgba(64, 224, 255, 0.34)";
+                var midCol = featureRoot.pcIsHot ? "#ffdc64" : "#68eeff";
+                for (var i = 0; i < pts.length - 1; i++) {
+                    drawPixelSeg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], featureRoot.pcIsHot ? 5 : 4, glowCol);
+                }
+                for (var j = 0; j < pts.length - 1; j++) {
+                    drawPixelSeg(pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1], 2, midCol);
+                }
+                for (var k = 0; k < pts.length - 1; k++) {
+                    drawPixelSeg(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1, "#ffffff");
+                }
+                // Terminal pixel sparks at both coil tips
+                var spOff = (tick % 2 === 0) ? 1 : 0;
+                var tips = [[18, 22], [82, 22]];
+                for (var ti = 0; ti < tips.length; ti++) {
+                    var tx = tips[ti][0], ty = tips[ti][1];
+                    ctx.fillStyle = glowCol;
+                    ctx.fillRect(tx - 3, ty - 3, 7, 7);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(tx - 1, ty - 1, 3, 3);
+                    ctx.fillStyle = midCol;
+                    ctx.fillRect(tx - 4 - spOff, ty - 3, 2, 1);
+                    ctx.fillRect(tx + 3 + spOff, ty + 2, 2, 1);
+                    ctx.fillRect(tx + (spOff ? -2 : 1), ty - 5, 1, 2);
+                    ctx.fillRect(tx + (spOff ? 2 : -1), ty + 4, 1, 2);
+                }
             }
         }
     }
@@ -829,7 +996,7 @@ Item {
             width: 20; height: 20; z: 180; clip: true
             Timer { interval: 120; running: featureRoot.simRunning; repeat: true; onTriggered: { bookNode.ang += 0.09; bookNode.flap = (bookNode.flap + 1) % 4; } }
             Image { source: Config.assetUrl("vile_flapping_book.png"); x: -bookNode.flap * 20; y: 0; smooth: false }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Runaway Grimoire", "Forbidden Archives", "📖 *flaps furiously!* Let go! I'm overdue and I'm NOT going back on Shelf B!", bookNode.x + 10, bookNode.y) }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Runaway Grimoire", "Forbidden Archives", "Flaps just out of reach. Refuses to return to Shelf B.", bookNode.x + 10, bookNode.y) }
         }
     }
 
@@ -837,21 +1004,83 @@ Item {
     Item {
         parent: featureRoot.worldLayer
         x: 496; y: 56; width: 18; height: 24; z: 95
-        Rectangle {
+        Item {
+            id: secretNookInner
             visible: featureRoot.secretShelfOpen
             anchors.fill: parent
-            color: "#1a1820"; border.color: "#d4a842"; border.width: 1
+            readonly property bool orbGold: featureRoot.fireFrame % 2 === 0
+            readonly property int orbBob: (featureRoot.fireFrame % 4 < 2) ? 0 : -1
+            // Recessed stone alcove outline & pillars
+            Rectangle { x: 0; y: 2; width: 18; height: 22; color: "#0f0d14"; antialiasing: false }
+            Rectangle { x: 2; y: 0; width: 14; height: 3; color: "#0f0d14"; antialiasing: false }
+            // Beveled stone arch pillars
+            Rectangle { x: 1; y: 3; width: 2; height: 18; color: "#524d5e"; antialiasing: false }
+            Rectangle { x: 1; y: 3; width: 1; height: 18; color: "#6c667a"; antialiasing: false }
+            Rectangle { x: 15; y: 3; width: 2; height: 18; color: "#3d3948"; antialiasing: false }
+            Rectangle { x: 16; y: 3; width: 1; height: 18; color: "#2b2833"; antialiasing: false }
+            // Stepped stone arch lintel + keystone
+            Rectangle { x: 2; y: 1; width: 14; height: 2; color: "#5c5669"; antialiasing: false }
+            Rectangle { x: 1; y: 2; width: 2; height: 2; color: "#4c4758"; antialiasing: false }
+            Rectangle { x: 15; y: 2; width: 2; height: 2; color: "#3d3948"; antialiasing: false }
+            Rectangle { x: 7; y: 0; width: 4; height: 3; color: "#787088"; antialiasing: false }
+            Rectangle { x: 7; y: 0; width: 4; height: 1; color: "#9c94ad"; antialiasing: false }
+            // Deep shadowed alcove recess
+            Rectangle { x: 3; y: 3; width: 12; height: 18; color: "#120f1a"; antialiasing: false }
+            Rectangle { x: 3; y: 3; width: 12; height: 3; color: "#09070e"; antialiasing: false }
+            Rectangle { x: 3; y: 6; width: 2; height: 15; color: "#0b0912"; antialiasing: false }
+            Rectangle { x: 13; y: 6; width: 2; height: 15; color: "#0b0912"; antialiasing: false }
+            // Subtle inner glow cast on alcove back wall
             Rectangle {
-                anchors.centerIn: parent; width: 10; height: 10; radius: 5
-                color: (featureRoot.fireFrame % 2 === 0) ? "#ffea82" : "#7cf6ff"
+                x: 4; y: 6; width: 10; height: 10; antialiasing: false
+                color: secretNookInner.orbGold ? "#22ffea82" : "#227cf6ff"
+            }
+            // Beveled stone sill
+            Rectangle { x: 0; y: 21; width: 18; height: 3; color: "#3c3747"; antialiasing: false }
+            Rectangle { x: 0; y: 21; width: 18; height: 1; color: "#706a7e"; antialiasing: false }
+            Rectangle { x: 1; y: 23; width: 16; height: 1; color: "#1a1722"; antialiasing: false }
+            // Brass pedestal
+            Rectangle { x: 5; y: 19; width: 8; height: 2; color: "#8c6b26"; antialiasing: false }
+            Rectangle { x: 5; y: 19; width: 8; height: 1; color: "#c8a048"; antialiasing: false }
+            Rectangle { x: 7; y: 16; width: 4; height: 3; color: "#b68e34"; antialiasing: false }
+            Rectangle { x: 9; y: 16; width: 2; height: 3; color: "#6e521b"; antialiasing: false }
+            Rectangle { x: 5; y: 15; width: 8; height: 1; color: "#deb856"; antialiasing: false }
+            Rectangle { x: 6; y: 16; width: 6; height: 1; color: "#8c6b26"; antialiasing: false }
+            // Multi-layered pixel Orb of Mild Inconvenience
+            Item {
+                x: 6; y: 8 + secretNookInner.orbBob; width: 6; height: 6
+                // Outer pixel cross halo
+                Rectangle { x: -1; y: 1; width: 8; height: 4; antialiasing: false; color: secretNookInner.orbGold ? "#44ffea82" : "#447cf6ff" }
+                Rectangle { x: 1; y: -1; width: 4; height: 8; antialiasing: false; color: secretNookInner.orbGold ? "#44ffea82" : "#447cf6ff" }
+                // Rim
+                Rectangle { x: 0; y: 1; width: 6; height: 4; antialiasing: false; color: secretNookInner.orbGold ? "#6e5018" : "#1c4a5e" }
+                Rectangle { x: 1; y: 0; width: 4; height: 6; antialiasing: false; color: secretNookInner.orbGold ? "#6e5018" : "#1c4a5e" }
+                // Orb body
+                Rectangle { x: 1; y: 1; width: 4; height: 4; antialiasing: false; color: secretNookInner.orbGold ? "#f4c84a" : "#3ed6f2" }
+                // Bright inner core
+                Rectangle { x: 1; y: 1; width: 3; height: 3; antialiasing: false; color: secretNookInner.orbGold ? "#fff0a6" : "#a8fcff" }
+                // Specular pixel
+                Rectangle { x: 1; y: 1; width: 1; height: 1; antialiasing: false; color: "#ffffff" }
+            }
+            // Orbiting 1px arcane motes
+            Rectangle {
+                width: 1; height: 1; antialiasing: false
+                color: "#7cf6ff"
+                x: [4, 6, 12, 13][featureRoot.fireFrame % 4]
+                y: [11, 6, 7, 12][featureRoot.fireFrame % 4]
+            }
+            Rectangle {
+                width: 1; height: 1; antialiasing: false
+                color: "#ffea82"
+                x: [13, 10, 5, 4][featureRoot.fireFrame % 4]
+                y: [8, 13, 13, 7][featureRoot.fireFrame % 4]
             }
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 featureRoot.secretShelfOpen = !featureRoot.secretShelfOpen;
-                featureRoot.showBubble("Secret Archives Nook", featureRoot.secretShelfOpen ? "Hidden Relic Discovered!" : "Bookshelf Closed",
-                    featureRoot.secretShelfOpen ? "✨ *CLICK-SLIDE!* You pulled the decoy tome '101 Evil Puns'—revealing the glowing Orb of Mild Inconvenience!" : "📚 *CLUNK!* Secret bookshelf slid shut innocently.", 505, 64);
+                featureRoot.showBubble("Secret Archives Nook", featureRoot.secretShelfOpen ? "Hidden Relic Discovered" : "Bookshelf Closed",
+                    featureRoot.secretShelfOpen ? "Pulled '101 Evil Puns' and found a glowing orb tucked behind it." : "The bookshelf slid shut.", 505, 64);
             }
         }
     }
@@ -864,10 +1093,10 @@ Item {
         x: 1032; y: 114; width: 32; height: 38; z: 165
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            var plan = "📋 MASTER PLAN:\n"
-                + "1. Acquire Cinnamon Pie [✓ LOCKED IN CELL #3]\n"
+            var plan = "MASTER PLAN:\n"
+                + "1. Acquire Cinnamon Pie [x] Locked in Cell #3\n"
                 + "2. Slimes Fed: " + featureRoot.slimesFedCount + " · Rituals: " + featureRoot.ritualsCompleted + " · Safe Days: 000\n"
-                + "3. World Domination [PENDING HR APPROVAL]";
+                + "3. World Domination [Pending sign-off]";
             featureRoot.showBubble("Evil Strategy Chalkboard", "Live Lair Status", plan, 1048, 120);
         }
     }
@@ -893,7 +1122,7 @@ Item {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (!featureRoot.cedricSteppedOut && Math.random() < 0.45) featureRoot.triggerCedricOpenCellGag();
-                else featureRoot.showBubble("Sir Cedric the Polite", "Holding Cell #1", "🛡️ *sips steaming tea* Splendid Earl Grey today, Latch! Do give my warmest regards to the Overlord.", 1286, 76);
+                else featureRoot.showBubble("Sir Cedric the Polite", "Holding Cell #1", "Fine Earl Grey today, Latch. Give my regards to the Overlord.", 1286, 76);
             }
         }
     }
@@ -918,20 +1147,19 @@ Item {
             width: 14; height: 14; scale: Config.VILLAGER_SCALE; transformOrigin: Item.TopLeft; clip: true
             Image { source: Config.assetUrl("vile_slime_purple.png"); x: -jailSlime.hop * 14; y: 0; smooth: false }
         }
-        Text {
+        PixelZzz {
             visible: jailSlime.isSleeping
             x: 10; y: -7 - (jailSlime.hop === 9 ? 2 : 0)
             Behavior on y { NumberAnimation { duration: 600 } }
-            text: "zZz"; color: "#b8e6ff"; font.pixelSize: 7; font.bold: true
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (jailSlime.isSleeping) {
                     jailSlime.wakeTicks = 18;
-                    featureRoot.showBubble("Naughty Slime", "Holding Cell #2 · Sleepy", "🟣 *zZz... bloop!* Dreaming of bouncing on the War Room map...", 1366, 74);
+                    featureRoot.showBubble("Naughty Slime", "Holding Cell #2 · Sleepy", "zZz. Dreaming of bouncing on the war table.", 1366, 74);
                 } else {
-                    featureRoot.showBubble("Naughty Slime", "Holding Cell #2 (Timeout)", "🟣 *squishes remorsefully behind steel bars* (Bounced on the War Room map.)", 1366, 74);
+                    featureRoot.showBubble("Naughty Slime", "Holding Cell #2 (Timeout)", "Sitting quietly behind bars. Bounced on the War Room map.", 1366, 74);
                 }
             }
         }
@@ -951,7 +1179,7 @@ Item {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (!featureRoot.pieHeistActive && Math.random() < 0.4) featureRoot.triggerPieHeist();
-                else featureRoot.showBubble("Captured Widgetwick Pie", "Holding Cell #3 (Max Security)", "🥧 *steams temptingly behind thick steel bars* Exhibit A from Phase 2 of Commander Vorn's Bakery Heist!", 1442, 74);
+                else featureRoot.showBubble("Captured Widgetwick Pie", "Holding Cell #3 (Max Security)", "Still warm behind the bars. Taken during Vorn's bakery raid.", 1442, 74);
             }
         }
     }
@@ -987,7 +1215,7 @@ Item {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 petMimic.mimicFrame = 0; petMimic.yawnSeqStep = -1; mimicAnim.stop();
-                featureRoot.showBubble("Chomp-Chest (Pet Mimic)", "Treasury Vault", "👅 *SNAPS SHUT INNOCENTLY!* Nothing to see here, just a completely ordinary treasure chest... *burp*", 1392, 248);
+                featureRoot.showBubble("Chomp-Chest (Pet Mimic)", "Treasury Vault", "Snaps shut. Just an ordinary chest, nothing to see here.", 1392, 248);
             }
         }
     }
@@ -1009,7 +1237,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            onClicked: { paladinDummy.wobbleStep = 1; dummyTimer.restart(); featureRoot.showBubble("Sir Straw-Man", "Paladin Training Dummy", "⚔️ *THWACK! straw flies everywhere!* 'Take that, noble bucket-head!'", 1136, 750); }
+            onClicked: { paladinDummy.wobbleStep = 1; dummyTimer.restart(); featureRoot.showBubble("Sir Straw-Man", "Paladin Training Dummy", "A few stray stalks of straw drift onto the floor.", 1136, 750); }
         }
     }
 
@@ -1028,7 +1256,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            onClicked: { guildMannequin.hitStep = 1; mannequinTimer.restart(); featureRoot.showBubble("Practice Mannequin", "Training Dojo", "🥊 *BOING-WOBBLE!* Practicing dramatically pointing at heroes while monologuing!", 1168, 756); }
+            onClicked: { guildMannequin.hitStep = 1; mannequinTimer.restart(); featureRoot.showBubble("Practice Mannequin", "Training Dojo", "Rocks back on its stand after a brisk jab.", 1168, 756); }
         }
     }
 
@@ -1055,7 +1283,7 @@ Item {
         parent: featureRoot.worldLayer
         x: 626; y: 34; width: 44; height: 28; z: 72
         cursorShape: Qt.PointingHandCursor
-        onClicked: featureRoot.showBubble("Doomsday Pipe Organ", "Grand Summoning Sanctum", "🎹 *DUN-DUN-DUUUN!!* Overlord Malkor's ominous D-minor chord rattles every bone in the Ossuary!", 648, 44)
+        onClicked: featureRoot.showBubble("Doomsday Pipe Organ", "Grand Summoning Sanctum", "A heavy D-minor chord rolls down the stone hall and shakes the dust loose.", 648, 44)
     }
 
     MouseArea {
@@ -1082,7 +1310,7 @@ Item {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (featureRoot.activeMishap === "" && Math.random() < 0.5) featureRoot.triggerSkeletonCollapseMishap(true);
-                else featureRoot.showBubble("Mr. Bones", "Ossuary Assembly Model", "💀 *clack-clack-rattle!* 'Hey! Somebody bolted my left femur on backwards again!'", 978, 518);
+                else featureRoot.showBubble("Mr. Bones", "Ossuary Assembly Model", "Somebody bolted the left femur on backwards again.", 978, 518);
             }
         }
     }
@@ -1142,7 +1370,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            onClicked: { skelPuppy.pauseTicks = 12; featureRoot.showBubble("Biscuit", "Skeletal Puppy", "🦴 *ARF! clack-clack!* (Chasing its own bony tail between the Ossuary and Kitchen!)", skelPuppy.x + 8, skelPuppy.y); }
+            onClicked: { skelPuppy.pauseTicks = 12; featureRoot.showBubble("Biscuit", "Skeletal Puppy", "Tapping its claws on the flagstones, still chasing its own tail.", skelPuppy.x + 8, skelPuppy.y); }
         }
     }
 
@@ -1173,7 +1401,7 @@ Item {
             }
         }
         Item { width: 12; height: 12; clip: true; Image { source: Config.assetUrl("vile_mouse.png"); x: -kitchenMouse.mFrame * 12; y: -(kitchenMouse.leftDir ? 12 : 0); smooth: false } }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Crumbs", "Kitchen Dungeon Mouse", "🐭 *squeak!* Searching for dropped cinnamon scone crumbs!", kitchenMouse.x + 6, kitchenMouse.y) }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Crumbs", "Kitchen Dungeon Mouse", "Nose twitching over a trail of scone crumbs.", kitchenMouse.x + 6, kitchenMouse.y) }
     }
 
     Item {
@@ -1222,7 +1450,7 @@ Item {
         Item {
             x: 0; y: danglingSpider.dropPx; width: 16; height: 16; clip: true
             Image { source: Config.assetUrl("vile_spider.png"); x: -(danglingSpider.phase % 2) * 16; y: 0; smooth: false }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Webber", "Friendly Ceiling Spider", "🕷️ *wiggles all 8 legs hello and zips back up!*", 752, 432 + danglingSpider.dropPx) }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Webber", "Ceiling Spider", "Zips back up its silk thread toward the archway.", 752, 432 + danglingSpider.dropPx) }
         }
     }
 
@@ -1259,11 +1487,36 @@ Item {
         onClicked: function(mouse) { featureRoot.tossPlantBeetle(72 + mouse.x, 268 + mouse.y); }
     }
 
-    Rectangle {
+    // Pixel-art iridescent emerald cave-beetle snack
+    Item {
         parent: featureRoot.worldLayer
         visible: featureRoot.beetleActive
-        x: featureRoot.beetleX - 3; y: featureRoot.beetleY - 3; width: 6; height: 5; radius: 2
-        color: "#6ef478"; border.color: "#162018"; border.width: 1; z: 425
+        x: Math.round(featureRoot.beetleX - 5); y: Math.round(featureRoot.beetleY - 4)
+        width: 10; height: 8; z: 425
+        // Ground shadow
+        Rectangle { x: 2; y: 6; width: 6; height: 2; color: "#5c090e0a"; antialiasing: false }
+        // Antennae
+        Rectangle { x: 3; y: 0; width: 1; height: 1; color: "#365c40"; antialiasing: false }
+        Rectangle { x: 6; y: 0; width: 1; height: 1; color: "#365c40"; antialiasing: false }
+        // Tiny pixel legs
+        Rectangle { x: 1; y: 2; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        Rectangle { x: 1; y: 4; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        Rectangle { x: 2; y: 6; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        Rectangle { x: 8; y: 2; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        Rectangle { x: 8; y: 4; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        Rectangle { x: 7; y: 6; width: 1; height: 1; color: "#121c14"; antialiasing: false }
+        // Dark shell outline
+        Rectangle { x: 2; y: 2; width: 6; height: 4; color: "#101812"; antialiasing: false }
+        Rectangle { x: 3; y: 1; width: 4; height: 5; color: "#101812"; antialiasing: false }
+        // Head + iridescent glint
+        Rectangle { x: 4; y: 1; width: 2; height: 1; color: "#1b4432"; antialiasing: false }
+        Rectangle { x: 4; y: 1; width: 1; height: 1; color: "#68f0b8"; antialiasing: false }
+        // Emerald wing-case + seam + shadow + specular glint
+        Rectangle { x: 3; y: 2; width: 4; height: 3; color: "#22b862"; antialiasing: false }
+        Rectangle { x: 5; y: 3; width: 2; height: 2; color: "#127642"; antialiasing: false }
+        Rectangle { x: 4; y: 2; width: 1; height: 3; color: "#0e3c24"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 2; color: "#5ef89e"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 1; color: "#d8ffe6"; antialiasing: false }
     }
 
     Repeater {
@@ -1322,11 +1575,10 @@ Item {
                 visible: !plantNode.isSwallowing; width: 36; height: 36; clip: true
                 Image { source: Config.assetUrl(plantNode.modelData.variant === "flytrap" ? "vile_plant_flytrap.png" : "vile_plant_snapmaw.png"); x: -plantNode.displayFrame * 36; y: 0; smooth: false }
             }
-            Text {
+            PixelZzz {
                 visible: plantNode.isSleeping && ((plantNode.index + Math.floor(featureRoot.animTick / 4)) % 3 === 0)
-                x: 20; y: 6 - (plantNode.sleepBreath * 3)
+                x: 20; y: 6 - (plantNode.sleepBreath * 3); z: 5
                 Behavior on y { NumberAnimation { duration: 680 } }
-                text: "zZz"; color: "#b6e6ff"; font.pixelSize: 7; font.bold: true; z: 5
             }
             Item {
                 visible: plantNode.isSwallowing; x: 0; y: -4; width: 44; height: 40; clip: true
@@ -1338,12 +1590,12 @@ Item {
                     if (plantNode.isSleeping) {
                         plantNode.wakeTicks = 6;
                         plantNode.snapSeqStep = 0; snapTimer.restart();
-                        featureRoot.showBubble(plantNode.modelData.name, "Carnivorous Plant · Sleepy", "🌿 *yaaaawn-CHOMP!* Five more minutes, Bramble... *curls back up*", plantNode.x + 18, plantNode.y + 4);
+                        featureRoot.showBubble(plantNode.modelData.name, "Carnivorous Plant · Sleepy", "Five more minutes, Bramble. Curls back into its leaves.", plantNode.x + 18, plantNode.y + 4);
                     } else if (plantNode.modelData.heroPlant && featureRoot.activeMishap === "" && Math.random() < 0.65) {
                         featureRoot.triggerPlantMishap(true);
                     } else {
                         plantNode.snapSeqStep = 0; snapTimer.restart();
-                        var quips = ["🌿 CHOMP! *burps a tiny green bubble*", "🌿 SNAP! ...needs more garlic!", "🌿 CHOMP! Don't dangle your cloak so close!"];
+                        var quips = ["Snaps shut on empty air.", "Needs more garlic next feeding.", "Keep cloaks clear of the pot."];
                         featureRoot.showBubble(plantNode.modelData.name, "Giant Carnivorous Plant", quips[Math.floor(Math.random() * quips.length)], plantNode.x + 18, plantNode.y + 4);
                     }
                 }
@@ -1439,17 +1691,21 @@ Item {
                 }
             }
 
-            Rectangle { x: 2; y: slimeItem.isSleeping ? 14 : 13; width: 14; height: 4; radius: 2; color: "#550a0a0c" }
+            // Stepped pixel slime shadow
+            Item {
+                x: 2; y: slimeItem.isSleeping ? 14 : 13; width: 14; height: 4
+                Rectangle { x: 0; y: 1; width: 14; height: 2; color: "#480a0a0c"; antialiasing: false }
+                Rectangle { x: 2; y: 0; width: 10; height: 4; color: "#380a0a0c"; antialiasing: false }
+            }
             Item {
                 width: 14; height: 14; scale: Config.VILLAGER_SCALE; transformOrigin: Item.TopLeft; clip: true
                 transform: Scale { origin.x: 7; xScale: slimeItem.facingRight ? 1 : -1 }
                 Image { source: Config.assetUrl(slimeItem.modelData.sprite); x: -slimeItem.displayFrame * 14; y: 0; smooth: false }
             }
-            Text {
+            PixelZzz {
                 visible: slimeItem.isSleeping && ((slimeItem.index + Math.floor(featureRoot.animTick / 4)) % 3 === 0)
-                x: 10; y: -4 - (slimeItem.sleepBreath * 2)
+                x: 10; y: -4 - (slimeItem.sleepBreath * 2); z: 5
                 Behavior on y { NumberAnimation { duration: 600 } }
-                text: "zZz"; color: "#b6e6ff"; font.pixelSize: 6; font.bold: true; z: 5
             }
             MouseArea {
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1457,10 +1713,10 @@ Item {
                     if (slimeItem.isSleeping) {
                         slimeItem.wakeTicks = 24;
                         slimeItem.hopFrame = 2;
-                        featureRoot.showBubble(slimeItem.modelData.name, "Dungeon Slime · Sleepy", "🟢 *zZz... bloop?* Wait—did someone drop moss pellets?!", slimeItem.x + 8, slimeItem.y);
+                        featureRoot.showBubble(slimeItem.modelData.name, "Dungeon Slime · Sleepy", "zZz. Did someone drop moss pellets?", slimeItem.x + 8, slimeItem.y);
                     } else {
                         slimeItem.hopFrame = 2;
-                        featureRoot.showBubble(slimeItem.modelData.name, "Dungeon Slime", "🟢 Bloop! *squishes happily near the moss nests*", slimeItem.x + 8, slimeItem.y);
+                        featureRoot.showBubble(slimeItem.modelData.name, "Dungeon Slime", "Bloops softly near the moss nests.", slimeItem.x + 8, slimeItem.y);
                     }
                 }
             }
@@ -1516,23 +1772,29 @@ Item {
                 }
             }
         }
-        Rectangle { x: 3; y: 26; width: 28; height: 6; radius: 3; color: "#660a0a0c" }
+        // Stepped pixel mega-slime shadow
+        Item {
+            x: 3; y: 26; width: 28; height: 6
+            Rectangle { x: 0; y: 2; width: 28; height: 2; color: "#4a0a0a0c"; antialiasing: false }
+            Rectangle { x: 2; y: 1; width: 24; height: 4; color: "#3d0a0a0c"; antialiasing: false }
+            Rectangle { x: 5; y: 0; width: 18; height: 6; color: "#300a0a0c"; antialiasing: false }
+        }
         Item {
             width: 28; height: 26; scale: Config.VILLAGER_SCALE; transformOrigin: Item.TopLeft; clip: true
             Image { source: Config.assetUrl("vile_megaslime.png"); x: -megaSlimeItem.displayFrame * 28; y: 0; smooth: false }
         }
-        Text {
+        PixelZzz {
             visible: megaSlimeItem.isSleeping
-            x: 22; y: -4 - (megaSlimeItem.sleepBreath * 3)
+            large: true
+            x: 22; y: -4 - (megaSlimeItem.sleepBreath * 3); z: 6
             Behavior on y { NumberAnimation { duration: 700 } }
-            text: "z Z z"; color: "#b6e6ff"; font.pixelSize: 8; font.bold: true; z: 6
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if (megaSlimeItem.isSleeping) {
                     megaSlimeItem.wakeTicks = 24;
-                    featureRoot.showBubble("Big Jiggle", "Mega-Slime · Fast Asleep", "🟢 *jiggles sleepily... z Z z* Dreaming of giant emerald moss pellets!", megaSlimeItem.x + 16, megaSlimeItem.y);
+                    featureRoot.showBubble("Big Jiggle", "Mega-Slime · Asleep", "zZz. Dreaming of moss pellets.", megaSlimeItem.x + 16, megaSlimeItem.y);
                 } else if (featureRoot.activeMishap === "") {
                     featureRoot.triggerSlimeMishap(true);
                 }
@@ -1569,6 +1831,8 @@ Item {
         Timer { interval: featureRoot.pcIsHot ? 115 : (featureRoot.pcIsWarm ? 160 : 220); running: featureRoot.simRunning; repeat: true; onTriggered: cauldronFx.tick = (cauldronFx.tick + 1) % 24 }
         Canvas {
             anchors.fill: parent
+            smooth: false
+            antialiasing: false
             property int frame: cauldronFx.tick
             property bool boom: cauldronFx.backfiring
             onFrameChanged: requestPaint()
@@ -1576,22 +1840,75 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
+                // Crisp rising pixel brew bubbles with rim & specular highlights
                 var bubCount = featureRoot.pcIsHot ? 8 : (featureRoot.pcIsWarm ? 6 : 4);
                 for (var i = 0; i < bubCount; i++) {
                     var p = (frame + i * 5) % 24;
-                    var bx = 18 + ((i * 8) % 32) + Math.sin(p * 0.6) * 2;
-                    var by = 38 - p * 1.25;
-                    ctx.fillStyle = featureRoot.pcIsHot
-                        ? ("rgba(255, 198, 72, " + (0.9 - p / 26.0) + ")")
-                        : ("rgba(154, 255, 96, " + (0.85 - p / 28.0) + ")");
-                    ctx.beginPath(); ctx.arc(bx, by, (i % 2 === 0) ? 2.6 : 1.9, 0, Math.PI * 2); ctx.fill();
+                    var bx = Math.round(18 + ((i * 8) % 32) + Math.sin(p * 0.6) * 2);
+                    var by = Math.round(38 - p * 1.25);
+                    var ba = Math.max(0.1, (featureRoot.pcIsHot ? 0.92 : 0.88) - p / 28.0);
+                    var rimCol = featureRoot.pcIsHot
+                        ? ("rgba(255, 198, 72, " + ba + ")")
+                        : ("rgba(154, 255, 96, " + ba + ")");
+                    var fillCol = featureRoot.pcIsHot
+                        ? ("rgba(255, 152, 42, " + (ba * 0.35) + ")")
+                        : ("rgba(96, 212, 64, " + (ba * 0.35) + ")");
+                    var hiCol = featureRoot.pcIsHot
+                        ? ("rgba(255, 248, 200, " + ba + ")")
+                        : ("rgba(232, 255, 196, " + ba + ")");
+                    if (i % 2 === 0) {
+                        // 5x5 corner-clipped pixel bubble
+                        ctx.fillStyle = fillCol;
+                        ctx.fillRect(bx - 1, by - 1, 3, 3);
+                        ctx.fillStyle = rimCol;
+                        ctx.fillRect(bx - 1, by - 2, 3, 1);
+                        ctx.fillRect(bx - 1, by + 2, 3, 1);
+                        ctx.fillRect(bx - 2, by - 1, 1, 3);
+                        ctx.fillRect(bx + 2, by - 1, 1, 3);
+                        ctx.fillStyle = hiCol;
+                        ctx.fillRect(bx - 1, by - 1, 1, 1);
+                    } else {
+                        // 3x3 pixel mini-bubble
+                        ctx.fillStyle = rimCol;
+                        ctx.fillRect(bx - 1, by - 1, 3, 3);
+                        ctx.fillStyle = fillCol;
+                        ctx.fillRect(bx, by, 1, 1);
+                        ctx.fillStyle = hiCol;
+                        ctx.fillRect(bx - 1, by - 1, 1, 1);
+                    }
                 }
                 if (boom) {
-                    var pulse = 1.0 + Math.sin(featureRoot.mishapTick * 0.8) * 0.14;
-                    ctx.fillStyle = "rgba(232, 168, 72, 0.52)";
-                    ctx.beginPath(); ctx.arc(34, 22, 22 * pulse, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "rgba(148, 255, 96, 0.68)";
-                    ctx.beginPath(); ctx.arc(24, 18, 13 * pulse, 0, Math.PI * 2); ctx.arc(44, 18, 13 * pulse, 0, Math.PI * 2); ctx.arc(34, 12, 15 * pulse, 0, Math.PI * 2); ctx.fill();
+                    var step = featureRoot.mishapTick % 3;
+                    function drawSmokePuff(cx, cy, r, edgeCol, bodyCol, hiCol) {
+                        var ir = Math.round(r);
+                        ctx.fillStyle = edgeCol;
+                        ctx.fillRect(cx - ir, cy - ir + 2, ir * 2, ir * 2 - 4);
+                        ctx.fillRect(cx - ir + 2, cy - ir, ir * 2 - 4, ir * 2);
+                        var mr = Math.max(2, ir - 2);
+                        ctx.fillStyle = bodyCol;
+                        ctx.fillRect(cx - mr, cy - mr + 1, mr * 2, mr * 2 - 2);
+                        ctx.fillRect(cx - mr + 1, cy - mr, mr * 2 - 2, mr * 2);
+                        var hr = Math.max(1, Math.floor(ir / 2));
+                        ctx.fillStyle = hiCol;
+                        ctx.fillRect(cx - mr + 2, cy - mr + 1, hr + 1, hr);
+                    }
+                    // Multi-puff pixel-clustered backfire cloud
+                    drawSmokePuff(22, 24 - step, 10 + (step === 1 ? 1 : 0), "rgba(116, 78, 30, 0.56)", "rgba(218, 152, 62, 0.58)", "rgba(255, 224, 134, 0.65)");
+                    drawSmokePuff(46, 24 - step, 10 + (step === 2 ? 1 : 0), "rgba(116, 78, 30, 0.56)", "rgba(218, 152, 62, 0.58)", "rgba(255, 224, 134, 0.65)");
+                    drawSmokePuff(34, 26, 13 + step, "rgba(72, 102, 34, 0.62)", "rgba(138, 224, 78, 0.68)", "rgba(212, 255, 136, 0.80)");
+                    drawSmokePuff(24, 17 - step, 9, "rgba(64, 128, 38, 0.64)", "rgba(148, 255, 96, 0.72)", "rgba(226, 255, 168, 0.86)");
+                    drawSmokePuff(44, 17 - (step === 0 ? 1 : 0), 9, "rgba(64, 128, 38, 0.64)", "rgba(148, 255, 96, 0.72)", "rgba(226, 255, 168, 0.86)");
+                    drawSmokePuff(34, 12 - step, 11 + (step % 2), "rgba(68, 132, 42, 0.68)", "rgba(164, 255, 104, 0.76)", "rgba(240, 255, 198, 0.90)");
+                    // Fizzing pixel droplets & sparks around the plume
+                    var drops = [
+                        [12 - step, 14, "#b8ff7a"], [54 + step, 12, "#ffe278"],
+                        [16, 8 - step, "#e8ffbe"], [49, 6 - step, "#9aff60"],
+                        [34 + (step - 1) * 5, 2, "#ffffff"]
+                    ];
+                    for (var di = 0; di < drops.length; di++) {
+                        ctx.fillStyle = drops[di][2];
+                        ctx.fillRect(Math.round(drops[di][0]), Math.round(drops[di][1]), di < 2 ? 2 : 1, di < 2 ? 2 : 1);
+                    }
                 }
             }
         }
@@ -1601,7 +1918,7 @@ Item {
                 if (featureRoot.activeMishap === "" && Math.random() < 0.35) featureRoot.triggerCauldronMishap(true);
                 else {
                     var cpuStr = featureRoot.scene ? (" [CPU " + featureRoot.scene.pcCpu + "% · RAM " + featureRoot.scene.pcRamPct + "%]") : "";
-                    var brews = ["🧪 Today's Evil Brew: Potion of Slightly Damp Socks!", "🧪 Today's Evil Brew: Elixir of Mildly Lukewarm Tea!", "🧪 Today's Evil Brew: Mint-Sulfur Brimstone Cider (HR-approved)!"];
+                    var brews = ["Today's brew: Potion of Slightly Damp Socks.", "Today's brew: Lukewarm Tea Elixir.", "Today's brew: Mint-Sulfur Brimstone Cider."];
                     featureRoot.showBubble("Grand Doom Cauldron", "PC-Reactive Brew", brews[Math.floor(Math.random() * brews.length)] + cpuStr, 760, 320);
                 }
             }
@@ -1615,18 +1932,60 @@ Item {
         readonly property bool sprung: featureRoot.activeMishap === "spikes"
         Canvas {
             anchors.fill: parent
+            smooth: false
+            antialiasing: false
             property bool isSprung: spikePad.sprung
             onIsSprungChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                if (!isSprung) return;
-                for (var sy = 10; sy < 40; sy += 12) {
-                    for (var sx = 10; sx < 60; sx += 14) {
-                        ctx.fillStyle = "#181a1e";
-                        ctx.beginPath(); ctx.moveTo(sx - 3, sy + 2); ctx.lineTo(sx, sy - 9); ctx.lineTo(sx + 3, sy + 2); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = "#d8e0e8";
-                        ctx.beginPath(); ctx.moveTo(sx - 2, sy + 1); ctx.lineTo(sx, sy - 8); ctx.lineTo(sx + 1, sy + 1); ctx.closePath(); ctx.fill();
+                // Recessed dark iron floor grate panel
+                ctx.fillStyle = isSprung ? "rgba(16, 18, 24, 0.78)" : "rgba(16, 18, 24, 0.42)";
+                ctx.fillRect(3, 6, 56, 34);
+                ctx.fillStyle = isSprung ? "#3a3f4a" : "rgba(62, 68, 80, 0.52)";
+                ctx.fillRect(3, 6, 56, 1);
+                ctx.fillRect(3, 6, 1, 34);
+                ctx.fillStyle = isSprung ? "#101218" : "rgba(16, 18, 24, 0.52)";
+                ctx.fillRect(3, 39, 56, 1);
+                ctx.fillRect(58, 6, 1, 34);
+                for (var sy = 12; sy <= 36; sy += 12) {
+                    for (var sx = 10; sx <= 52; sx += 14) {
+                        // Recessed spike floor slot shadow + iron collar lip
+                        ctx.fillStyle = "#2b303a";
+                        ctx.fillRect(sx - 4, sy, 9, 4);
+                        ctx.fillStyle = "#0b0d12";
+                        ctx.fillRect(sx - 3, sy + 1, 7, 2);
+                        ctx.fillStyle = "#484f5e";
+                        ctx.fillRect(sx - 3, sy + 3, 7, 1);
+                        if (!isSprung) continue;
+                        // Pixel-snapped beveled steel spike (dark outline, dark right side, mid face, silver-white edge)
+                        var rows = [
+                            [sx - 3, 6], [sx - 3, 6],
+                            [sx - 2, 5], [sx - 2, 4],
+                            [sx - 2, 4], [sx - 1, 3],
+                            [sx - 1, 2], [sx - 1, 2],
+                            [sx, 1], [sx, 1]
+                        ];
+                        for (var r = 0; r < rows.length; r++) {
+                            var rx = rows[r][0], rw = rows[r][1], ry = sy + 1 - r;
+                            // Dark outline around spike row
+                            ctx.fillStyle = "#14171e";
+                            ctx.fillRect(rx - 1, ry, rw + 2, 1);
+                            // Dark steel body / right bevel shadow
+                            ctx.fillStyle = "#424956";
+                            ctx.fillRect(rx, ry, rw, 1);
+                            // Mid steel face
+                            if (rw >= 3) {
+                                ctx.fillStyle = "#8894a6";
+                                ctx.fillRect(rx, ry, Math.max(1, rw - 2), 1);
+                            } else if (rw === 2) {
+                                ctx.fillStyle = "#9aa6b8";
+                                ctx.fillRect(rx, ry, 1, 1);
+                            }
+                            // Gleaming silver-white left edge
+                            ctx.fillStyle = r >= 7 ? "#ffffff" : "#dce8f4";
+                            ctx.fillRect(rx, ry, 1, 1);
+                        }
                     }
                 }
             }
@@ -1666,29 +2025,100 @@ Item {
             featureRoot.leverPulled = true;
             gloveAnimTimer.st = 0;
             gloveAnimTimer.restart();
-            featureRoot.showBubble("Suspicious Trapdoor Lever", "BOING!!", "🥊 *KA-BOING!* A giant spring-loaded boxing glove pops out! (Label: 'DO NOT PULL.')", 1188, 286);
+            featureRoot.showBubble("Suspicious Trapdoor Lever", "Sprung", "A spring-loaded boxing glove pops out. Sign reads: Do not pull.", 1188, 286);
         }
     }
 
+    // Pixel-art riveted iron/slate Lair Safety Board with pulsing lamp & pixel "000" digits
     Item {
         id: incidentSign
         parent: featureRoot.worldLayer
-        x: 820; y: 262; width: 48; height: 40; z: 304
-        Rectangle { x: 21; y: 24; width: 6; height: 16; color: "#4a4c52"; border.color: "#16171a"; border.width: 1 }
+        x: 820; y: 262; width: 48; height: 42; z: 304
+        // Grounded stepped pixel shadow
+        Rectangle { x: 15; y: 37; width: 18; height: 3; color: "#5c08090d"; antialiasing: false }
+        Rectangle { x: 17; y: 36; width: 14; height: 5; color: "#3c08090d"; antialiasing: false }
+        // Iron-capped post & flange base
+        Rectangle { x: 18; y: 35; width: 12; height: 3; color: "#14161c"; antialiasing: false }
+        Rectangle { x: 19; y: 35; width: 10; height: 2; color: "#3e424c"; antialiasing: false }
+        Rectangle { x: 19; y: 35; width: 10; height: 1; color: "#686f7e"; antialiasing: false }
+        Rectangle { x: 21; y: 25; width: 6; height: 11; color: "#121419"; antialiasing: false }
+        Rectangle { x: 22; y: 25; width: 4; height: 10; color: "#363a44"; antialiasing: false }
+        Rectangle { x: 22; y: 25; width: 1; height: 10; color: "#5d6473"; antialiasing: false }
+        Rectangle { x: 25; y: 25; width: 1; height: 10; color: "#1f2229"; antialiasing: false }
+        // Post bracket collar beneath board
+        Rectangle { x: 19; y: 26; width: 10; height: 2; color: "#121419"; antialiasing: false }
+        Rectangle { x: 20; y: 26; width: 8; height: 1; color: "#565d6b"; antialiasing: false }
+        // Top iron finial cap
+        Rectangle { x: 20; y: 0; width: 8; height: 2; color: "#121419"; antialiasing: false }
+        Rectangle { x: 21; y: 0; width: 6; height: 1; color: "#6e7688"; antialiasing: false }
+        // Hanging iron bracket straps
+        Rectangle { x: 9; y: 1; width: 2; height: 3; color: "#4e5462"; antialiasing: false }
+        Rectangle { x: 37; y: 1; width: 2; height: 3; color: "#4e5462"; antialiasing: false }
+        // Beveled dark-slate hanging signboard frame
+        Rectangle { x: 2; y: 2; width: 44; height: 24; color: "#121419"; antialiasing: false }
         Rectangle {
-            x: 2; y: 2; width: 44; height: 24; radius: 3; color: "#24262b"
-            border.color: featureRoot.incidentFlashing ? "#ff3838" : "#9c4848"; border.width: 2
-            Row {
-                anchors.centerIn: parent; spacing: 3
-                Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: featureRoot.incidentFlashing ? "#ff2828" : "#e85448" }
-                Text { text: "000"; color: featureRoot.incidentFlashing ? "#ff6868" : "#ff9b82"; font.pixelSize: 11; font.bold: true; font.family: "monospace" }
+            x: 3; y: 3; width: 42; height: 22; antialiasing: false
+            color: featureRoot.incidentFlashing ? "#6e262b" : "#444954"
+        }
+        Rectangle {
+            x: 4; y: 4; width: 40; height: 20; antialiasing: false
+            color: featureRoot.incidentFlashing ? "#3a161a" : "#262a33"
+        }
+        // Dark-slate inner plate + subtle top bevel
+        Rectangle { x: 5; y: 5; width: 38; height: 18; color: "#181b22"; antialiasing: false }
+        Rectangle { x: 5; y: 5; width: 38; height: 1; color: featureRoot.incidentFlashing ? "#582226" : "#2d323d"; antialiasing: false }
+        Rectangle { x: 5; y: 22; width: 38; height: 1; color: "#101217"; antialiasing: false }
+        // Vertical slate divider between warning lamp and digit window
+        Rectangle { x: 17; y: 7; width: 1; height: 14; color: "#282c36"; antialiasing: false }
+        // 4 corner rivets (bright highlight + dark shadow pixel)
+        Rectangle { x: 4; y: 4; width: 1; height: 1; color: "#9098a8"; antialiasing: false }
+        Rectangle { x: 4; y: 5; width: 1; height: 1; color: "#121419"; antialiasing: false }
+        Rectangle { x: 43; y: 4; width: 1; height: 1; color: "#9098a8"; antialiasing: false }
+        Rectangle { x: 43; y: 5; width: 1; height: 1; color: "#121419"; antialiasing: false }
+        Rectangle { x: 4; y: 22; width: 1; height: 1; color: "#9098a8"; antialiasing: false }
+        Rectangle { x: 4; y: 23; width: 1; height: 1; color: "#121419"; antialiasing: false }
+        Rectangle { x: 43; y: 22; width: 1; height: 1; color: "#9098a8"; antialiasing: false }
+        Rectangle { x: 43; y: 23; width: 1; height: 1; color: "#121419"; antialiasing: false }
+        // Pulsing pixel red warning lamp with rim glow
+        Item {
+            x: 8; y: 10; width: 7; height: 7
+            // Stepped pixel rim glow halo
+            Rectangle { x: -2; y: 0; width: 11; height: 7; antialiasing: false; color: featureRoot.incidentFlashing ? "#48ff2a2a" : "#1ea83030" }
+            Rectangle { x: 0; y: -2; width: 7; height: 11; antialiasing: false; color: featureRoot.incidentFlashing ? "#48ff2a2a" : "#1ea83030" }
+            Rectangle { x: -1; y: -1; width: 9; height: 9; antialiasing: false; color: featureRoot.incidentFlashing ? "#66ff3c30" : "#28b83a34" }
+            // Dark iron socket bezel
+            Rectangle { x: 0; y: 1; width: 7; height: 5; color: "#101218"; antialiasing: false }
+            Rectangle { x: 1; y: 0; width: 5; height: 7; color: "#101218"; antialiasing: false }
+            // Red pixel lamp dome
+            Rectangle { x: 1; y: 2; width: 5; height: 3; antialiasing: false; color: featureRoot.incidentFlashing ? "#ff2626" : "#b83232" }
+            Rectangle { x: 2; y: 1; width: 3; height: 5; antialiasing: false; color: featureRoot.incidentFlashing ? "#ff2626" : "#b83232" }
+            // Inner glowing core + specular glint
+            Rectangle { x: 2; y: 2; width: 3; height: 3; antialiasing: false; color: featureRoot.incidentFlashing ? "#ff8070" : "#de5448" }
+            Rectangle { x: 2; y: 2; width: 1; height: 1; antialiasing: false; color: "#ffe6de" }
+        }
+        // Recessed counter readout panel with crisp pixel "000" digits
+        Rectangle { x: 19; y: 8; width: 22; height: 12; color: "#0d0f14"; antialiasing: false }
+        Rectangle { x: 19; y: 19; width: 22; height: 1; color: "#282d38"; antialiasing: false }
+        Row {
+            x: 21; y: 9; spacing: 2
+            PixelZeroDigit {
+                fgColor: featureRoot.incidentFlashing ? "#ff5248" : "#f28e76"
+                hiColor: featureRoot.incidentFlashing ? "#ffb4a8" : "#ffc8b8"
+            }
+            PixelZeroDigit {
+                fgColor: featureRoot.incidentFlashing ? "#ff5248" : "#f28e76"
+                hiColor: featureRoot.incidentFlashing ? "#ffb4a8" : "#ffc8b8"
+            }
+            PixelZeroDigit {
+                fgColor: featureRoot.incidentFlashing ? "#ff5248" : "#f28e76"
+                hiColor: featureRoot.incidentFlashing ? "#ffb4a8" : "#ffc8b8"
             }
         }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onClicked: {
-                featureRoot.showBubble("Lair Safety Board", "Evil HR Compliance",
-                    "📋 DAYS SINCE LAIR INCIDENT: 000! (All-time record: 000 — Gribble has stopped buying new chalk.)", 844, 274);
+                featureRoot.showBubble("Lair Safety Board", "Safety Compliance",
+                    "Days since lair incident: 000. All-time record: 000. Gribble stopped buying chalk.", 844, 274);
             }
         }
     }

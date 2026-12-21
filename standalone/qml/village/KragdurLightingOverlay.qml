@@ -7,6 +7,8 @@ BaseLightingOverlay {
     biomeId: "kragdur"
     watchX: 724
     watchY: 224
+    enableLampMoths: true
+    enableShootingStars: true
 
     pierReflection: ({ x: 704, yStart: 766 })
     mistConfig: ({ xMin: 560, xSpan: 440, yBase: 748, yStep: 18, color: "178, 210, 232" })

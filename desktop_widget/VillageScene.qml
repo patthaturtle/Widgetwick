@@ -31,7 +31,7 @@ BaseVillageScene {
     property double nextMerchantAtMs: Date.now() + (35 + Math.random() * 30) * 60 * 1000
     property bool frostmaneHauling: false
 
-    ambientCampfires: [{ x: 136, y: 304, scale: 1.0 }]
+    ambientCampfires: []
     ambientButterflies: [
         { x: 846,  y: 316, rx: 28, ry: 14, speed: 0.72, phase: 0.4 },
         { x: 1142, y: 540, rx: 24, ry: 12, speed: 0.80, phase: 2.3 },
@@ -219,6 +219,7 @@ BaseVillageScene {
             anchors.fill: parent
             z: 8
             simRunning: root.simRunning
+            ecoActive: root.ecoActive
             currentHour: root.currentHour
             isNight: root.currentHour >= 18 || root.currentHour < 6
             isRaining: root.weatherService ? root.weatherService.isRaining : false
@@ -295,34 +296,78 @@ BaseVillageScene {
             // Miniature unfurled parchment map drawn on Klara's drafting table
             Canvas {
                 anchors.fill: parent
+                smooth: false
+                antialiasing: false
                 onPaint: {
                     var ctx = getContext("2d");
                     ctx.reset();
                     ctx.clearRect(0, 0, width, height);
-                    // Parchment sheet with dark ink border
+                    // Grounded ink drop shadow under scroll
+                    ctx.fillStyle = "rgba(28, 18, 12, 0.45)";
+                    ctx.fillRect(2, 13, 20, 2);
+                    // Dark ink outer border (stepped corners)
                     ctx.fillStyle = "#3a2518";
-                    ctx.fillRect(2, 2, 18, 12);
-                    ctx.fillStyle = "#ebd8b0";
-                    ctx.fillRect(3, 3, 16, 10);
-                    // Tiny rolled scroll edges
+                    ctx.fillRect(2, 2, 20, 12);
+                    ctx.fillRect(1, 3, 1, 10);
+                    ctx.fillRect(22, 3, 1, 10);
+                    // Curled wooden scroll rollers (left & right ends)
+                    ctx.fillStyle = "#8a623c";
+                    ctx.fillRect(2, 2, 2, 12);
+                    ctx.fillRect(20, 2, 2, 12);
                     ctx.fillStyle = "#c8ab76";
-                    ctx.fillRect(3, 3, 2, 10);
-                    ctx.fillRect(17, 3, 2, 10);
-                    // Tiny ink lake, land & red pin dots
-                    ctx.fillStyle = "#6d95a4";
-                    ctx.fillRect(8, 5, 4, 2);
-                    ctx.fillRect(6, 9, 3, 2);
-                    ctx.fillStyle = "#9e382c";
-                    ctx.fillRect(10, 7, 2, 2);
-                    ctx.fillRect(14, 9, 2, 2);
+                    ctx.fillRect(3, 3, 1, 10);
+                    ctx.fillRect(20, 3, 1, 10);
+                    ctx.fillStyle = "#5c3b20";
+                    ctx.fillRect(2, 2, 2, 1);
+                    ctx.fillRect(20, 2, 2, 1);
+                    ctx.fillRect(2, 13, 2, 1);
+                    ctx.fillRect(20, 13, 2, 1);
+                    // Parchment body + subtle curled edge shading
+                    ctx.fillStyle = "#d9be8a";
+                    ctx.fillRect(4, 3, 16, 10);
+                    ctx.fillStyle = "#f2e2be";
+                    ctx.fillRect(5, 4, 14, 8);
+                    ctx.fillStyle = "#ead4a4";
+                    ctx.fillRect(4, 3, 1, 10);
+                    ctx.fillRect(19, 3, 1, 10);
+                    ctx.fillRect(5, 11, 14, 1);
+                    // Green landmass & highland ridge
+                    ctx.fillStyle = "#6e9956";
+                    ctx.fillRect(6, 5, 7, 5);
+                    ctx.fillRect(12, 6, 6, 4);
+                    ctx.fillRect(7, 4, 4, 1);
+                    ctx.fillStyle = "#8cb46a";
+                    ctx.fillRect(7, 5, 5, 2);
+                    ctx.fillRect(13, 6, 3, 2);
+                    // Blue river & miniature lake
+                    ctx.fillStyle = "#4d7f94";
+                    ctx.fillRect(9, 6, 4, 2);
+                    ctx.fillRect(8, 8, 2, 2);
+                    ctx.fillRect(7, 10, 2, 1);
+                    ctx.fillStyle = "#7ab0c2";
+                    ctx.fillRect(10, 6, 2, 1);
+                    // Tiny compass cross (top-right corner)
+                    ctx.fillStyle = "#5e432c";
+                    ctx.fillRect(17, 4, 1, 3);
+                    ctx.fillRect(16, 5, 3, 1);
+                    ctx.fillStyle = "#b84434";
+                    ctx.fillRect(17, 4, 1, 1);
+                    // Red X landmark
+                    ctx.fillStyle = "#a83228";
+                    ctx.fillRect(14, 8, 1, 1);
+                    ctx.fillRect(16, 8, 1, 1);
+                    ctx.fillRect(15, 9, 1, 1);
+                    ctx.fillRect(14, 10, 1, 1);
+                    ctx.fillRect(16, 10, 1, 1);
                 }
             }
 
-            // Subtle warm hover highlight
+            // Subtle crisp hover highlight
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 2
+                radius: 0
+                antialiasing: false
                 color: "transparent"
                 border.width: 1
                 border.color: mapTableArea.containsMouse ? "#f6d98c" : "transparent"
@@ -509,6 +554,7 @@ BaseVillageScene {
                 isPossessed: root.possessingVagrant && modelData.id === "vagrant"
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("main", modelData.id))
                 simRunning: root.simRunning && !isAway
+                ecoActive: root.ecoActive
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
                 isRaining: root.weatherService ? root.weatherService.isRaining : false
@@ -532,7 +578,7 @@ BaseVillageScene {
                 onVillagerDropped: function(data, sx, sy) {
                     if (data.id === "lina") return;
                     var dropLines = [
-                        "Whoa! Easy there—my boots barely touched the ground.",
+                        "Whoa, easy there. My boots barely touched the ground.",
                         "Well, that is one way to cross the village.",
                         "Careful now! Let me catch my breath first.",
                         "A sudden gust? No, just you moving me around."
@@ -594,17 +640,52 @@ BaseVillageScene {
                         return;
                     }
 
+                    // Cozy late-night companion thoughts for night owls, stragglers, and insomniacs
+                    if ((root.currentHour >= 23 || root.currentHour < 5) && !villagerItem.isSleeping &&
+                        (data.id === "aldric" || data.id === "vera" || data.id === "fenn" ||
+                         data.id === "soren" || data.id === "ragnar" || data.id === "gunnar")) {
+                        var lateLines = {
+                            fenn: [
+                                "Sneaking a warm roll before dawn... don't tell Astrid!",
+                                "The bakery cooling rack still smells like honey this late."
+                            ],
+                            vera: [
+                                "The stars reflect so clearly off the lake after midnight.",
+                                "The village is so peaceful after midnight."
+                            ],
+                            aldric: [
+                                "Burning the midnight oil too?",
+                                "Hmph... at least the village is quiet enough to study at this hour."
+                            ],
+                            soren: [
+                                "One last soft melody before the lanterns burn down.",
+                                "The village is so peaceful after midnight."
+                            ],
+                            ragnar: [
+                                "All quiet along the roads. Just one more mug before turning in.",
+                                "Burning the midnight oil too?"
+                            ],
+                            gunnar: [
+                                "Nothing beats a quiet nightcap by the hearth after a day on the lake.",
+                                "The village is so peaceful after midnight."
+                            ]
+                        };
+                        var pool = lateLines[data.id] || ["Burning the midnight oil too?"];
+                        bubble.show(data.name, data.role + " · Late Night", pool[Math.floor(Math.random() * pool.length)], sx, sy);
+                        return;
+                    }
+
                     // If clicked on Ragnar, announce Night Watch or daytime Scout report and open Scout UI window
                     if (data.id === "ragnar") {
                         if (villagerItem.isNightWatch) {
                             var nwThoughts = [
-                                "🏮 Night Watch: All quiet across the village avenues. Checking the midnight scout dispatches...",
-                                "🏮 Night Watch: Lantern's burning steady and the bridges are clear. Opening the night scout report...",
-                                "🏮 Night Watch: Keeping watch while Widgetwick sleeps. Here's tonight's frontier intel..."
+                                "All quiet along the avenues. Checking the midnight scout dispatches.",
+                                "Lantern's burning steady and the bridges are clear. Opening the report.",
+                                "Quiet watch tonight. Here's what turned up on the frontier."
                             ];
                             bubble.show(data.name, data.role + " · Night Watch", nwThoughts[Math.floor(Math.random() * nwThoughts.length)], sx, sy);
                         } else {
-                            bubble.show(data.name, data.role, "🏹 Scout Report: Checking intel on free PC game drops...", sx, sy);
+                            bubble.show(data.name, data.role, "Checking scout notes on free game drops.", sx, sy);
                         }
                         root.scoutClicked(data);
                         return;
@@ -613,14 +694,14 @@ BaseVillageScene {
                     // If clicked on Aldric the Grumpy Mage: genuinely rude, abrasive & foul-tempered!
                     if (data.id === "aldric") {
                         var grumpyLines = [
-                            "💢 Piss off! Do you have ANY damn idea what happens if you jostle me mid-incantation?!",
-                            "💢 Get the hell out of my tower before I turn your boots into biting toads!",
-                            "💢 Oh, fantastic—another nosy little pest poking me while I'm trying to work. Screw off!",
-                            "💢 Are you deaf or just thick?! Leave me the hell alone!",
-                            "💢 One more poke and I'm hexing your eyebrows clean off. Now beat it, you absolute nuisance!",
-                            "💢 Bloody villagers! Can't a mage distill moonstone in peace without some idiot barging in?!"
+                            "Piss off. Do you have any idea what happens if you jostle me mid-incantation?",
+                            "Get out of my tower before I turn your boots into biting toads.",
+                            "Oh, great. Another nosy pest poking me while I'm trying to work. Leave.",
+                            "Are you deaf or just thick? Leave me alone.",
+                            "One more poke and I'm hexing your eyebrows clean off. Beat it.",
+                            "Bloody villagers. Can't a mage distill moonstone in peace without someone barging in?"
                         ];
-                        bubble.show(data.name, data.role + " · Keep Out!", grumpyLines[Math.floor(Math.random() * grumpyLines.length)], sx, sy);
+                        bubble.show(data.name, data.role + " · Keep Out", grumpyLines[Math.floor(Math.random() * grumpyLines.length)], sx, sy);
                         return;
                     }
 
@@ -636,7 +717,7 @@ BaseVillageScene {
                     if (data.id === "arnheid") {
                         var prompts = VillageData.MINDFULNESS_PROMPTS;
                         var pText = prompts[Math.floor(Math.random() * prompts.length)];
-                        bubble.show(data.name, data.role + " · Mindfulness", "🌿 \"" + pText + "\"", sx, sy);
+                        bubble.show(data.name, data.role + " · Mindfulness", "\"" + pText + "\"", sx, sy);
                         return;
                     }
 
@@ -674,7 +755,7 @@ BaseVillageScene {
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
-                    var msg = "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : "");
+                    var msg = trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : "");
                     bubble.show(trip.name, trip.role + " · Visiting from " + org, msg, sx, sy);
                 }
                 onVisitorTradeChatter: function(trip, sx, sy) {
@@ -683,7 +764,7 @@ BaseVillageScene {
                         var line = (Math.random() < 0.5 && root.travelService)
                             ? root.travelService.getRealmGossip(trip.origin, root.weatherService)
                             : trip.tradeLine;
-                        bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + line, sx, sy);
+                        bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, line, sx, sy);
                     }
                 }
             }
@@ -730,10 +811,10 @@ BaseVillageScene {
                 if (h >= 22 || h < 7) {
                 } else {
                     var purrs = [
-                        "(=^･ω･^=) *purrrrr* Milo nudges his warm head against your hand and slowly blinks.",
-                        "(=^･ω･^=) *prrrbt?* Milo does a big stretch and flicks his orange tail.",
-                        "(=^･ω･^=) *mrrp!* Milo rolls onto his side in a sunny patch and purrs happily.",
-                        "(=^･ω･^=) *slow blink* Milo watches a leaf drift past the tavern garden."
+                        "Purr.",
+                        "Milo stretches out in the sun.",
+                        "Milo blinks slowly and flicks his tail.",
+                        "Still watching that leaf."
                     ];
                     var p = purrs[Math.floor(Math.random() * purrs.length)];
                 }
@@ -1174,7 +1255,7 @@ BaseVillageScene {
             Repeater {
                 model: [
                     { x: 146,  y: 44 },  // Tavern
-                    { x: 604,  y: 148 }, // Bakery
+                    { x: 420,  y: 448 }, // Bakery (stone chimney flue on Bakery roof)
                     { x: 375,  y: 306 }, // Blacksmith Forge chimney tower
                     { x: 118,  y: 204 }, // Herbalist
                     { x: 1458, y: 144 }, // Lumberjack
@@ -1186,34 +1267,51 @@ BaseVillageScene {
                 delegate: Item {
                     required property var modelData
                     required property int index
-                    x: modelData.x
-                    y: modelData.y
+                    x: Math.round(modelData.x)
+                    y: Math.round(modelData.y)
 
                     Repeater {
                         model: 3
-                        delegate: Rectangle {
+                        delegate: Item {
                             id: puff
                             required property int index
                             property real phaseOffset: (index * 1100) + (parent.index * 370)
-                            width: 5
-                            height: 4
-                            radius: 2
-                            color: "#99e4e8ee"
-                            x: -2
-                            y: 0
+                            property real driftX: -2
+                            property real driftY: 0
+                            width: 6
+                            height: 5
+                            x: Math.round(driftX)
+                            y: Math.round(driftY)
                             opacity: 0
+
+                            // Crisp pixel-clustered smoke puff (no smooth rounded pill)
+                            Rectangle {
+                                x: 0; y: 1; width: 6; height: 3
+                                color: "#a8c8d2de"
+                                antialiasing: false
+                            }
+                            Rectangle {
+                                x: 1; y: 0; width: 4; height: 5
+                                color: "#b8dce4ec"
+                                antialiasing: false
+                            }
+                            Rectangle {
+                                x: 1; y: 1; width: 2; height: 2
+                                color: "#cceef2f7"
+                                antialiasing: false
+                            }
 
                             SequentialAnimation {
                                 running: root.simRunning && roofSmokeLayer.visible
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: puff.phaseOffset % 2400 }
                                 ParallelAnimation {
-                                    NumberAnimation { target: puff; property: "y"; from: 0; to: -26; duration: 2800; easing.type: Easing.OutSine }
-                                    NumberAnimation { target: puff; property: "x"; from: -2; to: 8; duration: 2800; easing.type: Easing.InOutSine }
+                                    NumberAnimation { target: puff; property: "driftY"; from: 0; to: -26; duration: 2800; easing.type: Easing.OutSine }
+                                    NumberAnimation { target: puff; property: "driftX"; from: -2; to: 8; duration: 2800; easing.type: Easing.InOutSine }
                                     NumberAnimation { target: puff; property: "scale"; from: 0.7; to: 1.9; duration: 2800 }
                                     SequentialAnimation {
-                                        NumberAnimation { target: puff; property: "opacity"; from: 0.0; to: 0.55; duration: 500 }
-                                        NumberAnimation { target: puff; property: "opacity"; from: 0.55; to: 0.0; duration: 2300 }
+                                        NumberAnimation { target: puff; property: "opacity"; from: 0.0; to: 0.58; duration: 500 }
+                                        NumberAnimation { target: puff; property: "opacity"; from: 0.58; to: 0.0; duration: 2300 }
                                     }
                                 }
                             }
@@ -1254,15 +1352,25 @@ BaseVillageScene {
                 pathQueue = p ? p.slice() : [{ x: 246, y: 240 }];
             }
 
-            // Soft grounded shadow under horse & caravan wheels
-            Rectangle {
+            // 2-tier stepped pixel shadow under horse & caravan wheels
+            Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 1
-                width: 38
+                width: 40
                 height: 6
-                radius: 3
-                color: "#2c000000"
+                antialiasing: false
+
+                Rectangle {
+                    x: 0; y: 2; width: 40; height: 2
+                    color: "#2c000000"
+                    antialiasing: false
+                }
+                Rectangle {
+                    x: 3; y: 0; width: 34; height: 6
+                    color: "#24000000"
+                    antialiasing: false
+                }
             }
 
             // Animated 4-direction horse-drawn peddler caravan spritesheet
@@ -1316,7 +1424,7 @@ BaseVillageScene {
                                 travelingMerchant.facing = 0; // face south toward Market Square shoppers
                                 root.inviteShoppersToMarket();
                                 if (!bubble.active) {
-                                    bubble.show("Traveling Peddler", "Rare Caravan Wares", "🎪 Fresh spices, brass spyglasses, and painted wooden toys in Market Square for a short stop!", 230, 210);
+                                    bubble.show("Traveling Peddler", "Caravan Wares", "Spices, brass spyglasses, and painted toys in Market Square for a short stop.", 230, 210);
                                 }
                                 merchantVendTimer.restart();
                             } else if (travelingMerchant.phase === "departing") {
@@ -1354,8 +1462,62 @@ BaseVillageScene {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    bubble.show("Traveling Peddler", "Caravan Merchant", "🎪 Exotic southern spices, silk ribbons for Nora, and brass gears for the village!", travelingMerchant.curX, travelingMerchant.curY - 14);
+                    bubble.show("Traveling Peddler", "Caravan Merchant", "Southern spices, silk ribbons, and brass gears if you need any.", travelingMerchant.curX, travelingMerchant.curY - 14);
                 }
+            }
+        },
+
+        // 4c. Nocturnal Critters (Y-sorted beneath lighting overlay)
+        VillageNightCritter {
+            id: nightCatShadow
+            critterName: "Shadow"
+            critterRole: "Alley Cat"
+            spriteAsset: "animal_cat_gray.png"
+            startHour: 20
+            endHour: 6
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
+            simRunning: root.simRunning
+            waypoints: [
+                { x: 230, y: 140 },
+                { x: 380, y: 222 },
+                { x: 566, y: 222 },
+                { x: 444, y: 530 },
+                { x: 272, y: 442 }
+            ]
+            clickLines: [
+                "Mrrp.",
+                "Quiet night by the bakery.",
+                "Shadow flicks his tail and watches the lamps."
+            ]
+            onCritterClicked: function(n, r, l, sx, sy) {
+                bubble.show(n, r, l, sx, sy);
+            }
+        },
+        VillageNightCritter {
+            id: nightFoxRusset
+            critterName: "Russet"
+            critterRole: "Woodland Fox"
+            spriteAsset: "animal_fox.png"
+            startHour: 21
+            endHour: 6
+            currentHour: root.currentHour
+            isRaining: root.isRaining || root.isSnowing
+            simRunning: root.simRunning
+            waypoints: [
+                { x: 120, y: 290 },
+                { x: 180, y: 340 },
+                { x: 136, y: 390 },
+                { x: 240, y: 440 },
+                { x: 122, y: 620 }
+            ]
+            clickLines: [
+                "Russet pauses and listens to the woods.",
+                "Keeping to the edge of the lamplight.",
+                "A quiet yip, then back to patrolling the brush."
+            ]
+            onCritterClicked: function(n, r, l, sx, sy) {
+                bubble.show(n, r, l, sx, sy);
             }
         },
 
@@ -1365,7 +1527,7 @@ BaseVillageScene {
             z: 1230
             simRunning: root.simRunning
             showRoofs: root.showRoofs
-            isCloudy: root.weatherService ? (root.weatherService.isRaining || root.weatherService.isSnowing || (root.weatherService.currentCondition || "").toLowerCase().indexOf("cloud") >= 0 || (root.weatherService.currentCondition || "").toLowerCase().indexOf("overcast") >= 0) : false
+            isCloudy: root.isCloudy
             isSnowing: root.weatherService ? root.weatherService.isSnowing : false
             property var watchmanItem: root.getVillagerItem("lina")
             watchActive: watchmanItem ? watchmanItem.isNightWatch : false
@@ -1468,7 +1630,7 @@ BaseVillageScene {
         for (var i = 0; i < villagerRepeater.count; i++) {
             var item = villagerRepeater.itemAt(i);
             if (item && item.villagerData && item.villagerData.id === "ragnar") {
-                bubble.show("Ragnar", "Scout", "🏹 Free Game Alert: '" + deal.title + "' is currently 100% free on " + deal.platforms + "! (" + (deal.worth ? deal.worth : "Free") + ")", item.currentX, item.currentY);
+                bubble.show("Ragnar", "Scout", "Free game spotted: '" + deal.title + "' is free on " + deal.platforms + " (" + (deal.worth ? deal.worth : "Free") + ").", item.currentX, item.currentY);
                 return;
             }
         }
@@ -1582,7 +1744,7 @@ BaseVillageScene {
                 if (v && v.villagerData && v.villagerData.id === "arnheid" && !v.isSleeping && !v.inDialogue && !v.isMoving) {
                     var prompts = VillageData.MINDFULNESS_PROMPTS;
                     var p = prompts[Math.floor(Math.random() * prompts.length)];
-                    bubble.show("Arnheid", "Herbalist · Gentle Pause", "🌿 " + p, v.currentX, v.currentY);
+                    bubble.show("Arnheid", "Herbalist · Gentle Pause", p, v.currentX, v.currentY);
                     break;
                 }
             }
@@ -1627,7 +1789,7 @@ BaseVillageScene {
         if (gunnar && (gunnar.isSleeping || gunnar.inDialogue)) return;
         lakeSkiff.startExcursion();
         if (showBubble) {
-            bubble.show("Gunnar", "Fisherman · Lake Skiff Excursion", "🚣 Casting off from the timber pier! Rowing out to the deep lake waters where the silver trout bite.", lakeSkiff.currentX, lakeSkiff.currentY - 10);
+            bubble.show("Gunnar", "Fisherman", "Casting off from the pier. Trout should be biting deep today.", lakeSkiff.currentX, lakeSkiff.currentY - 10);
         }
     }
 
@@ -1636,7 +1798,7 @@ BaseVillageScene {
         if (root.ragnarMounted) {
             var rNow = root.getVillagerItem("ragnar");
             if (rNow && showBubble) {
-                bubble.show("Ragnar & Stormhoof", "Mounted Cavalry Patrol", "🐎 Cantering along the village avenues on Stormhoof, keeping watch over every road and homestead!", rNow.currentX, rNow.currentY);
+                bubble.show("Ragnar & Stormhoof", "Mounted Patrol", "Making the rounds along the avenues on Stormhoof.", rNow.currentX, rNow.currentY);
             }
             return;
         }
@@ -1651,7 +1813,7 @@ BaseVillageScene {
         if (route.length > 0) {
             ragnar.setLocation(route[0].x, route[0].y, route[0].dir);
             if (showBubble) {
-                bubble.show("Ragnar & Stormhoof", "Mounted Cavalry Patrol", "🐎 *Whinny!* Ragnar vaults into Stormhoof's saddle and sets off on a mounted patrol across Widgetwick!", ragnar.currentX, ragnar.currentY);
+                bubble.show("Ragnar & Stormhoof", "Mounted Patrol", "Time to ride the circuit across Widgetwick.", ragnar.currentX, ragnar.currentY);
             }
             ragnarPatrolTimer.restart();
         }
@@ -1716,7 +1878,7 @@ BaseVillageScene {
             seated++;
         }
         if (showBubble) {
-            bubble.show("Soren's Amphitheater Concert", "Live Lute Performance", "🎶 Soren takes the timber stage and strums a lively folk ballad while villagers gather on the wooden benches!", 720, 594);
+            bubble.show("Soren", "Live Lute", "Playing an old river ballad by the benches. Pull up a seat.", 720, 594);
         }
         concertEndTimer.restart();
     }
@@ -1867,7 +2029,7 @@ BaseVillageScene {
             kidA.busyWithEvent = true;
             kidB.busyWithEvent = true;
             if (!bubble.active && Math.random() < 0.65) {
-                bubble.show(kidA.villagerData.name, "Playing Tag!", "🏃 Tag, you're it, " + kidB.villagerData.name + "! Catch me around the fountain!", kidA.currentX, kidA.currentY);
+                bubble.show(kidA.villagerData.name, "Playing Tag", "Tag, you're it, " + kidB.villagerData.name + ". Catch me by the fountain.", kidA.currentX, kidA.currentY);
             }
             kidsTagStepTimer.restart();
         }

@@ -47,29 +47,48 @@ GenericVillager {
         onTriggered: root.swimBobPhase += 0.48
     }
 
-    // Crisp pixel-art waterline foam / bioluminescent ripple collar right at the clipped waist!
+    // Crisp pixel-art tapered crescent waterline foam / bioluminescent collar at the clipped waist
     extraVisuals: [
         Item {
             visible: root.isSwimming
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 0
-            width: 22
-            height: 6
+            anchors.bottomMargin: -1
+            width: 24
+            height: 7
 
+            // Dark water contact shadow under foam
             Rectangle {
-                x: 2; y: 2; width: 18; height: 2
-                color: root.isNightGlow ? "#c856f6ee" : (root.currentX < 620 ? "#b896b468" : "#cce0faff")
+                x: 4; y: 4; width: 16; height: 2
+                color: "#5209222a"
+                antialiasing: false
+            }
+            // Main tapered foam crescent
+            Rectangle {
+                x: 3; y: 2; width: 18; height: 1
+                color: root.isNightGlow ? "#c052f4ec" : (root.currentX < 620 ? "#b48fae62" : "#c8dcf8fe")
                 antialiasing: false
             }
             Rectangle {
-                x: 5; y: 1; width: 12; height: 1
-                color: root.isNightGlow ? "#e8b4fffc" : "#eef8ffff"
+                x: 5; y: 3; width: 14; height: 1
+                color: root.isNightGlow ? "#d880faf4" : (root.currentX < 620 ? "#c8b2ce84" : "#e4f2feff")
+                antialiasing: false
+            }
+            // Bright central crest highlight
+            Rectangle {
+                x: 7; y: 2; width: 10; height: 1
+                color: root.isNightGlow ? "#f0c2fffc" : "#f4fbffff"
+                antialiasing: false
+            }
+            // Animated trailing side ripple pixels
+            Rectangle {
+                x: Math.round(1 + Math.sin(root.swimBobPhase) * 1); y: 3; width: 2; height: 1
+                color: root.isNightGlow ? "#8846e6ee" : "#88a4e4ee"
                 antialiasing: false
             }
             Rectangle {
-                x: Math.round(4 + Math.sin(root.swimBobPhase) * 2); y: 4; width: 14; height: 1
-                color: root.isNightGlow ? "#903ad8e8" : "#888ce0ea"
+                x: Math.round(21 - Math.sin(root.swimBobPhase) * 1); y: 3; width: 2; height: 1
+                color: root.isNightGlow ? "#8846e6ee" : "#88a4e4ee"
                 antialiasing: false
             }
         }
@@ -93,7 +112,7 @@ GenericVillager {
             }
             pts[pts.length - 1].dir = (endDir !== undefined) ? endDir : 0;
             root.navigateTo(pts);
-        } else {
+        } else if (pts === null) {
             root.navigateTo(tx, ty, endDir);
         }
     }
@@ -109,11 +128,31 @@ GenericVillager {
             }
             return;
         }
-        if (currentHour >= 19 && currentHour < 23 && villagerData.hall && !villagerData.keepWorkingEvening) {
+        if (isStargazing) {
+            var gaze = villagerData.stargazeSpot || villagerData.hall || villagerData.home;
+            if (gaze && Math.hypot(gaze.x - currentX, gaze.y - currentY) > 14) {
+                pendingWorkOnArrival = false;
+                _routeWithOptionalDive(gaze.x, gaze.y, gaze.dir !== undefined ? gaze.dir : 0, true);
+            } else if (Math.random() < 0.45) {
+                showEmote("note", 2000);
+            }
+            return;
+        }
+        if (((currentHour >= 19 && currentHour < 23) || isLateStragglerActive) && villagerData.hall && !villagerData.keepWorkingEvening) {
             if (Math.hypot(villagerData.hall.x - currentX, villagerData.hall.y - currentY) > 18) {
                 pendingWorkOnArrival = false;
                 _routeWithOptionalDive(villagerData.hall.x, villagerData.hall.y,
                     villagerData.hall.dir !== undefined ? villagerData.hall.dir : 0, true);
+            } else if (isLateStragglerActive && Math.random() < 0.35) {
+                showEmote("toast", 1800);
+            }
+            return;
+        }
+        if (villagerData.nightOwlBuddy && (currentHour >= 23 || currentHour < sleepStartHour) && villagerData.nightSpot) {
+            var ns = villagerData.nightSpot;
+            if (Math.hypot(ns.x - currentX, ns.y - currentY) > 14) {
+                pendingWorkOnArrival = false;
+                _routeWithOptionalDive(ns.x, ns.y, ns.dir !== undefined ? ns.dir : 0, true);
             }
             return;
         }

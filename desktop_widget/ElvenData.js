@@ -24,10 +24,10 @@ var VILLAGERS = [
             { x: 625, y: 582, dir: 0 }   // Overlooking Swan Lagoon from South Willow Bridge
         ],
         thoughts: [
-            "May the starlight of Imladris bring peace to all who walk our mossy forest trail.",
-            "The Bruinen waterfalls sing clearly down the north cliffs today.",
-            "Our neighbors north in Widgetwick are good folk; the river binds our two valleys.",
-            "Lirien's laughter by the Council Ring is brighter than any golden lantern."
+            "The valley is quiet along the mossy trail today.",
+            "The Bruinen runs loud down the north cliffs this morning.",
+            "Good folk up in Widgetwick. The river ties both valleys together.",
+            "Lirien has been laughing by the Council Ring all afternoon."
         ]
     },
     {
@@ -48,10 +48,10 @@ var VILLAGERS = [
             { x: 506, y: 414, dir: 3 }   // Setting moonstones at indoor jewel bench
         ],
         thoughts: [
-            "Shaping a silver mallorn-leaf clasp in the blue starfire—not a flaw in the grain.",
-            "Miriel's woven cloaks deserve clasps forged from the purest river-silver.",
-            "Faelar watches the starfire sparks with such bright curiosity!",
-            "True elven smithing is half metallurgy, half quiet woodland song."
+            "Shaping a mallorn-leaf clasp on the anvil. Clean grain this batch.",
+            "Miriel's cloaks need decent clasps, not soft tin.",
+            "Faelar always stops by to watch the forge sparks.",
+            "Good smithing takes steady hands and patience."
         ]
     },
     {
@@ -73,10 +73,10 @@ var VILLAGERS = [
             { x: 654, y: 418, dir: 0 }   // Overlooking the river from Heartwood Bridge
         ],
         thoughts: [
-            "Not a leaf stirs along the forest canopy without the Wardens knowing.",
-            "Drawing a curved mallorn bow in the mossy archery glade—steady breath, clean release.",
-            "Taurielis and I walked the northern river path this dawn; all is calm toward Widgetwick.",
-            "A good ranger leaves no footprint deeper than a falling autumn leaf."
+            "Nothing moves under the canopy without the wardens hearing it.",
+            "Been working on my draw at the archery glade. Steady breath, clean release.",
+            "Taurielis and I walked the north path at dawn. Quiet all the way to Widgetwick.",
+            "A good ranger leaves little more trace than a fallen leaf."
         ]
     },
     {
@@ -99,10 +99,10 @@ var VILLAGERS = [
             { x: 1252, y: 232, dir: 3 }  // Comparing star-charts in the Hall of Lore
         ],
         thoughts: [
-            "The Silver Sickle rises crystal-clear above the eastern mallorn canopy tonight.",
-            "When the forest sleeps, the Mirror Pool holds every constellation like liquid glass.",
-            "The brass telescope lenses are freshly polished with river-quartz dust.",
-            "Time flows gently in Imladris, measured by the slow turning of the stars."
+            "The Sickle rises clear above the east ridge tonight.",
+            "After midnight the Mirror Pool goes flat as glass.",
+            "Polished the telescope lenses with quartz dust this morning.",
+            "I track the weeks by the sky more than the calendar."
         ]
     },
     {
@@ -123,10 +123,10 @@ var VILLAGERS = [
             { x: 845, y: 505, dir: 0 }   // Strumming beneath the golden beeches at Council Ring
         ],
         thoughts: [
-            "The carved birch arbor carries a single harp note clear across the forest valley.",
-            "Composing a new autumn lay inspired by the twin cliff waterfalls of Bruinen.",
-            "Lirien has an ear like a nightingale—she learned the starlight chorus in one afternoon!",
-            "Music is how our forest remembers every dawn since the First Age."
+            "The birch arbor carries a harp note clear across the creek.",
+            "Working on a new autumn tune around the rhythm of the falls.",
+            "Lirien has a sharp ear. She picked up the chorus in one afternoon.",
+            "Half our oldest songs are really just ways to keep track of history."
         ]
     },
     {
@@ -146,10 +146,10 @@ var VILLAGERS = [
             { x: 845, y: 218, dir: 3 }   // Reading at Autumn-Bough Villa
         ],
         thoughts: [
-            "Nimloth's gold-leaf illuminations make even the oldest chronicle glow like sunrise.",
-            "Teaching the valley's children woodland songs and star-names keeps wisdom alive.",
-            "Tinnu asked how deep the north cliff plunge pool runs—what a curious young mind!",
-            "Every scroll in the Hall of Lore smells faintly of cedar and mallorn blossom."
+            "Nimloth's leaf borders make even the driest chronicle worth opening.",
+            "Teaching the children old songs and star names keeps the hall lively.",
+            "Tinnu asked how deep the cliff plunge pool runs. Always full of questions.",
+            "The whole Hall of Lore smells like cedar and old ink."
         ]
     },
     {
@@ -169,10 +169,10 @@ var VILLAGERS = [
             { x: 572, y: 224, dir: 2 }   // Checking the North Mossy Arch Bridge
         ],
         thoughts: [
-            "Asfaloth can outrun the autumn wind, yet he comes softly for a single sweet apple.",
-            "Brushing silver-white manes under the forest canopy is the finest work in the valley.",
-            "No iron shoes for our steeds—the mossy woodland paths keep their hooves light as mist.",
-            "Tinnu and Faelar love feeding clover to Rochallor at the birch gate."
+            "Asfaloth could outrun the wind, yet he comes right over for a sliced apple.",
+            "Brushing the horses under the trees is the easiest work in the valley.",
+            "No iron shoes on these steeds. The mossy paths keep their hooves in good shape.",
+            "Tinnu and Faelar keep sneaking clover to Rochallor at the gate."
         ]
     },
     {
@@ -193,10 +193,10 @@ var VILLAGERS = [
             { x: 1094, y: 692, dir: 2 }  // Harvesting elanor petals for sweet nectar
         ],
         thoughts: [
-            "The niphredil blossoms opened early beneath the golden beeches—pure silver starlight!",
-            "Aredhel and I grafted a new golden pear sapling beside the Conservatory glass.",
-            "Little Elowen insists every flower needs its own lullaby before dusk.",
-            "Idril is waiting on fresh orchard nectar for tonight's Grand Hall banquet."
+            "The niphredil opened early under the beeches this year.",
+            "Aredhel and I grafted another pear sapling behind the glasshouse.",
+            "Elowen insists on humming to every bed before dusk.",
+            "Idril is waiting on orchard pears for tonight's table."
         ]
     },
 
@@ -219,10 +219,10 @@ var VILLAGERS = [
             { x: 626, y: 140, dir: 3 }   // Blessing the Northern Forest Archway
         ],
         thoughts: [
-            "Pause by the Mirror Pool waterfall, dear friend—even hurried thoughts grow calm as clear water.",
-            "May the golden leaves of our forest sanctuary shelter your spirit today.",
-            "The white swans have returned to Swan Lagoon beneath the weeping willows.",
-            "Aelindor and I cherish every quiet evening beneath our valley's star-lanterns."
+            "Sit by the falls for a bit. Even a loud mind quiets down near moving water.",
+            "The beech canopy keeps the breeze mild on this side of the river.",
+            "The swans are back under the willows again.",
+            "I like the evenings here best, once the lanterns are lit."
         ]
     },
     {
@@ -243,10 +243,10 @@ var VILLAGERS = [
             { x: 280, y: 234, dir: 0 }   // Preparing silver-leaf poultices
         ],
         thoughts: [
-            "Fresh athelas steeped in cliff-waterfall spring water restores weary minds in an instant.",
-            "The moonflower petals shimmer brightest right after forest dawn dew.",
-            "Breathe deeply—cedar, silver-sage, and quiet stillness heal more than any tonic.",
-            "I keep fresh salves ready whenever the Rangers return from long woodland patrols."
+            "Athelas steeped in spring water takes the edge off a long day.",
+            "The moonflowers hold up best right after morning dew.",
+            "Cedar air and a quiet room do half the work for me.",
+            "I keep fresh salves ready for when the rangers come back from patrol."
         ]
     },
     {
@@ -267,10 +267,10 @@ var VILLAGERS = [
             { x: 1054, y: 394, dir: 3 }  // Hanging freshly dyed cloaks on the woodland trellis
         ],
         thoughts: [
-            "Weaving leaf-green silvan cloaks that blend seamlessly with autumn beech and fern.",
-            "Thalorien hammered silver leaf-pins to fasten this new tapestry mantle!",
-            "Saffron, elderberry, and forest-mint give our silk dyes their luminous sheen.",
-            "Faelar helped wind spools of silver thread before running off to the Council Ring."
+            "Working up leaf-green cloaks that fade right into the beech woods.",
+            "Thalorien finished the clasps for the new mantle batch.",
+            "Saffron, elderberry, and mint give our cloth its best colors.",
+            "Faelar wound a few spools of thread for me before running off to the ring."
         ]
     },
     {
@@ -291,10 +291,10 @@ var VILLAGERS = [
             { x: 874, y: 356, dir: 2 }   // Delivering fresh lembas trays to the Grand Hall
         ],
         thoughts: [
-            "One thin wafer of warm lembas sustains a traveler for an entire day's woodland march!",
-            "The mallorn leaf keeps the golden honey-crust fragrant and crisp for weeks.",
-            "Every time I open the hearth oven, the children appear down the mossy trail like magic!",
-            "Calenon brought sweet golden pears—pear-and-honey tarts for tonight's concert!"
+            "One thin wafer of lembas keeps a traveler going all day.",
+            "The mallorn leaf keeps the crust from going stale on the road.",
+            "Every time the oven opens, the children turn up within a minute.",
+            "Calenon brought fresh pears. Going to bake tarts for tonight."
         ]
     },
     {
@@ -315,10 +315,10 @@ var VILLAGERS = [
             { x: 654, y: 418, dir: 0 }   // Overlooking the river from Heartwood Bridge
         ],
         thoughts: [
-            "Split the willow-leaf mark on the south target twice in a row—Caelumir owes me cider!",
-            "White swan feathers shed naturally by the lagoon make the truest fletching.",
-            "The woodland trails are quiet and radiant with golden autumn light.",
-            "Young Tinnu already has sharp eyes; he'll make a splendid woodland scout one day."
+            "Split the willow-leaf mark twice in a row. Caelumir owes me cider.",
+            "Shed swan feathers from the lagoon make the straightest fletching.",
+            "The trails are quiet this week.",
+            "Tinnu already has a sharp eye. He'll make a fine scout."
         ]
     },
     {
@@ -338,10 +338,10 @@ var VILLAGERS = [
             { x: 845, y: 220, dir: 0 }   // Resting at Autumn-Bough Villa
         ],
         thoughts: [
-            "Mixing lapis lazuli and crushed gold-leaf for the margin vines of our forest chronicle.",
-            "Fingolwen writes the histories, and I paint the starlight that frames them.",
-            "The Hall of Lore is quiet as falling snow when sunlight filters through the mallorn canopy.",
-            "We recorded the opening of the river forest path to Widgetwick in our latest volume!"
+            "Grinding lapis and gold leaf for the margins of our new chronicle.",
+            "Fingolwen writes the histories. I just paint the borders around them.",
+            "The hall stays quiet as snow when the sun drops behind the ridge.",
+            "We logged the opening of the north trail to Widgetwick in the latest volume."
         ]
     },
     {
@@ -362,10 +362,10 @@ var VILLAGERS = [
             { x: 1096, y: 712, dir: 2 }  // Weaving blossom garlands in the Golden Orchard
         ],
         thoughts: [
-            "Warm sunlight through the crystal glasshouse keeps our star-blossoms blooming year-round!",
-            "Calenon's orchard trees and my glasshouse herbs thrive side by side in the forest.",
-            "Elowen braided a fresh elanor crown for Lirien this morning—so sweet!",
-            "Even on snowy winter days, the Conservatory smells like eternal spring."
+            "The glasshouse keeps the late blooms going all year.",
+            "Calenon's orchard and my beds do well side by side.",
+            "Elowen braided a flower crown for Lirien first thing this morning.",
+            "Even in January the conservatory smells like spring."
         ]
     },
     {
@@ -388,10 +388,10 @@ var VILLAGERS = [
             { x: 845, y: 505, dir: 0 }   // Checking Council Ring lanterns at dusk
         ],
         thoughts: [
-            "Every wooden crook lantern along the three bridges holds a drop of captured twilight.",
-            "When dusk settles over the waterfalls, I walk the mossy trails so every bridge shines gold.",
-            "The fireflies always dance beside my lantern staff as I cross South Willow Bridge.",
-            "May the starlight of Imladris guide every traveler safely through the woods."
+            "I trim every lantern wick along the three bridges before sundown.",
+            "Once dusk settles by the falls, I make the rounds with my staff.",
+            "The fireflies usually follow me over South Willow Bridge.",
+            "Good light on the stones keeps travelers out of the creek."
         ]
     },
 
@@ -415,10 +415,10 @@ var VILLAGERS = [
             { x: 330, y: 424, dir: 3 }   // Visiting the white steeds at the paddock gate
         ],
         thoughts: [
-            "Look! Dad let me quench a silver leaf-brooch in the mossy star-spring today!",
-            "Bet my folded mallorn-leaf boat reaches Swan Lagoon faster than Tinnu's!",
-            "Master Fingolwen taught us the Elven names of seven constellations this morning!",
-            "Tag! Come catch me around the Council Ring!"
+            "Dad let me quench a leaf-brooch in the spring today.",
+            "Bet my folded leaf-boat beats Tinnu's to the lagoon.",
+            "Fingolwen taught us seven star names this morning.",
+            "Tag. Catch me around the Council Ring."
         ]
     },
     {
@@ -440,10 +440,10 @@ var VILLAGERS = [
             { x: 1222, y: 252, dir: 3 }  // Lore lessons in the Hall of Lore
         ],
         thoughts: [
-            "Master Lindirion let me pluck the high silver strings on his golden harp!",
-            "The swans on the lagoon always swim closer when Elowen and I sing!",
-            "I made a daisy-and-niphredil crown for Mama Silmariel!",
-            "Come play tag along the mossy trails—nobody can catch me!"
+            "Lindirion let me pluck the high strings on his harp today.",
+            "The swans swim closer when Elowen and I sing by the bank.",
+            "I made a daisy crown for Mama Silmariel.",
+            "Come play tag along the trails. You won't catch me."
         ]
     },
     {
@@ -465,10 +465,10 @@ var VILLAGERS = [
             { x: 440, y: 754, dir: 3 }   // Hoping for warm lembas crumbs at Idril's Bakery!
         ],
         thoughts: [
-            "Asfaloth nudged my hand for a sweet apple—he's the fastest horse in the woods!",
-            "When I grow up I'm going to be a Border Warden just like Caelumir and Taurielis!",
-            "Idril gave us honey-lembas crusts still warm from the oven!",
-            "I spotted a white woodland hart beneath the golden beeches!"
+            "Asfaloth nudged my hand for an apple. Fastest horse in the woods.",
+            "When I'm older I want to be a border warden like Caelumir.",
+            "Idril gave us warm lembas crusts straight from the oven.",
+            "I saw a white hart under the beeches earlier."
         ]
     },
     {
@@ -490,10 +490,10 @@ var VILLAGERS = [
             { x: 1160, y: 582, dir: 3 }  // Clapping along to Lindirion's melodies at Song-Shell Arbor
         ],
         thoughts: [
-            "I found a golden elanor flower shaped just like a tiny star!",
-            "The fireflies come out over the Mirror Pool right before bedtime!",
-            "Lirien and I are building a tiny moss garden beside South Willow Bridge!",
-            "Mama says the glasshouse flowers grow taller when we hum to them!"
+            "I found an elanor flower shaped like a little star.",
+            "The fireflies come out over the pool right before bedtime.",
+            "Lirien and I are building a moss garden by the bridge.",
+            "Mama says the glasshouse flowers grow better when we hum to them."
         ]
     },
     // ── 3 Resident Mycelin Assistants (Small Mossy-Stump Cottages in Imladris Glade) ──
@@ -514,10 +514,10 @@ var VILLAGERS = [
             { x: 976, y: 216, dir: 0 }   // Bottling cool mint-spore tonics at home
         ],
         thoughts: [
-            "My mint glowcap loves the cool mist drifting off Imladris's Mirror Pool!",
-            "Mistress Elanor taught me how to blend athelas leaves with pure woodland dew.",
-            "Living right between the elven pavilions feels like waking up inside a tall song!",
-            "Whenever Glimmer visits up the southern root road, we trade our brightest spore vials!"
+            "My mint cap does well in the mist off the Mirror Pool.",
+            "Elanor showed me how to blend athelas with spring dew.",
+            "Everything here is so tall compared to home. Takes getting used to.",
+            "When Glimmer visits from the south road, we trade spore vials."
         ]
     },
     {
@@ -537,10 +537,10 @@ var VILLAGERS = [
             { x: 845, y: 505, dir: 0 }   // Sharing sweet crumbs near the Council Ring
         ],
         thoughts: [
-            "*Mrrp!* Helping Mistress Idril bake crisp golden lembas wafers is the sweetest job!",
-            "My chanterelle cap smells faintly of toasted hazelnuts and wildflower honey!",
-            "I set out an extra plate of tiny acorn-biscuits for the elven children every afternoon.",
-            "My mossy stump cottage right beside the bakery stays cozy and warm all winter!"
+            "Helping Idril wrap warm lembas wafers is my favorite shift.",
+            "My cap smells faintly of toasted hazelnuts after a morning by the oven.",
+            "I leave an extra plate of acorn-biscuits out for the kids every afternoon.",
+            "My stump cottage stays warm all winter with the bakery next door."
         ]
     },
     {
@@ -560,10 +560,10 @@ var VILLAGERS = [
             { x: 1160, y: 582, dir: 3 }  // Listening to Master Lindirion's harp by Song-Shell Arbor
         ],
         thoughts: [
-            "Mycelin spider-silk plus elven star-thread weaves the softest cloaks in all three valleys!",
-            "My puffball cap lets out a tiny lavender sparkle whenever Mistress Miriel finishes a cloak!",
-            "Living between the Weaver's Atelier and the Observatory gives the grandest starry view!",
-            "When traders visit from The Under-Canopy, I always send fresh dye-spores back home!"
+            "Mycelin silk mixed with elven thread makes the softest cloaks around.",
+            "My cap puffs a bit of lavender dust whenever a cloak comes off the loom.",
+            "Good view of the night sky from this side of the clearing.",
+            "When traders come up from The Under-Canopy, I send dye-spores back home."
         ]
     },
     {
@@ -934,151 +934,151 @@ var LANTERN_ROUTE = [
 ];
 
 var SILMARIEL_REFLECTIONS = [
-    "Listen to the north cliff waterfalls... let every hurried thought drift downstream.",
-    "Pause beneath the golden beeches and soften your shoulders with one slow breath.",
-    "Look into the stillness of the Mirror Pool grotto: there is no haste in starlight.",
-    "Rest your gaze on the far autumn canopy for a moment; quietness restores clarity.",
-    "Notice the gentle rhythm of your breath—steady as a swan gliding on clear water.",
-    "May the peace of Imladris walk beside you through every busy hour."
+    "Listen to the falls for a moment. Let hurried thoughts pass.",
+    "Drop your shoulders and take one slow breath.",
+    "No need to rush through every hour of the day.",
+    "Rest your eyes on the far trees for a minute.",
+    "Notice the steady pace of your breath.",
+    "Take a quiet pause before starting the next task."
 ];
 
 var PAIRED_DIALOGUES = [
     {
         a: "aelindor", b: "silmariel", context: "any",
-        line1: "The golden leaves drift early over the Council Ring today, my lady.",
-        line2: "And the cliff waterfalls answer with a sweeter song, Aelindor. Our woods are at peace."
+        line1: "Leaves are dropping early around the Council Ring.",
+        line2: "The falls sound louder for it, Aelindor. Quiet week overall."
     },
     {
         a: "thalorien", b: "miriel", context: "any",
-        line1: "I finished forging the silver mallorn-leaf clasp for your newest cloak, Miriel!",
-        line2: "It catches the light like morning dew, Thalorien—Faelar will be so proud of it!"
+        line1: "Finished the mallorn-leaf clasp for your newest cloak, Miriel.",
+        line2: "Clean work, Thalorien. Faelar will be proud to wear it."
     },
     {
         a: "caelumir", b: "taurielis", context: "any",
-        line1: "Checked the northern forest trail past the archway—all quiet toward Widgetwick.",
-        line2: "Good! Then we have time for twenty arrows in the Archery Glade before dusk."
+        line1: "Walked the north trail past the archway. All quiet toward Widgetwick.",
+        line2: "Good. Leaves time for twenty arrows before dusk."
     },
     {
         a: "fingolwen", b: "nimloth", context: "any",
-        line1: "Have you seen the gold-leaf border Nimloth painted on the Star-Age chronicle?",
-        line2: "Only because your calligraphy gave it such a graceful page to frame, Fingolwen!"
+        line1: "Have you seen the border Nimloth painted on the new chronicle?",
+        line2: "Only because your hand left me decent margins, Fingolwen."
     },
     {
         a: "calenon", b: "aredhel", context: "any",
-        line1: "The golden pear boughs are heavy with fruit outside the Conservatory, Aredhel!",
-        line2: "And the glasshouse niphredil are blooming brighter than starlight—Elowen is thrilled!"
+        line1: "The pear boughs are heavy outside the glasshouse, Aredhel.",
+        line2: "The niphredil are opening early too. Elowen noticed first."
     },
     {
         a: "lindirion", b: "lirien", context: "any",
-        line1: "Ready to practice the Twilight Song of Bruinen at the Song-Shell Arbor, little Lirien?",
-        line2: "Yes, Master Lindirion! Even the white swans swim over when we play the chorus!"
+        line1: "Ready to run through the Bruinen tune at the arbor, Lirien?",
+        line2: "Yes, Lindirion. The swans usually swim over when we start."
     },
     {
         a: "faelar", b: "tinnu", context: "any",
-        line1: "Race you from the silver-birch swing to South Willow Bridge, Tinnu!",
-        line2: "You're on, Faelar—and loser has to ask Idril for extra honey-lembas!"
+        line1: "Race you from the birch swing to South Willow Bridge.",
+        line2: "You're on. Loser asks Idril for extra crusts."
     },
     {
         a: "lirien", b: "elowen", context: "any",
-        line1: "Look at this white niphredil wreath, Elowen—let's float petals off Heartwood Bridge!",
-        line2: "Ooh, yes! And then let's watch the fireflies wake up by the Mirror Pool waterfall!"
+        line1: "Look at this flower wreath. Let's float petals off Heartwood Bridge.",
+        line2: "Yes. Then let's watch the fireflies by the pool."
     },
     {
         a: "idril", b: "elanor", context: "any",
-        line1: "Fresh lemon-athelas tea and warm lembas wafers ready for the House of Healing, Elanor!",
-        line2: "Bless your gentle hands, Idril—the aroma alone heals half the forest!"
+        line1: "Fresh athelas tea and warm lembas for the House of Healing, Elanor.",
+        line2: "Thank you, Idril. That will keep the morning patients warm."
     },
     {
         a: "orophin", b: "vanya", context: "any",
-        line1: "Your bridge lanterns mirror the constellations tonight, Vanya—a splendid sky!",
-        line2: "Thank you, Master Orophin! I trimmed every crystal wick before the blue hour."
+        line1: "Your bridge lanterns line up nicely with the constellations tonight, Vanya.",
+        line2: "Thanks, Orophin. Trimmed every wick before dusk."
     },
     {
         a: "caelumir", b: "taurielis", context: "any",
-        line1: "Fresh tripod straw bosses at the Archery Glade, Taurielis—care for a friendly three-arrow match?",
-        line2: "Gladly, Caelumir! Winner chooses whose fletching hangs in the Grand Hall."
+        line1: "Fresh straw targets out at the glade. Three-arrow match?",
+        line2: "Gladly, Caelumir. Winner hangs their arrows in the hall."
     },
     {
         a: "thalorien", b: "miriel", context: "any",
-        line1: "I forged silver cloak-clasps shaped like mallorn leaves for your new Silvan dye batch, Míriel!",
-        line2: "They will gleam like starlight on the teal cloth, Thalorien—thank you!"
+        line1: "Forged a set of leaf-clasps for your new dye batch, Miriel.",
+        line2: "They'll sit well against the teal cloth, Thalorien. Thank you."
     },
     {
         a: "aelindor", b: "orophin", context: "any",
-        line1: "Did the Mirror Pool show clear skies over Widgetwick and The Under-Canopy tonight?",
-        line2: "Aye, Aelindor—the valley winds are calm and travelers pass safely beneath our waygates."
+        line1: "Clear skies over Widgetwick and The Under-Canopy tonight?",
+        line2: "Aye, Aelindor. Calm winds and open trails."
     },
     {
         a: "belegorn", b: "idril", context: "any",
-        line1: "Asfaloth and Rochallor love the new hay shelter in the sunlit paddock, Idril!",
-        line2: "Wonderful! I saved a pocketful of sweet orchard pear slices for them after baking."
+        line1: "Asfaloth and Rochallor like the new hay shelter, Idril.",
+        line2: "Good. I saved a few orchard pear slices for them."
     },
     {
         a: "mycelin_dewdrop", b: "mycelin_biscuit", context: "any",
-        line1: "Dewdrop! Did you see the ivory swan-skiff gliding right past the pink lotuses today?",
-        line2: "I did, Biscuit! Almost dropped my basket of moonflower petals watching the trout leap!"
+        line1: "Dewdrop, did you see the swan-skiff pass the lotuses today?",
+        line2: "I did, Biscuit. Almost dropped my herb basket watching the trout jump."
     },
     {
         a: "aelindor", b: "silmariel", context: "any",
-        line1: "The autumn light through the golden beeches shines gentler than ever today, Silmariel.",
-        line2: "And listen to Lirien laughing by the Council Ring, Aelindor—truly our glade is blessed."
+        line1: "Good light through the beeches today, Silmariel.",
+        line2: "And quiet company by the ring, Aelindor."
     },
     {
         a: "fingolwen", b: "nimloth", context: "any",
-        line1: "Your gold-leaf illuminations on the Widgetwick valley chronicle gleam like dawn, Nimloth!",
-        line2: "With your fine calligraphy framing the verses, Fingolwen, it may be our loveliest volume yet."
+        line1: "Your borders on the Widgetwick chronicle turned out well, Nimloth.",
+        line2: "With your lettering framing the pages, Fingolwen, it's our best volume yet."
     },
     {
         a: "calenon", b: "aredhel", context: "any",
-        line1: "Brought a basket of golden orchard pears for the Conservatory bench, Aredhel!",
-        line2: "And I trimmed fresh niphredil blossoms for the orchard sundial, Calenon—thank you!"
+        line1: "Left a basket of orchard pears on the glasshouse bench, Aredhel.",
+        line2: "And I trimmed the niphredil by the sundial. Thank you, Calenon."
     },
     {
         a: "faelar", b: "tinnu", context: "any",
-        line1: "Bet my folded mallorn-leaf boat reaches Swan Lagoon faster than yours from South Willow Bridge, Tinnu!",
-        line2: "You're on, Faelar! And whoever loses feeds Asfaloth his evening apple!"
+        line1: "Bet my folded leaf-boat beats yours down to Swan Lagoon.",
+        line2: "You're on, Faelar. Loser feeds Asfaloth his evening apple."
     },
     {
         a: "lirien", b: "elowen", context: "any",
-        line1: "Look at the daisy-and-niphredil crown I wove for Mama Silmariel, Elowen!",
-        line2: "It's radiant, Lirien! Let's sing by the lagoon shore until the white swans swim over!"
+        line1: "Look at the crown I wove for Mama Silmariel.",
+        line2: "It turned out nice, Lirien. Let's sing down by the lagoon."
     },
     {
         a: "lindirion", b: "silmariel", context: "any",
-        line1: "Composed a new evening lay inspired by the twin Bruinen cliff waterfalls, Lady Silmariel.",
-        line2: "Play it at the Song-Shell Arbor tonight, Master Lindirion—the whole forest will listen!"
+        line1: "Finished a new evening tune around the rhythm of the falls, Silmariel.",
+        line2: "Play it at the arbor tonight, Lindirion."
     },
     {
         a: "miriel", b: "mycelin_clover", context: "any",
-        line1: "Thank you for sorting the elderberry and saffron silk spools so neatly, Clover!",
-        line2: "My pleasure, Míriel! These starlight-teal threads feel softer than forest moss!"
+        line1: "Thanks for sorting the elderberry and saffron spools, Clover.",
+        line2: "Happy to help, Miriel. The teal thread turned out really soft."
     }
 ];
 
 var VILLAGER_TOPICS = {
-    aelindor:        { craft: "Glade Stewardship", workplace: "the Council Ring & Grand Hall", workTopic: "guiding the valley and welcoming travelers", workDetail: "Walked the northern river trail and spoke with our neighbors arriving from Widgetwick.", question: "How fares the valley under the autumn canopy today, Lord Aelindor?" },
-    thalorien:       { craft: "Star-Silver Jewelsmithing", workplace: "the Silver-Forge", workTopic: "forging filigree clasps and moonstone brooches", workDetail: "Shaped a delicate silver mallorn-leaf clasp in the blue starfire without a flaw in the grain.", question: "What fine silverwork is glowing on your anvil today?" },
-    caelumir:        { craft: "Sylvan Rangering", workplace: "the Forest Archery Glade", workTopic: "patrolling the woodland trails and fletching bows", workDetail: "Checked the northern archway at dawn and loosed a clean quiver of silver-fletched arrows.", question: "Are all the forest trails calm along the northern border?" },
-    orophin:         { craft: "Astromancy & Stargazing", workplace: "the Starlight Observatory", workTopic: "charting constellations through the brass telescope", workDetail: "Polished the quartz telescope lenses and traced the Silver Sickle above the mallorn boughs.", question: "What do the stars and Mirror Pool reveal tonight?" },
-    lindirion:       { craft: "Golden Harp Music", workplace: "the Song-Shell Arbor", workTopic: "composing autumn lays and tuning swan-neck harps", workDetail: "Strung fresh silver harp-wires and rehearsed a ballad inspired by the Bruinen waterfalls.", question: "What melody will echo from the Song-Shell Arbor tonight?" },
-    fingolwen:       { craft: "Lore & Chronicles", workplace: "the Hall of Lore", workTopic: "indexing star-age scrolls and teaching children", workDetail: "Copied down seven old star-names for Faelar and Tinnu's morning lore lesson.", question: "What ancient verse are you transcribing in the Hall of Lore?" },
-    belegorn:        { craft: "Steed-Keeping", workplace: "the Sunlit Paddock & Steed Shelter", workTopic: "grooming Asfaloth and Rochallor", workDetail: "Brushed silver-white manes and oiled braided leather bridles by the birch paddock gate.", question: "How are Asfaloth and Rochallor enjoying the autumn meadow?" },
-    calenon:         { craft: "Orchard Botany", workplace: "the Golden Orchard Glade", workTopic: "tending golden pears and orchard sundials", workDetail: "Harvested crisp golden pears and checked the autumn grafts beside the orchard pond.", question: "How is the golden pear harvest looking in the orchard?" },
-    silmariel:       { craft: "Starlight Grace & Counsel", workplace: "the Mirror Pool & Grand Hall", workTopic: "tending the Mirror Pool and evening gatherings", workDetail: "Watched starlight shimmer across the Mirror Pool waters beneath the cliff waterfall.", question: "Did the Mirror Pool shine bright beneath the falls today?" },
-    elanor:          { craft: "Woodland Healing", workplace: "the House of Healing", workTopic: "steeping athelas infusions and soothing balms", workDetail: "Gathered fresh athelas leaves from the west herb rows for calming evening tea.", question: "What fragrant herbal remedies are steeping at the House of Healing?" },
-    miriel:          { craft: "Silvan Weaving", workplace: "the Loom Pavilion & Dye Yard", workTopic: "weaving leaf-green cloaks and steeping silk dyes", workDetail: "Dipped fresh forest-mint and saffron silk bolts in the botanical dye kettles.", question: "What luminous new hues are coming off your weaving loom?" },
-    idril:           { craft: "Lembas Baking", workplace: "the Lembas Hearth Bakery", workTopic: "baking golden waybread wrapped in mallorn leaves", workDetail: "Pulled crisp honey-lembas trays from the stone hearth—every child in the glade caught the scent!", question: "Are warm lembas wafers and pear tarts coming out of the hearth?" },
-    taurielis:       { craft: "Border Wardenship", workplace: "the Forest Archery Glade & Bridges", workTopic: "honing bowcraft and guarding the river bridges", workDetail: "Split the willow-leaf mark twice in a row—Caelumir still owes me orchard cider!", question: "Keeping a keen eye along the river bridges today?" },
-    nimloth:         { craft: "Gold-Leaf Illumination", workplace: "the Hall of Lore", workTopic: "illuminating chronicles in lapis and gold leaf", workDetail: "Painted delicate mallorn-vine margins around our newest chronicle of Widgetwick.", question: "What illuminated pages are drying on your scribe desk?" },
-    aredhel:         { craft: "Conservatory Floristry", workplace: "the Crystal Glasshouse", workTopic: "nurturing luminous niphredil and dew-orchids", workDetail: "Watered the crystal glasshouse planters—the silver-ferns and star-blossoms are radiant!", question: "How are the niphredil and dew-orchids blooming in the Glasshouse?" },
-    vanya:           { craft: "Star-Lantern Keeping", workplace: "the three arched river bridges", workTopic: "trimming golden twilight lanterns along the trails", workDetail: "Cleaned every crystal star-globe from North Mossy Bridge down to the Council Ring.", question: "Are all the golden bridge lanterns ready for twilight?" },
-    faelar:          { craft: "Apprentice Exploration", workplace: "the Birch Swing & Silver-Forge", workTopic: "watching starfire sparks and racing leaf-boats", workDetail: "Helped Dad quench a silver leaf-brooch and folded three swift mallorn-leaf boats!", question: "Up to any grand woodland adventures today, Faelar?" },
-    lirien:          { craft: "Flower-Crown Singing", workplace: "the Council Ring & Swan Lagoon", workTopic: "weaving daisy crowns and singing to the swans", workDetail: "Sang the starlight chorus by Swan Lagoon and Alqualondë glided right up to the jetty!", question: "Learning any new harp songs from Master Lindirion, Lirien?" },
-    tinnu:           { craft: "Woodland Scouting", workplace: "the Steed Paddock & Archery Glade", workTopic: "feeding clover to the white steeds and tracking deer", workDetail: "Spotted a white woodland hart beneath the golden beeches and fed Asfaloth a sweet apple!", question: "Spot any woodland deer along the mossy trails today, Tinnu?" },
-    elowen:          { craft: "Blossom Gathering", workplace: "the Golden Orchard & Conservatory", workTopic: "gathering elanor petals and helping Mama Aredhel", workDetail: "Found a golden elanor flower shaped just like a star and built a tiny moss garden!", question: "Found any bright elanor blossoms in the orchard today, Elowen?" },
-    mycelin_dewdrop: { craft: "Herbal Assistantship", workplace: "the House of Healing", workTopic: "sorting moonflower petals and dew-vials for Elanor", workDetail: "Organized every fragrant herb jar by color and shared a cup of sweet clover tea!", question: "Helping Elanor sort luminous herbs at the House of Healing?" },
-    mycelin_biscuit: { craft: "Bakery Assistantship", workplace: "Idril's Lembas Bakery", workTopic: "wrapping warm lembas in crisp mallorn leaves", workDetail: "Folded twenty neat mallorn-leaf packets and sampled one teeny honey-tart crust!", question: "Keeping Idril's lembas oven busy today, Biscuit?" },
-    mycelin_clover:  { craft: "Weaving Assistantship", workplace: "Míriel's Loom Pavilion", workTopic: "winding silver and forest-green silk spools", workDetail: "Wound six gleaming spools of starlight thread without a single tangle!", question: "Winding shimmering silk spools for Míriel's looms today?" }
+    aelindor:        { craft: "Glade Stewardship", workplace: "the Council Ring & Grand Hall", workTopic: "guiding the valley and welcoming travelers", workDetail: "Walked the north trail and spoke with neighbors arriving from Widgetwick.", question: "How fares the valley today, Aelindor?" },
+    thalorien:       { craft: "Jewelsmithing", workplace: "the Silver-Forge", workTopic: "forging clasps and moonstone brooches", workDetail: "Shaped a mallorn-leaf clasp on the anvil with a clean grain.", question: "What are you working on at the anvil today?" },
+    caelumir:        { craft: "Sylvan Rangering", workplace: "the Forest Archery Glade", workTopic: "patrolling the trails and fletching bows", workDetail: "Checked the north archway at dawn and loosed a clean quiver of arrows.", question: "Are the trails calm along the north border?" },
+    orophin:         { craft: "Astromancy & Stargazing", workplace: "the Starlight Observatory", workTopic: "charting constellations through the brass telescope", workDetail: "Polished the telescope lenses and tracked the Sickle above the east ridge.", question: "What do the stars show tonight?" },
+    lindirion:       { craft: "Harp Music", workplace: "the Song-Shell Arbor", workTopic: "composing autumn lays and tuning harps", workDetail: "Strung fresh harp wires and ran through a tune built around the falls.", question: "What will you play at the arbor tonight?" },
+    fingolwen:       { craft: "Lore & Chronicles", workplace: "the Hall of Lore", workTopic: "indexing scrolls and teaching the children", workDetail: "Copied down seven old star names for Faelar and Tinnu's morning lesson.", question: "What are you copying in the Hall of Lore?" },
+    belegorn:        { craft: "Steed-Keeping", workplace: "the Paddock & Steed Shelter", workTopic: "grooming Asfaloth and Rochallor", workDetail: "Brushed the horses and oiled the leather bridles by the paddock gate.", question: "How are Asfaloth and Rochallor doing today?" },
+    calenon:         { craft: "Orchard Botany", workplace: "the Golden Orchard Glade", workTopic: "tending orchard pears and grafts", workDetail: "Picked ripe pears and checked the new grafts beside the pond.", question: "How is the pear harvest looking?" },
+    silmariel:       { craft: "Counsel", workplace: "the Mirror Pool & Grand Hall", workTopic: "tending the Mirror Pool and evening gatherings", workDetail: "Sat by the Mirror Pool under the falls for a quiet hour.", question: "Was the pool clear beneath the falls today?" },
+    elanor:          { craft: "Woodland Healing", workplace: "the House of Healing", workTopic: "steeping athelas and making balms", workDetail: "Gathered fresh athelas from the west beds for evening tea.", question: "What remedies are steeping at the House of Healing?" },
+    miriel:          { craft: "Silvan Weaving", workplace: "the Loom Pavilion & Dye Yard", workTopic: "weaving leaf-green cloaks and mixing dyes", workDetail: "Dipped mint and saffron silk bolts in the dye kettles.", question: "What new colors are coming off the loom?" },
+    idril:           { craft: "Lembas Baking", workplace: "the Lembas Hearth Bakery", workTopic: "baking waybread wrapped in mallorn leaves", workDetail: "Pulled fresh lembas trays from the hearth. The kids caught the scent immediately.", question: "Warm lembas and pear tarts coming out of the oven?" },
+    taurielis:       { craft: "Border Wardenship", workplace: "the Forest Archery Glade & Bridges", workTopic: "honing bowcraft and guarding the river bridges", workDetail: "Split the willow-leaf mark twice in a row. Caelumir still owes me cider.", question: "Keeping an eye on the river bridges today?" },
+    nimloth:         { craft: "Gold-Leaf Illumination", workplace: "the Hall of Lore", workTopic: "illuminating chronicles in lapis and gold leaf", workDetail: "Painted mallorn-vine margins around our latest chronicle of Widgetwick.", question: "What pages are drying on your scribe desk?" },
+    aredhel:         { craft: "Conservatory Floristry", workplace: "the Crystal Glasshouse", workTopic: "nurturing niphredil and dew-orchids", workDetail: "Watered the glasshouse planters. The ferns and orchids are doing well.", question: "How are the niphredil and orchids holding up?" },
+    vanya:           { craft: "Lantern Keeping", workplace: "the three arched river bridges", workTopic: "trimming lanterns along the trails", workDetail: "Cleaned every lantern globe from North Mossy Bridge down to the Council Ring.", question: "All the bridge lanterns ready for dusk?" },
+    faelar:          { craft: "Apprentice Exploration", workplace: "the Birch Swing & Silver-Forge", workTopic: "watching forge sparks and racing leaf-boats", workDetail: "Helped Dad quench a leaf-brooch and folded three leaf-boats.", question: "Up to anything interesting today, Faelar?" },
+    lirien:          { craft: "Flower-Crown Singing", workplace: "the Council Ring & Swan Lagoon", workTopic: "weaving daisy crowns and singing to the swans", workDetail: "Sang by Swan Lagoon and Alqualondë swam right up to the jetty.", question: "Learning any new harp songs from Lindirion, Lirien?" },
+    tinnu:           { craft: "Woodland Scouting", workplace: "the Steed Paddock & Archery Glade", workTopic: "feeding clover to the steeds and tracking deer", workDetail: "Spotted a white hart under the beeches and fed Asfaloth an apple.", question: "Spot any deer along the trails today, Tinnu?" },
+    elowen:          { craft: "Blossom Gathering", workplace: "the Golden Orchard & Conservatory", workTopic: "gathering elanor petals and helping Mama Aredhel", workDetail: "Found an elanor flower shaped like a star and built a small moss garden.", question: "Find any fresh blossoms in the orchard today, Elowen?" },
+    mycelin_dewdrop: { craft: "Herbal Assistantship", workplace: "the House of Healing", workTopic: "sorting moonflower petals and dew-vials for Elanor", workDetail: "Sorted every herb jar by color and had a cup of clover tea.", question: "Helping Elanor sort herbs at the House of Healing?" },
+    mycelin_biscuit: { craft: "Bakery Assistantship", workplace: "Idril's Lembas Bakery", workTopic: "wrapping warm lembas in mallorn leaves", workDetail: "Folded twenty mallorn-leaf packets and sampled one small honey-tart crust.", question: "Keeping Idril's oven busy today, Biscuit?" },
+    mycelin_clover:  { craft: "Weaving Assistantship", workplace: "Miriel's Loom Pavilion", workTopic: "winding silk spools", workDetail: "Wound six spools of thread without a single tangle.", question: "Winding silk spools for Miriel's looms today?" }
 };
 
 function _findVillager(vOrId) {
@@ -1129,9 +1129,9 @@ function generateDynamicConversation(vA, vB, context, hour) {
     } else if (context === "snow") {
         pool = [
             [
-                "Snow against the golden autumn leaves—never gets old, does it, " + nmB + "?",
+                "Snow against the autumn leaves never gets old, does it, " + nmB + "?",
                 "Never, " + nmA + ". Though my fingers are definitely feeling the chill over at " + tB.workplace + ".",
-                "Idril's hearth is blazing—let's warm up with honey-lembas later."
+                "Idril's hearth is lit. Let's warm up with lembas later."
             ],
             [
                 "Soft hush over the glade when it snows like this, " + nmB + ".",
@@ -1165,7 +1165,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
         pool = [
             [
                 "Morning mist is still curling off the lagoon, " + nmB + ". Up early for " + tB.workplace + "?",
-                "You know me, " + nmA + "—best light of the day. " + tB.workDetail,
+                "You know me, " + nmA + ". Best light of the day. " + tB.workDetail,
                 "Can't argue with that. Smells like fresh lembas on the breeze too."
             ],
             [
@@ -1185,7 +1185,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
                 "Gladly, " + nmA + ". " + tB.workDetail
             ],
             [
-                "Long stretch at " + tA.workplace + " today, " + nmB + "—warm firelight feels awfully welcome.",
+                "Long stretch at " + tA.workplace + " today, " + nmB + ". Warm firelight feels welcome.",
                 "I hear you, " + nmA + ". " + tB.workDetail + " Let's unwind for the night."
             ]
         ];

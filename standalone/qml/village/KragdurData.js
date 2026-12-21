@@ -126,240 +126,240 @@ var VILLAGERS = [
     // ── GRAND MEAD HALL QUARTERS (166..534, 480..612) -> Beds (189,517) & (219,517) ──
     _v("thorv", "Thorv", "Tavernkeeper & Hearth-Master", "male", false, "dwarf", 268, 558, 189, 517,
         [{ x: 276, y: 516, dir: 0 }, { x: 320, y: 516, dir: 0 }, { x: 350, y: 554, dir: 3 }], 276, 516,
-        ["Hot stone-brewed stout fresh from the cellar!", "Nothing warms a miner's bones like the Great Mead Hall hearth."], 0,
+        ["Hot stone-brewed stout fresh from the cellar.", "Nothing warms a miner's bones like the Mead Hall hearth."], 0,
         { x: 298, y: 516, dir: 0 }),
     _v("hvedra", "Hvedra", "Master Mead-Brewer", "female", false, "dwarf", 242, 558, 219, 517,
         [{ x: 246, y: 812, dir: 3 }, { x: 228, y: 816, dir: 1 }, { x: 316, y: 516, dir: 0 }], 316, 516,
-        ["Tapping fresh mountain honey-mead in the SW Brewery!", "Trade barges brought golden Widgetwick wildflower honey for this batch!"], 0,
+        ["Tapping honey-mead down in the SW Brewery.", "Barges brought Widgetwick wildflower honey for this batch."], 0,
         { x: 324, y: 516, dir: 0 }),
 
     // ── HOME_01 (192..298, 656..734) -> Beds (213,693), (277,693), Child (279,711) ──
     _v("undin", "Undin", "Chief Gold-Vein Miner", "male", false, "dwarf", 232, 718, 213, 693,
         [{ x: 492, y: 68, dir: 3, inMine: true, mineLabel: "West Cave Gold Seam" }, { x: 496, y: 146, dir: 3, inMine: true, mineLabel: "West Gold Ore Pile" }, { x: 534, y: 82, dir: 3, inMine: true, mineLabel: "Deep Gold Pocket" }], 284, 542,
-        ["Rich gold ribbon running deep inside the West Natural Mine Cave!", "Sigrún's waterwheel stamp-mill crushes our ore twice as fast!"], 3,
+        ["Good gold ribbon running deep inside the West Cave.", "Sigrún's stamp-mill crushes our ore twice as fast."], 3,
         { x: 454, y: 384, dir: 3 }),
     _v("sigrun", "Sigrún", "Waterwheel Stamp-Mill Engineer", "female", false, "dwarf", 260, 718, 277, 693,
         [{ x: 924, y: 266, dir: 3 }, { x: 954, y: 246, dir: 1 }, { x: 642, y: 394, dir: 3 }], 304, 570,
-        ["The mountain waterfall turns our ore stamp-mill smooth as clockwork!", "Ratchet greased the waterwheel axle—barely a creak today."], 2,
+        ["The waterfall turns our stamp-mill steady.", "Ratchet greased the axle. Barely a creak today."], 2,
         { x: 864, y: 398, dir: 3 }),
     _v("kaeld", "Kaeld", "Windlass Rope-Boy", "male", true, "dwarf", 246, 720, 279, 711,
         [{ x: 192, y: 262, dir: 3 }, { x: 214, y: 264, dir: 1 }, { x: 804, y: 274, dir: 0 }], 422, 588,
-        ["Helping Dóndar crank up buckets of glistening iron from the deep shaft!", "Watch me skip pebbles from Bridge One!"], 3,
+        ["Helping Dóndar crank iron buckets up from the shaft.", "Watch me skip pebbles from Bridge One."], 3,
         { x: 462, y: 390, dir: 3 }),
 
     // ── HOME_02 (46..138, 532..610) -> Beds (67,569) & (117,569) ──
     _v("dondar", "Dóndar", "Deep-Shaft Windlass Operator", "male", false, "dwarf", 84, 594, 67, 569,
         [{ x: 192, y: 262, dir: 3 }, { x: 162, y: 260, dir: 2 }, { x: 218, y: 262, dir: 1 }], 306, 542,
-        ["Hauling raw iron ore straight up the NW Deep-Shaft Windlass!", "Keep the runic brazier burning bright so the night shift sees the winch."], 3,
+        ["Hauling raw iron up the NW Deep-Shaft.", "Keep the brazier lit so night shift sees the winch."], 3,
         { x: 306, y: 542, dir: 3 }),
     _v("helva", "Helva", "Ore-Cart Track Foreman", "female", false, "dwarf", 104, 594, 117, 569,
         [{ x: 454, y: 262, dir: 3 }, { x: 528, y: 262, dir: 3 }, { x: 354, y: 260, dir: 3 }], 422, 548,
-        ["Another minecart brimming with iron & coal rolled onto the gantry!", "Clank-K and Ratchet keep the iron rails gleaming!"], 3,
+        ["Another cart of iron and coal rolled onto the gantry.", "Clank-K and Ratchet keep those rails clean."], 3,
         { x: 450, y: 334, dir: 3 }),
 
     // ── HOME_03 (924..1030, 526..610) -> Beds (945,563), (1009,563), Child (1011,587) ──
     _v("orik", "Orik", "Master Iron Miner", "male", false, "dwarf", 964, 592, 945, 563,
         [{ x: 256, y: 66, dir: 3, inMine: true, mineLabel: "West Iron Gallery" }, { x: 344, y: 66, dir: 3, inMine: true, mineLabel: "West Coal Gallery" }, { x: 422, y: 150, dir: 3, inMine: true, mineLabel: "Deep Ore Sorting Deck" }, { x: 422, y: 262, dir: 3 }], 262, 542,
-        ["Sturdy iron veins deep inside the West Gallery—toggle the mountain face to see us work!", "A good pickaxe and a solid helmet—that's the dwarven way!"], 3,
+        ["Solid iron veins in the West Gallery this week.", "Good pickaxe, solid helmet. That's all a miner needs."], 3,
         { x: 262, y: 542, dir: 3 }),
     _v("aldis", "Aldís", "Bellows & Ingot-Pourer", "female", false, "dwarf", 990, 592, 1009, 563,
         [{ x: 224, y: 390, dir: 3 }, { x: 268, y: 390, dir: 3 }, { x: 362, y: 386, dir: 1 }], 338, 570,
-        ["Pouring white-hot steel bars alongside Hrothgar!", "Soot pumps the blast bellows faster than any two dwarves!"], 1,
+        ["Pouring steel bars alongside Hrothgar.", "Soot pumps the bellows faster than any two dwarves."], 1,
         { x: 432, y: 374, dir: 2 }),
     _v("orin", "Orin", "Ore-Runner Boy", "male", true, "dwarf", 978, 596, 1011, 587,
         [{ x: 368, y: 384, dir: 1 }, { x: 444, y: 266, dir: 3 }, { x: 454, y: 378, dir: 3 }], 382, 588,
-        ["Hauling iron nuggets from Orik's gantry straight to the Foundry!", "My brass miner cap only slips over my eyes when I sprint!"], 3,
+        ["Running iron nuggets from Orik's gantry to the Foundry.", "My brass cap only slips when I sprint."], 3,
         { x: 866, y: 410, dir: 3 }),
 
     // ── HOME_04 (584..698, 526..610) -> Beds (605,563), (677,563), Child (679,587) ──
     _v("hrothgar", "Hrothgar", "Master Blacksmith & Clan Elder", "male", false, "dwarf", 624, 592, 605, 563,
         [{ x: 250, y: 378, dir: 3 }, { x: 200, y: 384, dir: 3 }, { x: 300, y: 384, dir: 3 }], 328, 542,
-        ["Tempering high-carbon Kragdûr steel for Widgetwick and Duskhollow!", "Three roaring anvils—every ingot rings true as mountain granite."], 3,
+        ["Tempering steel for Widgetwick and Duskhollow.", "Three anvils. Every bar rings true as granite."], 3,
         { x: 476, y: 392, dir: 3 }),
     _v("morran", "Mórran", "Toolsmith & Minecart Wright", "female", false, "dwarf", 656, 592, 677, 563,
         [{ x: 616, y: 394, dir: 3 }, { x: 668, y: 394, dir: 3 }, { x: 642, y: 408, dir: 0 }], 402, 548,
-        ["Riveting fresh steel pick-heads and iron minecart wheels!", "If a cart jumps the rail, bring it straight to my workbench."], 3,
+        ["Riveting fresh pick-heads and iron cart wheels.", "If a cart jumps the rail, bring it to my bench."], 3,
         { x: 518, y: 372, dir: 1 }),
     _v("borik", "Borik", "Forge-Apprentice Boy", "male", true, "dwarf", 640, 596, 679, 587,
         [{ x: 294, y: 398, dir: 3 }, { x: 632, y: 404, dir: 3 }, { x: 492, y: 384, dir: 3 }], 402, 588,
-        ["Hrothgar let me hammer my very first iron nail today!", "Sparks flying off the triple anvils look like tiny stars!"], 3,
+        ["Hrothgar let me hammer my first iron nail today!", "Sparks off the anvils look like little stars."], 3,
         { x: 496, y: 390, dir: 3 }),
 
     // ── HOME_05 (806..912, 526..610) -> Beds (827,563), (891,563), Child (893,587) ──
     _v("korgan", "Korgan", "Gem-Vein Prospector", "male", false, "dwarf", 846, 592, 827, 563,
         [{ x: 1162, y: 222, dir: 3 }, { x: 1218, y: 74, dir: 3, inMine: true, mineLabel: "East Crystal Cavern" }, { x: 1450, y: 196, dir: 2, inMine: true, mineLabel: "NE Crystal Sanctuary" }], 382, 520,
-        ["The East Crystal Vein shimmers brighter than starlight inside the mountain!", "Sparkle found a fist-sized amethyst cluster deep in the NE sanctuary!"], 0,
+        ["East Crystal Vein is clean this season.", "Sparkle turned up a fist-sized amethyst cluster in the NE cove."], 0,
         { x: 382, y: 520, dir: 0 }),
     _v("valka", "Valka", "Master Gemcutter", "female", false, "dwarf", 872, 592, 891, 563,
         [{ x: 1312, y: 372, dir: 3 }, { x: 1368, y: 372, dir: 3 }, { x: 1340, y: 400, dir: 3 }], 402, 520,
-        ["Faceting sky-blue sapphires for Thalorien's jewelsmithy in Imladris!", "Precision and patience—every raw stone hides a bright star inside."], 0,
+        ["Faceting sapphires for Thalorien's jewelsmithy in Imladris.", "Steady hands. Every raw stone cuts clean if you're patient."], 0,
         { x: 522, y: 334, dir: 3 }),
     _v("kelda", "Kelda", "Crystal-Sorter Girl", "female", true, "dwarf", 860, 596, 893, 587,
         [{ x: 1192, y: 222, dir: 3 }, { x: 1354, y: 230, dir: 3 }, { x: 1338, y: 408, dir: 3 }], 480, 588,
-        ["Chipping and sorting turquoise and violet shards right off the crystal spires!", "Sparkle showed me which quartz clusters glow brightest at dusk!"], 3,
+        ["Sorting turquoise and violet shards off the crystal spires.", "Sparkle knows which quartz glows brightest after dusk."], 3,
         { x: 506, y: 334, dir: 3 }),
 
     // ── HOME_06 (1062..1176, 526..610) -> Beds (1083,563), (1155,563), Child (1157,587) ──
     _v("havard", "Havard", "Clan Ore Merchant", "male", false, "dwarf", 1102, 592, 1083, 563,
         [{ x: 432, y: 330, dir: 0 }, { x: 526, y: 330, dir: 0 }, { x: 478, y: 396, dir: 3 }], 422, 520,
-        ["Finest mountain iron, gold, and sapphires—fair weight for every valley!", "Widgetwick's flour and cider barges always meet our ore shipments halfway!"], 0,
+        ["Iron, gold, and sapphires. Fair weight for every valley.", "Widgetwick's flour barges always meet our ore halfway."], 0,
         { x: 432, y: 330, dir: 0 }),
     _v("iorunn", "Íorûnn", "Chief Assayer & Guild Steward", "female", false, "dwarf", 1134, 592, 1155, 563,
         [{ x: 1136, y: 386, dir: 3 }, { x: 1110, y: 386, dir: 2 }, { x: 1340, y: 386, dir: 3 }], 382, 548,
-        ["Balancing Kragdûr's ore ledgers for the Clan Council!", "Every bar leaving our pier carries the Kragdûr guild purity stamp."], 3,
+        ["Balancing Kragdûr's ore ledgers for the Clan Council.", "Every bar leaving our pier carries the guild purity stamp."], 3,
         { x: 454, y: 350, dir: 2 }),
     _v("vira", "Vira", "Gem-Polisher Apprentice", "female", true, "dwarf", 1118, 596, 1157, 587,
         [{ x: 1354, y: 398, dir: 3 }, { x: 1136, y: 404, dir: 3 }, { x: 524, y: 382, dir: 3 }], 500, 588,
-        ["Polishing raw quartz until it sparkles like Widgetwick Lake at noon!", "Íorûnn lets me weigh the little silver nuggets on the brass scales."], 3,
+        ["Polishing raw quartz till it catches the light.", "Íorûnn lets me weigh silver nuggets on the brass scales."], 3,
         { x: 434, y: 392, dir: 3 }),
 
     // ── HOME_07 (1062..1166, 756..834) -> Beds (1083,793) & (1145,793) ──
     _v("vermund", "Vermûnd", "Mine-Gate Warden · Night Watch", "male", false, "dwarf", 1100, 818, 1083, 793,
         [{ x: 176, y: 274, dir: 3 }, { x: 420, y: 274, dir: 3 }, { x: 724, y: 274, dir: 3 }, { x: 1244, y: 274, dir: 3 }, { x: 766, y: 634, dir: 0 }], 348, 542,
-        ["Patrolling the North Mine Avenue and stone bridges—all shafts secure!", "No shadow creeps past a mountain warden's horned helm."], 3,
+        ["North Mine Avenue and the bridges are quiet. All shafts clear.", "Nothing gets past the gatehouse watch."], 3,
         { x: 348, y: 542, dir: 3 }),
     _v("gerd", "Gerd", "Vault-Gate Shieldmaiden", "female", false, "dwarf", 1128, 818, 1145, 793,
         [{ x: 702, y: 248, dir: 0 }, { x: 748, y: 248, dir: 0 }, { x: 766, y: 452, dir: 0 }], 480, 520,
-        ["Standing watch beside the Grand Gold Vault-Gate!", "Kragdûr's gold vaults are safe day and night."], 0,
+        ["Standing watch beside the Gold Vault-Gate.", "Kragdûr's vaults are locked tight day and night."], 0,
         { x: 480, y: 520, dir: 0 }),
 
     // ── HOME_08 (310..414, 656..734) -> Beds (331,693) & (393,693) ──
     _v("brevik", "Brevik", "Stone-Skald & Chronicler", "male", false, "dwarf", 350, 718, 331, 693,
         [{ x: 444, y: 360, dir: 2 }, { x: 366, y: 526, dir: 0 }, { x: 1136, y: 398, dir: 3 }], 366, 526,
-        ["Singing the Ballad of the Deep Veins by the Mead Hall twin hearths!", "Hear the mountain cittern echo while the ale tankards clink!"], 0,
+        ["Rehearsing the Ballad of the Deep Veins by the hearths.", "Cittern sounds best when the Mead Hall's full."], 0,
         { x: 444, y: 360, dir: 2 }),
     _v("brenna", "Brenna", "Caravan Teamster", "female", false, "dwarf", 378, 718, 393, 693,
         [{ x: 658, y: 496, dir: 1 }, { x: 432, y: 420, dir: 3 }, { x: 94, y: 452, dir: 1 }], 480, 548,
-        ["Hitching our pack-mules to the ore wagon for the Duskhollow pass!", "Iron ingots stacked tight and strapped down with stout leather."], 3,
+        ["Hitching the mules to the wagon for the Duskhollow pass.", "Ingots stacked tight and strapped down."], 3,
         { x: 524, y: 392, dir: 3 }),
 
     // ── HOME_10 (312..418, 756..834) -> Beds (333,793), (397,793), Child (399,811) ──
     _v("nado", "Nado", "Harbor Master & Wharfinger", "male", false, "dwarf", 352, 818, 333, 793,
         [{ x: 910, y: 694, dir: 0 }, { x: 846, y: 766, dir: 1 }, { x: 774, y: 774, dir: 0 }], 348, 542,
-        ["Checking manifests on the Widgetwick Lake Ore-Shipping Pier!", "Nothing beats a mug of Hvedra's stout in the Mead Hall after docking!"], 3,
+        ["Checking manifests on the ore pier.", "Nothing beats a mug of Hvedra's stout after docking."], 3,
         { x: 432, y: 384, dir: 3 }),
     _v("dis", "Dís", "Ore-Barge Captain", "female", false, "dwarf", 382, 818, 397, 793,
         [{ x: 742, y: 786, dir: 0 }, { x: 822, y: 786, dir: 0 }, { x: 910, y: 702, dir: 3 }], 460, 520,
-        ["Trimming the mooring lines on our Widgetwick Lake Ore Barge!", "Three tons of iron bars bound straight south for Widgetwick's pier!"], 0,
+        ["Trimming the mooring lines on the ore barge.", "Three tons of iron bound south for Widgetwick's pier."], 0,
         { x: 460, y: 520, dir: 0 }),
     _v("torg", "Torg", "Pier Crate-Runner", "male", true, "dwarf", 366, 822, 399, 811,
         [{ x: 726, y: 774, dir: 2 }, { x: 846, y: 776, dir: 1 }, { x: 910, y: 706, dir: 3 }], 460, 588,
-        ["Racing Barnacle to stack ore crates on the lake pier!", "I can see the smoke from Widgetwick's bakery clear across the lake!"], 3,
+        ["Racing Barnacle to stack ore crates on the pier.", "You can see Widgetwick's bakery smoke across the lake."], 3,
         { x: 850, y: 392, dir: 3 }),
 
     // ── HOME_11 (1062..1168, 656..734) -> Beds (1083,693) & (1147,693) ──
     _v("thorgir", "Thorgir", "Sheep & Mule-Master", "male", false, "dwarf", 1102, 718, 1083, 693,
         [{ x: 1346, y: 520, dir: 0 }, { x: 1296, y: 572, dir: 2 }, { x: 1384, y: 572, dir: 1 }], 500, 520,
-        ["Brushing down our hardy mountain pack-mules and woolly sheep!", "Nothing climbs a rocky mine switchback like a Kragdûr mule."], 0,
+        ["Brushing down the pack-mules and sheep.", "Nothing climbs a rocky switchback like a Kragdûr mule."], 0,
         { x: 500, y: 520, dir: 0 }),
     _v("thri", "Thri", "Shepherd Girl", "female", true, "dwarf", 1130, 718, 1147, 693,
         [{ x: 1336, y: 584, dir: 2 }, { x: 1368, y: 592, dir: 1 }, { x: 1310, y: 592, dir: 0 }], 334, 588,
-        ["Feeding sweet mountain clover to our fluffy white sheep!", "The little lamb tried to nibble my braid again!"], 3,
+        ["Feeding clover to the sheep.", "The little lamb tried to nibble my braid again."], 3,
         { x: 878, y: 392, dir: 3 }),
 
     // ── HOME_12 (1192..1298, 656..734) -> Beds (1213,693) & (1277,693) ──
     _v("gannel", "Gannel", "High Stonecutter & Rune-Mason", "male", false, "dwarf", 1232, 718, 1213, 693,
         [{ x: 1354, y: 716, dir: 3 }, { x: 1348, y: 786, dir: 0 }, { x: 1386, y: 800, dir: 1 }], 254, 570,
-        ["Dressing ashlar granite blocks for Kragdûr's stone halls!", "Every corner quoin is squared to last a thousand winters."], 2,
+        ["Dressing ashlar granite for the stone halls.", "Every corner quoin is squared to last."], 2,
         { x: 254, y: 570, dir: 2 }),
     _v("keldra", "Keldra", "Stone-Arch Engraver", "female", false, "dwarf", 1262, 718, 1277, 693,
         [{ x: 1384, y: 716, dir: 3 }, { x: 1332, y: 808, dir: 2 }, { x: 1370, y: 760, dir: 0 }], 288, 570,
-        ["Carving dwarven knotwork along the lintels of the masonry yard!", "Granite remembers every chisel stroke with pride."], 1,
+        ["Carving knotwork along the lintels in the masonry yard.", "Granite keeps every chisel mark clean."], 1,
         { x: 288, y: 570, dir: 1 }),
 
     // ── HOME_13 (1192..1298, 756..834) -> Beds (1213,793) & (1277,793) ──
     _v("runa", "Rúna", "Hearth Baker & Mushroom Grower", "female", false, "dwarf", 1232, 818, 1213, 793,
         [{ x: 864, y: 394, dir: 3 }, { x: 960, y: 384, dir: 3 }, { x: 996, y: 408, dir: 3 }], 460, 548,
-        ["Crusty rye loaves and roasted cave-mushrooms straight from the stone oven!", "Every miner grabs a warm mushroom hand-pie before heading north!"], 3,
+        ["Rye loaves and cave-mushrooms straight from the stone oven.", "Miners always grab a hand-pie before heading north."], 3,
         { x: 864, y: 394, dir: 3 }),
     _v("nissa", "Nissa", "Mushroom-Basket Helper", "female", true, "dwarf", 1260, 818, 1277, 793,
         [{ x: 952, y: 368, dir: 0 }, { x: 1004, y: 368, dir: 0 }, { x: 884, y: 406, dir: 3 }], 356, 588,
-        ["Picking golden cave-mushrooms from the dark-loam garden beds!", "Rúna's spiced mushroom pies smell amazing all the way to Bridge Two!"], 3,
+        ["Picking cave-mushrooms from the loam beds.", "You can smell Rúna's pies clear from Bridge Two."], 3,
         { x: 884, y: 406, dir: 3 }),
 
     // ── 6 GOBLIN MINERS & ASSISTANTS (ALL 4 Burrows in SW Goblin District = 6 exact cots!) ──
     // gob_shack_1 (52..102, 678..728) -> Cots (65,705) & (89,705)
     _v("gob_clank", "Clank-K", "Goblin Tunnel Sapper", "male", true, "goblin", 72, 716, 65, 705,
         [{ x: 492, y: 66, dir: 3, inMine: true, mineLabel: "West Gold Seam" }, { x: 132, y: 74, dir: 3, inMine: true, mineLabel: "NW Natural Mine Cave" }, { x: 438, y: 262, dir: 3 }], 256, 594,
-        ["Heheh! Dwarves too broad for tiny side-seams—Clank-K squeezes right inside!", "The SW Goblin District is the coziest corner of Kragdûr!"], 3,
+        ["Dwarves are too broad for the side-seams. I squeeze right in.", "Best corner of Kragdûr, the Goblin District."], 3,
         { x: 436, y: 348, dir: 2 }),
     _v("gob_ratchet", "Ratchet", "Goblin Cart-Track Tinker", "male", true, "goblin", 84, 716, 89, 705,
         [{ x: 386, y: 260, dir: 3 }, { x: 492, y: 262, dir: 3 }, { x: 642, y: 414, dir: 3 }, { x: 916, y: 274, dir: 3 }], 280, 594,
-        ["*Clink-clank!* Oiled every iron rail spike from the West Adit to the gantry!", "Mórran traded me two shiny brass gears for fixing the waterwheel pin!"], 3,
+        ["Oiled every rail spike from the West Adit to the gantry.", "Mórran gave me two brass gears for fixing the waterwheel pin."], 3,
         { x: 516, y: 352, dir: 1 }),
 
     // gob_shack_2 (112..162, 678..728) -> Cots (125,705) & (146,705)
     _v("gob_sparkle", "Sparkle", "Goblin Crystal Scavenger", "female", true, "goblin", 132, 716, 125, 705,
         [{ x: 1192, y: 222, dir: 3 }, { x: 1296, y: 92, dir: 3, inMine: true, mineLabel: "East Crystal Grotto" }, { x: 1474, y: 266, dir: 2, inMine: true, mineLabel: "NE Deep Sanctuary" }], 304, 594,
-        ["Ooh! Chipping sparkly blue-and-purple shinies right off the upper crystal reefs!", "Valka gives me roasted mushroom tarts for every crystal cluster I spot!"], 3,
+        ["Chipping blue and purple quartz off the upper reefs.", "Valka trades mushroom tarts for every cluster I bring back."], 3,
         { x: 494, y: 334, dir: 3 }),
     _v("gob_soot", "Soot", "Goblin Bellows-Pumper", "male", true, "goblin", 140, 716, 146, 705,
         [{ x: 248, y: 398, dir: 3 }, { x: 212, y: 398, dir: 3 }, { x: 362, y: 408, dir: 1 }], 442, 588,
-        ["*WHOOSH!* Pumping Hrothgar's blast bellows till the furnace roars bright orange!", "Soot on my nose means an honest day's work!"], 3,
+        ["Pumping Hrothgar's bellows till the furnace roars.", "Soot on my nose just means I did my shift."], 3,
         { x: 442, y: 588, dir: 3 }),
 
     // gob_shack_3 (52..102, 772..822) -> Cot (65,799)
     _v("gob_wick", "Wick", "Goblin Lantern-Oil Alchemist", "male", true, "goblin", 77, 810, 65, 799,
         [{ x: 164, y: 274, dir: 3 }, { x: 478, y: 388, dir: 3 }, { x: 724, y: 274, dir: 3 }, { x: 1236, y: 274, dir: 3 }, { x: 706, y: 760, dir: 3 }], 478, 388,
-        ["Refilling every mine brazier with luminous Under-Canopy glowcap oil!", "Best trade deal in the mountain valleys: our quartz for their glowing oil!"], 3,
+        ["Refilling every brazier with Under-Canopy glowcap oil.", "Fair trade: our quartz for their lamp oil."], 3,
         { x: 478, y: 388, dir: 3 }),
 
     // gob_shack_4 (112..162, 772..822) -> Cots (125,799), (146,799), (125,808)
     _v("gob_barnacle", "Barnacle", "Goblin Ore-Dock Deckhand", "male", true, "goblin", 137, 810, 125, 799,
         [{ x: 804, y: 780, dir: 0 }, { x: 736, y: 780, dir: 0 }, { x: 910, y: 706, dir: 3 }], 500, 548,
-        ["Heave-ho! Loading heavy iron ingot crates onto Captain Dís's barge!", "Barnacle loves honey-mead supper in the Great Mead Hall after dock shift!"], 3,
+        ["Loading iron crates onto Captain Dís's barge.", "Best part of dock shift is honey-mead supper afterward."], 3,
         { x: 500, y: 548, dir: 3 }),
 
     // ── 6 REAL VILLAGE-SLEEPING DEEP-MOUNTAIN DWARVEN MINERS (Real beds in Mead Hall Quarters & Village Cottages!) ──
     _v("bofur", "Bofur", "NW Cave Iron-Miner", "male", false, "dwarf", 206, 566, 189, 552,
         [{ x: 68, y: 74, dir: 3, inMine: true, mineLabel: "NW Natural Mine Cave" }, { x: 146, y: 84, dir: 3, inMine: true, mineLabel: "NW Cave Forge Anvil" }, { x: 46, y: 264, dir: 3, inMine: true, mineLabel: "NW Cave Break Area" }], 366, 550,
-        ["Hot soup at the NW Cave break table keeps us mining till evening!", "Then back down to my bunk in the Great Mead Hall quarters!"], 3,
+        ["Hot soup at the NW Cave table keeps us mining till evening.", "Then straight down to my bunk in the Mead Hall quarters."], 3,
         { x: 44, y: 266, dir: 3 }, "dondar"),
     _v("rurik", "Rurik", "Deep Iron-Seam Miner", "male", false, "dwarf", 1114, 818, 1147, 811,
         [{ x: 368, y: 66, dir: 3, inMine: true, mineLabel: "West Iron Cave" }, { x: 444, y: 150, dir: 3, inMine: true, mineLabel: "West Rail Sorting Deck" }], 386, 550,
-        ["The iron rail runs clear out the western tunnel now—carts roll smooth!", "Good to have a warm stone cottage bed down in the SE quarter."], 3,
+        ["Iron rail runs clear out the west tunnel now. Carts roll smooth.", "Glad to have a warm bed in the SE quarter."], 3,
         { x: 58, y: 266, dir: 3 }, "orik"),
     _v("thrain", "Thrain", "Deep Gold-Seam Miner", "male", false, "dwarf", 362, 718, 395, 711,
         [{ x: 454, y: 68, dir: 3, inMine: true, mineLabel: "West Cave Gold Seam" }, { x: 524, y: 146, dir: 3, inMine: true, mineLabel: "West Gold Ore Deck" }, { x: 966, y: 92, dir: 3, inMine: true, mineLabel: "East Crystal Threshold" }], 442, 550,
-        ["Hauling raw gold nuggets from the West Cave straight to the smelter!", "Nothing finer than walking across the stone bridge behind the waterfall!"], 3,
+        ["Hauling raw gold from the West Cave to the smelter.", "Nice walking across the bridge behind the waterfall."], 3,
         { x: 454, y: 384, dir: 3 }, "undin"),
     _v("balin", "Balin", "Vault-Hall Warden", "male", false, "dwarf", 1115, 718, 1149, 711,
         [{ x: 698, y: 148, dir: 0, inMine: true, mineLabel: "Grand Vault Hall" }, { x: 750, y: 148, dir: 0, inMine: true, mineLabel: "Grand Vault Hall" }, { x: 944, y: 104, dir: 2, inMine: true, mineLabel: "Waterfall Bridge Watch" }], 462, 550,
-        ["Keeping watch over the Royal Gold Bullion Dais and Waterfall Bridge!", "Meet you in the Great Mead Hall at six sharp!"], 3,
+        ["Keeping watch over the Gold Vault and Waterfall Bridge.", "Meet you in the Mead Hall at six."], 3,
         { x: 496, y: 384, dir: 3 }, "hrothgar"),
     _v("dori", "Dori", "Upper Crystal-Reef Miner", "male", false, "dwarf", 1245, 718, 1279, 711,
         [{ x: 1044, y: 88, dir: 3, inMine: true, mineLabel: "Upper Cyan Crystal Reef" }, { x: 1138, y: 86, dir: 3, inMine: true, mineLabel: "Upper Amethyst Reef" }], 482, 550,
-        ["Those upper crystal reefs glow bright enough to read a map without a lamp!", "Careful with the pickaxe—Valka pays double for unbroken crystal prisms."], 3,
+        ["Those upper reefs glow bright enough to read a map by.", "Easy with the pick. Valka pays double for unbroken prisms."], 3,
         { x: 864, y: 394, dir: 3 }, "korgan"),
     _v("nori", "Nori", "Deep Amethyst Prospector", "male", false, "dwarf", 1245, 818, 1279, 811,
         [{ x: 1456, y: 214, dir: 2, inMine: true, mineLabel: "NE Crystal Sanctuary" }, { x: 1384, y: 88, dir: 3, inMine: true, mineLabel: "Upper NE Crystal Reef" }], 502, 550,
-        ["Found a whole wall of violet crystals curving down the NE cavern!", "Heading back to the SE stone cottages before nightfall."], 3,
+        ["Whole wall of violet crystal curves down the NE cavern.", "Heading back to the SE cottages before nightfall."], 3,
         { x: 518, y: 382, dir: 3 }, "gannel"),
 
     // ── 6 ADDITIONAL SW GOBLIN DISTRICT WORKERS (3 cots per burrow = 12 bustling Goblins total!) ──
     _v("gob_nib", "Nib", "Goblin Rail-Deck Hauler", "male", true, "goblin", 77, 716, 65, 714,
         [{ x: 454, y: 136, dir: 1, inMine: true, mineLabel: "West Underground Rails" }, { x: 118, y: 136, dir: 2, inMine: true, mineLabel: "NW Rail Tunnel" }], 268, 594,
-        ["*Chug-chug!* Pushing full ore carts clear down the western mine tunnel!", "Three cozy cots in our Goblin District burrow—warmest corner in town!"], 3,
+        ["Pushing full ore carts down the western tunnel.", "Three cots in our burrow. Warmest corner in town."], 3,
         { x: 50, y: 264, dir: 3 }, "gob_clank"),
     _v("gob_glim", "Glim", "Goblin Crystal-Reef Picker", "female", true, "goblin", 137, 716, 125, 710,
         [{ x: 1378, y: 88, dir: 3, inMine: true, mineLabel: "Upper Crystal Reef" }, { x: 1478, y: 274, dir: 2, inMine: true, mineLabel: "Deep NE Crystal Cove" }], 292, 594,
-        ["So many shiny crystal patches up along the top cave wall!", "Filling my woven basket with turquoise sparkles for Valka!"], 3,
+        ["Good crystal patches along the top cave wall today.", "Filling my basket with turquoise shards for Valka."], 3,
         { x: 494, y: 334, dir: 3 }, "gob_sparkle"),
     _v("gob_brik", "Brik", "Goblin Cave-Shoring Helper", "male", true, "goblin", 77, 810, 89, 799,
         [{ x: 286, y: 146, dir: 3, inMine: true, mineLabel: "West Mine Timber Props" }, { x: 64, y: 296, dir: 2, inMine: true, mineLabel: "NW Cave Tool-Crib" }], 316, 594,
-        ["Stacking fresh oak shoring beams in the NW Cave tool-crib!", "No ceiling drips on Brik's watch!"], 3,
+        ["Stacking fresh oak shoring beams in the tool-crib.", "No loose timber on my watch."], 3,
         { x: 34, y: 266, dir: 3 }, "gob_ratchet"),
     _v("gob_fizz", "Fizz", "Goblin Crystal-Polisher Imp", "female", true, "goblin", 84, 810, 65, 808,
         [{ x: 996, y: 92, dir: 3, inMine: true, mineLabel: "East Crystal Cave" }, { x: 1340, y: 386, dir: 3 }], 328, 594,
-        ["Dusting cyan shards in the East Cave—they chime like tiny bells!", "The mossy roofs in our Goblin District smell like pine rain!"], 3,
+        ["Dusting cyan shards in the East Cave.", "Mossy burrow roofs smell like pine after it rains."], 3,
         { x: 436, y: 348, dir: 2 }, "gob_sparkle"),
     _v("gob_grub", "Grub", "Goblin Foundry Coal-Hauler", "male", true, "goblin", 137, 810, 146, 799,
         [{ x: 232, y: 388, dir: 3 }, { x: 356, y: 374, dir: 1 }, { x: 432, y: 262, dir: 3 }], 344, 594,
-        ["Shoveling black coal straight into Hrothgar's roaring blast furnace!", "Grub earns two whole mushroom pies every lunchtime!"], 3,
+        ["Shoveling black coal into Hrothgar's furnace.", "Two mushroom pies every lunchtime for this work."], 3,
         { x: 884, y: 406, dir: 3 }, "gob_soot"),
     _v("gob_tink", "Tink", "Goblin Quarry & Pier Runner", "male", true, "goblin", 142, 810, 125, 804,
         [{ x: 1354, y: 786, dir: 3 }, { x: 822, y: 778, dir: 0 }, { x: 130, y: 742, dir: 0 }], 360, 594,
-        ["Zipping between Gannel's masonry yard, the ore pier, and the Goblin District!", "Nobody carries twice their weight like a Kragdûr goblin!"], 3,
+        ["Running between Gannel's yard, the ore pier, and the burrows.", "Nobody carries twice their weight like a Kragdûr goblin."], 3,
         { x: 846, y: 766, dir: 1 }, "gob_barnacle"),
     {
         id: "vagrant",
@@ -677,48 +677,48 @@ function getBuilding(x, y) {
 // ── Handcrafted Kragdûr Pairwise Dialogues (Dwarves & Goblin Helpers!) ───────
 var PAIRED_DIALOGUES = [
     { a: "orik", b: "hrothgar",
-      line1: "Fresh iron and anthracite straight off the West Gantry, Hrothgar—purest seam all season!",
-      line2: "Splendid, Orik! Hakon in Widgetwick has been waiting on twenty bars of Kragdûr steel!" },
+      line1: "Fresh iron and anthracite off the West Gantry, Hrothgar. Cleanest seam all season.",
+      line2: "Good. Hakon in Widgetwick's been waiting on twenty bars of steel." },
     { a: "hrothgar", b: "gob_soot",
-      line1: "Easy on the blast bellows, Soot—you'll melt the chimney cap right off the foundry!",
-      line2: "Heheh! Bright orange fire makes the steel sing louder, Master Hrothgar!" },
+      line1: "Easy on the bellows, Soot. You'll melt the chimney cap off.",
+      line2: "Hotter fire makes better steel, Master Hrothgar." },
     { a: "valka", b: "gob_sparkle",
-      line1: "Another flawless blue sapphire geode from the east vein, Sparkle? You've got eagle eyes!",
-      line2: "Ooh! Sparkle trades shinies for two of Rúna's warm mushroom pies and a brass button!" },
+      line1: "Another clean sapphire geode from the east vein, Sparkle. Sharp eyes.",
+      line2: "Two of Rúna's mushroom pies and a brass button, same as last time." },
     { a: "nado", b: "dis",
-      line1: "Manifest is stamped, Captain Dís—ten iron crates and two gem chests bound for Widgetwick Pier!",
-      line2: "Cast off, Nado! We'll be back before dusk with Astrid's sourdough and Maren's apple cider!" },
+      line1: "Manifest's stamped, Dís. Ten iron crates and two gem chests for Widgetwick Pier.",
+      line2: "Cast off, Nado. Back before dusk with sourdough and cider." },
     { a: "dis", b: "gob_barnacle",
-      line1: "Tied down the coal barrels tight, Barnacle? Widgetwick Lake's got a brisk afternoon breeze!",
-      line2: "Aye-aye, Captain! Triple goblin knots—not even a lake trout could shake 'em loose!" },
+      line1: "Coal barrels tied down, Barnacle? Breeze is picking up off the lake.",
+      line2: "Triple knots, Captain. Nothing's shifting." },
     { a: "orik", b: "gob_clank",
-      line1: "Good haul from that narrow north fissure, Clank-K! Your pot-helm took a real knock today!",
-      line2: "Clang-clang! Thick iron pot keeps Clank-K's ears safe and holds my mining candle!" },
+      line1: "Good haul out of the north fissure, Clank-K. Pot-helm took a knock though.",
+      line2: "Thick iron pot keeps my ears safe and holds my candle." },
     { a: "sigrun", b: "gob_ratchet",
-      line1: "The waterwheel stamp-mill hasn't jammed once all morning—what magic did you work, Ratchet?",
-      line2: "Brass pin, pine-tar grease, and a good whack with my wrench! Smooth as butter, Sigrún!" },
+      line1: "Stamp-mill hasn't jammed once all morning. What did you do, Ratchet?",
+      line2: "Brass pin, pine-tar grease, and a firm tap with the wrench." },
     { a: "iorunn", b: "havard",
-      line1: "Did Duskhollow's caravan pay in smoked venison or alpine wool cloaks this week, Havard?",
-      line2: "Both, Íorûnn! Torin needed silver ore for his night-smithy, so we struck a royal bargain!" },
+      line1: "Did Duskhollow pay in smoked venison or wool cloaks this week, Havard?",
+      line2: "Both. Torin needed silver ore, so we struck a good deal." },
     { a: "vermund", b: "gob_wick",
       line1: "Glowcap oil burning steady in the North Adit lamps tonight, Wick?",
-      line2: "Bright as summer stars, Warden Vermûnd! Under-Canopy goblins brew the finest lamp oil!" },
+      line2: "Steady all shift, Warden. Under-Canopy brews the best lamp oil." },
     { a: "runa", b: "thorv",
-      line1: "Fresh tray of roasted cave-mushroom hand-pies for the Mead Hall supper crowd, Thorv!",
-      line2: "Bless your stone ovens, Rúna—miners come off shift hungrier than mountain bears!" },
+      line1: "Fresh tray of mushroom hand-pies for the Mead Hall crowd, Thorv.",
+      line2: "Good timing, Rúna. Miners come off shift starving." },
     { a: "hvedra", b: "thorv",
-      line1: "Tapped the heather-honey cask early tonight, Thorv—smells like summer in here.",
-      line2: "Good timing, Hvedra. Half the foundry crew's already eyeing the door.",
-      line3: "Let 'em come—there's plenty of foam to go around!" },
+      line1: "Tapped the heather-honey cask early tonight, Thorv.",
+      line2: "Good. Half the foundry crew's already eyeing the door.",
+      line3: "Let 'em come. Plenty of foam to go around." },
     { a: "orik", b: "valka",
-      line1: "Hit a vein of quartz-flecked iron in the east gallery, Valka. Worth saving a chunk for your bench?",
-      line2: "Always, Orik. Clean crystal inclusions like that fetch a pretty penny down in Widgetwick." },
+      line1: "Hit a vein of quartz-flecked iron in the east gallery, Valka. Want a chunk?",
+      line2: "Always, Orik. Clean inclusions like that sell well in Widgetwick." },
     { a: "hrothgar", b: "sigrun",
-      line1: "Blast furnace is drawing cleaner since you tuned the damper, Sigrún.",
-      line2: "Told you it wasn't the coal—just needed a quarter-turn on the flue plate." },
+      line1: "Furnace is drawing cleaner since you tuned the damper, Sigrún.",
+      line2: "Told you it wasn't the coal. Just needed a quarter-turn on the flue plate." },
     { a: "gob_sparkle", b: "gob_tink",
-      line1: "Bet you a shiny copper washer I haul twice as many ore sacks before noon, Tink!",
-      line2: "Deal! Though you're gonna owe me one of Rúna's mushroom pies too!" }
+      line1: "Bet you a copper washer I haul more ore sacks before noon, Tink.",
+      line2: "Deal. Loser buys one of Rúna's mushroom pies too." }
 ];
 
 function _findVillager(vOrId) {
@@ -760,12 +760,12 @@ function buildConversation(vAOrId, vBOrId, context, hour) {
     if (context === "rain") {
         pool = [
             [
-                "Rain's drumming hard off the slate roofs, " + nmB + "—makes the foundry warmth feel twice as good.",
-                "No kidding, " + nmA + ". At least the mines stay dry underground!",
+                "Rain's drumming hard off the slate roofs, " + nmB + ". Makes the foundry warmth feel twice as good.",
+                "No kidding, " + nmA + ". At least the mines stay dry underground.",
                 "True that. Catch you in the Mead Hall once the shift bell rings."
             ],
             [
-                "Slick stone on the terraces today, " + nmB + "—watch your boots out there.",
+                "Slick stone on the terraces today, " + nmB + ". Watch your boots out there.",
                 "Already nearly slid by the ore pier, " + nmA + ". Ready for a hot mug of mead."
             ]
         ];
@@ -774,35 +774,35 @@ function buildConversation(vAOrId, vBOrId, context, hour) {
             [
                 "Mountain snow's blowing sideways off the peaks today, " + nmB + ".",
                 "Good thing Kragdûr's got the hottest blast furnaces in the realm, eh " + nmA + "?",
-                "Ha! You could melt a glacier standing next to Hrothgar's hearth."
+                "Ha. You could melt a glacier standing next to Hrothgar's hearth."
             ],
             [
-                "Snow's piling up near the stables, " + nmB + "—mules didn't even want to leave their stalls.",
+                "Snow's piling up near the stables, " + nmB + ". Mules didn't even want to leave their stalls.",
                 "Can't blame 'em, " + nmA + ". I'd rather be by the Mead Hall fire myself."
             ]
         ];
     } else if (context === "tavern" || context === "night" || (hour !== undefined && (hour >= 18 || hour < 6))) {
         pool = [
             [
-                "Pull up a bench, " + nmB + "! Rough day " + jB + "?",
+                "Pull up a bench, " + nmB + ". Rough day " + jB + "?",
                 "Long one, " + nmA + ", but nothing Hvedra's honey-mead can't fix.",
-                "Cheers to that—first round's on me."
+                "Cheers to that. First round's on me."
             ],
             [
                 "Mead Hall's loud and warm tonight, " + nmB + ". Smell Rúna's mushroom pies?",
-                "Smelled 'em all the way from the foundry, " + nmA + "! Saving room for two."
+                "Smelled 'em all the way from the foundry, " + nmA + ". Saving room for two."
             ],
             [
                 "Raise a tankard, " + nmB + ". Earned it after a day of " + jA + ".",
-                "You and me both, " + nmA + ". Here's to strong stone and good veins!"
+                "You and me both, " + nmA + ". To strong stone and good veins."
             ]
         ];
     } else if (context === "pier") {
         pool = [
             [
-                "Calm water across the fjord today, " + nmB + "—barge is loaded right to the gunwales.",
+                "Calm water across the fjord today, " + nmB + ". Barge is loaded to the gunwales.",
                 "Widgetwick's gonna be glad to see that steel shipment, " + nmA + ".",
-                "And we'll be glad to see Astrid's sourdough coming back!"
+                "And we'll be glad to see Astrid's sourdough coming back."
             ]
         ];
     } else if (context === "morning") {
@@ -813,7 +813,7 @@ function buildConversation(vAOrId, vBOrId, context, hour) {
                 "Grabbed a warm oatcake from Rúna first, I hope."
             ],
             [
-                "Crisp mountain air this morning, " + nmB + "—smells like pine and hearth smoke.",
+                "Crisp mountain air this morning, " + nmB + ". Smells like pine and hearth smoke.",
                 "Best part of living in Kragdûr, " + nmA + ". Ready for a good shift?"
             ]
         ];
@@ -822,15 +822,15 @@ function buildConversation(vAOrId, vBOrId, context, hour) {
             [
                 "Hey " + nmB + ", taking five from " + jB + "?",
                 "Just catching my breath, " + nmA + ". How's " + jA + " treating you?",
-                "Steady as stone. See you at the Mead Hall tonight!"
+                "Steady as stone. See you at the Mead Hall tonight."
             ],
             [
-                "Good vein coming out of the north adit today, " + nmB + "—foundry's gonna be busy all week.",
-                "Fine by me, " + nmA + "! Keeps the carts rolling and the ale flowing."
+                "Good vein coming out of the north adit today, " + nmB + ". Foundry's gonna be busy all week.",
+                "Fine by me, " + nmA + ". Keeps the carts rolling and the ale flowing."
             ],
             [
-                "Ran into the goblin runners twice on the terrace, " + nmB + "—those folks never slow down.",
-                "Ha, tell me about it, " + nmA + ". Half the hold would grind to a halt without 'em."
+                "Ran into the goblin runners twice on the terrace, " + nmB + ". Those folks never slow down.",
+                "Tell me about it, " + nmA + ". Half the hold would grind to a halt without 'em."
             ],
             [
                 "Barûk Khazâd, " + nmB + ". Holding up alright on the afternoon shift?",

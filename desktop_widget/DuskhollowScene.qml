@@ -23,10 +23,10 @@ BaseVillageScene {
         { x: 1220, y: 650, col: 0, row: 1, hopRange: 12, phase: 2.3 }
     ]
     ambientPixelFx: [
-        { name: "spirit_flame", x: 1304, y: 704, scale: 0.34, opacity: 0.82, nightOnly: true, offset: 0 },
-        { name: "wisp",         x: 1248, y: 696, scale: 0.28, opacity: 0.72, nightOnly: true, offset: 7 },
-        { name: "bat",          x: 148,  y: 122, scale: 0.32, opacity: 0.78, nightOnly: true, offset: 4 },
-        { name: "ghost",        x: 1349, y: 296, scale: 0.32, opacity: 0.62, nightOnly: true, offset: 9 }
+        { name: "spirit_flame", x: 1304, y: 704, scale: 0.5, opacity: 0.82, nightOnly: true, offset: 0 },
+        { name: "wisp",         x: 1248, y: 696, scale: 0.5, opacity: 0.72, nightOnly: true, offset: 7 },
+        { name: "bat",          x: 148,  y: 122, scale: 0.5, opacity: 0.78, nightOnly: true, offset: 4 },
+        { name: "ghost",        x: 1349, y: 296, scale: 0.5, opacity: 0.62, nightOnly: true, offset: 9 }
     ]
 
     snowExtraEntitiesFn: function() {
@@ -50,8 +50,8 @@ BaseVillageScene {
         if (Math.hypot(v.currentX - 1304, v.currentY - 718) < 90) {
             root.bubble.show("Ancient Howling Ring", "Sacred Stone Altar",
                 (root.currentHour >= 20 || root.currentHour < 5)
-                    ? "🌕 Silver moonlight bathes the runestones — the pack's howl answers from the pines!"
-                    : "🪨 Moss-carved lunar stones rest quietly until moonrise at 20:00.",
+                    ? "Moonlight marks the stones. The pack gathers after dark."
+                    : "Mossy standing stones, quiet until moonrise.",
                 1304, 706);
             return true;
         }
@@ -91,11 +91,11 @@ BaseVillageScene {
             { x: 450, y: 652, dir: 2 }, { x: 724, y: 652, dir: 2 }, { x: 1064, y: 652, dir: 0 }
         ]
         deliveryErrands: [
-            { carrierId: "talia",   recipientId: "sylvi",   itemIcon: 4, lineCarrier: "🌿 Fresh silver-leaf & moonroot bundles for your apothecary cauldron, Sylvi!" },
-            { carrierId: "rurik",   recipientId: "kestrel", itemIcon: 3, lineCarrier: "🪵 Seasoned pine timber from the gorge for your joinery bench, Kestrel!" },
-            { carrierId: "mirek",   recipientId: "sable",   itemIcon: 1, lineCarrier: "🐟 Freshly caught Moon-Lake trout for tonight's tavern stew, Sable!" },
-            { carrierId: "doran",   recipientId: "torin",   itemIcon: 2, lineCarrier: "⚒️ Fresh charcoal and iron bars stoked for the Night-Smithy, Torin!" },
-            { carrierId: "bastian", recipientId: "alder",   itemIcon: 1, lineCarrier: "🍺 Spiced cider flagons for the evening skald gathering, Alder!" }
+            { carrierId: "talia",   recipientId: "sylvi",   itemIcon: 4, lineCarrier: "Left the silver-leaf and moonroot bundles by the cauldron, Sylvi." },
+            { carrierId: "rurik",   recipientId: "kestrel", itemIcon: 3, lineCarrier: "Brought over the seasoned pine planks from the gorge, Kestrel." },
+            { carrierId: "mirek",   recipientId: "sable",   itemIcon: 1, lineCarrier: "Got tonight's Moon-Lake trout for the stew pot, Sable." },
+            { carrierId: "doran",   recipientId: "torin",   itemIcon: 2, lineCarrier: "Fresh charcoal and iron bars are stacked by the anvil, Torin." },
+            { carrierId: "bastian", recipientId: "alder",   itemIcon: 1, lineCarrier: "Spiced cider's ready for the evening music, Alder." }
         ]
         homeLightMap: ({
             torin: "dh_cot_1", doran: "dh_cot_2", kael: "dh_cot_3", corvus: "dh_cot_4",
@@ -108,9 +108,9 @@ BaseVillageScene {
             role: "Duskhollow Sentinel Belfry",
             x: 124, y: 146,
             lines: [
-                "🔔 DONG... The silver Moon-Bell tolls gently across the misty pine gorge.",
-                "🔔 Corvus sounds the Moon-Bell — lanterns kindle along every cobblestone lane!",
-                "🔔 Hear the silver chime! Pack kin gather by the Bonfire Plaza and Silver Pail Tavern."
+                "The Moon-Bell tolls softly across the pine gorge.",
+                "Watchtower bell rings. Lanterns go up along the lanes.",
+                "Silver chime from the belfry. Time for the plaza fire."
             ]
         })
     }
@@ -151,22 +151,22 @@ BaseVillageScene {
         },
         MouseArea {
             x: 242; y: 232; width: 64; height: 56; z: 270; cursorShape: Qt.PointingHandCursor
-            onClicked: root.bubble.show("Night-Market Bonfire", "Duskhollow Plaza", "🔥 Sparks drift up toward the alpine canopy as traders warm their paws.", 274, 260)
+            onClicked: root.bubble.show("Night-Market Bonfire", "Duskhollow Plaza", "A warm fire in the middle of the market square.", 274, 260)
         },
         MouseArea {
             x: 1226; y: 664; width: 156; height: 108; z: 90; cursorShape: Qt.PointingHandCursor
             onClicked: root.bubble.show("Ancient Howling Ring", "Lunar Stone Circle",
                 (root.currentHour >= 20 || root.currentHour < 5)
-                    ? "🌕 The silver moon stands high — the pack gathers here at midnight!"
-                    : "🪨 Quiet granite monoliths etched with lunar phases await nightfall.", 1304, 718)
+                    ? "Moonlight over the ring. The pack meets here at midnight."
+                    : "Carved granite monoliths, quiet until dark.", 1304, 718)
         },
         MouseArea {
             x: 1288; y: 280; width: 122; height: 96; z: 90; cursorShape: Qt.PointingHandCursor
             onClicked: {
-                var cel = root.weatherService ? root.weatherService.celestialSummary : "🌔 Waxing Gibbous";
+                var cel = root.weatherService ? root.weatherService.celestialSummary : "Waxing Gibbous";
                 var fullNote = (root.weatherService && root.weatherService.isFullMoon)
-                    ? "\n✨ Tonight's Full Moon floods the alpine gorge with bright silver light!"
-                    : "\n🔭 Charting moonrise, mist tides, and distant valleys across the range.";
+                    ? "\nFull moon tonight. Clear sky above the gorge."
+                    : "\nCharts moonrise and mountain weather.";
                 root.bubble.show("Lunar Observatory", "Starlight Dome · Sky Chart", cel + fullNote, 1349, 324);
             }
         },
@@ -216,6 +216,7 @@ BaseVillageScene {
                 villagerData: modelData
                 villagerIndex: index
                 simRunning: root.simRunning
+                ecoActive: root.ecoActive
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
                 isRaining: root.isRaining
@@ -224,15 +225,29 @@ BaseVillageScene {
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("duskhollow", modelData.id))
                 onClicked: function(data, sx, sy) {
                     if (data.id === "corvus") {
-                        root.bubble.show(data.name, data.role + " · Watch Dispatch", "🏮 Moon-Bell Scout Report: Checking tonight's free PC game drops across the range...", sx, sy);
+                        root.bubble.show(data.name, data.role + " · Watch Dispatch", "Moon-Bell Scout Report: Checking tonight's free PC game drops across the range...", sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
                     if (isSleeping) {
                         root.bubble.show(data.name, data.role + " · Sleeping", "z Z z... Sleeping off the sunrise behind heavy shutters.", sx, sy);
+                    } else if (isWerewolf && (root.currentHour >= 23 || root.currentHour < 5) && (data.id === "nyx" || data.id === "vesper" || data.id === "sable")) {
+                        var latePack = (data.id === "nyx")
+                            ? ["Up at this hour too? You'd fit right in with the pack.", "The alpine stars shine sharpest past midnight."]
+                            : (data.id === "vesper")
+                                ? ["Fresh moon-bread just came out. Best eaten at 2 AM.", "Nothing beats a warm crust under the silver moon."]
+                                : ["Spiced cider and pine-coffee on tap till sunrise. Stay awhile.", "Night owls always drink half-off at The Silver Pail."];
+                        root.bubble.show(data.name, data.role + " · Night Owl", latePack[Math.floor(Math.random() * latePack.length)], sx, sy);
                     } else if (isWerewolf) {
-                        var wt = data.wolfThoughts || ["Howling under the silver moon!"];
+                        var wt = data.wolfThoughts || ["Out under the silver moon."];
                         root.bubble.show(data.name, data.role + " · Werewolf", wt[Math.floor(Math.random() * wt.length)], sx, sy);
+                    } else if (root.currentHour >= 9 && root.currentHour < 12 && (data.id === "talia" || data.id === "garrick" || data.id === "pip" || data.id === "nyx")) {
+                        var mornLines = (data.id === "talia")
+                            ? ["Someone has to weed the wolfsbane while the pack snores.", "Quiet morning sun. Good for tending the alpine roots."]
+                            : (data.id === "garrick")
+                                ? ["Checking the alder coals and the cattle byre before noon.", "The smokehouse smells best in the crisp morning air."]
+                                : ["Too bright out here. Need pine-coffee.", "Stretching out on the porch before the pack wakes at noon."];
+                        root.bubble.show(data.name, data.role + " · Morning Watch", mornLines[Math.floor(Math.random() * mornLines.length)], sx, sy);
                     } else {
                         var ht = data.thoughts || ["Slow afternoon in Duskhollow..."];
                         root.bubble.show(data.name, data.role ? (data.role + " · Human") : "", ht[Math.floor(Math.random() * ht.length)], sx, sy);
@@ -263,17 +278,197 @@ BaseVillageScene {
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, "🧺 " + trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
                 }
                 onVisitorTradeChatter: function(trip, sx, sy) {
                     if (!root.bubble.active) {
                         var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                         var line = (Math.random() < 0.5 && root.travelService)
                             ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : trip.tradeLine;
-                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, "🧺 " + line, sx, sy);
+                        root.bubble.show(trip.name, "Trading " + trip.goods + " · From " + org, line, sx, sy);
                     }
                 }
             }
+        },
+
+        // 5b. Full-Moon & Midnight Howling Ring Pixel-Art Lunar Rune Resonance
+        Canvas {
+            id: howlingRingLunar
+            readonly property bool isNightLunar: (root.currentHour >= 20 || root.currentHour < 5)
+            readonly property bool isPeakHowl: (root.currentHour === 0) || !!(root.weatherService && root.weatherService.isFullMoon)
+            property int pulseStep: 0
+
+            visible: isNightLunar
+            x: 1216
+            y: 642
+            width: 176
+            height: 152
+            z: 68
+            smooth: false
+            antialiasing: false
+
+            onVisibleChanged: if (visible) requestPaint()
+            onIsPeakHowlChanged: if (visible) requestPaint()
+            onPulseStepChanged: if (visible) requestPaint()
+            Component.onCompleted: if (visible) requestPaint()
+
+            Timer {
+                interval: 220
+                running: root.simRunning && howlingRingLunar.isNightLunar
+                repeat: true
+                onTriggered: howlingRingLunar.pulseStep = (howlingRingLunar.pulseStep + 1) % 16
+            }
+
+            onPaint: {
+                var ctx = getContext("2d");
+                if (!ctx) return;
+                ctx.reset();
+
+                var ocx = 88;
+                var ocy = 76;
+                var step = pulseStep;
+                var wave = step * (Math.PI * 2 / 16);
+                var peak = isPeakHowl;
+
+                function px(x, y, color, alpha) {
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = color;
+                    ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+                }
+
+                // Pixel-stepped ellipse helper (integer deduplicated, zero AA paths)
+                function pixelRing(rx, ry, colorBase, colorHi, baseAlpha, hiAlpha, dashPeriod, phaseOffset) {
+                    var seen = {};
+                    var steps = 256;
+                    for (var s = 0; s < steps; s++) {
+                        var ang = (s / steps) * Math.PI * 2;
+                        var ix = ocx + Math.round(rx * Math.cos(ang));
+                        var iy = ocy + Math.round(ry * Math.sin(ang));
+                        var key = ix + "," + iy;
+                        if (seen[key]) continue;
+                        seen[key] = true;
+                        var glow = 0.5 + 0.5 * Math.sin(ang * 4 - wave + phaseOffset);
+                        var isDash = (dashPeriod <= 1) || ((s % dashPeriod) < (dashPeriod - 3));
+                        if (!isDash) continue;
+                        if (glow > 0.72) {
+                            px(ix, iy, colorHi, hiAlpha);
+                        } else {
+                            px(ix, iy, colorBase, baseAlpha + glow * 0.16);
+                        }
+                    }
+                }
+
+                // Subtle silver-cyan moon-ring aligned to the carved stone mid-ring (56 x 35.5)
+                var ringAlpha = peak ? 0.52 : 0.30;
+                pixelRing(56, 35, "#78b8e0", "#d8f4ff", ringAlpha, peak ? 0.88 : 0.62, peak ? 1 : 10, 0);
+
+                // Inner dais lunar crescent-ring halo (27 x 17.5)
+                var innerPulse = 0.5 + 0.5 * Math.sin(wave);
+                pixelRing(27, 17, "#92d0f2", "#e8fbff",
+                    (peak ? 0.34 : 0.18) + innerPulse * 0.18,
+                    peak ? 0.90 : 0.62,
+                    peak ? 1 : 12,
+                    Math.PI * 0.5);
+
+                // Faint outer shimmer ring on midnight / full moon
+                if (peak) {
+                    pixelRing(64, 39, "#5ea4d4", "#b8e6ff", 0.16, 0.42, 16, -wave);
+                }
+
+                // 8 pulsing pixel rune sparks synced to the exact 8 standing menhirs
+                // Matches draw_howling_ring() in art/build_duskhollow_world.py
+                for (var i = 0; i < 8; i++) {
+                    var deg = i * 45 + 15;
+                    var rad = deg * Math.PI / 180;
+                    var mxRaw = 64 * Math.cos(rad);
+                    var myRaw = 39 * Math.sin(rad);
+                    var mx = mxRaw < 0 ? Math.ceil(mxRaw) : Math.floor(mxRaw);
+                    var my = myRaw < 0 ? Math.ceil(myRaw) : Math.floor(myRaw);
+                    var sh = 25 + ((i * 5) % 8);
+                    var lean = (i % 3 === 0) ? -1 : ((i % 3 === 1) ? 1 : 0);
+
+                    var rx = ocx + mx + lean;
+                    var ry = ocy + my - Math.floor(sh / 2);
+
+                    var p = 0.5 + 0.5 * Math.sin(wave + i * (Math.PI / 4));
+                    var bright = peak ? (0.48 + p * 0.52) : (0.28 + p * 0.56);
+
+                    // Crisp 1px rune core + vertical stem glow on the carved stone rune
+                    px(rx, ry, "#eefcff", bright);
+                    px(rx, ry - 1, "#a8e2ff", bright * 0.85);
+                    px(rx, ry + 1, "#82caf2", bright * 0.75);
+                    px(rx, ry - 2, "#8ad6ff", bright * 0.48);
+                    px(rx, ry + 2, "#6ebae8", bright * 0.40);
+
+                    // Expanding pixel-cross spark arms at pulse peak (or full moon)
+                    if (p > 0.55 || peak) {
+                        px(rx - 1, ry, "#b4e8ff", bright * 0.72);
+                        px(rx + 1, ry, "#b4e8ff", bright * 0.72);
+                    }
+                    if (peak && p > 0.65) {
+                        px(rx - 2, ry, "#7ec8f2", bright * 0.45);
+                        px(rx + 2, ry, "#7ec8f2", bright * 0.45);
+                        px(rx, ry - 3, "#c8f2ff", bright * 0.55);
+                        px(rx, ry + 3, "#7ec8f2", bright * 0.42);
+                        // Tiny rising pixel lunar mote
+                        var drift = (step + i * 2) % 4;
+                        px(rx + ((i % 2 === 0) ? 1 : -1), ry - 4 - drift, "#e2f8ff", (0.72 - drift * 0.14));
+                    }
+
+                    // Synced pixel rune step connecting each menhir base inward to the ring
+                    var bx = ocx + mx;
+                    var by = ocy + my;
+                    var tx = ocx + Math.round(56 * Math.cos(rad));
+                    var ty = ocy + Math.round(35 * Math.sin(rad));
+                    px(bx, by, "#8cd2f6", bright * 0.34);
+                    px(Math.round((bx + tx) * 0.5), Math.round((by + ty) * 0.5), "#9ee0ff", bright * (peak ? 0.52 : 0.24));
+                }
+
+                ctx.globalAlpha = 1.0;
+            }
+        },
+
+        // 5c. Nocturnal Lunar Fox (Observatory <-> Howling Ring) & Morning Plaza Fox (owns empty streets 06:00-12:00)
+        VillageNightCritter {
+            critterName: "Silverpaw"
+            critterRole: "Lunar Mountain Fox"
+            spriteAsset: "animal_fox.png"
+            glowColor: "#44b8dcff"
+            moveSpeed: 28
+            startHour: 20
+            endHour: 6
+            simRunning: root.simRunning
+            currentHour: root.currentHour
+            isRaining: root.isRaining
+            waypoints: [
+                { x: 1349, y: 392 }, { x: 1260, y: 520 },
+                { x: 1248, y: 696 }, { x: 1368, y: 672 }
+            ]
+            clickLines: [
+                "Ears perked toward the Howling Ring.",
+                "Trotting quietly below the Observatory."
+            ]
+            onCritterClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
+        },
+        VillageNightCritter {
+            critterName: "Copper"
+            critterRole: "Morning Plaza Fox"
+            spriteAsset: "animal_fox.png"
+            moveSpeed: 26
+            startHour: 6
+            endHour: 12
+            simRunning: root.simRunning
+            currentHour: root.currentHour
+            isRaining: root.isRaining
+            waypoints: [
+                { x: 224, y: 242 }, { x: 326, y: 242 },
+                { x: 274, y: 298 }, { x: 450, y: 380 }
+            ]
+            clickLines: [
+                "Sniffing around the quiet market stalls.",
+                "Darts across the sun-warmed cobblestones."
+            ]
+            onCritterClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
         },
 
         // 6. Unified Duskhollow Lighting Overlay (powered by BaseLightingOverlay!)

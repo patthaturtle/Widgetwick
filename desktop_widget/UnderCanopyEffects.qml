@@ -25,8 +25,6 @@ Item {
     property var glowSpores: []
     property var weatherDrops: []
     property var scraps: []
-    property bool skiffActive: false
-    property real skiffProgress: 0.0
     property bool oreCartActive: false
     property real oreCartProgress: 0.0
     property int kettleBowlCount: 4
@@ -36,8 +34,6 @@ Item {
         { x: 748,  y: 646, hop: 0.0, cd: 4.1 },
         { x: 1168, y: 578, hop: 0.0, cd: 6.4 }
     ]
-
-    signal skiffExcursionFinished()
 
     function dropScraps(sx, sy) {
         var nextS = root.scraps.slice();
@@ -50,13 +46,6 @@ Item {
         }
         if (nextS.length > 20) nextS = nextS.slice(nextS.length - 20);
         root.scraps = nextS;
-    }
-
-    function startLeafSkiffExcursion() {
-        if (root.skiffActive) return;
-        root.skiffActive = true;
-        root.skiffProgress = 0.0;
-        spawnCreekFish(1078, 594);
     }
 
     function triggerOreCartRun() {
@@ -364,16 +353,6 @@ Item {
                 if (root.shootingStar.life <= 0) root.shootingStar = null;
             }
 
-            // Update Leaf-Skiff creek paddle excursion
-            if (root.skiffActive) {
-                root.skiffProgress += dt * 0.068;
-                if (root.skiffProgress >= 1.0) {
-                    root.skiffActive = false;
-                    root.skiffProgress = 0.0;
-                    root.skiffExcursionFinished();
-                }
-            }
-
             // Update Scrapwick Ore Minecart shuttle along iron rails
             if (root.oreCartActive) {
                 root.oreCartProgress += dt * 0.22;
@@ -426,92 +405,276 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        smooth: false
+        antialiasing: false
         renderTarget: Canvas.FramebufferObject
         renderStrategy: Canvas.Cooperative
         onPaint: {
             var ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
             var t = root.animTime;
+            var frame10 = Math.floor(t * 10);
+            var frame6 = Math.floor(t * 6);
 
-            // 1. Crackling Great Kettle Hearth Flames + Rising Warm Steam & Embers (768, 458)!
+            // Pixel-art helpers (strict integer coords, zero anti-aliasing)
+            function drawPixelPuff(cx, cy, r) {
+                var icx = Math.round(cx), icy = Math.round(cy);
+                var ir = Math.max(1, Math.round(r));
+                if (ir === 1) {
+                    ctx.fillRect(icx, icy, 2, 2);
+                } else if (ir === 2) {
+                    ctx.fillRect(icx - 1, icy - 2, 2, 4);
+                    ctx.fillRect(icx - 2, icy - 1, 4, 2);
+                } else if (ir === 3) {
+                    ctx.fillRect(icx - 1, icy - 3, 2, 1);
+                    ctx.fillRect(icx - 2, icy - 2, 4, 4);
+                    ctx.fillRect(icx - 3, icy - 1, 6, 2);
+                    ctx.fillRect(icx - 1, icy + 2, 2, 1);
+                } else {
+                    for (var dy = -ir; dy <= ir; dy++) {
+                        var hw = Math.floor(Math.sqrt(ir * ir - dy * dy) + 0.35);
+                        if (hw > 0) {
+                            ctx.fillRect(icx - hw, icy + dy, hw * 2, 1);
+                        }
+                    }
+                }
+            }
+
+            function drawPixelOvalRing(cx, cy, rx, ry) {
+                var icx = Math.round(cx), icy = Math.round(cy);
+                var irx = Math.max(1, Math.round(rx)), iry = Math.max(1, Math.round(ry));
+                var rx2 = irx * irx, ry2 = iry * iry;
+                var x = 0, y = iry;
+                var px = 0, py = 2 * rx2 * y;
+                var p = Math.round(ry2 - rx2 * iry + 0.25 * rx2);
+                var seen = {};
+                function plot4(ox, oy) {
+                    var pts = [[icx + ox, icy + oy], [icx - ox, icy + oy], [icx + ox, icy - oy], [icx - ox, icy - oy]];
+                    for (var q = 0; q < 4; q++) {
+                        var key = pts[q][0] + "," + pts[q][1];
+                        if (!seen[key]) { seen[key] = 1; ctx.fillRect(pts[q][0], pts[q][1], 1, 1); }
+                    }
+                }
+                while (px < py) {
+                    plot4(x, y);
+                    x++;
+                    px += 2 * ry2;
+                    if (p < 0) p += ry2 + px;
+                    else { y--; py -= 2 * rx2; p += ry2 + px - py; }
+                }
+                p = Math.round(ry2 * (x + 0.5) * (x + 0.5) + rx2 * (y - 1) * (y - 1) - rx2 * ry2);
+                while (y >= 0) {
+                    plot4(x, y);
+                    y--;
+                    py -= 2 * rx2;
+                    if (p > 0) p += rx2 - py;
+                    else { x++; px += 2 * ry2; p += rx2 - py + px; }
+                }
+            }
+
+            function drawPixelLine(x0, y0, x1, y1) {
+                var ix0 = Math.round(x0), iy0 = Math.round(y0);
+                var ix1 = Math.round(x1), iy1 = Math.round(y1);
+                var dx = Math.abs(ix1 - ix0), dy = -Math.abs(iy1 - iy0);
+                var sx = ix0 < ix1 ? 1 : -1, sy = iy0 < iy1 ? 1 : -1;
+                var err = dx + dy;
+                var guard = 0;
+                while (guard++ < 120) {
+                    ctx.fillRect(ix0, iy0, 1, 1);
+                    if (ix0 === ix1 && iy0 === iy1) break;
+                    var e2 = 2 * err;
+                    if (e2 >= dy) { err += dy; ix0 += sx; }
+                    if (e2 <= dx) { err += dx; iy0 += sy; }
+                }
+            }
+
+            function drawPixelFlameTongue(bx, by, h, w, sway) {
+                var ih = Math.max(2, Math.round(h));
+                var iw = Math.max(2, Math.round(w));
+                for (var row = 0; row < ih; row++) {
+                    var frac = row / Math.max(1, ih - 1);
+                    var rw = Math.max(1, Math.round(iw * (1.0 - frac * 0.85)));
+                    var ox = Math.round(sway * frac * frac);
+                    ctx.fillRect(bx + ox - Math.floor(rw / 2), by - row, rw, 1);
+                }
+            }
+
+            // 1. Crackling Great Kettle Hearth Campfire (charred logs, embers, multi-tongue pixel flames)
             var flk = 1.0 + Math.sin(t * 9.0) * 0.16 + root.kettleBoost * 0.45;
-            ctx.fillStyle = "rgba(255, 134, 42, 0.72)";
-            ctx.beginPath();
-            ctx.ellipse(768, 460, 10 * flk, 4 * flk, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "rgba(255, 224, 112, 0.85)";
-            ctx.beginPath();
-            ctx.ellipse(768 + Math.sin(t * 7.0) * 1.5, 459, 6 * flk, 2.5 * flk, 0, 0, Math.PI * 2);
-            ctx.fill();
+            // Ground scorch shadow & charred logs
+            ctx.fillStyle = "rgba(22, 12, 8, 0.6)";
+            ctx.fillRect(755, 463, 26, 2);
+            ctx.fillStyle = "#261812";
+            ctx.fillRect(756, 461, 24, 3);
+            ctx.fillStyle = "#3e271b";
+            ctx.fillRect(757, 460, 22, 2);
+            ctx.fillStyle = "#563826";
+            ctx.fillRect(758, 460, 6, 1);
+            ctx.fillRect(772, 460, 6, 1);
+            // Diagonal crossed charred log ends
+            ctx.fillStyle = "#1f1410";
+            ctx.fillRect(756, 459, 3, 2);
+            ctx.fillRect(777, 459, 3, 2);
+            ctx.fillStyle = "#4d3122";
+            ctx.fillRect(757, 459, 1, 1);
+            ctx.fillRect(778, 459, 1, 1);
+            // Glowing ember bed
+            ctx.fillStyle = "#7a2210";
+            ctx.fillRect(760, 459, 16, 2);
+            ctx.fillStyle = "#c84418";
+            ctx.fillRect(761 + (frame6 % 2), 459, 4, 1);
+            ctx.fillRect(768, 459, 5 - (frame6 % 2), 1);
+            ctx.fillStyle = "#ff8228";
+            ctx.fillRect(762, 459, 2, 1);
+            ctx.fillRect(769 + (frame6 % 2), 459, 2, 1);
+            ctx.fillRect(774 - (frame6 % 2), 459, 1, 1);
+            // Multi-tongue pixel flames: deep orange -> amber -> yellow-white core
+            var swL = ((frame10) % 3) - 1;
+            var swC = ((frame10 + 1) % 3) - 1;
+            var swR = ((frame10 + 2) % 3) - 1;
+            var hC = Math.round(7 * flk);
+            var hL = Math.round(4.5 * flk);
+            var hR = Math.round(5 * flk);
+            // Outer deep orange silhouette
+            ctx.fillStyle = "rgba(218, 76, 22, 0.90)";
+            drawPixelFlameTongue(763, 459, hL, 5, swL);
+            drawPixelFlameTongue(768, 459, hC, 8, swC);
+            drawPixelFlameTongue(773, 459, hR, 5, swR);
+            // Mid amber tongues
+            ctx.fillStyle = "rgba(255, 164, 48, 0.94)";
+            drawPixelFlameTongue(763, 459, hL - 1, 3, swL);
+            drawPixelFlameTongue(768, 459, hC - 1, 5, swC);
+            drawPixelFlameTongue(773, 459, hR - 1, 3, swR);
+            // Bright yellow-white core
+            ctx.fillStyle = "#fff2a2";
+            drawPixelFlameTongue(768, 459, Math.max(2, hC - 3), 3, swC);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(767, 458, 2, 1);
+
+            // Pixel-clustered rising warm kettle steam puffs
             for (var st = 0; st < 4; st++) {
                 var prog = ((t * 0.45 + st * 0.25) % 1.0);
-                var sx = 768 + Math.sin(t * 2.2 + st * 1.7) * 7;
-                var sy = 442 - prog * 28;
-                var sr = 3.5 + prog * 6.0;
-                ctx.fillStyle = "rgba(252, 248, 228, " + ((1.0 - prog) * 0.36).toFixed(2) + ")";
-                ctx.beginPath();
-                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-                ctx.fill();
+                var sx = Math.round(768 + Math.sin(t * 2.2 + st * 1.7) * 7);
+                var sy = Math.round(442 - prog * 28);
+                var sr = Math.round(2.5 + prog * 3.5);
+                var sal = (1.0 - prog) * 0.34;
+                ctx.fillStyle = "rgba(232, 228, 208, " + sal.toFixed(2) + ")";
+                drawPixelPuff(sx, sy, sr);
+                ctx.fillStyle = "rgba(254, 250, 236, " + (sal * 0.95).toFixed(2) + ")";
+                drawPixelPuff(sx - 1, sy - 1, Math.max(1, sr - 1));
             }
+            // Rising ember sparks
             for (var ke2 = 0; ke2 < root.kettleEmbers.length; ke2++) {
                 var e2 = root.kettleEmbers[ke2];
                 ctx.globalAlpha = Math.max(0, Math.min(1, e2.life));
-                ctx.fillStyle = (ke2 % 2 === 0) ? "#ffcf5c" : "#ff8838";
-                ctx.fillRect(Math.round(e2.x), Math.round(e2.y), 2, 2);
+                ctx.fillStyle = (ke2 % 3 === 0) ? "#fff4a8" : ((ke2 % 2 === 0) ? "#ffcf5c" : "#ff8838");
+                ctx.fillRect(Math.round(e2.x), Math.round(e2.y), 1, 1);
+                if (e2.life > 0.55) {
+                    ctx.fillStyle = "rgba(255, 136, 56, 0.55)";
+                    ctx.fillRect(Math.round(e2.x), Math.round(e2.y) + 1, 1, 1);
+                }
             }
             ctx.globalAlpha = 1.0;
 
-            // 1b. Rising Chimney Smoke Plumes from Canteen, Forge, Kitchens & Lodge
+            // 1b. Pixel-clustered Chimney Smoke Plumes from Canteen, Forge, Kitchens & Lodge
             for (var ch = 0; ch < root.chimneys.length; ch++) {
                 var cm = root.chimneys[ch];
                 for (var sp_i = 0; sp_i < 3; sp_i++) {
                     var pr = ((t * cm.rate + cm.phase + sp_i * 0.33) % 1.0);
-                    var csx = cm.x + Math.sin(t * 1.4 + cm.phase + sp_i) * 4.5 + pr * 7;
-                    var csy = cm.y - pr * 24;
-                    var csr = 2.4 + pr * 4.8;
+                    var csx = Math.round(cm.x + Math.sin(t * 1.4 + cm.phase + sp_i) * 4.5 + pr * 7);
+                    var csy = Math.round(cm.y - pr * 24);
+                    var csr = Math.round(2.0 + pr * 3.2);
                     var cal = (1.0 - pr) * (root.isNight ? 0.30 : 0.24);
-                    ctx.fillStyle = (cm.tint === "forge")
-                        ? ("rgba(182, 174, 168, " + (cal * 1.2).toFixed(2) + ")")
-                        : ("rgba(242, 236, 224, " + cal.toFixed(2) + ")");
-                    ctx.beginPath();
-                    ctx.arc(csx, csy, csr, 0, Math.PI * 2);
-                    ctx.fill();
+                    if (cm.tint === "forge") {
+                        ctx.fillStyle = "rgba(138, 130, 128, " + (cal * 1.25).toFixed(2) + ")";
+                        drawPixelPuff(csx, csy, csr);
+                        ctx.fillStyle = "rgba(196, 188, 182, " + (cal * 0.85).toFixed(2) + ")";
+                        drawPixelPuff(csx - 1, csy - 1, Math.max(1, csr - 1));
+                    } else {
+                        ctx.fillStyle = "rgba(220, 214, 200, " + (cal * 0.95).toFixed(2) + ")";
+                        drawPixelPuff(csx, csy, csr);
+                        ctx.fillStyle = "rgba(248, 244, 232, " + cal.toFixed(2) + ")";
+                        drawPixelPuff(csx - 1, csy - 1, Math.max(1, csr - 1));
+                    }
                 }
             }
 
-            // 2. Live Turning Waterwheel Paddles & Splashing Creek Foam (x=517..527, y=556..598)!
+            // 2. Live Turning Shaded Wooden-Slat Waterwheel & Stepped Creek Shimmers (x=516..528, y=555..598)
             var phaseY = (t * 14.0) % 6.0;
-            ctx.fillStyle = "rgba(56, 38, 24, 0.85)";
-            ctx.fillRect(517, 556, 11, 39);
+            // Recessed dark wheel housing
+            ctx.fillStyle = "#1a120d";
+            ctx.fillRect(516, 555, 13, 41);
+            ctx.fillStyle = "#2d1f16";
+            ctx.fillRect(518, 556, 9, 39);
+            // Rotating wooden paddle slats (wet/darkened on lower half)
             for (var py = 556 + phaseY; py < 594; py += 6.0) {
                 var rY = Math.round(py);
-                ctx.fillStyle = "#b8824c";
-                ctx.fillRect(517, rY, 11, 3);
-                ctx.fillStyle = "#dfb276";
-                ctx.fillRect(517, rY, 11, 1);
-                ctx.fillStyle = "#34545c";
-                ctx.fillRect(517, rY + 3, 11, 1);
+                var isWet = (rY >= 580);
+                // Main plank
+                ctx.fillStyle = isWet ? "#563b26" : "#a87442";
+                ctx.fillRect(518, rY, 9, 3);
+                // Top bevel highlight
+                ctx.fillStyle = isWet ? "#7c5636" : "#dfb276";
+                ctx.fillRect(518, rY, 9, 1);
+                // Wet glint / dry shadow underside
+                ctx.fillStyle = isWet ? "#284850" : "#5e3d20";
+                ctx.fillRect(518, rY + 3, 9, 1);
+                if (isWet) {
+                    ctx.fillStyle = "#98ecf2";
+                    ctx.fillRect(519 + ((rY + frame6) % 3), rY, 2, 1);
+                }
             }
+            // Iron side rims with moving rivets
+            ctx.fillStyle = "#3a424c";
+            ctx.fillRect(516, 555, 2, 41);
+            ctx.fillRect(527, 555, 2, 41);
+            ctx.fillStyle = "#6c7886";
+            ctx.fillRect(516, 555, 1, 39);
+            ctx.fillRect(527, 555, 1, 39);
+            ctx.fillStyle = "#9aa8b8";
+            for (var ryRiv = 557 + Math.round(phaseY); ryRiv < 594; ryRiv += 6) {
+                ctx.fillRect(516, ryRiv, 1, 1);
+                ctx.fillRect(527, ryRiv, 1, 1);
+            }
+            // Horizontal axle shadow across wheel center
+            ctx.fillStyle = "rgba(18, 12, 8, 0.55)";
+            ctx.fillRect(518, 574, 9, 3);
+            ctx.fillStyle = "#483020";
+            ctx.fillRect(518, 575, 9, 1);
+            // Churning white pixel foam at wheel base
+            var foamStep = frame10 % 2;
+            ctx.fillStyle = "#6ec8d4";
+            ctx.fillRect(515, 595, 15, 3);
+            ctx.fillStyle = "#c2f4f8";
+            ctx.fillRect(516 + foamStep, 594, 4, 2);
+            ctx.fillRect(522 - foamStep, 594, 5, 2);
+            ctx.fillStyle = "#f2feff";
+            ctx.fillRect(517 + foamStep, 594, 2, 1);
+            ctx.fillRect(523, 594 - foamStep, 2, 1);
+            ctx.fillRect(527, 595, 2, 1);
             // Sparkling water spray droplets & trailing creek wake beneath wheel
-            for (var dr = 0; dr < 5; dr++) {
-                var dp = ((t * 1.8 + dr * 0.21) % 1.0);
-                var dx = 517 + (dr * 2.5) + dp * 8;
-                var dy = 594 + dp * 12 + Math.sin(t * 6 + dr) * 1.5;
-                ctx.fillStyle = (dr % 2 === 0) ? "rgba(236, 252, 250, " + ((1.0 - dp) * 0.85).toFixed(2) + ")" : "rgba(120, 224, 232, " + ((1.0 - dp) * 0.75).toFixed(2) + ")";
-                ctx.fillRect(Math.round(dx), Math.round(dy), 2, 2);
+            for (var dr = 0; dr < 6; dr++) {
+                var dp = ((t * 1.8 + dr * 0.17) % 1.0);
+                var dx = Math.round(516 + (dr * 2.2) + dp * 9);
+                var dy = Math.round(595 + dp * 12 + Math.sin(t * 6 + dr) * 1.5);
+                var dal = ((1.0 - dp) * 0.90).toFixed(2);
+                ctx.fillStyle = (dr % 2 === 0) ? ("rgba(240, 253, 252, " + dal + ")") : ("rgba(120, 224, 232, " + dal + ")");
+                ctx.fillRect(dx, dy, (dr % 3 === 0 ? 2 : 1), 1);
             }
-            ctx.strokeStyle = "rgba(182, 246, 248, 0.42)";
-            ctx.lineWidth = 1.4;
+            // Stepped pixel creek glints (no anti-aliased stroke lines)
             var shimmers = [
                 [140, 482], [380, 488], [720, 648], [840, 646], [1120, 584], [1280, 560], [1440, 546]
             ];
             for (var sh = 0; sh < shimmers.length; sh++) {
-                var rx = shimmers[sh][0] + Math.sin(t * 1.6 + sh) * 6;
-                var ry = shimmers[sh][1];
-                ctx.beginPath();
-                ctx.moveTo(rx - 7, ry);
-                ctx.lineTo(rx + 7, ry);
-                ctx.stroke();
+                var rx = Math.round(shimmers[sh][0] + Math.sin(t * 1.6 + sh) * 6);
+                var ry = Math.round(shimmers[sh][1]);
+                var shimmerStep = (Math.floor(t * 3 + sh) % 2);
+                ctx.fillStyle = "rgba(182, 246, 248, 0.44)";
+                ctx.fillRect(rx - 6, ry, 10, 1);
+                ctx.fillRect(rx - 3 + shimmerStep, ry - 1, 5, 1);
+                ctx.fillStyle = "rgba(234, 252, 255, 0.62)";
+                ctx.fillRect(rx - 2 + shimmerStep, ry, 3, 1);
+                ctx.fillRect(rx + 6, ry + (sh % 2 === 0 ? -1 : 1), 2, 1);
             }
 
             // 3. Drifting Sunlit Woodland Pollen Motes (Daytime)
@@ -519,110 +682,203 @@ Item {
                 for (var i = 0; i < root.forestPollen.length; i++) {
                     var pl = root.forestPollen[i];
                     ctx.fillStyle = pl.col;
-                    ctx.globalAlpha = 0.55;
-                    ctx.fillRect(Math.round(pl.x), Math.round(pl.y), 2, 2);
+                    ctx.globalAlpha = 0.58;
+                    ctx.fillRect(Math.round(pl.x), Math.round(pl.y), 1, 1);
+                    if (i % 3 === 0) ctx.fillRect(Math.round(pl.x) + 1, Math.round(pl.y), 1, 1);
                 }
                 ctx.globalAlpha = 1.0;
             }
 
-            // 4. Twilight & Night Bioluminescent Floating Spores + Lantern Moths + Shooting Stars!
+            // 4. Twilight & Night Bioluminescent Pixel Glow Spores + Flapping Lantern Moths + Shooting Stars
             if (root.isNight) {
                 for (var f = 0; f < root.glowSpores.length; f++) {
                     var fl = root.glowSpores[f];
-                    var fx = fl.cx + Math.cos(t * fl.speed + fl.phase) * fl.rx;
-                    var fy = fl.cy + Math.sin(t * fl.speed * 1.3 + fl.phase) * fl.ry;
+                    var fx = Math.round(fl.cx + Math.cos(t * fl.speed + fl.phase) * fl.rx);
+                    var fy = Math.round(fl.cy + Math.sin(t * fl.speed * 1.3 + fl.phase) * fl.ry);
                     var pulse = 0.45 + 0.55 * Math.sin(t * 3.1 + fl.phase * 2.0);
-                    ctx.globalAlpha = pulse * 0.45;
+                    // Outer pixel cross-glow
+                    ctx.globalAlpha = pulse * 0.24;
                     ctx.fillStyle = fl.col;
-                    ctx.beginPath();
-                    ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.fillRect(fx - 3, fy, 7, 1);
+                    ctx.fillRect(fx, fy - 3, 1, 7);
+                    // Inner pixel diamond glow
+                    ctx.globalAlpha = pulse * 0.52;
+                    ctx.fillRect(fx - 1, fy - 1, 3, 3);
+                    ctx.fillRect(fx - 2, fy, 5, 1);
+                    ctx.fillRect(fx, fy - 2, 1, 5);
+                    // Bright 1px (or 2x2 peak) core
                     ctx.globalAlpha = pulse;
                     ctx.fillStyle = "#ffffff";
-                    ctx.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 2, 2);
+                    ctx.fillRect(fx, fy, 1, 1);
+                    if (pulse > 0.85) {
+                        ctx.fillRect(fx - 1, fy, 1, 1);
+                        ctx.fillRect(fx, fy - 1, 1, 1);
+                    }
                 }
+                // 2-frame flapping winged pixel moths
                 for (var lm = 0; lm < root.lanternMoths.length; lm++) {
                     var mo = root.lanternMoths[lm];
-                    var mx = mo.cx + Math.cos(t * mo.speed + mo.phase) * mo.rx;
-                    var my = mo.cy + Math.sin(t * mo.speed * 1.3 + mo.phase) * mo.ry;
-                    ctx.globalAlpha = 0.72;
+                    var mx = Math.round(mo.cx + Math.cos(t * mo.speed + mo.phase) * mo.rx);
+                    var my = Math.round(mo.cy + Math.sin(t * mo.speed * 1.3 + mo.phase) * mo.ry);
+                    var flap = (Math.floor(t * 9 + lm * 1.7) % 2);
+                    ctx.globalAlpha = 0.88;
+                    // Body
+                    ctx.fillStyle = "#2b2016";
+                    ctx.fillRect(mx, my, 1, 2);
+                    // Wings
                     ctx.fillStyle = mo.col;
-                    ctx.fillRect(Math.round(mx), Math.round(my), 2, 1);
+                    if (flap === 0) {
+                        ctx.fillRect(mx - 2, my - 1, 2, 1);
+                        ctx.fillRect(mx + 1, my - 1, 2, 1);
+                        ctx.fillRect(mx - 1, my, 1, 1);
+                        ctx.fillRect(mx + 1, my, 1, 1);
+                    } else {
+                        ctx.fillRect(mx - 1, my - 2, 1, 2);
+                        ctx.fillRect(mx + 1, my - 2, 1, 2);
+                        ctx.fillRect(mx - 2, my, 1, 1);
+                        ctx.fillRect(mx + 2, my, 1, 1);
+                    }
+                    // Tiny bright highlight on inner wing
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(mx - 1, my - 1, 1, 1);
+                    ctx.fillRect(mx + 1, my - 1, 1, 1);
                 }
                 ctx.globalAlpha = 1.0;
                 if (root.shootingStar) {
                     var ss2 = root.shootingStar;
                     var sa2 = Math.min(1.0, ss2.life * 2.2);
-                    ctx.strokeStyle = "rgba(232, 250, 255, " + sa2.toFixed(2) + ")";
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.moveTo(ss2.x, ss2.y);
-                    ctx.lineTo(ss2.x - ss2.vx * 0.12, ss2.y - ss2.vy * 0.12);
-                    ctx.stroke();
+                    var tailX = ss2.x - ss2.vx * 0.12;
+                    var tailY = ss2.y - ss2.vy * 0.12;
+                    var midX = ss2.x - ss2.vx * 0.06;
+                    var midY = ss2.y - ss2.vy * 0.06;
+                    ctx.fillStyle = "rgba(150, 218, 245, " + (sa2 * 0.45).toFixed(2) + ")";
+                    drawPixelLine(midX, midY, tailX, tailY);
+                    ctx.fillStyle = "rgba(232, 250, 255, " + (sa2 * 0.88).toFixed(2) + ")";
+                    drawPixelLine(ss2.x, ss2.y, midX, midY);
+                    var hsx = Math.round(ss2.x), hsy = Math.round(ss2.y);
                     ctx.fillStyle = "#ffffff";
-                    ctx.fillRect(Math.round(ss2.x - 1), Math.round(ss2.y - 1), 2, 2);
+                    ctx.fillRect(hsx - 1, hsy, 3, 1);
+                    ctx.fillRect(hsx, hsy - 1, 1, 3);
                 }
             }
 
-            // 4b. Creek Rain Ripples, Jumping Trout & Expanding Spore/Kettle Rings
+            // 4b. Pixel-stepped Creek Rain Ripples, Curved Jumping Trout & Expanding Spore/Kettle Rings
             for (var rr_i = 0; rr_i < root.rainRipples.length; rr_i++) {
                 var rrp2 = root.rainRipples[rr_i];
-                ctx.strokeStyle = "rgba(218, 248, 255, " + Math.max(0, rrp2.alpha).toFixed(2) + ")";
-                ctx.lineWidth = 1.0;
-                ctx.beginPath();
-                ctx.ellipse(rrp2.x, rrp2.y, rrp2.r, rrp2.r * 0.55, 0, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.fillStyle = "rgba(218, 248, 255, " + Math.max(0, rrp2.alpha).toFixed(2) + ")";
+                drawPixelOvalRing(rrp2.x, rrp2.y, rrp2.r, rrp2.r * 0.55);
             }
             for (var jf_i = 0; jf_i < root.jumpingFish.length; jf_i++) {
                 var jf2 = root.jumpingFish[jf_i];
                 var fp = jf2.progress;
-                var fpx = jf2.x + jf2.dir * fp * 15;
-                var fpy = jf2.y - Math.sin(fp * Math.PI) * 13;
-                ctx.fillStyle = "#d8f4ff";
-                ctx.fillRect(Math.round(fpx - 2), Math.round(fpy - 1), 5, 2);
-                ctx.fillStyle = "#76c4d8";
-                ctx.fillRect(Math.round(fpx - jf2.dir * 3), Math.round(fpy), 2, 2);
+                var d = jf2.dir;
+                var fpx = Math.round(jf2.x + d * fp * 15);
+                var fpy = Math.round(jf2.y - Math.sin(fp * Math.PI) * 13);
+                var tilt = (fp < 0.35) ? -1 : ((fp > 0.65) ? 1 : 0);
+                // Pixel splash ring near launch / re-entry
+                if (fp < 0.22 || fp > 0.78) {
+                    var spx = Math.round(fp < 0.22 ? jf2.x : jf2.x + d * 15);
+                    var spy = Math.round(jf2.y);
+                    ctx.fillStyle = "rgba(232, 252, 255, 0.85)";
+                    ctx.fillRect(spx - 3, spy, 2, 1);
+                    ctx.fillRect(spx + 2, spy, 2, 1);
+                    ctx.fillRect(spx - 1, spy - 2, 1, 1);
+                    ctx.fillRect(spx + 1, spy - 2, 1, 1);
+                }
+                // Curved trout silhouette: dark dorsal edge, teal back, bright belly, dorsal & forked tail fin
+                ctx.fillStyle = "#2b6278";
+                ctx.fillRect(fpx - d * 2, fpy - 1, 1, 1);
+                ctx.fillRect(fpx - d * 1, fpy - 2 + (tilt > 0 ? 1 : 0), 1, 1);
+                ctx.fillRect(fpx, fpy - 2, 1, 1);
+                ctx.fillRect(fpx + d * 1, fpy - 1 + (tilt < 0 ? -1 : 0), 1, 1);
+                // Dorsal fin
+                ctx.fillStyle = "#62b6ce";
+                ctx.fillRect(fpx - d * 1, fpy - 3, 2, 1);
+                // Main silvery body & bright belly highlight
+                ctx.fillStyle = "#b8ecff";
+                ctx.fillRect(fpx - d * 2, fpy, 1, 1);
+                ctx.fillRect(fpx - d * 1, fpy - 1, 1, 2);
+                ctx.fillRect(fpx, fpy - 1, 1, 2);
+                ctx.fillRect(fpx + d * 1, fpy, 1, 1);
+                ctx.fillRect(fpx + d * 2, fpy + (tilt > 0 ? 1 : 0), 1, 1);
+                ctx.fillStyle = "#f2fcff";
+                ctx.fillRect(fpx - d * 1, fpy, 2, 1);
+                // Tiny eye pixel
+                ctx.fillStyle = "#162630";
+                ctx.fillRect(fpx + d * 2, fpy - 1 + (tilt > 0 ? 1 : 0), 1, 1);
+                // Forked tail fin
+                ctx.fillStyle = "#6cc2d8";
+                ctx.fillRect(fpx - d * 3, fpy + (tilt < 0 ? 1 : 0), 1, 1);
+                ctx.fillRect(fpx - d * 4, fpy - 1 + (tilt < 0 ? 1 : 0), 1, 1);
+                ctx.fillRect(fpx - d * 4, fpy + 1 + (tilt < 0 ? 1 : 0), 1, 1);
             }
             for (var sr_i = 0; sr_i < root.sporeRings.length; sr_i++) {
                 var sr2 = root.sporeRings[sr_i];
                 ctx.globalAlpha = Math.max(0, sr2.alpha);
-                ctx.strokeStyle = sr2.col;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.ellipse(sr2.x, sr2.y, sr2.r, sr2.r * 0.72, 0, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.fillStyle = sr2.col;
+                drawPixelOvalRing(sr2.x, sr2.y, sr2.r, sr2.r * 0.72);
             }
             ctx.globalAlpha = 1.0;
 
-            // 4c. Hopping Emerald Creek Frogs on Lily Pads
+            // 4c. Detailed Emerald Creek Frogs on Lily Pads (resting & leaping poses)
             if (!root.isSnowing) {
                 for (var fr_i = 0; fr_i < root.creekFrogs.length; fr_i++) {
                     var fro = root.creekFrogs[fr_i];
-                    var hopY = Math.sin(fro.hop * Math.PI) * 6.0;
-                    ctx.fillStyle = "#5ad462";
-                    ctx.fillRect(Math.round(fro.x - 1), Math.round(fro.y - 2 - hopY), 3, 2);
-                    ctx.fillStyle = "#dff8a8";
-                    ctx.fillRect(Math.round(fro.x - 1), Math.round(fro.y - 3 - hopY), 1, 1);
+                    var hopY = Math.round(Math.sin(fro.hop * Math.PI) * 6.0);
+                    var fx0 = Math.round(fro.x);
+                    var fy0 = Math.round(fro.y - hopY);
+                    // Tiny lily shadow underneath
+                    ctx.fillStyle = "rgba(18, 42, 22, 0.45)";
+                    ctx.fillRect(fx0 - 2, Math.round(fro.y), 5, 1);
+                    if (fro.hop > 0.12) {
+                        // Leaping pose: arched forward body + kicked-out hind legs
+                        ctx.fillStyle = "#266e34";
+                        ctx.fillRect(fx0 - 2, fy0, 1, 2);
+                        ctx.fillRect(fx0 + 2, fy0, 1, 2);
+                        ctx.fillStyle = "#4ec658";
+                        ctx.fillRect(fx0 - 1, fy0 - 3, 3, 3);
+                        ctx.fillStyle = "#96ea76";
+                        ctx.fillRect(fx0, fy0 - 3, 1, 2);
+                        ctx.fillStyle = "#dff8a8";
+                        ctx.fillRect(fx0 - 1, fy0 - 4, 1, 1);
+                        ctx.fillRect(fx0 + 1, fy0 - 4, 1, 1);
+                        ctx.fillStyle = "#162414";
+                        ctx.fillRect(fx0 + 1, fy0 - 3, 1, 1);
+                    } else {
+                        // Resting pose: tucked hind legs, arched emerald back, bright eye pixels
+                        ctx.fillStyle = "#266e34";
+                        ctx.fillRect(fx0 - 3, fy0 - 1, 2, 2);
+                        ctx.fillRect(fx0 + 2, fy0 - 1, 2, 2);
+                        ctx.fillStyle = "#3ca84e";
+                        ctx.fillRect(fx0 - 2, fy0 - 2, 5, 2);
+                        ctx.fillStyle = "#5ad462";
+                        ctx.fillRect(fx0 - 1, fy0 - 3, 3, 2);
+                        ctx.fillStyle = "#a2f280";
+                        ctx.fillRect(fx0, fy0 - 3, 1, 1);
+                        ctx.fillStyle = "#dff8a8";
+                        ctx.fillRect(fx0 - 1, fy0 - 4, 1, 1);
+                        ctx.fillRect(fx0 + 1, fy0 - 4, 1, 1);
+                        ctx.fillStyle = "#142012";
+                        ctx.fillRect(fx0 - 1, fy0 - 3, 1, 1);
+                        ctx.fillRect(fx0 + 1, fy0 - 3, 1, 1);
+                    }
                 }
             }
 
-            // 4e. Animated Scrapwick Ore Minecart rolling into & out of the Southern Mossy Mine Cave!
+            // 4e. Detailed Pixel-Art Riveted Iron/Timber Ore Minecart
             var cartX = 504;
             var cartAlpha = 1.0;
             var cartFull = true;
             if (root.oreCartActive) {
                 var cp = root.oreCartProgress;
                 if (cp < 0.42) {
-                    // Roll east into the dark mine cave tunnel
                     var uIn = cp / 0.42;
                     cartX = 504 + uIn * 110;
                     cartFull = false;
                     if (cartX > 596) cartAlpha = Math.max(0.0, 1.0 - (cartX - 596) / 18.0);
                 } else if (cp < 0.58) {
-                    // Deep inside the cave being loaded with fresh ore & glowing crystals!
                     cartAlpha = 0.0;
                 } else {
-                    // Roll back out of the cave loaded with glowing ore!
                     var uOut = (cp - 0.58) / 0.42;
                     cartX = 614 - uOut * 110;
                     cartFull = true;
@@ -631,54 +887,180 @@ Item {
             }
             if (cartAlpha > 0.02) {
                 ctx.globalAlpha = cartAlpha;
+                var ix = Math.round(cartX);
                 var cy = 799;
-                ctx.fillStyle = "#4c5664";
-                ctx.strokeStyle = "#1c1816";
-                ctx.lineWidth = 1;
-                ctx.fillRect(Math.round(cartX), cy - 6, 22, 11);
-                ctx.strokeRect(Math.round(cartX), cy - 6, 22, 11);
-                ctx.fillStyle = "#2d2a30";
-                ctx.fillRect(Math.round(cartX + 2), cy - 4, 18, 7);
+                // Ground shadow on rails
+                ctx.fillStyle = "rgba(14, 10, 8, 0.58)";
+                ctx.fillRect(ix + 1, cy + 5, 20, 2);
+                // Dark wheel bogies (2 iron wheels)
+                var wxs = [ix + 3, ix + 15];
+                for (var wi = 0; wi < 2; wi++) {
+                    var wx = wxs[wi];
+                    ctx.fillStyle = "#18161c";
+                    ctx.fillRect(wx, cy + 3, 4, 3);
+                    ctx.fillRect(wx + 1, cy + 2, 2, 5);
+                    ctx.fillStyle = "#48505c";
+                    ctx.fillRect(wx + 1, cy + 3, 2, 2);
+                    ctx.fillStyle = "#8a96a6";
+                    ctx.fillRect(wx + 1 + (Math.floor(cartX / 3) % 2), cy + 3, 1, 1);
+                }
+                // Crisp outer dark pixel frame (no strokeRect)
+                ctx.fillStyle = "#181412";
+                ctx.fillRect(ix, cy - 6, 22, 10);
+                // Beveled top rim & recessed interior shadow
+                ctx.fillStyle = "#6c7888";
+                ctx.fillRect(ix + 1, cy - 5, 20, 1);
+                ctx.fillStyle = "#262228";
+                ctx.fillRect(ix + 1, cy - 4, 20, 1);
+                // Beveled side timber planks
+                ctx.fillStyle = "#765238";
+                ctx.fillRect(ix + 1, cy - 3, 20, 2);
+                ctx.fillStyle = "#342116";
+                ctx.fillRect(ix + 1, cy - 1, 20, 1);
+                ctx.fillStyle = "#62422b";
+                ctx.fillRect(ix + 1, cy, 20, 2);
+                // Lower iron chassis bar
+                ctx.fillStyle = "#3c4452";
+                ctx.fillRect(ix + 1, cy + 2, 20, 1);
+                // Iron corner straps & center brace
+                var straps = [ix + 1, ix + 10, ix + 19];
+                for (var sti = 0; sti < straps.length; sti++) {
+                    ctx.fillStyle = "#485260";
+                    ctx.fillRect(straps[sti], cy - 5, 2, 8);
+                    ctx.fillStyle = "#788496";
+                    ctx.fillRect(straps[sti], cy - 5, 1, 7);
+                    // Specular rivets
+                    ctx.fillStyle = "#b8c4d2";
+                    ctx.fillRect(straps[sti], cy - 4, 1, 1);
+                    ctx.fillRect(straps[sti], cy + 1, 1, 1);
+                }
+                // Faceted glowing gold/copper/crystal ore heap
                 if (cartFull) {
-                    ctx.fillStyle = "#ffd462";
-                    ctx.fillRect(Math.round(cartX + 4), cy - 4, 4, 4);
-                    ctx.fillStyle = "#e08242";
-                    ctx.fillRect(Math.round(cartX + 9), cy - 3, 4, 4);
+                    var glintStep = Math.floor(t * 4) % 3;
+                    // Slag mound base rising above rim
+                    ctx.fillStyle = "#2c2832";
+                    ctx.fillRect(ix + 2, cy - 7, 18, 2);
+                    ctx.fillRect(ix + 4, cy - 8, 14, 1);
+                    ctx.fillStyle = "#443e4a";
+                    ctx.fillRect(ix + 5, cy - 9, 12, 1);
+                    // Gold ore cluster (left)
+                    ctx.fillStyle = "#945a18";
+                    ctx.fillRect(ix + 3, cy - 7, 5, 2);
+                    ctx.fillStyle = "#e4a62a";
+                    ctx.fillRect(ix + 4, cy - 8, 4, 2);
+                    ctx.fillStyle = "#ffda62";
+                    ctx.fillRect(ix + 5, cy - 9, 2, 2);
+                    if (glintStep === 0) {
+                        ctx.fillStyle = "#fff9c4";
+                        ctx.fillRect(ix + 5, cy - 9, 1, 1);
+                    }
+                    // Copper ore cluster (center)
+                    ctx.fillStyle = "#702c18";
+                    ctx.fillRect(ix + 8, cy - 7, 5, 2);
+                    ctx.fillStyle = "#c8622c";
+                    ctx.fillRect(ix + 9, cy - 9, 4, 2);
+                    ctx.fillStyle = "#f29c56";
+                    ctx.fillRect(ix + 9, cy - 10, 2, 2);
+                    if (glintStep === 1) {
+                        ctx.fillStyle = "#ffe2bc";
+                        ctx.fillRect(ix + 10, cy - 10, 1, 1);
+                    }
+                    // Glowing cyan crystal cluster (right)
+                    ctx.fillStyle = "#1c6c7a";
+                    ctx.fillRect(ix + 13, cy - 7, 6, 2);
+                    ctx.fillStyle = "#3ac6d2";
+                    ctx.fillRect(ix + 14, cy - 9, 4, 2);
                     ctx.fillStyle = "#7cf6f4";
-                    ctx.fillRect(Math.round(cartX + 14), cy - 4, 4, 4);
+                    ctx.fillRect(ix + 15, cy - 10, 2, 2);
+                    ctx.fillRect(ix + 17, cy - 8, 1, 1);
+                    if (glintStep === 2) {
+                        ctx.fillStyle = "#f0ffff";
+                        ctx.fillRect(ix + 15, cy - 10, 1, 1);
+                    }
                 }
                 ctx.globalAlpha = 1.0;
             }
 
-            // 4f. Dropped Fritter Scraps for Poogies & Boars
+            // 4f. Dropped Shaded Mushroom / Crumb Scraps for Poogies & Boars
             for (var sci2 = 0; sci2 < root.scraps.length; sci2++) {
                 var sc = root.scraps[sci2];
-                ctx.fillStyle = "#f2c872";
-                ctx.fillRect(Math.round(sc.x), Math.round(sc.y), 2, 2);
+                var scx = Math.round(sc.x), scy = Math.round(sc.y);
+                ctx.fillStyle = "rgba(24, 16, 10, 0.45)";
+                ctx.fillRect(scx, scy + 2, 3, 1);
+                if (sci2 % 2 === 0) {
+                    // Tiny shaded mushroom
+                    ctx.fillStyle = "#e6d6ae";
+                    ctx.fillRect(scx + 1, scy + 1, 1, 1);
+                    ctx.fillStyle = "#c45a2e";
+                    ctx.fillRect(scx, scy, 3, 1);
+                    ctx.fillStyle = "#ea924a";
+                    ctx.fillRect(scx, scy - 1, 3, 1);
+                    ctx.fillStyle = "#fff2cc";
+                    ctx.fillRect(scx + 1, scy - 1, 1, 1);
+                } else {
+                    // Shaded fritter/crumb cluster
+                    ctx.fillStyle = "#9c6024";
+                    ctx.fillRect(scx, scy + 1, 2, 1);
+                    ctx.fillStyle = "#e09c3e";
+                    ctx.fillRect(scx, scy, 2, 1);
+                    ctx.fillStyle = "#f8d882";
+                    ctx.fillRect(scx, scy, 1, 1);
+                    ctx.fillStyle = "#f2c872";
+                    ctx.fillRect(scx + 3, scy + 1, 1, 1);
+                }
             }
 
-            // 5. Forge Sparks, Spore Puffs & Lute Notes
+            // 5. Forge Sparks, Pixel Spore Puffs & Pixel-Art Music Notes
             for (var s = 0; s < root.forgeSparks.length; s++) {
                 var sp = root.forgeSparks[s];
                 ctx.globalAlpha = Math.max(0, Math.min(1, sp.life));
                 ctx.fillStyle = sp.col;
-                ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 2, 2);
+                ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 2, 1);
+                ctx.fillRect(Math.round(sp.x), Math.round(sp.y) + 1, 1, 1);
             }
             for (var k = 0; k < root.sporePuffs.length; k++) {
                 var pf = root.sporePuffs[k];
                 ctx.globalAlpha = Math.max(0, Math.min(1, pf.life));
                 ctx.fillStyle = pf.col;
-                ctx.beginPath();
-                ctx.arc(pf.x, pf.y, 2.5, 0, Math.PI * 2);
-                ctx.fill();
+                drawPixelPuff(pf.x, pf.y, 2);
             }
-            if (root.musicNotes.length > 0) {
-                ctx.font = "bold 11px sans-serif";
-                for (var n = 0; n < root.musicNotes.length; n++) {
-                    var mn = root.musicNotes[n];
-                    ctx.globalAlpha = Math.max(0, Math.min(1, mn.life / 1.4));
-                    ctx.fillStyle = "#ffe884";
-                    ctx.fillText(mn.glyph, mn.x, mn.y);
+            for (var n = 0; n < root.musicNotes.length; n++) {
+                var mn = root.musicNotes[n];
+                var mnx = Math.round(mn.x), mny = Math.round(mn.y);
+                ctx.globalAlpha = Math.max(0, Math.min(1, mn.life / 1.4));
+                var isDouble = (mn.glyph === "♫");
+                // Crisp dark pixel drop-shadow
+                ctx.fillStyle = "rgba(28, 18, 12, 0.72)";
+                if (isDouble) {
+                    ctx.fillRect(mnx + 1, mny + 1, 3, 2);
+                    ctx.fillRect(mnx + 6, mny, 3, 2);
+                    ctx.fillRect(mnx + 3, mny - 5, 1, 6);
+                    ctx.fillRect(mnx + 8, mny - 6, 1, 6);
+                    ctx.fillRect(mnx + 3, mny - 6, 6, 2);
+                } else {
+                    ctx.fillRect(mnx + 1, mny + 1, 3, 2);
+                    ctx.fillRect(mnx + 3, mny - 5, 1, 6);
+                    ctx.fillRect(mnx + 4, mny - 5, 2, 1);
+                    ctx.fillRect(mnx + 5, mny - 4, 1, 2);
+                }
+                // Warm bright pixel music note
+                ctx.fillStyle = "#ffe884";
+                if (isDouble) {
+                    ctx.fillRect(mnx, mny, 3, 2);
+                    ctx.fillRect(mnx + 5, mny - 1, 3, 2);
+                    ctx.fillRect(mnx + 2, mny - 6, 1, 6);
+                    ctx.fillRect(mnx + 7, mny - 7, 1, 6);
+                    ctx.fillRect(mnx + 2, mny - 7, 6, 2);
+                    ctx.fillStyle = "#fff8cc";
+                    ctx.fillRect(mnx, mny, 2, 1);
+                    ctx.fillRect(mnx + 5, mny - 1, 2, 1);
+                } else {
+                    ctx.fillRect(mnx, mny, 3, 2);
+                    ctx.fillRect(mnx + 2, mny - 6, 1, 6);
+                    ctx.fillRect(mnx + 3, mny - 6, 2, 1);
+                    ctx.fillRect(mnx + 4, mny - 5, 1, 2);
+                    ctx.fillStyle = "#fff8cc";
+                    ctx.fillRect(mnx, mny, 2, 1);
                 }
             }
             ctx.globalAlpha = 1.0;

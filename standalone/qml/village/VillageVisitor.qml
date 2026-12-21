@@ -125,7 +125,7 @@ Item {
         Text {
             id: vLabel
             anchors.centerIn: parent
-            text: root.tripData ? ("🧺 " + root.tripData.name + " · " + root.tripData.role + " (" + root.originLabel + ")") : ""
+            text: root.tripData ? (root.tripData.name + " · " + root.tripData.role + " (" + root.originLabel + ")") : ""
             color: "#fff2cf"
             font.family: Theme.font
             font.pixelSize: 8

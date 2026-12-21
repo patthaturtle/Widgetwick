@@ -5,9 +5,31 @@ Item {
     id: root
 
     property bool simRunning: true
+    property bool ecoActive: false
     property bool isNight: false
     property bool isRaining: false
     property bool isSnowing: false
+    // Optional world container for true Y-sorting of campfires, songbirds, and pixelFx
+    // as direct siblings alongside villagers and depth slices.
+    property Item worldTarget: null
+
+    function attachWorldItem(obj) {
+        if (obj) obj.parent = root.worldTarget ? root.worldTarget : root;
+    }
+
+    function detachWorldItem(obj) {
+        if (obj) obj.parent = null;
+    }
+
+    onWorldTargetChanged: {
+        var insts = [campfireInst, songbirdInst, pixelFxInst];
+        for (var k = 0; k < insts.length; k++) {
+            var inst = insts[k];
+            for (var i = 0; i < inst.count; i++) {
+                root.attachWorldItem(inst.objectAt(i));
+            }
+        }
+    }
 
     // Array of { x, y, rx, ry, speed, phase } — clear daytime butterflies (16x32 OGA_Butterfly)
     property var butterflies: []
@@ -37,11 +59,12 @@ Item {
     property int wingFrame: 0
 
     Timer {
-        interval: 80
+        id: ambientTimer
+        interval: root.ecoActive ? 160 : 80
         running: root.simRunning && (root.butterflies.length > 0 || root.songbirds.length > 0)
         repeat: true
         onTriggered: {
-            root.animTime += 0.08;
+            root.animTime += (ambientTimer.interval / 1000.0);
             root.wingFrame = Math.floor(root.animTime * 7.5) % 3;
         }
     }
@@ -53,9 +76,12 @@ Item {
         onTriggered: root.fireFrame = (root.fireFrame + 1) % 4
     }
 
-    // 1. Animated 16x16 Campfires (CC0 OGA_Campfire)
-    Repeater {
+    // 1. Animated 16x16 Campfires (CC0 OGA_Campfire) — direct children of worldTarget for Y-sorting
+    Instantiator {
+        id: campfireInst
         model: root.campfires
+        onObjectAdded: function(index, object) { root.attachWorldItem(object); }
+        onObjectRemoved: function(index, object) { root.detachWorldItem(object); }
         delegate: Item {
             required property var modelData
             property real sc: modelData.scale !== undefined ? modelData.scale : 1.0
@@ -79,9 +105,14 @@ Item {
     }
 
     // 2. Perched & Hopping 16x16 Songbirds (CC0 OGA_Winter_Birds — sprites face LEFT by default)
-    Repeater {
+    // Mounted directly into worldTarget for true Y-sorting with villagers and props.
+    Instantiator {
+        id: songbirdInst
         model: root.songbirds
+        onObjectAdded: function(index, object) { root.attachWorldItem(object); }
+        onObjectRemoved: function(index, object) { root.detachWorldItem(object); }
         delegate: Item {
+            id: songbirdItem
             required property var modelData
             visible: !root.isNight && !root.isRaining
 
@@ -124,14 +155,37 @@ Item {
             y: Math.round(modelData.y - 14 + arcY)
             z: Math.round(modelData.y)
 
-            // Soft ground shadow
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 13 - parent.arcY
-                width: parent.isHopping ? 7 : 9
+            // Crisp stepped pixel ground shadow (locked to ground plane)
+            Item {
+                x: 0
+                y: Math.round(songbirdItem.modelData.y) - 1 - songbirdItem.y
+                width: 16
                 height: 3
-                radius: 2
-                color: "#28000000"
+
+                Rectangle {
+                    x: songbirdItem.isHopping ? 6 : 5
+                    y: 0
+                    width: songbirdItem.isHopping ? 4 : 6
+                    height: 1
+                    antialiasing: false
+                    color: "#24000000"
+                }
+                Rectangle {
+                    x: songbirdItem.isHopping ? 5 : 4
+                    y: 1
+                    width: songbirdItem.isHopping ? 6 : 8
+                    height: 1
+                    antialiasing: false
+                    color: "#30000000"
+                }
+                Rectangle {
+                    x: songbirdItem.isHopping ? 6 : 5
+                    y: 2
+                    width: songbirdItem.isHopping ? 4 : 6
+                    height: 1
+                    antialiasing: false
+                    color: "#24000000"
+                }
             }
 
             Item {
@@ -204,29 +258,68 @@ Item {
     }
 
     // 4. Curated MIT-licensed pixelfx ambient overlays (app/assets/pixelfx/)
-    Repeater {
+    // Mounted directly into worldTarget for true Y-sorting with villagers and depth slices.
+    Instantiator {
+        id: pixelFxInst
         model: root.pixelFx
-        delegate: PixelFxSprite {
+        onObjectAdded: function(index, object) { root.attachWorldItem(object); }
+        onObjectRemoved: function(index, object) { root.detachWorldItem(object); }
+        delegate: Item {
+            id: fxWrap
             required property var modelData
-            readonly property var meta: root.pixelFxMeta[modelData.name] || { frames: 1, w: 64, h: 64, fps: 8 }
-            fxName: modelData.name || ""
-            frameCount: meta.frames
-            frameWidth: meta.w
-            frameHeight: meta.h
-            fps: modelData.fps !== undefined ? modelData.fps : meta.fps
-            spriteScale: modelData.scale !== undefined ? modelData.scale : 0.42
-            centerX: modelData.x
-            centerY: modelData.y
-            z: modelData.z !== undefined ? modelData.z : 0
-            opacity: modelData.opacity !== undefined ? modelData.opacity : 0.92
-            mirrorX: !!modelData.mirrorX
-            frameOffset: modelData.offset || 0
-            nightOnly: !!modelData.nightOnly
-            dayOnly: !!modelData.dayOnly
-            rainHidden: !!modelData.rainHidden
-            isNight: root.isNight
-            isRaining: root.isRaining
-            simRunning: root.simRunning
+            property real driftX: 0
+            property real driftY: 0
+            property bool flared: false
+            readonly property bool isInteractiveWisp: (modelData.name === "wisp" || modelData.name === "spirit_flame")
+            z: modelData.z !== undefined ? modelData.z : Math.round(modelData.y + fxWrap.driftY)
+
+            Behavior on driftX { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+            Behavior on driftY { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+
+            PixelFxSprite {
+                id: fxSprite
+                readonly property var meta: root.pixelFxMeta[fxWrap.modelData.name] || { frames: 1, w: 64, h: 64, fps: 8 }
+                fxName: fxWrap.modelData.name || ""
+                frameCount: meta.frames
+                frameWidth: meta.w
+                frameHeight: meta.h
+                fps: fxWrap.modelData.fps !== undefined ? fxWrap.modelData.fps : meta.fps
+                spriteScale: (fxWrap.modelData.scale !== undefined ? fxWrap.modelData.scale : 0.42) * (fxWrap.flared ? 1.28 : 1.0)
+                centerX: fxWrap.modelData.x + fxWrap.driftX
+                centerY: fxWrap.modelData.y + fxWrap.driftY
+                opacity: fxWrap.flared ? 1.0 : (fxWrap.modelData.opacity !== undefined ? fxWrap.modelData.opacity : 0.92)
+                mirrorX: !!fxWrap.modelData.mirrorX
+                frameOffset: fxWrap.modelData.offset || 0
+                nightOnly: !!fxWrap.modelData.nightOnly
+                dayOnly: !!fxWrap.modelData.dayOnly
+                rainHidden: !!fxWrap.modelData.rainHidden
+                isNight: root.isNight
+                isRaining: root.isRaining
+                simRunning: root.simRunning
+
+                Behavior on spriteScale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: fxWrap.isInteractiveWisp && fxSprite.visible
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        fxWrap.flared = true;
+                        var ang = Math.random() * Math.PI * 2;
+                        var dist = 16 + Math.random() * 22;
+                        fxWrap.driftX = Math.max(-36, Math.min(36, fxWrap.driftX + Math.cos(ang) * dist));
+                        fxWrap.driftY = Math.max(-28, Math.min(28, fxWrap.driftY + Math.sin(ang) * dist));
+                        flareResetTimer.restart();
+                    }
+                }
+            }
+
+            Timer {
+                id: flareResetTimer
+                interval: 420
+                repeat: false
+                onTriggered: fxWrap.flared = false
+            }
         }
     }
 }

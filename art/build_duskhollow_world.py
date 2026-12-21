@@ -488,38 +488,118 @@ def spr_hearth(w=20, h=22):
 
 def spr_table(w, h, items=()):
     im, d = spr(w, h + 5)
+    grain_hi = shade(WOOD["l"], 1.09)
+    grain_mid = shade(WOOD["l"], 0.90)
+    iron_d = (38, 42, 52)
+    iron_l = (74, 82, 96)
+
+    # Tabletop surface with subtle directional bevels
     d.rectangle([0, 0, w - 1, h - 1], fill=rgba(WOOD["l"]))
     d.line([(0, 0), (w - 1, 0)], fill=rgba(WOOD["hl"]))
-    for yy in range(3, h - 1, 4):
+    d.line([(0, 1), (0, h - 1)], fill=rgba(WOOD["b"]))
+    d.line([(w - 1, 1), (w - 1, h - 1)], fill=rgba(WOOD["d"]))
+    d.line([(1, h - 1), (w - 2, h - 1)], fill=rgba(WOOD["d"]))
+
+    # Wood-plank seams, bevel highlights, staggered plank joints & subtle grain streaks
+    for pi, yy in enumerate(range(3, h - 1, 4)):
         d.line([(1, yy), (w - 2, yy)], fill=rgba(WOOD["b"]))
+        if yy + 1 < h - 1:
+            d.line([(1, yy + 1), (w - 2, yy + 1)], fill=rgba(grain_hi))
+        # Subtle staggered plank cross-joint on wider tables
+        if w >= 20:
+            jx = ((pi * 17 + 11) % max(8, w - 10)) + 5
+            d.line([(jx, max(1, yy - 2)), (jx, yy - 1)], fill=rgba(WOOD["d"]))
+    for yy in range(1, h - 1):
+        if yy % 4 == 0:
+            continue
+        for xx in range(2, w - 2):
+            hv = (xx * 13 + yy * 29 + (yy // 4) * 7) % 19
+            if hv == 0:
+                d.point((xx, yy), fill=rgba(grain_mid))
+                if xx + 1 < w - 2:
+                    d.point((xx + 1, yy), fill=rgba(grain_mid))
+            elif hv == 5 and (yy % 4 == 1):
+                d.point((xx, yy), fill=rgba(grain_hi))
+
+    # Dark wrought-iron corner brackets with subtle rivets
+    if w >= 12 and h >= 6:
+        for bx, by, sx_d, sy_d in ((0, 0, 1, 1), (w - 1, 0, -1, 1), (0, h - 1, 1, -1), (w - 1, h - 1, -1, -1)):
+            d.point((bx, by), fill=rgba(iron_d))
+            d.point((bx + sx_d, by), fill=rgba(iron_d))
+            d.point((bx, by + sy_d), fill=rgba(iron_d))
+            d.point((bx + sx_d, by + sy_d), fill=rgba(iron_l))
+
+    # Front apron with underside shadow lip, corner bracket caps & chamfered legs
     d.rectangle([0, h, w - 1, h + 2], fill=rgba(WOOD["d"]))
-    d.rectangle([1, h + 3, 2, h + 4], fill=rgba(WOOD["o"]))
-    d.rectangle([w - 3, h + 3, w - 2, h + 4], fill=rgba(WOOD["o"]))
+    d.line([(0, h), (w - 1, h)], fill=rgba(WOOD["dd"]))
+    if w >= 12:
+        d.line([(0, h), (0, h + 1)], fill=rgba(iron_d))
+        d.line([(w - 1, h), (w - 1, h + 1)], fill=rgba(iron_d))
+    d.rectangle([1, h + 3, 2, h + 4], fill=rgba(WOOD["dd"]))
+    d.point((2, h + 4), fill=rgba(WOOD["o"]))
+    d.rectangle([w - 3, h + 3, w - 2, h + 4], fill=rgba(WOOD["dd"]))
+    d.point((w - 2, h + 4), fill=rgba(WOOD["o"]))
+
     for kind, x, y in items:
         if kind == "bread":
-            d.ellipse([x, y, x + 7, y + 4], fill=rgba((214, 148, 68)))
-            d.line([(x + 2, y + 1), (x + 5, y + 1)], fill=rgba((246, 204, 124)))
-            d.line([(x + 1, y + 4), (x + 6, y + 4)], fill=rgba((148, 86, 42)))
+            # Grounded scored golden loaf with dark crust rim & contact shadow
+            d.line([(x + 1, y + 5), (x + 7, y + 5)], fill=rgba(WOOD["dd"]))
+            d.rectangle([x + 1, y, x + 6, y + 4], fill=rgba((182, 114, 48)))
+            d.rectangle([x, y + 1, x + 7, y + 3], fill=rgba((182, 114, 48)))
+            d.line([(x + 1, y), (x + 6, y)], fill=rgba((126, 70, 34)))
+            d.line([(x, y + 4), (x + 7, y + 4)], fill=rgba((108, 56, 28)))
+            d.rectangle([x + 1, y + 1, x + 6, y + 2], fill=rgba((224, 158, 76)))
+            d.line([(x + 2, y + 1), (x + 5, y + 1)], fill=rgba((248, 212, 136)))
+            # Diagonal artisan crust scores
+            d.point((x + 3, y + 2), fill=rgba((136, 76, 36)))
+            d.point((x + 5, y + 2), fill=rgba((136, 76, 36)))
         elif kind == "mug":
             d.rectangle([x, y, x + 3, y + 4], fill=rgba((214, 210, 200)))
             d.line([(x, y), (x + 3, y)], fill=rgba((146, 98, 62)))
             d.point((x + 4, y + 2), fill=rgba((214, 210, 200)))
         elif kind == "candle":
-            d.rectangle([x, y + 2, x + 1, y + 5], fill=rgba((242, 234, 214)))
-            d.point((x, y + 1), fill=rgba((255, 214, 88)))
-            d.point((x + 1, y), fill=rgba((255, 246, 188)))
+            # Brass dish saucer, shaded wax pillar with drip & 3-tone flame
+            d.line([(x - 1 if x > 0 else x, y + 5), (x + 2, y + 5)], fill=rgba((86, 66, 36)))
+            d.line([(x, y + 5), (x + 1, y + 5)], fill=rgba((148, 116, 62)))
+            d.rectangle([x, y + 2, x + 1, y + 4], fill=rgba((244, 236, 218)))
+            d.line([(x + 1, y + 3), (x + 1, y + 4)], fill=rgba((198, 188, 166)))
+            d.point((x, y + 3), fill=rgba((255, 250, 238)))
+            d.point((x, y + 1), fill=rgba((244, 146, 42)))
+            d.point((x + 1, y + 1), fill=rgba((255, 214, 88)))
+            d.point((x, y), fill=rgba((255, 248, 206)))
         elif kind == "lantern":
             d.rectangle([x, y, x + 3, y + 4], fill=rgba((255, 214, 100)))
             d.point((x + 1, y + 1), fill=rgba((255, 250, 210)))
             d.line([(x, y - 1), (x + 3, y - 1)], fill=rgba(WOOD["o"]))
         elif kind == "scroll":
-            d.rectangle([x, y, x + 9, y + 5], fill=rgba((240, 230, 198)))
-            d.line([(x + 2, y + 2), (x + 7, y + 2)], fill=rgba((118, 98, 86)))
-            d.line([(x + 2, y + 4), (x + 6, y + 4)], fill=rgba((118, 98, 86)))
+            # Rolled parchment ends, shaded sheet, ink script & crimson wax seal
+            d.line([(x + 1, y + 6), (x + 8, y + 6)], fill=rgba(WOOD["dd"]))
+            d.rectangle([x + 1, y, x + 8, y + 5], fill=rgba((242, 232, 202)))
+            d.line([(x + 1, y), (x + 8, y)], fill=rgba((252, 244, 222)))
+            d.line([(x + 1, y + 5), (x + 8, y + 5)], fill=rgba((194, 174, 138)))
+            # Left & right rolled parchment cylinders
+            d.rectangle([x, y, x, y + 5], fill=rgba((182, 152, 112)))
+            d.point((x, y), fill=rgba((214, 188, 148)))
+            d.point((x, y + 5), fill=rgba((132, 102, 70)))
+            d.rectangle([x + 9, y, x + 9, y + 5], fill=rgba((158, 128, 92)))
+            d.point((x + 9, y), fill=rgba((194, 166, 124)))
+            d.point((x + 9, y + 5), fill=rgba((118, 88, 60)))
+            # Ink lines & tiny crimson wax seal
+            d.line([(x + 2, y + 2), (x + 6, y + 2)], fill=rgba((104, 84, 72)))
+            d.line([(x + 2, y + 4), (x + 5, y + 4)], fill=rgba((118, 98, 86)))
+            d.point((x + 7, y + 4), fill=rgba((164, 48, 52)))
+            d.point((x + 7, y + 3), fill=rgba((212, 82, 82)))
         elif kind == "potion":
-            d.rectangle([x, y + 1, x + 3, y + 5], fill=rgba((96, 224, 234)))
-            d.point((x + 1, y), fill=rgba((214, 186, 134)))
-            d.point((x + 1, y + 2), fill=rgba((220, 252, 255)))
+            # Flared glass flask with cork, deep base, glowing cyan liquid & specular glint
+            d.line([(x, y + 5), (x + 3, y + 5)], fill=rgba((32, 114, 142)))
+            d.rectangle([x, y + 2, x + 3, y + 4], fill=rgba((74, 206, 224)))
+            d.line([(x + 1, y + 1), (x + 2, y + 1)], fill=rgba((168, 222, 232)))
+            d.line([(x + 1, y), (x + 2, y)], fill=rgba((194, 150, 98)))
+            d.point((x + 1, y), fill=rgba((228, 192, 136)))
+            d.point((x, y + 2), fill=rgba((124, 238, 248)))
+            d.point((x + 1, y + 2), fill=rgba((226, 254, 255)))
+            d.point((x + 3, y + 3), fill=rgba((44, 154, 180)))
+            d.point((x + 3, y + 4), fill=rgba((34, 122, 150)))
         elif kind == "meat":
             d.ellipse([x, y, x + 8, y + 5], fill=rgba((166, 58, 46)))
             d.ellipse([x + 2, y + 1, x + 6, y + 3], fill=rgba((204, 96, 72)))
@@ -533,8 +613,15 @@ def spr_table(w, h, items=()):
             d.point((x + 1, y + 2), fill=rgba((168, 108, 66)))
             d.point((x + 7, y + 2), fill=rgba((168, 108, 66)))
         elif kind == "plank":
-            d.rectangle([x, y + 1, x + 12, y + 4], fill=rgba((224, 174, 108)), outline=rgba(WOOD["d"]))
-            d.line([(x + 1, y + 2), (x + 11, y + 2)], fill=rgba((244, 206, 146)))
+            # Beveled timber plank with end-grain caps, wood-grain streak & iron nails
+            d.line([(x, y + 5), (x + 12, y + 5)], fill=rgba(WOOD["dd"]))
+            d.rectangle([x, y + 1, x + 12, y + 4], fill=rgba((214, 162, 96)), outline=rgba(WOOD["d"]))
+            d.line([(x + 1, y + 2), (x + 11, y + 2)], fill=rgba((246, 210, 148)))
+            d.line([(x + 3, y + 3), (x + 8, y + 3)], fill=rgba((166, 114, 62)))
+            d.line([(x, y + 1), (x, y + 4)], fill=rgba((128, 82, 46)))
+            d.line([(x + 12, y + 1), (x + 12, y + 4)], fill=rgba((112, 70, 38)))
+            d.point((x + 2, y + 2), fill=rgba(iron_d))
+            d.point((x + 10, y + 2), fill=rgba(iron_d))
     return add_outline(im)
 
 
@@ -1088,6 +1175,97 @@ def draw_market_plaza(ground, th=None, depth=None):
     for ex, ey, ec in [(cx - 3, cy, (248, 178, 62)), (cx + 2, cy - 1, (244, 146, 44)), (cx, cy + 2, (252, 212, 104))]:
         d.point((ex, ey), fill=rgba(ec))
 
+    def _draw_market_awning(target_draw, sx, sy, c1):
+        # Shaded front timber posts with highlight edges & iron collar brackets
+        for px_l in (sx + 2, sx + 43):
+            target_draw.rectangle([px_l, sy + 14, px_l + 2, sy + 26], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
+            target_draw.line([(px_l + 1, sy + 15), (px_l + 1, sy + 25)], fill=rgba(WOOD["b"]))
+            target_draw.point((px_l + 1, sy + 16), fill=rgba((68, 74, 86)))
+        # Cast overhang shadow band beneath the scalloped fringe
+        target_draw.line([(sx + 2, sy + 17), (sx + 45, sy + 17)], fill=rgba((26, 18, 20)))
+        target_draw.line([(sx + 4, sy + 16), (sx + 43, sy + 16)], fill=rgba((18, 12, 18), 145))
+
+        # 6 striped draped canvas panels with checkerboard-dithered cloth-fold shading
+        for i in range(0, 48, 8):
+            c = c1 if ((i // 8) % 2 == 0) else (228, 214, 186)
+            c_hi = shade(c, 1.18)
+            c_mid = shade(c, 0.88)
+            c_fold = shade(c, 0.72)
+            c_deep = shade(c, 0.52)
+
+            px0_s = sx + i
+            target_draw.rectangle([px0_s, sy + 1, px0_s + 7, sy + 11], fill=rgba(c), outline=rgba(WOOD["o"]))
+
+            for dy_s in range(1, 10):
+                yy_s = sy + 1 + dy_s
+                for dx_s in range(1, 7):
+                    xx_s = px0_s + dx_s
+                    chk = (xx_s + yy_s) % 2 == 0
+                    # Draped vertical fold profile across each stripe width
+                    if dx_s in (2, 3):
+                        if dy_s <= 3:
+                            col = c_hi if (dy_s <= 2 or chk) else c
+                        elif dy_s <= 6:
+                            col = c if chk else c_mid
+                        else:
+                            col = c_mid if chk else c_fold
+                    elif dx_s in (1, 4):
+                        if dy_s <= 3:
+                            col = c if chk else c_mid
+                        elif dy_s <= 6:
+                            col = c_mid if chk else c_fold
+                        else:
+                            col = c_fold if chk else c_deep
+                    else:
+                        # Deep crease shadow near panel seam (dx_s == 5, 6)
+                        if dy_s <= 3:
+                            col = c_mid if chk else c_fold
+                        elif dy_s <= 6:
+                            col = c_fold if chk else c_deep
+                        else:
+                            col = c_deep
+                    # Tension shadow directly beneath wooden ridge pole
+                    if dy_s == 1:
+                        col = c_fold if chk else c_mid
+                    target_draw.point((xx_s, yy_s), fill=rgba(col))
+
+            # Subtle woven horizontal hem stitch line along bottom edge of slope
+            for dx_s in range(1, 7):
+                target_draw.point((px0_s + dx_s, sy + 10), fill=rgba(c_deep if dx_s % 2 == 0 else c_fold))
+
+            # Crisp scalloped fringe tab with deeper drop shadow & layered cloth crease
+            # Tapered pixel-rounded scallop silhouette (rows sy+11..sy+15)
+            for dx_s in range(1, 7):
+                target_draw.point((px0_s + dx_s, sy + 11), fill=rgba(c_deep))  # overhang crease
+            target_draw.line([(px0_s, sy + 11), (px0_s, sy + 13)], fill=rgba(WOOD["o"]))
+            target_draw.line([(px0_s + 7, sy + 11), (px0_s + 7, sy + 13)], fill=rgba(WOOD["o"]))
+            for dx_s in range(1, 7):
+                col = c if dx_s in (2, 3) else (c_mid if dx_s in (1, 4) else c_fold)
+                target_draw.point((px0_s + dx_s, sy + 12), fill=rgba(col))
+            for dx_s in range(1, 7):
+                col = c_mid if dx_s in (2, 3) else c_fold
+                target_draw.point((px0_s + dx_s, sy + 13), fill=rgba(col))
+            # Lower curve outline + shadow row
+            target_draw.point((px0_s + 1, sy + 14), fill=rgba(WOOD["o"]))
+            target_draw.point((px0_s + 6, sy + 14), fill=rgba(WOOD["o"]))
+            for dx_s in range(2, 6):
+                target_draw.point((px0_s + dx_s, sy + 14), fill=rgba(c_fold if dx_s in (2, 3) else c_deep))
+            target_draw.line([(px0_s + 2, sy + 15), (px0_s + 5, sy + 15)], fill=rgba(WOOD["o"]))
+            # Crisp dark overhang shadow pixels directly below each scallop peak
+            target_draw.line([(px0_s + 2, sy + 16), (px0_s + 5, sy + 16)], fill=rgba((18, 12, 18), 165))
+
+        # Wooden ridge pole spanning awning peak with turned finial end-caps
+        target_draw.rectangle([sx - 1, sy - 1, sx + 48, sy + 1], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
+        target_draw.line([(sx, sy), (sx + 47, sy)], fill=rgba(WOOD["b"]))
+        target_draw.line([(sx, sy - 1), (sx + 47, sy - 1)], fill=rgba(WOOD["hl"]))
+        # Turned end-cap knobs & center seam bracket
+        for cap_x in (sx - 1, sx + 48):
+            target_draw.line([(cap_x, sy - 2), (cap_x, sy + 1)], fill=rgba(WOOD["o"]))
+            target_draw.point((cap_x, sy - 1), fill=rgba(WOOD["hl"]))
+            target_draw.point((cap_x, sy), fill=rgba(WOOD["b"]))
+        target_draw.line([(sx + 23, sy - 1), (sx + 24, sy - 1)], fill=rgba((86, 94, 108)))
+        target_draw.line([(sx + 23, sy), (sx + 24, sy)], fill=rgba((48, 54, 64)))
+
     # 4 Stocked Market Stalls with shaded timber frames & scalloped striped canvas awnings
     for sx, sy, c1, items in [
         (px0 + 12, py0 + 10, (146, 54, 54), [("bread", 4, 2), ("bread", 16, 2), ("mug", 30, 2)]),
@@ -1104,29 +1282,11 @@ def draw_market_plaza(ground, th=None, depth=None):
             ground = Image.alpha_composite(ground, sh_im)
             with depth.capture_region(sx - 2, sy - 2, sx + 50, sy + 30, base_y=sy + 26, snow=False) as (sim, od):
                 sim.alpha_composite(tbl, (4, 17))
-                od.rectangle([sx + 2, sy + 14, sx + 4, sy + 26], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
-                od.rectangle([sx + 43, sy + 14, sx + 45, sy + 26], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
-                od.line([(sx + 2, sy + 17), (sx + 45, sy + 17)], fill=rgba((26, 18, 20)))
-                for i in range(0, 48, 8):
-                    c = c1 if ((i // 8) % 2 == 0) else (228, 214, 186)
-                    cd = shade(c, 0.74)
-                    od.rectangle([sx + i, sy, sx + i + 7, sy + 11], fill=rgba(c), outline=rgba(WOOD["o"]))
-                    od.line([(sx + i + 1, sy + 1), (sx + i + 6, sy + 1)], fill=rgba(shade(c, 1.18)))
-                    od.ellipse([sx + i, sy + 9, sx + i + 7, sy + 16], fill=rgba(cd), outline=rgba(WOOD["o"]))
-                    od.line([(sx + i + 1, sy + 10), (sx + i + 6, sy + 10)], fill=rgba(c))
+                _draw_market_awning(od, sx, sy, c1)
         else:
             ground = place(ground, tbl, sx + 2, sy + 15)
             d = ImageDraw.Draw(ground, "RGBA")
-            d.rectangle([sx + 2, sy + 14, sx + 4, sy + 26], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
-            d.rectangle([sx + 43, sy + 14, sx + 45, sy + 26], fill=rgba(WOOD["d"]), outline=rgba(WOOD["o"]))
-            d.line([(sx + 2, sy + 17), (sx + 45, sy + 17)], fill=rgba((26, 18, 20)))
-            for i in range(0, 48, 8):
-                c = c1 if ((i // 8) % 2 == 0) else (228, 214, 186)
-                cd = shade(c, 0.74)
-                d.rectangle([sx + i, sy, sx + i + 7, sy + 11], fill=rgba(c), outline=rgba(WOOD["o"]))
-                d.line([(sx + i + 1, sy + 1), (sx + i + 6, sy + 1)], fill=rgba(shade(c, 1.18)))
-                d.ellipse([sx + i, sy + 9, sx + i + 7, sy + 16], fill=rgba(cd), outline=rgba(WOOD["o"]))
-                d.line([(sx + i + 1, sy + 10), (sx + i + 6, sy + 10)], fill=rgba(c))
+            _draw_market_awning(d, sx, sy, c1)
     return ground
 
 

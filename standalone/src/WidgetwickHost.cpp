@@ -13,6 +13,7 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QRegion>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
@@ -30,7 +31,7 @@
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.1.1"
+#define WIDGETWICK_VERSION "1.2.0"
 #endif
 
 static const char *kGitHubLatestReleaseApi =
@@ -143,6 +144,9 @@ QVariant WidgetwickHost::loadSetting(const QString &key, const QVariant &default
 void WidgetwickHost::saveSetting(const QString &key, const QVariant &value)
 {
     m_settings.setValue(key, value);
+    if (key.startsWith(QLatin1String("window/"))) {
+        m_settings.sync();
+    }
     if (m_isHyprland && m_isLayerShell && key.startsWith(QLatin1String("window/"))) {
         QTimer::singleShot(120, this, &WidgetwickHost::updateHyprlandOcclusion);
     }
@@ -968,13 +972,38 @@ void WidgetwickHost::updateHyprlandOcclusion()
 #endif
 }
 
+void WidgetwickHost::setInputMask(int x, int y, int width, int height)
+{
+    if (!m_mainWindow) return;
+    const int w = qMax(1, width);
+    const int h = qMax(1, height);
+    m_mainWindow->setMask(QRegion(x, y, w, h));
+}
+
+void WidgetwickHost::clearInputMask()
+{
+    if (!m_mainWindow) return;
+    m_mainWindow->setMask(QRegion());
+}
+
 void WidgetwickHost::resetWindowPosition()
 {
     m_settings.setValue("window/x", 80);
     m_settings.setValue("window/y", 80);
     m_settings.setValue("window/width", 640);
     m_settings.setValue("window/height", 360);
+    m_settings.sync();
     emit resetWindowPositionRequested();
+}
+
+void WidgetwickHost::resetWindowSize()
+{
+    emit resetWindowSizeRequested();
+}
+
+void WidgetwickHost::snapAspect16by9()
+{
+    emit snapAspect16by9Requested();
 }
 
 void WidgetwickHost::applyWindowFlagsNow()

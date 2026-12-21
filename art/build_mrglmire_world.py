@@ -128,7 +128,7 @@ BOARDWALK_SEGMENTS = [
     (180, 452, 202, 568, "v"),
     (312, 452, 334, 568, "v"),
     (58, 546, 602, 566, "h"),
-    (448, 452, 470, 736, "v"),
+    (448, 452, 470, 816, "v"),
     (580, 452, 602, 568, "v"),
     (248, 564, 270, 736, "v"),
     (108, 716, 470, 736, "h"),
@@ -148,6 +148,7 @@ BOARDWALK_SEGMENTS = [
     # 6. Oracle Conch Sanctuary, Deepfin Hut, Archive Pavilion & Twin Lagoon Bridges
     (756, 464, 780, 616, "v"),
     (560, 682, 728, 702, "h"),
+    (544, 682, 566, 816, "v"),
     (604, 700, 626, 814, "v"),
     (560, 798, 734, 816, "h"),
     (810, 646, 1084, 666, "h"),
@@ -407,16 +408,13 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
     shimmer = water_mask & b8 & (wave_pat > 0.80) & (n_fine > 0.58)
     rgb[shimmer] = np.minimum(255.0, rgb[shimmer] * 1.20 + 18.0)
 
-    # Crashing North-Coast Surf Foam & Offshore Wave Crests
+    # Crashing North-Coast Surf Foam (offshore rolling swells are animated live in MrglmireFeature.qml!)
     if y_offset == 0:
-        surf_y0 = 206.0 + 18.0 * np.sin((xx - 960.0) / 95.0) - 0.055 * np.maximum(0.0, xx - 960.0)
-        foam_shore = water_mask & ~b8 & (xx >= 985) & (wy < 252) & ((n_fine + bayer * 0.35) > 0.48)
-        foam_lace = water_mask & ~b3 & (xx >= 985) & (wy < 250) & (n_fine > 0.24)
-        foam_est = water_mask & ~b3 & (xx >= 960) & (wy >= 240) & (n_fine > 0.54)
-        foam_sw1 = water_mask & (xx >= 940) & (wy < surf_y0 - 16) & (np.abs(wy - (surf_y0 - 26.0 + 3.5 * np.sin(xx / 19.0))) < 1.5) & (n_fine > 0.42)
-        foam_sw2 = water_mask & (xx >= 870) & (wy < surf_y0 - 44) & (np.abs(wy - (surf_y0 - 62.0 + 4.0 * np.cos(xx / 24.0))) < 1.3) & (n_fine > 0.46)
-        rgb[foam_shore | foam_est | foam_sw1 | foam_sw2] = [174, 232, 240]
-        rgb[foam_lace] = [238, 252, 254]
+        foam_shore = water_mask & ~b8 & (xx >= 985) & (wy < 252) & ((n_fine + bayer * 0.35) > 0.52)
+        foam_lace = water_mask & ~b3 & (xx >= 985) & (wy < 250) & (n_fine > 0.28)
+        foam_est = water_mask & ~b3 & (xx >= 960) & (wy >= 240) & (n_fine > 0.58)
+        rgb[foam_shore | foam_est] = [166, 224, 234]
+        rgb[foam_lace] = [228, 248, 252]
 
     # -----------------------------------------------------------------------
     # B. Multi-Octave Stepped Bog-Moss Turf + 7px 3/4 Vertical Mud-Root Cliffs!
@@ -488,6 +486,7 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
     # -----------------------------------------------------------------------
     # C. Continuous Mainland Golden Beach, Directional 3D Sand Dunes & Grass Banks
     # -----------------------------------------------------------------------
+    sand_mask = beach_mask.copy()
     if np.any(beach_mask):
         bm_im = Image.fromarray((beach_mask * 255).astype(np.uint8))
         b_in4 = np.asarray(ps.erode_mask(bm_im, 4)) > 0
@@ -549,8 +548,10 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
         rgb[inland_dune & (dg_val > 0.56)] = dg2
         rgb[inland_dune & (dg_val > 0.72)] = dg3
         # 4px 3/4 sandy-loam south terrace bank where raised grassy dunes step down onto dry sand!
+        sand_mask &= ~inland_dune
         for dk in range(1, 5):
             d_bank = _shift_north(inland_dune, dk) & ~inland_dune & beach_mask
+            sand_mask &= ~d_bank
             if dk == 1:
                 rgb[d_bank] = dg0
             elif dk < 4:
@@ -572,14 +573,23 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
         rk_l = np.array([128, 138, 152], dtype=np.float32)
         rk_hl = np.array([158, 168, 180], dtype=np.float32)
 
-        # Fractured limestone slab crown texture + NW lit chisel rim
-        rk_val = n_tuft * 0.55 + n_fine * 0.30 + (bayer - 0.5) * 0.20
-        nw_rk = (~_shift_north(rock_mask, 2) | ~_shift_west(rock_mask, 2)) & rock_mask
-        cracks = rock_mask & ((np.abs((n_med - 0.5)) < 0.025) | (((xx + (wy // 6) * 5) % 13 == 0) & (n_fine < 0.36)))
+        # Fractured limestone slab crown texture + stepped NW sunlit ridge + damp waterline rim
+        rk_val = n_tuft * 0.52 + n_fine * 0.32 + n_med * 0.16 + (bayer - 0.5) * 0.20
+        nw_rk = (~_shift_north(rock_mask, 2) | ~_shift_west(rock_mask, 2)) & rock_mask & ((n_fine + bayer * 0.4) > 0.45)
+        rk_south = np.zeros_like(rock_mask)
+        rk_south[:-3, :] = rock_mask[3:, :]
+        rk_east = np.zeros_like(rock_mask)
+        rk_east[:, :-3] = rock_mask[:, 3:]
+        se_rk = (~rk_south | ~rk_east) & rock_mask
+        cracks = rock_mask & ((np.abs((n_med - 0.5)) < 0.028) | (((xx + (wy // 5) * 5) % 11 == 0) & (n_fine < 0.40)))
+        moss_rk = rock_mask & (n_coarse > 0.56) & (n_tuft > 0.54) & (wy < 210)
         rgb[rock_mask] = rk_m
-        rgb[rock_mask & (rk_val < 0.38)] = rk_d
-        rgb[rock_mask & (rk_val > 0.60)] = rk_l
-        rgb[nw_rk] = rk_hl
+        rgb[rock_mask & (rk_val < 0.42)] = rk_d
+        rgb[rock_mask & (rk_val < 0.26)] = rk_dd
+        rgb[rock_mask & (rk_val > 0.62)] = rk_l
+        rgb[se_rk] = rk_d * 0.85
+        rgb[nw_rk] = rk_hl * 0.92
+        rgb[moss_rk] = [66, 98, 62]
         rgb[cracks] = rk_dd
 
         # Carved Coral-Stone Ritual Ring Pavement on Oracle Conch Sanctuary ((766, 654))!
@@ -602,6 +612,7 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
             if not np.any(row_k):
                 continue
             rock_cliff_any |= row_k
+            sand_mask &= ~row_k
             if k == 1:
                 rgb[row_k] = rk_dd
             elif k <= 8:
@@ -630,9 +641,10 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
             scan = ((wy + (xx // 3)) % 2) == 0
             rgb[refl_rk & scan] *= 0.70
 
+    sand_mask &= ~rock_mask
     alpha = np.full((h, w, 1), 255, dtype=np.uint8)
     im = Image.fromarray(np.concatenate([rgb.astype(np.uint8), alpha], axis=2), "RGBA")
-    return im, water_mask, beach_mask, peat_mask
+    return im, water_mask, beach_mask, peat_mask, sand_mask
 
 
 def _draw_3d_tidepool(im, cx, cy, rx, ry):
@@ -1205,7 +1217,7 @@ def make_cargo_cluster(kind="barrel_crates_mix", coastal=True):
 
 def build_world(theme_name="glade", suffix=""):
     sunlit = (theme_name == "sunlit")
-    ground, water_mask, beach_mask, peat_mask = paint_continuous_water_and_coast(WORLD_W, WORLD_H, sunlit=sunlit, y_offset=0)
+    ground, water_mask, beach_mask, peat_mask, sand_mask = paint_continuous_water_and_coast(WORLD_W, WORLD_H, sunlit=sunlit, y_offset=0)
     roofs = Image.new("RGBA", (WORLD_W, WORLD_H), (0, 0, 0, 0))
     canopy = Image.new("RGBA", (WORLD_W, WORLD_H), (0, 0, 0, 0))
     depth = DepthBank(WORLD_W, WORLD_H)
@@ -1230,20 +1242,10 @@ def build_world(theme_name="glade", suffix=""):
     # 3D Sunken Stone Beach Bonfire Amphitheater (1418, 384)
     _draw_3d_beach_bonfire_amphitheater(ground, 1418, 384)
 
-    # Sea-Stack Watchtower Stone Brazier & 3D Timber Palisade Stakes (1094, 98)
-    px_g = ground.load()
-    for yy in range(90, 106):
-        for xx in range(1085, 1104):
-            nx, ny = (xx - 1094.0) / 8.5, (yy - 98.0) / 6.5
-            r2 = nx * nx + ny * ny
-            if r2 <= 1.0:
-                if r2 < 0.48:
-                    px_g[xx, yy] = (255, 214, 92, 255) if r2 < 0.2 else (238, 118, 44, 255)
-                else:
-                    px_g[xx, yy] = (128, 124, 120, 255) if (-nx - ny) > 0 else (64, 62, 66, 255)
-    for sx_p in (1064, 1074, 1114, 1124):
-        d.rectangle([sx_p + 1, 88, sx_p + 4, 93], fill=(24, 28, 34, 110))
-        ups.draw_wood_box(px_g, sx_p, 78, sx_p + 3, 91, ups.WOOD_OAK, seed=sx_p, horizontal=False)
+    # Offshore Sea-Stack Watchtower (replaces old flat brazier dot & 4 bare stakes!)
+    # Placed at (1048, 18), 92x96 px -> stone plinth sits squarely on rock slab (y: 80..108)
+    # with beacon brazier aligned at (1094, 52) and Salty-Fin's lookout post right in front (1094, 116).
+    # Note: stamped after place_world_prop is defined below.
 
     # Stamp all 14 True 3/4 Finfolk Dwellings & Volumetric Bayer-Dithered Roofs!
     for spec in HUT_SPECS:
@@ -1265,6 +1267,9 @@ def build_world(theme_name="glade", suffix=""):
         depth.add_sprite(spr, x, y, base_y=by, channel="world", snow=snow)
 
     # --- Open-Air Stilted Workshops, Pavilions, Markets & 16-Bit Village Constructs ---
+    # 0. Offshore Sea-Stack Watchtower (x: 1048..1140, y: 18..114, plinth base_y=106)
+    place_world_prop(mac.make_seastack_watchtower(), 1048, 18, base_y=106, snow=True, shadow=False)
+
     # 1. Swamp Cauldron Alchemy Deck (x: 96..202, y: 314..386)
     place_world_prop(mac.make_herb_potion_shelf(), 102, 300, base_y=326, shadow=False)
     place_world_prop(mac.make_swamp_alchemy_cauldron(), 153, 322, base_y=356, shadow=False)
@@ -1366,14 +1371,19 @@ def build_world(theme_name="glade", suffix=""):
         place_world_prop(mac.make_lantern_post(lst), lx - 8, ly - 24, base_y=ly, shadow=False)
 
     # 12. Volumetric 3D Normal-Mapped Bioluminescent Lantern-Fungus Clusters!
-    for i, (fx, fy, big) in enumerate([
-        (144, 670, True), (186, 680, False), (282, 664, True), (322, 674, True),
-        (394, 670, True), (430, 682, False), (166, 778, True), (494, 764, True),
-        (86, 96, False), (454, 84, True), (114, 592, False), (384, 570, False),
-        (28, 128, True), (204, 126, False), (334, 108, True), (416, 102, False),
+    # Keep NW woodland-edge mushrooms compact & natural next to the bog cypresses!
+    for i, (fx, fy, big, nw_small) in enumerate([
+        (144, 670, True, False), (186, 680, False, False), (282, 664, True, False), (322, 674, True, False),
+        (394, 670, True, False), (430, 682, False, False), (166, 778, True, False), (494, 764, True, False),
+        (86, 102, False, True), (454, 92, False, True), (114, 592, False, False), (384, 570, False, False),
+        (32, 136, False, True), (204, 132, False, True), (336, 116, False, True), (416, 108, False, True),
     ]):
-        place_world_prop(mac.make_volumetric_glow_mushrooms(seed=300 + i, big=big), fx, fy,
-                         base_y=fy + (32 if big else 23), shadow=False)
+        mush = mac.make_volumetric_glow_mushrooms(seed=300 + i, big=big)
+        if nw_small:
+            mush = mush.resize((max(10, int(mush.width * 0.60)), max(10, int(mush.height * 0.60))), Image.NEAREST)
+            place_world_prop(mush, fx, fy, base_y=fy + mush.height - 2, shadow=False)
+        else:
+            place_world_prop(mush, fx, fy, base_y=fy + (32 if big else 23), shadow=False)
 
     # 13. SpriteCook Weeping Bog Cypresses across Swamp Banks & Hummocks
     # Dense multi-row upper-left bog cypress grove (sorted back-to-front by base_y)
@@ -1420,7 +1430,7 @@ def build_world(theme_name="glade", suffix=""):
         place_world_prop(plm, px_t, py_t, base_y=py_t + 72, to_canopy=True, snow="canopy", shadow=False)
 
     # Seamless 1536x256 South Extension
-    south, s_water, s_beach, s_peat = paint_continuous_water_and_coast(WORLD_W, SOUTH_EXT_H, sunlit=sunlit, y_offset=WORLD_H)
+    south, s_water, s_beach, s_peat, _s_sand = paint_continuous_water_and_coast(WORLD_W, SOUTH_EXT_H, sunlit=sunlit, y_offset=WORLD_H)
     paint_wetland_and_coastal_details(south, s_water, s_beach, s_peat, y_offset=WORLD_H)
 
     ground.save(os.path.join(OUT, f"mrglmire_composite_base{suffix}.png"))
@@ -1437,6 +1447,19 @@ def build_world(theme_name="glade", suffix=""):
         export_standard_snow_layers(
             "mrglmire", OUT, ground, roofs, canopy, snow_ground_mask,
             trail_exclude_rects=hut_rects, seed=91,
+        )
+        # Pixel-exact half-res (768x432) bare beach sand mask for animated sand footsteps
+        sand_trail = sand_mask & ~boardwalk_mask
+        for x0, y0, x1, y1 in hut_rects:
+            sand_trail[max(0, y0):min(WORLD_H, y1), max(0, x0):min(WORLD_W, x1)] = False
+        sy_grid, sx_grid = np.mgrid[0:WORLD_H, 0:WORLD_W]
+        # Exclude coastal tidepools and beach bonfire stone fire-ring
+        for cx, cy, rx, ry in [(1164, 628, 32, 16), (1244, 240, 24, 12), (1418, 384, 19, 13)]:
+            sand_trail &= (((sx_grid - cx) / float(rx)) ** 2 + ((sy_grid - cy) / float(ry)) ** 2) > 1.0
+        sand_rgba = np.zeros((WORLD_H, WORLD_W, 4), dtype=np.uint8)
+        sand_rgba[sand_trail] = (255, 255, 255, 255)
+        Image.fromarray(sand_rgba, "RGBA").resize((WORLD_W // 2, WORLD_H // 2), Image.NEAREST).save(
+            os.path.join(OUT, "mrglmire_sand_trail_mask.png")
         )
         s_snow = np.zeros((SOUTH_EXT_H, WORLD_W, 4), dtype=np.uint8)
         s_snow[s_beach | s_peat] = (228, 238, 248, 210)

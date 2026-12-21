@@ -30,6 +30,7 @@ Item {
     property var freeGamesService: null
     property var pcHealthService: null
     property bool simRunning: true
+    property bool ecoActive: false
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
@@ -395,7 +396,7 @@ Item {
                 required property var modelData
                 readonly property bool hiddenByMineCutaway: root.hasMineCutaway && root.showMineInterior
                     && root.mountainMaskFn
-                    && root.mountainMaskFn(modelData.x + modelData.w * 0.5, modelData.z - 4)
+                    && root.mountainMaskFn(modelData.x + modelData.w * 0.5, Math.min(modelData.z - 4, modelData.y + modelData.h * 0.5))
                 x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; z: modelData.z
                 visible: !hiddenByMineCutaway
 
@@ -547,7 +548,9 @@ Item {
 
         VillageAmbientOverlay {
             z: 1220
+            worldTarget: worldContainer
             simRunning: root.simRunning
+            ecoActive: root.ecoActive
             isNight: (root.currentHour >= 20 || root.currentHour < 6)
             isRaining: root.isRaining
             isSnowing: root.isSnowing
@@ -561,6 +564,7 @@ Item {
         VillagePrecipitation {
             z: 1240
             simRunning: root.simRunning && !root.isUnderground
+            ecoActive: root.ecoActive
             isRaining: root.isRaining
             isSnowing: root.isSnowing
         }

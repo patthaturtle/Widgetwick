@@ -104,7 +104,11 @@ public:
     // Window helpers
     Q_INVOKABLE void applyDesktopPinning();
     Q_INVOKABLE void setExpandedOpen(bool open);
+    Q_INVOKABLE void setInputMask(int x, int y, int width, int height);
+    Q_INVOKABLE void clearInputMask();
     Q_INVOKABLE void resetWindowPosition();
+    Q_INVOKABLE void resetWindowSize();
+    Q_INVOKABLE void snapAspect16by9();
     Q_INVOKABLE void quitApp();
 
     // QAbstractNativeEventFilter (Windows HWND_BOTTOM enforcement)
@@ -125,6 +129,8 @@ signals:
     void toggleExpandedRequested();
     void toggleVisibleRequested();
     void resetWindowPositionRequested();
+    void resetWindowSizeRequested();
+    void snapAspect16by9Requested();
     void openWeatherSettingsRequested();
 
 private:

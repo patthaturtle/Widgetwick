@@ -24,10 +24,10 @@ var VILLAGERS = [
             { x: 340, y: 392, dir: 3 }   // Inspecting the glowing NW Spore-Garden
         ],
         thoughts: [
-            "May your cap stay damp and your kettle stay warm, traveler!",
-            "Seeing Mycelin, Felynes, and Goblins share one soup pot warms these old roots.",
-            "The tall-folk valleys of Widgetwick and Imladris feel like giants' lands from down here.",
-            "Elder Grumble traded me three shiny brass buttons for dried chanterelle spice!"
+            "May your cap stay damp and your kettle stay warm.",
+            "Mycelin, Felynes, and Goblins sharing one soup pot warms these old roots.",
+            "The tall-folk valleys up north feel like giants' lands from down here.",
+            "Elder Grumble traded me three brass buttons for dried chanterelle spice."
         ]
     },
     {
@@ -48,10 +48,10 @@ var VILLAGERS = [
             { x: 1085, y: 242, dir: 3 }  // Swapping soup recipes with Bento in the Canteen
         ],
         thoughts: [
-            "*Mrrp!* One more pinch of wild thyme and the Great Kettle stew is purr-fection!",
-            "Bento's grilled river fish plus my golden chanterelle broth? Unbeatable combo!",
-            "Skillet tried to toss hot peppers in the cauldron again—actually, it tasted amazing!",
-            "Stirring a cauldron twice your height is great exercise for the paws!"
+            "One more pinch of wild thyme and the kettle stew is right where it needs to be.",
+            "Bento's grilled river fish with my chanterelle broth is hard to beat.",
+            "Skillet tossed hot peppers in the cauldron again. Actually turned out great.",
+            "Stirring a cauldron twice your height is a real arm workout."
         ]
     },
     {
@@ -72,10 +72,10 @@ var VILLAGERS = [
             { x: 1310, y: 232, dir: 3 }  // Sampling mint-spore tea with Chai at Bell Parlour
         ],
         thoughts: [
-            "My Mycena cap glows twice as bright right before twilight settles in!",
-            "Fizz's emerald flasks bubble so loudly—together we brewed luminous lantern oil!",
-            "A single drop of dew-nectar makes our trail spore-lanterns shine all night.",
-            "*Poof!* Oops, sneezed a cloud of sparkly blue spores across the counter!"
+            "My cap glows brightest right before twilight settles in.",
+            "Fizz and I brewed a batch of lantern oil that lasts all night.",
+            "A single drop of dew-nectar keeps the trail lanterns lit until dawn.",
+            "Oops. Sneezed a cloud of blue spores right across the counter."
         ]
     },
     {
@@ -96,10 +96,10 @@ var VILLAGERS = [
             { x: 605, y: 606, dir: 2 }   // Inspecting Kettle Hollow-Log Bridge
         ],
         thoughts: [
-            "Cog builds it fast, Flint builds it strong, and I bolt on the acorn pulleys!",
-            "Good brass goggles keep sawdust AND stray spores out of your whiskers.",
-            "That hollow-log bridge can carry two Moss-Snails and a Pack-Boar at once!",
-            "Found a bent tall-folk nail by the roots—now it's a fine door-latch!"
+            "Cog builds it fast, Flint builds it strong, and I bolt on the acorn pulleys.",
+            "Good brass goggles keep sawdust and stray spores out of your whiskers.",
+            "That hollow-log bridge holds two Moss-Snails and a Pack-Boar at once.",
+            "Found a bent tall-folk nail by the roots. Makes a fine door-latch."
         ]
     },
     {
@@ -121,10 +121,10 @@ var VILLAGERS = [
             { x: 1042, y: 662, dir: 2 }  // Checking the SE Lily-Pad Creek trail
         ],
         thoughts: [
-            "Sniffed out three giant truffles under the north oak roots before breakfast!",
-            "When dusk falls, I walk the stepping stones lighting every cyan spore-lantern!",
-            "Miso, Pippin, and I make the fastest three-race scout patrol in the woods.",
-            "Lantern-Moths love following my warm brass lamp across the hollow-log bridges!"
+            "Sniffed out three truffles under the north oak roots before breakfast.",
+            "When dusk falls, I walk the stepping stones lighting every spore-lantern.",
+            "Miso, Pippin, and I make the fastest scout patrol in the woods.",
+            "Moths always follow my brass lamp across the hollow-log bridges."
         ]
     },
     {
@@ -145,10 +145,10 @@ var VILLAGERS = [
             { x: 175, y: 374, dir: 0 }   // Sorting spore-seed baskets in Cloudcap Den
         ],
         thoughts: [
-            "Fresh creek dew from my acorn watering can makes the glowcaps sing!",
-            "My Puffball cap lets out happy sparkle-puffs whenever a new sprout opens!",
-            "The SE Berry Greenhouse smells like strawberries, clover, and warm rain.",
-            "Careful, little Moss-Snail—don't nibble the prized golden chanterelles!"
+            "Fresh creek dew keeps the glowcaps happy.",
+            "My cap puffs a bit of dust whenever a new sprout opens.",
+            "The berry greenhouse smells like strawberries, clover, and wet dirt.",
+            "Careful, little snail. Leave the golden chanterelles alone."
         ]
     },
     {
@@ -168,10 +168,10 @@ var VILLAGERS = [
             { x: 768, y: 416, dir: 0 }   // Sketching villagers at Great Kettle Plaza
         ],
         thoughts: [
-            "Inkcap folk never run out of fine violet ink for charting hidden root-trails!",
-            "Another Owlet parcel arrived from Widgetwick—they sent cinnamon rolls!",
-            "Every time the Elves play music up in Imladris, the creek carries the melody here.",
-            "Recording all three races' recipes in one grand Under-Canopy Cookbook!"
+            "Inkcap folk never run out of ink for charting root trails.",
+            "Another parcel came in from Widgetwick. They sent cinnamon rolls.",
+            "Whenever the elves play music up north, the creek carries it right down here.",
+            "Trying to collect recipes from all three quarters in one book."
         ]
     },
 
@@ -194,10 +194,10 @@ var VILLAGERS = [
             { x: 415, y: 750, dir: 3 }   // Tasting spicy stir-fry with Skillet in Scrapwick
         ],
         thoughts: [
-            "Order up, meowster! Fresh sizzling fish skewers and golden mushroom stew!",
-            "Nothing beats cooking shoulder-to-shoulder with Pip-Mew and Skillet!",
-            "A well-fed village is a purr-fectly happy village—seconds for everyone!",
-            "Keep those paws off the fish rack, little Poogie—dinner's in ten minutes!"
+            "Order up. Fresh fish skewers and mushroom stew.",
+            "Nothing beats cooking beside Pip-Mew and Skillet.",
+            "A well-fed village is a happy village. Seconds for everyone.",
+            "Keep your snout off the fish rack, little piglet. Dinner's in ten minutes."
         ]
     },
     {
@@ -218,10 +218,10 @@ var VILLAGERS = [
             { x: 1360, y: 390, dir: 3 }  // Updating woodland trail maps in Scout's Roost
         ],
         thoughts: [
-            "Calico ears hear a falling acorn from half a meadow away, nya!",
-            "My foraging basket is already brimming with wild blackberries and sweet clover!",
-            "Pippin showed me a secret goblin shortcut right beneath the west roots!",
-            "My brass scout lantern keeps every stepping stone bright at twilight."
+            "I can hear an acorn drop from half a meadow away.",
+            "Basket's already full of blackberries and sweet clover.",
+            "Pippin showed me a goblin shortcut right under the west roots.",
+            "Good lantern keeps every stepping stone clear after dark."
         ]
     },
     {
@@ -241,10 +241,10 @@ var VILLAGERS = [
             { x: 768, y: 408, dir: 0 }   // Trading ribbons & bells at Great Kettle Plaza
         ],
         thoughts: [
-            "*Jingle-jingle!* Finest brass bells and silk neckerchiefs in the Under-Canopy!",
-            "Wait—did a goblin just trade me my OWN shiny coin back for two pickles?!",
-            "No Melynx pilfering today—strictly honest button-for-bell bartering, meow!",
-            "Chai's honey-mint tea brings customers in from all three quarters!"
+            "Brass bells and silk neckerchiefs, fair prices all day.",
+            "A goblin just traded me my own coin back for two pickles.",
+            "No pilfering today. Strictly honest button-for-bell bartering.",
+            "Chai's honey-mint tea brings customers from all three quarters."
         ]
     },
     {
@@ -264,10 +264,10 @@ var VILLAGERS = [
             { x: 718, y: 492, dir: 2 }   // Serving warm tea mugs at the button tables
         ],
         thoughts: [
-            "A quiet cup of chamomile and forest honey soothes even the busiest goblin!",
-            "Glimmer's glowcap petals give evening tea the loveliest teal shimmer.",
-            "Nothing beats a sunlit nap on the cedar terrace after steeping a fresh pot.",
-            "Puffkin keeps the SE Berry Greenhouse blooming like perpetual spring!"
+            "A cup of chamomile and honey calms even the busiest goblin.",
+            "Glimmer's glowcap petals give evening tea a nice teal tint.",
+            "Hard to beat a sunlit nap on the cedar terrace after steeping a pot.",
+            "Puffkin keeps the greenhouse blooming all year."
         ]
     },
     {
@@ -288,10 +288,10 @@ var VILLAGERS = [
             { x: 768, y: 518, dir: 3 }   // Admiring the burnished Great Kettle copper pot
         ],
         thoughts: [
-            "Hammering copper kettles with Cog and Clank—those goblins know their gears!",
-            "Goggles down, ears back—watch those bright forge sparks fly, meow!",
-            "I patched the Great Kettle's rim this morning; not a single drop of stew leaks!",
-            "Silver-lynx whiskers can tell the exact heat of a forge from three paces!"
+            "Hammering copper kettles with Cog and Clank. Those goblins know their gears.",
+            "Goggles down, ears back. Forge sparks don't wait for anyone.",
+            "Patched the Great Kettle's rim this morning. Not a single leak left.",
+            "My whiskers can tell the heat of a forge from three paces."
         ]
     },
     {
@@ -312,10 +312,10 @@ var VILLAGERS = [
             { x: 1085, y: 244, dir: 3 }  // Delivering the morning catch to Bento's Canteen
         ],
         thoughts: [
-            "Shhh—the speckled creek minnows are nibbling right under that big lily pad!",
-            "Twig says goblin mud-bait works better, so we've got a friendly fishing wager!",
-            "Sun on my straw hat, breeze on my whiskers—best fishing dock in the valley.",
-            "Caught a plump silver trout nearly half as big as me, nya-ha!"
+            "Quiet now. The minnows are biting under that big lily pad.",
+            "Twig swears mud-bait works better, so we've got a wager going.",
+            "Sun on my hat, breeze on my whiskers. Best fishing dock around.",
+            "Pulled up a trout nearly half as big as me yesterday."
         ]
     },
     {
@@ -336,10 +336,10 @@ var VILLAGERS = [
             { x: 300, y: 486, dir: 2 }   // Playing a creekside ballad on West Moss-Log Bridge
         ],
         thoughts: [
-            "♪ Strumming 'The Ballad of Three Little Quarters' by the bubbling soup pot! ♪",
-            "Even the Striped Poogies wiggle their curly tails when I play a jig!",
-            "My brass bell keeps purr-fect rhythm while my paws dance over the lute strings!",
-            "Tonight's firelight concert at the Great Kettle Plaza is open to all folk!"
+            "Working on 'The Ballad of Three Little Quarters' by the soup pot.",
+            "Even the piglets wiggle their tails when I play a jig.",
+            "My bell keeps steady time while I play the lute.",
+            "Firelight concert at the plaza tonight. Everyone's welcome."
         ]
     },
 
@@ -362,10 +362,10 @@ var VILLAGERS = [
             { x: 195, y: 748, dir: 3 }   // Picking shiny springs at Grumble's Shiny Bazaar
         ],
         thoughts: [
-            "Heheh! One twist of the wrench and that creek waterwheel hums like magic!",
-            "Nothing's ever junk—just an invention waiting for two brass bolts!",
-            "Flint and Sprocket are the finest workshop crew a goblin could ask for!",
-            "My brass ear-ring jingles whenever a gear is about to slip—handy!"
+            "One twist of the wrench and that waterwheel hums right along.",
+            "Nothing's really junk. Just an invention missing two brass bolts.",
+            "Flint and Sprocket are the best workshop crew you could ask for.",
+            "My ear-ring jingles whenever a gear is about to slip. Handy."
         ]
     },
     {
@@ -386,10 +386,10 @@ var VILLAGERS = [
             { x: 1365, y: 718, dir: 1 }  // Trading trinkets near the SE Berry Patch
         ],
         thoughts: [
-            "Score!! Found a genuine mother-of-pearl tall-folk button under a giant fern!",
-            "My hood keeps the dew off, and my ears poke right out to hear shiny things!",
-            "Nibble and Miso showed me where the sweetest wild raspberries grow!",
-            "Wait till Elder Grumble sees the brass thimble I hauled back today!"
+            "Found a mother-of-pearl button under a fern this morning.",
+            "My hood keeps the dew off and my ears still catch every sound.",
+            "Nibble and Miso showed me where the best raspberries grow.",
+            "Wait till Grumble sees the brass thimble I hauled back."
         ]
     },
     {
@@ -410,10 +410,10 @@ var VILLAGERS = [
             { x: 768, y: 416, dir: 0 }   // Handing out fizzy apple cider at Great Kettle Plaza
         ],
         thoughts: [
-            "*Blub-blub-POP!* Don't worry, the green smoke smells like mint and apples!",
-            "Mixed Glimmer's blue glow-spores with goblin fizz-root—best lantern juice ever!",
-            "My hair always stands straight up after a really successful brewing session!",
-            "One sip of Sparkle-Fizz Cider and you'll hop clear over a hollow log!"
+            "Don't worry, the green smoke just smells like mint and apples.",
+            "Mixed Glimmer's blue spores with fizz-root. Makes bright lantern oil.",
+            "My hair always stands up after a good brewing session.",
+            "One sip of Sparkle-Fizz Cider and you'll jump clean over a log."
         ]
     },
     {
@@ -434,10 +434,10 @@ var VILLAGERS = [
             { x: 575, y: 234, dir: 3 }   // Dropping off toasted acorns at Pip-Mew's Toadstool
         ],
         thoughts: [
-            "*Sizzle!* Crispy garlic-toadstool fritters hot off the iron skillet, heheh!",
-            "Bento's got the fancy knife skills, Pip-Mew's got the broth, and I bring the CRUNCH!",
-            "Nothing beats bare green toes on warm hearthstone while flipping pancakes!",
-            "Hey, Pack-Boar—stop sniffing the spice rack, you already had three turnips!"
+            "Garlic-toadstool fritters hot off the iron skillet.",
+            "Bento has the knife skills, Pip-Mew has the broth, and I bring the crunch.",
+            "Nothing beats bare feet on warm stone while flipping pancakes.",
+            "Hey, boar. Stay off the spice rack, you already had three turnips."
         ]
     },
     {
@@ -457,10 +457,10 @@ var VILLAGERS = [
             { x: 1310, y: 232, dir: 0 }  // Checking brass bell prices with Nyx
         ],
         thoughts: [
-            "Hmph! Fine brass button—four holes, good shine—worth TWO bowls of stew!",
-            "Elder Bramble and I remember when this whole clearing was just one mossy stump!",
-            "A goblin's hoard isn't for hiding—it's for trading with good neighbors!",
-            "Keep those spectacles perched tight; every shiny pebble tells a story."
+            "Hmph. Four holes, good shine. Worth two bowls of stew.",
+            "Bramble and I remember when this whole clearing was just one stump.",
+            "A hoard isn't for hiding. It's for trading with good neighbors.",
+            "Keep your spectacles tight. Every shiny pebble tells a story."
         ]
     },
     {
@@ -481,10 +481,10 @@ var VILLAGERS = [
             { x: 1135, y: 406, dir: 3 }  // Borrowing extra rivets from Flint's Lodge
         ],
         thoughts: [
-            "*CLANG-CLANG!* Best helmet in the forest? A genuine cast-iron soup pot!",
-            "Flint taught me how to temper brass bells so they ring clear across the creek!",
-            "If a bolt won't fit, tap it twice with a bigger hammer—works every time!",
-            "My Pack-Boar can haul a whole wheelbarrow of salvaged copper hinges!"
+            "Best helmet in the forest? A cast-iron soup pot.",
+            "Flint taught me how to temper brass bells so they ring clear across the creek.",
+            "If a bolt won't fit, tap it twice with a bigger hammer. Works every time.",
+            "My boar can haul a whole barrow of copper hinges."
         ]
     },
     {
@@ -505,10 +505,10 @@ var VILLAGERS = [
             { x: 415, y: 748, dir: 3 }   // Dropping fresh creek fish into Skillet's pan
         ],
         thoughts: [
-            "Caught a shiny river boot AND two plump creek perch—double jackpot!",
-            "Barley uses fancy silk line, I use spider-twine and a bent pin—tied 3 to 3!",
-            "The lily pads bounce whenever a big creek frog hops underneath the dock!",
-            "Nothing calmer than dangling bare green feet over cool turquoise water."
+            "Caught a river boot and two creek perch today.",
+            "Barley uses silk line, I use spider-twine and a bent pin. Tied three to three.",
+            "The lily pads bounce whenever a big frog hops under the dock.",
+            "Nothing calmer than dangling your feet over cool water."
         ]
     },
     {
@@ -845,148 +845,128 @@ var LANTERN_ROUTE = [
 var PAIRED_DIALOGUES = [
     {
         a: "pipmew", b: "bento",
-        line1: "*Mrrp!* Bento, your grilled creek trout smells amazing—drop two in the Great Kettle!",
-        line2: "Already on it, Pip-Mew! Golden chanterelle broth plus Palico spices—dinner of champions!"
+        line1: "Bento, your grilled creek trout smells good. Drop two in the Great Kettle.",
+        line2: "Already on it, Pip-Mew. Chanterelle broth and spices make a fine dinner."
     },
     {
         a: "bento", b: "skillet",
-        line1: "Skillet! Are you frying crispy root-fritters on the kettle hearth again, meow?",
-        line2: "Heheh! Taste one first, Chef Bento—bet you a shiny button you ask for seconds!"
+        line1: "Skillet, are you frying root-fritters on the kettle hearth again?",
+        line2: "Taste one first, Bento. Bet you ask for seconds."
     },
     {
         a: "cog", b: "flint",
-        line1: "Flint! Bolted a brand-new brass gear onto the creek waterwheel—spins twice as fast!",
-        line2: "Splendid tinkering, Cog! I'll hammer out stronger copper rivets so it holds steady!"
+        line1: "Bolted a new brass gear onto the waterwheel, Flint. Spins twice as fast.",
+        line2: "Good work, Cog. I'll hammer out stronger copper rivets so it holds."
     },
     {
         a: "sprocket", b: "cog",
-        line1: "Cog, if we lash an acorn-pulley over the forge anvil, we can lift twice as much scrap!",
-        line2: "Genius! Goggles on, Sprocket—let's build it before Clank swings his hammer!"
+        line1: "Cog, if we lash an acorn-pulley over the anvil, we can lift twice as much scrap.",
+        line2: "Smart. Goggles on, Sprocket. Let's build it before Clank swings his hammer."
     },
     {
         a: "glimmer", b: "fizz",
-        line1: "Fizz! Your bubbly emerald tonic turns bright turquoise when I add two glowcap drops!",
-        line2: "Oho!! Bottling that right now, Glimmer—best lantern oil in the whole forest!"
+        line1: "Fizz, your emerald tonic turns bright teal when I add two glowcap drops.",
+        line2: "Bottling that right now, Glimmer. Best lantern oil in the woods."
     },
     {
         a: "glimmer", b: "chai",
-        line1: "Brought fresh mint-dew and glowing spore petals for your afternoon tea, Chai!",
-        line2: "Purr-fect timing, Glimmer! Let's steep a shimmering pot on the cedar terrace."
+        line1: "Brought fresh mint-dew and spore petals for your afternoon tea, Chai.",
+        line2: "Good timing, Glimmer. Let's steep a pot on the cedar terrace."
     },
     {
         a: "barley", b: "twig",
-        line1: "Any bites on that crooked goblin hook yet, Twig? I'm already two minnows ahead!",
-        line2: "Heheh, wait till you see this plump creek perch tugging my line, Barley!"
+        line1: "Any bites on that crooked hook yet, Twig? I'm two minnows ahead.",
+        line2: "Wait till you see what's tugging my line, Barley."
     },
     {
         a: "bramble", b: "grumble",
-        line1: "Fine evening by the Great Kettle, Elder Grumble—all three quarters are thriving!",
-        line2: "Aye, Bramble! Good stew, shiny buttons, and zero tall-folk boots stomping our bridges!"
+        line1: "Quiet evening by the Kettle, Elder Grumble. All three quarters are doing well.",
+        line2: "Aye, Bramble. Good stew, shiny buttons, and no tall-folk boots on our bridges."
     },
     {
         a: "nyx", b: "grumble",
-        line1: "Three brass bells for your finest pearl button, Grumble—fair Melynx trade!",
-        line2: "Hmph! Make it three bells AND a slice of Bento's fish pie, and we've got a deal!"
+        line1: "Three brass bells for your finest pearl button, Grumble. Fair trade.",
+        line2: "Make it three bells and a slice of Bento's fish pie, and we have a deal."
     },
     {
         a: "nibble", b: "miso",
-        line1: "Checked the north root archway, Miso—saw a friendly Owlet swooping in from Widgetwick!",
-        line2: "Meow-velous! Let's escort the mail parcel straight to Inky at Crossroads Pavilion!"
+        line1: "Checked the north archway, Miso. Saw an Owlet coming in from Widgetwick.",
+        line2: "Good eye. Let's bring the parcel straight to Inky at the pavilion."
     },
     {
         a: "miso", b: "pippin",
-        line1: "Pippin! Did you really find a silver tall-folk thimble under the east ferns?!",
-        line2: "Sure did, Miso! Gonna polish it up into the grandest soup mug in Scrapwick!"
+        line1: "Pippin, did you really find a silver thimble under the east ferns?",
+        line2: "Sure did, Miso. Going to polish it into a mug."
     },
     {
         a: "clover_f", b: "puffkin",
-        line1: "Did my lute tune make the glowcaps bob in the Spore-Garden today, Puffkin?",
-        line2: "They sparkled on every single chord, Clover—even the Moss-Snails came to listen!"
+        line1: "Did my lute tune make the glowcaps bob today, Puffkin?",
+        line2: "They swayed on every chord, Clover. Even the snails came over to listen."
     },
     {
         a: "bento", b: "puffkin",
-        line1: "Puffkin! Your glowing spore-jam stall is right across from my grilled skewer cart—let's trade samples!",
-        line2: "Deal, Chef Bento! One jar of starlight-berry jam for two crispy creek-trout skewers!"
+        line1: "Your spore-jam stall is right across from my skewer cart, Puffkin. Trade samples?",
+        line2: "Deal, Bento. One jar of berry jam for two trout skewers."
     },
     {
         a: "cog", b: "clank",
-        line1: "Give the Scrapwick ore minecart a shove, Clank—fresh copper rivets just rolled in!",
-        line2: "Already oiled the rails, Boss Cog! The waterwheel bellows are roaring!"
+        line1: "Give the minecart a shove, Clank. Fresh copper rivets just rolled in.",
+        line2: "Already oiled the rails, Cog. Bellows are up and running."
     },
     {
         a: "skillet", b: "pipmew",
-        line1: "Heard the Great Kettle bell ring, Pip-Mew? Truffle-Pop is already waiting for fritter crumbs!",
-        line2: "Heheh, save the crispy edges for the Poogies, Skillet—they earned them!"
+        line1: "Hear the Kettle bell, Pip-Mew? Truffle-Pop is already waiting for crumbs.",
+        line2: "Save the crispy edges for the piglets, Skillet. They earned them."
     },
     {
         a: "barley", b: "miso",
-        line1: "Taking the carved leaf-skiff out past the blooming lotuses this afternoon, Miso?",
-        line2: "Count me in, Barley! I saw three emerald frogs hopping across the lily pads!"
+        line1: "Taking the leaf-skiff out past the lotuses this afternoon, Miso?",
+        line2: "Count me in, Barley. Saw three frogs out on the lily pads."
     },
     {
         a: "bramble", b: "nibble",
-        line1: "Your cyan spore-lanterns look magical glowing beside the Fairy-Ring at dusk, Nibble!",
-        line2: "Thank you, Elder Bramble! Keeps every trail between all three quarters bright and cozy."
-    },
-    {
-        a: "glimmer", b: "fizz",
-        line1: "Did your emerald flask just whistle and turn purple again, Fizz?",
-        line2: "Heheh—totally planned, Glimmer! Mix one drop of your glowcap dew and it lights up a whole hollow log!"
+        line1: "Your spore-lanterns look good beside the fairy ring at dusk, Nibble.",
+        line2: "Thank you, Bramble. Keeps the trails bright after dark."
     },
     {
         a: "flint", b: "sprocket",
-        line1: "Nice acorn-pulley mount on the waterwheel shaft, Sprocket—runs smooth as creek silk!",
-        line2: "And your copper ladle rivets never budge, Flint! Best three-race workshop under the canopy!"
-    },
-    {
-        a: "nyx", b: "grumble",
-        line1: "Brought three polished brass bells from Meowstead, Elder Grumble—how many shiny buttons?",
-        line2: "Hmph! Fine ring on those bells, Nyx—four mother-of-pearl buttons AND a pickled radish!"
+        line1: "Nice pulley mount on the waterwheel shaft, Sprocket. Runs smooth.",
+        line2: "And your copper rivets never budge, Flint. Good crew down here."
     },
     {
         a: "chai", b: "clover_f",
-        line1: "Steeped a fresh pot of chamomile and forest-honey tea for your throat before tonight's lute set, Clover!",
-        line2: "Purr-fect timing, Chai! My paws are warmed up and ready to play by the Great Kettle!"
-    },
-    {
-        a: "barley", b: "twig",
-        line1: "Three creek perch on my bamboo line already, Twig—still swearing by goblin spider-twine?",
-        line2: "Ha! Just wait till I reel in that giant mud-carp hiding under the lily pad, Barley!"
-    },
-    {
-        a: "bramble", b: "grumble",
-        line1: "Look at the plaza, old friend—Mycelin, Felynes, and Goblins sharing one warm soup pot!",
-        line2: "Hmph... wouldn't trade this mossy clearing for a mountain of tall-folk gold, Bramble."
+        line1: "Steeped a pot of chamomile and honey before tonight's lute set, Clover.",
+        line2: "Just what I needed, Chai. My paws are warmed up and ready to play."
     },
     {
         a: "inky", b: "pippin",
-        line1: "Any dropped tall-folk notes or shiny buttons on the north root trail today, Pippin?",
-        line2: "Scored a brass coat-button AND an Owlet parcel from Widgetwick, Inky!"
+        line1: "Any dropped notes or buttons on the north root trail today, Pippin?",
+        line2: "Found a brass coat-button and a parcel from Widgetwick, Inky."
     }
 ];
 
 var VILLAGER_TOPICS = {
-    bramble:  { craft: "Elder Counsel & Lore", workplace: "Elder's Hollow-Stump & Kettle Plaza", workTopic: "keeping peace across all three quarters", workDetail: "Brewed dried chanterelle spice and greeted travelers arriving beneath the Giant-Root Archway.", question: "How are all three quarters faring today, Elder?" },
-    pipmew:   { craft: "Kettle Broth-Cooking", workplace: "the Great Kettle Plaza", workTopic: "simmering golden chanterelle stew", workDetail: "Tossed wild thyme and sweet root-tubers into the Great Kettle—smells purr-fect!", question: "What's simmering in the Great Kettle today?" },
-    glimmer:  { craft: "Spore Alchemy", workplace: "Glowcap Apothecary", workTopic: "distilling cyan luminous lantern oil", workDetail: "Bottled three vials of shimmering dew-nectar for Nibble's twilight spore-lanterns.", question: "Brewing any luminous cyan spore-vials today?" },
-    sprocket: { craft: "Root-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "bolting acorn pulleys and bridge pegs", workDetail: "Reinforced the moss-pegs on West Moss-Log Bridge and tuned the forge pulleys.", question: "What clever pulley contraption are you bolting together?" },
-    nibble:   { craft: "Truffle-Scouting & Lantern Watch", workplace: "the stepping-stone trails", workTopic: "trimming cyan spore-lanterns and scouting roots", workDetail: "Sniffed out two giant truffles under the north oak roots and polished every trail lamp!", question: "Spot any fresh truffles along the root trails?" },
-    puffkin:  { craft: "Spore & Berry Gardening", workplace: "the NW Spore-Garden & SE Greenhouse", workTopic: "watering glowcaps and woodland berries", workDetail: "Sprinkled cool creek dew over the golden chanterelles—they practically sang!", question: "How are the glowcaps and woodland berries blooming?" },
-    inky:     { craft: "Under-Canopy Scribing", workplace: "Crossroads Mail Pavilion", workTopic: "logging Owlet parcels and charting root-trails", workDetail: "Logged a fresh cinnamon-roll parcel from Widgetwick into our three-race cookbook!", question: "Any new Owlet parcels or root-maps at the Pavilion?" },
-    bento:    { craft: "Canteen Grilling", workplace: "the Great Kettle & Palico Canteen", workTopic: "grilling creek-trout skewers and fish pies", workDetail: "Seared crispy river-trout skewers over applewood coals—the Poogies nearly stole two!", question: "What's sizzling on the Canteen grill today, Chef?" },
-    miso:     { craft: "Guild Scouting", workplace: "Meowstead & Lily-Pad Creek", workTopic: "foraging wild berries and scouting trails", workDetail: "Filled my woven basket with sweet blackberries and spotted frogs on Lily Hollow-Log Bridge!", question: "Find any good foraging spots along the creek, Miso?" },
-    nyx:      { craft: "Bell Merchandising", workplace: "Crossroads Market & Bell Parlour", workTopic: "polishing brass bells and bartering ribbons", workDetail: "Traded silk neckerchiefs and tuned three tiny brass bells that chime like rain.", question: "What shiny wares are on your market counter today?" },
-    chai:     { craft: "Woodland Tea-Herbalism", workplace: "Bell Parlour & SE Berry Greenhouse", workTopic: "steeping chamomile and glowcap-petal tea", workDetail: "Harvested fragrant mint leaves and steeped a golden pot of honey-chamomile tea.", question: "What soothing woodland tea are you steeping?" },
-    flint:    { craft: "Hearth-Smithing", workplace: "the Waterwheel Scrap-Forge", workTopic: "hammering copper kettles and brass bells", workDetail: "Patched the Great Kettle's rim and hammered six gleaming brass bell-molds!", question: "How hot is the copper hearth burning down at the forge?" },
-    barley:   { craft: "Creek Angling", workplace: "the Lily-Pad Fishing Pier", workTopic: "casting bamboo lines for speckled creek-trout", workDetail: "Landed a plump silver trout right beside the blooming pink lotuses!", question: "Are the speckled creek-trout biting off the pier?" },
-    clover_f: { craft: "Lute Ballads", workplace: "Great Kettle Plaza", workTopic: "strumming three-quarter jigs on my miniature lute", workDetail: "Composed a bouncy new campfire jig that made Bacon-Puff and Truffle-Pop dance!", question: "Got a new lute tune ready for tonight's Kettle feast?" },
-    cog:      { craft: "Scrap-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "wrenching brass gears and creek waterwheels", workDetail: "Greased the Scrapwick waterwheel bearings—the whole boiler's humming like a beetle!", question: "How's the waterwheel boiler holding up today, Cog?" },
-    pippin:   { craft: "Button-Scouting", workplace: "Scrapwick Crossroads & north roots", workTopic: "hunting shiny dropped tall-folk buttons", workDetail: "Found a genuine pearl four-hole button tucked right beneath a giant fern frond!", question: "Score any shiny tall-folk buttons on your patrol?" },
-    fizz:     { craft: "Goblin Brewmastery", workplace: "Fizz's Bubbling Burrow", workTopic: "concocting sparkling fizz-root cider", workDetail: "Whipped up a batch of Sparkle-Fizz Cider—only ONE tiny purple smoke puff this time!", question: "Everything still intact inside Fizz's Burrow today?" },
-    skillet:  { craft: "Campfire Fritter-Frying", workplace: "Great Kettle Plaza & Skillet's Mound", workTopic: "flipping crispy garlic-toadstool fritters", workDetail: "Fried a mountain of crunchy mushroom fritters—everybody came running at the sizzle!", question: "Flipping crispy garlic-toadstool fritters for the feast?" },
-    grumble:  { craft: "Hoard-Keeping & Barter", workplace: "Grumble's Shiny Bazaar", workTopic: "appraising brass buttons and shiny pebbles", workDetail: "Polished two rare copper thimbles and swapped fair spices with Elder Bramble.", question: "Any rare shiny treasures come through the Bazaar?" },
-    clank:    { craft: "Salvage Forging", workplace: "the Waterwheel Scrap-Forge", workTopic: "riveting salvaged copper hinges and brackets", workDetail: "Hammered twelve copper rivets into the minecart rails without bending a single one!", question: "Hammering sturdy salvage iron down at the forge?" },
-    twig:     { craft: "Bog Angling", workplace: "Angler's Dock & hollow-log bridges", workTopic: "dangling spider-twine lines for creek perch", workDetail: "Pulled up two fat creek perch AND a shiny lost tall-folk thimble!", question: "Out-fishing Barley down at Angler's Dock today?" }
+    bramble:  { craft: "Elder Counsel & Lore", workplace: "Elder's Hollow-Stump & Kettle Plaza", workTopic: "keeping peace across all three quarters", workDetail: "Dried chanterelle spice and greeted travelers arriving under the Giant-Root Archway.", question: "How are the three quarters doing today, Elder?" },
+    pipmew:   { craft: "Kettle Broth-Cooking", workplace: "the Great Kettle Plaza", workTopic: "simmering chanterelle stew", workDetail: "Added wild thyme and root tubers to the Great Kettle. Smells right.", question: "What's simmering in the Great Kettle today?" },
+    glimmer:  { craft: "Spore Alchemy", workplace: "Glowcap Apothecary", workTopic: "distilling lantern oil", workDetail: "Bottled three vials of dew-nectar for Nibble's lanterns.", question: "Brewing any lantern vials today?" },
+    sprocket: { craft: "Root-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "bolting acorn pulleys and bridge pegs", workDetail: "Reinforced the pegs on West Moss-Log Bridge and tuned the forge pulleys.", question: "What pulley contraption are you bolting together?" },
+    nibble:   { craft: "Truffle-Scouting & Lantern Watch", workplace: "the stepping-stone trails", workTopic: "trimming spore-lanterns and scouting roots", workDetail: "Found two truffles under the north oak roots and polished every trail lamp.", question: "Spot any fresh truffles along the root trails?" },
+    puffkin:  { craft: "Spore & Berry Gardening", workplace: "the NW Spore-Garden & SE Greenhouse", workTopic: "watering glowcaps and woodland berries", workDetail: "Watered the chanterelles with cool creek dew.", question: "How are the glowcaps and berries doing?" },
+    inky:     { craft: "Under-Canopy Scribing", workplace: "Crossroads Mail Pavilion", workTopic: "logging Owlet parcels and charting trails", workDetail: "Logged a cinnamon-roll parcel from Widgetwick into our cookbook.", question: "Any new parcels or maps at the pavilion?" },
+    bento:    { craft: "Canteen Grilling", workplace: "the Great Kettle & Palico Canteen", workTopic: "grilling trout skewers and fish pies", workDetail: "Seared trout skewers over applewood coals. The piglets nearly stole two.", question: "What's on the grill today?" },
+    miso:     { craft: "Guild Scouting", workplace: "Meowstead & Lily-Pad Creek", workTopic: "foraging berries and scouting trails", workDetail: "Filled my basket with blackberries and spotted frogs on the bridge.", question: "Find any good foraging spots along the creek?" },
+    nyx:      { craft: "Bell Merchandising", workplace: "Crossroads Market & Bell Parlour", workTopic: "polishing brass bells and bartering ribbons", workDetail: "Traded silk neckerchiefs and tuned three small brass bells.", question: "What wares are on your counter today?" },
+    chai:     { craft: "Woodland Tea-Herbalism", workplace: "Bell Parlour & SE Berry Greenhouse", workTopic: "steeping chamomile and glowcap-petal tea", workDetail: "Picked fresh mint leaves and steeped a pot of honey-chamomile tea.", question: "What tea are you steeping?" },
+    flint:    { craft: "Hearth-Smithing", workplace: "the Waterwheel Scrap-Forge", workTopic: "hammering copper kettles and brass bells", workDetail: "Patched the Great Kettle's rim and hammered six brass bell molds.", question: "How hot is the hearth burning at the forge?" },
+    barley:   { craft: "Creek Angling", workplace: "the Lily-Pad Fishing Pier", workTopic: "casting for speckled creek trout", workDetail: "Landed a trout right beside the pink lotuses.", question: "Are the trout biting off the pier?" },
+    clover_f: { craft: "Lute Ballads", workplace: "Great Kettle Plaza", workTopic: "strumming jigs on my lute", workDetail: "Worked out a new jig that had Bacon-Puff and Truffle-Pop dancing.", question: "Got a new tune ready for tonight's feast?" },
+    cog:      { craft: "Scrap-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "wrenching brass gears and creek waterwheels", workDetail: "Greased the waterwheel bearings. The boiler's humming smoothly.", question: "How's the waterwheel boiler holding up, Cog?" },
+    pippin:   { craft: "Button-Scouting", workplace: "Scrapwick Crossroads & north roots", workTopic: "hunting dropped tall-folk buttons", workDetail: "Found a four-hole pearl button tucked under a fern.", question: "Find any buttons on your patrol?" },
+    fizz:     { craft: "Goblin Brewmastery", workplace: "Fizz's Bubbling Burrow", workTopic: "brewing fizz-root cider", workDetail: "Made a batch of Sparkle-Fizz Cider. Only one purple smoke puff this time.", question: "Everything still intact inside Fizz's Burrow?" },
+    skillet:  { craft: "Campfire Fritter-Frying", workplace: "Great Kettle Plaza & Skillet's Mound", workTopic: "frying garlic-toadstool fritters", workDetail: "Fried a batch of mushroom fritters. Everyone showed up fast.", question: "Frying fritters for the feast?" },
+    grumble:  { craft: "Hoard-Keeping & Barter", workplace: "Grumble's Shiny Bazaar", workTopic: "appraising brass buttons and pebbles", workDetail: "Polished two copper thimbles and swapped spices with Elder Bramble.", question: "Anything interesting come through the Bazaar?" },
+    clank:    { craft: "Salvage Forging", workplace: "the Waterwheel Scrap-Forge", workTopic: "riveting salvaged copper hinges", workDetail: "Hammered twelve copper rivets into the minecart rails without bending one.", question: "Hammering salvage iron at the forge?" },
+    twig:     { craft: "Bog Angling", workplace: "Angler's Dock & hollow-log bridges", workTopic: "fishing for creek perch", workDetail: "Pulled up two creek perch and a lost thimble.", question: "Out-fishing Barley at the dock today?" }
 };
 
 function _findVillager(vOrId) {
@@ -1011,7 +991,7 @@ function generateDynamicConversation(vA, vB, context, hour) {
     if (!tA || !tB) {
         var cozy = _pick([
             [ "Nice shade under the big roots today, huh " + nmB + "?", "The best, " + nmA + ". Always feels cozy down here." ],
-            [ "Hey " + nmB + ", smells like somebody's frying mushrooms by the Kettle.", "Probably Skillet again, " + nmA + "—never misses a snack hour." ]
+            [ "Hey " + nmB + ", smells like somebody's frying mushrooms by the Kettle.", "Probably Skillet again, " + nmA + ". Never misses a snack hour." ]
         ]);
         return { speakerA: nmA, roleA: vA.role, line1: cozy[0], speakerB: nmB, roleB: vB.role, line2: cozy[1] };
     }
@@ -1021,13 +1001,13 @@ function generateDynamicConversation(vA, vB, context, hour) {
     if (context === "rain") {
         pool = [
             [
-                "Big raindrops dripping off the canopy leaves today, " + nmB + "—almost got splashed crossing the log bridge!",
-                "Ha, tell me about it, " + nmA + ". " + tB.workDetail + " At least the mushrooms love a good drizzle.",
-                "True! Glowcaps are gonna be twice as bright tonight."
+                "Big drops dripping off the canopy today, " + nmB + ". Almost got splashed crossing the log bridge.",
+                "Tell me about it, " + nmA + ". " + tB.workDetail + " At least the mushrooms love a good drizzle.",
+                "True. The glowcaps should be bright tonight."
             ],
             [
-                "Good thing the giant oak roots keep most of the downpour off us, eh " + nmB + "?",
-                "Seriously! Though my paws are still damp from " + tB.workTopic + "."
+                "Good thing the oak roots keep most of the downpour off us, eh " + nmB + "?",
+                "Mostly. Though my paws are still damp from " + tB.workTopic + "."
             ],
             [
                 "Rainy day means hot broth at the Great Kettle, right " + nmB + "?",
@@ -1037,74 +1017,74 @@ function generateDynamicConversation(vA, vB, context, hour) {
     } else if (context === "snow") {
         pool = [
             [
-                "Frost on the fern fronds today, " + nmB + "! You staying warm over at " + tB.workplace + "?",
-                "Barely, " + nmA + "! " + tB.workDetail + " Definitely hugging a mug of Chai's tea next.",
-                "Smart move—save me a cup if there's any left."
+                "Frost on the ferns today, " + nmB + ". Staying warm over at " + tB.workplace + "?",
+                "Barely, " + nmA + ". " + tB.workDetail + " Grabbing a mug of Chai's tea next.",
+                "Smart move. Save me a cup if there's any left."
             ],
             [
-                "Snow filtering down through the canopy roots looks kinda magical, doesn't it, " + nmB + "?",
-                "Sure does, " + nmA + ", long as the creek stepping-stones don't ice over!"
+                "Snow drifting through the canopy roots looks calm, doesn't it, " + nmB + "?",
+                "Sure does, " + nmA + ", long as the stepping stones don't ice over."
             ]
         ];
     } else if (context === "feast" || context === "night" || (hour !== undefined && (hour >= 19 || hour < 6))) {
         pool = [
             [
-                "Grab a mushroom stool by the Kettle fire, " + nmB + "! How'd " + tB.workTopic + " go?",
-                "Busy as ever, " + nmA + ". " + tB.workDetail + " Now I'm starving for seconds.",
-                "Clover's tuning up the lute too—gonna be a good night."
+                "Grab a stool by the Kettle fire, " + nmB + ". How'd " + tB.workTopic + " go?",
+                "Busy as ever, " + nmA + ". " + tB.workDetail + " Ready for seconds.",
+                "Clover's tuning up the lute too. Should be a good night."
             ],
             [
-                "Nothing beats warm stew and lantern-glow after a shift at " + tA.workplace + ", right " + nmB + "?",
+                "Nothing beats warm stew after a shift at " + tA.workplace + ", right " + nmB + "?",
                 "You said it, " + nmA + ". " + tB.workDetail
             ],
             [
-                "Save me a spot at the button table, " + nmB + "! " + tB.question,
-                "Already saved you one, " + nmA + ". " + tB.workDetail + " Grab a fritter before the Poogies snatch 'em!"
+                "Save me a spot at the table, " + nmB + ". " + tB.question,
+                "Already saved you one, " + nmA + ". " + tB.workDetail + " Grab a fritter before the piglets get them."
             ]
         ];
     } else if (context === "forge") {
         pool = [
             [
-                "Creek waterwheel's humming real smooth today, " + nmB + ". " + tB.question,
+                "Waterwheel's humming smooth today, " + nmB + ". " + tB.question,
                 "Steady as clockwork, " + nmA + ". " + tB.workDetail,
-                "Three-race engineering at its finest, huh?"
+                "Good teamwork down here."
             ],
             [
-                "Sparks are flying down at Scrapwick Forge, " + nmB + "—how's " + tB.workTopic + " holding up?",
-                "Going great, " + nmA + "! " + tB.workDetail
+                "Sparks flying at Scrapwick Forge today, " + nmB + ". How's " + tB.workTopic + " holding up?",
+                "Going well, " + nmA + ". " + tB.workDetail
             ]
         ];
     } else if (context === "market" || context === "morning") {
         pool = [
             [
-                "Morning, " + nmB + "! Busy around Crossroads Pavilion already—any Owlet mail come in?",
-                "Couple parcels from Widgetwick, " + nmA + "! " + tB.workDetail,
-                "Ooh, hope one of 'em's cinnamon rolls."
+                "Morning, " + nmB + ". Any Owlet mail come into the pavilion?",
+                "Couple parcels from Widgetwick, " + nmA + ". " + tB.workDetail,
+                "Hope one of them is cinnamon rolls."
             ],
             [
                 "Hey " + nmB + ", early start at " + tB.workplace + "?",
-                "Always, " + nmA + ". " + tB.workDetail + " Morning dew's the best time to get things done."
+                "Always, " + nmA + ". " + tB.workDetail + " Morning's the best time to get things done."
             ]
         ];
     } else {
         pool = [
             [
                 "Hey " + nmB + ", got a minute? " + tB.question,
-                "Sure thing, " + nmA + "! " + tB.workDetail,
-                "Nice—glad to hear it's going smooth."
+                "Sure thing, " + nmA + ". " + tB.workDetail,
+                "Good to hear it's going smooth."
             ],
             [
-                "Just hopped over from " + tA.workplace + ", " + nmB + ". You keeping busy?",
-                "You know it, " + nmA + ". " + tB.workDetail + " Catch you at the Great Kettle tonight?"
+                "Just came over from " + tA.workplace + ", " + nmB + ". Keeping busy?",
+                "You know it, " + nmA + ". " + tB.workDetail + " See you at the Great Kettle tonight?"
             ],
             [
-                "Crossed the hollow-log bridge and saw the frogs sunning themselves—how's " + tB.workTopic + ", " + nmB + "?",
-                "Coming along great, " + nmA + ". " + tB.workDetail,
-                "Awesome. Don't work right through supper!"
+                "Saw the frogs out by the bridge. How's " + tB.workTopic + ", " + nmB + "?",
+                "Coming along well, " + nmA + ". " + tB.workDetail,
+                "Good. Don't work right through supper."
             ],
             [
-                "Afternoon, " + nmB + ". Dappled sun under the roots feels real nice today.",
-                "Right? Makes walking between " + tA.workplace + " and " + tB.workplace + " feel like a picnic."
+                "Afternoon, " + nmB + ". Dappled sun under the roots feels nice today.",
+                "Yeah. Makes walking between " + tA.workplace + " and " + tB.workplace + " pretty easy."
             ]
         ];
     }

@@ -193,9 +193,9 @@ Item {
         }
     }
 
-    // Unified Floating HUD Hint Pill while possessing a villager
+    // Unified Floating Handcrafted Walnut HUD Bar while possessing a villager
     // Moves cleanly above the bottom dock when in fullscreen mode so top of map stays unobstructed.
-    Rectangle {
+    CraftWalnutTray {
         visible: root.active
         readonly property bool dockAtBottom: !!(root.sceneRoot && root.sceneRoot.bottomHudInset > 0)
         anchors.top: dockAtBottom ? undefined : parent.top
@@ -204,54 +204,163 @@ Item {
         anchors.bottomMargin: dockAtBottom ? (root.sceneRoot.bottomHudInset + 8) : 0
         anchors.horizontalCenter: parent.horizontalCenter
         z: 180
-        width: hintRow.implicitWidth + 16
-        height: 22
-        radius: 11
-        color: "#cc18281c"
-        border.width: 1
-        border.color: "#9988d492"
+        uiScale: 1.0
+        usePlank: true
+        trayOpacity: 0.96
+        width: hintRow.implicitWidth + 24
+        height: 30
 
         Row {
             id: hintRow
             anchors.centerIn: parent
-            spacing: 6
+            spacing: 7
+
+            CraftIcon {
+                iconName: "boots"
+                width: 16
+                height: 16
+                anchors.verticalCenter: parent.verticalCenter
+            }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "🎮 " + (root.controlledItem && root.controlledItem.villagerData ? root.controlledItem.villagerData.name : "Guide")
-                      + " · WASD Move · Shift Run · E Talk · Esc Exit"
-                color: "#eaf8ee"
-                font.family: Theme.font
-                font.pixelSize: 9
+                text: root.controlledItem && root.controlledItem.villagerData ? root.controlledItem.villagerData.name : "Guide"
+                color: CraftTheme.woodGoldBright
+                font.family: CraftTheme.displayFont
+                font.pixelSize: 10
                 font.bold: true
             }
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: exitLbl.implicitWidth + 8
-                height: 15
-                radius: 7
-                color: exitHov.containsMouse ? "#aa844236" : "#66482820"
-                border.width: 1
-                border.color: "#88d4887a"
+                width: 1
+                height: 14
+                color: CraftTheme.woodRule
+            }
 
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: keyWasd.implicitWidth + 8
+                    height: 15
+                    radius: 3
+                    color: "#2b1c12"
+                    border.width: 1
+                    border.color: CraftTheme.woodGold
+                    Text {
+                        id: keyWasd
+                        anchors.centerIn: parent
+                        text: "WASD"
+                        color: CraftTheme.woodGoldBright
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: 8
+                        font.bold: true
+                    }
+                }
                 Text {
-                    id: exitLbl
-                    anchors.centerIn: parent
-                    text: "Exit"
-                    color: "#ffe4dc"
-                    font.family: Theme.font
-                    font.pixelSize: 8
-                    font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Move"
+                    color: CraftTheme.woodInkSoft
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: 9
                 }
+            }
 
-                MouseArea {
-                    id: exitHov
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.releaseRequested()
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: keyShift.implicitWidth + 8
+                    height: 15
+                    radius: 3
+                    color: "#2b1c12"
+                    border.width: 1
+                    border.color: CraftTheme.woodGold
+                    Text {
+                        id: keyShift
+                        anchors.centerIn: parent
+                        text: "Shift"
+                        color: CraftTheme.woodGoldBright
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: 8
+                        font.bold: true
+                    }
                 }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Run"
+                    color: CraftTheme.woodInkSoft
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: 9
+                }
+            }
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: keyTalk.implicitWidth + 8
+                    height: 15
+                    radius: 3
+                    color: "#2b1c12"
+                    border.width: 1
+                    border.color: CraftTheme.woodGold
+                    Text {
+                        id: keyTalk
+                        anchors.centerIn: parent
+                        text: "E"
+                        color: CraftTheme.woodGoldBright
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: 8
+                        font.bold: true
+                    }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Talk"
+                    color: CraftTheme.woodInkSoft
+                    font.family: CraftTheme.bodyFont
+                    font.pixelSize: 9
+                }
+            }
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: keyEsc.implicitWidth + 8
+                    height: 15
+                    radius: 3
+                    color: "#2b1c12"
+                    border.width: 1
+                    border.color: CraftTheme.woodGold
+                    Text {
+                        id: keyEsc
+                        anchors.centerIn: parent
+                        text: "Esc"
+                        color: CraftTheme.woodGoldBright
+                        font.family: CraftTheme.bodyFont
+                        font.pixelSize: 8
+                        font.bold: true
+                    }
+                }
+            }
+
+            CraftActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Exit"
+                uiScale: 0.78
+                minWidth: 42
+                onClicked: root.releaseRequested()
             }
         }
     }

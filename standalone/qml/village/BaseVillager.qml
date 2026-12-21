@@ -33,6 +33,7 @@ Item {
     property bool isSpeaking: false
     property bool waitingForMeetup: false
     property bool simRunning: true
+    property bool ecoActive: false
     property int villagerIndex: 0
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
@@ -381,16 +382,27 @@ Item {
         }
     }
 
-    // Soft grounded shadow at feet
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.isDragging ? -2 : 1
-        width: root.isMounted ? 26 : (root.isDragging ? 10 : Math.round(root.frameW * 0.85))
-        height: root.isMounted ? 6 : (root.isDragging ? 4 : 5)
-        radius: 3
-        color: root.isDragging ? "#33000000" : "#22000000"
+    // Crisp 2-tier stepped pixel-art shadow at feet
+    Item {
+        id: footShadow
+        readonly property int shadowW: root.isMounted ? 26 : (root.isDragging ? 10 : Math.max(8, Math.round((root.frameW * 0.88) / 2) * 2))
+        readonly property int shadowH: root.isMounted ? 5 : (root.isDragging ? 3 : 4)
+        readonly property int coreInset: root.isMounted ? 4 : 2
+        readonly property color outerColor: root.isDragging ? "#28000000" : "#1c000000"
+        readonly property color coreColor: root.isDragging ? "#3c000000" : "#2c000000"
+        x: Math.round((parent.width - width) * 0.5)
+        y: Math.round(parent.height - height - (root.isDragging ? -2 : 1))
+        width: shadowW
+        height: shadowH
         visible: !root.isSleeping && !root.isSwimming
+
+        // Outer stepped faint ring (zero overlap with inner core)
+        Rectangle { x: 2; y: 0; width: Math.max(4, parent.width - 4); height: 1; color: parent.outerColor; antialiasing: false }
+        Rectangle { x: 0; y: 1; width: parent.coreInset; height: Math.max(1, parent.height - 2); color: parent.outerColor; antialiasing: false }
+        Rectangle { x: parent.width - parent.coreInset; y: 1; width: parent.coreInset; height: Math.max(1, parent.height - 2); color: parent.outerColor; antialiasing: false }
+        Rectangle { x: 2; y: parent.height - 1; width: Math.max(4, parent.width - 4); height: 1; color: parent.outerColor; antialiasing: false }
+        // Inner darker core
+        Rectangle { x: parent.coreInset; y: 1; width: Math.max(4, parent.width - parent.coreInset * 2); height: Math.max(1, parent.height - 2); color: parent.coreColor; antialiasing: false }
     }
 
     // Standard Walking/Idle Sprite (uniform 1.25x canonical pixel scale!)
@@ -410,6 +422,7 @@ Item {
         scale: root.spriteScale
         transformOrigin: (root.isTuckedIn || root.isSwimming) ? Item.Top : Item.Bottom
         visible: !actionSpriteBox.visible && !mountedSpriteBox.visible
+        opacity: (root.isZapped && !root.isSleeping) ? (root.zapFlashOn ? 0.58 : 1.0) : ((root.isCharred && !root.isSleeping) ? 0.84 : 1.0)
 
         Image {
             id: spriteSheet
@@ -427,6 +440,7 @@ Item {
         width: 32
         height: 32
         visible: root.isMounted && !root.isSleeping
+        opacity: (root.isZapped && !root.isSleeping) ? (root.zapFlashOn ? 0.58 : 1.0) : ((root.isCharred && !root.isSleeping) ? 0.84 : 1.0)
         scale: root.spriteScale
         transformOrigin: Item.Bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -449,6 +463,7 @@ Item {
         width: 32
         height: 32
         visible: root.isActionSpot && !root.isMounted && root.actionSpriteSource.length > 0
+        opacity: (root.isZapped && !root.isSleeping) ? (root.zapFlashOn ? 0.58 : 1.0) : ((root.isCharred && !root.isSleeping) ? 0.84 : 1.0)
         scale: root.spriteScale
         transformOrigin: Item.Bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -472,14 +487,43 @@ Item {
         z: 8
     }
 
-    // Zapped electric flash & lingering charred soot tint
-    Rectangle {
-        visible: (root.isZapped || root.isCharred) && !root.isSleeping
-        anchors.fill: spriteBox
-        color: root.isZapped && root.zapFlashOn ? "#d8f4ff" : "#221b18"
-        opacity: root.isZapped ? (root.zapFlashOn ? 0.85 : 0.42) : 0.34
+    // Zapped electric crackle (silhouette-safe pixel sparks, no full-bounding-box rectangle)
+    Item {
+        id: zapCrackle
+        visible: root.isZapped && !root.isSleeping
+        x: Math.round((parent.width - width) * 0.5)
+        y: Math.round((parent.height - height) * 0.5)
+        width: root.drawW
+        height: root.drawH
         z: 10
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+        // Spark 1: upper-left jagged bolt
+        Rectangle { x: root.zapFlashOn ? 2 : 4; y: root.zapFlashOn ? 4 : 6; width: 1; height: 2; color: root.zapFlashOn ? "#f0fbff" : "#5ce1ff"; antialiasing: false }
+        Rectangle { x: root.zapFlashOn ? 3 : 5; y: root.zapFlashOn ? 5 : 5; width: 2; height: 1; color: root.zapFlashOn ? "#5ce1ff" : "#f0fbff"; antialiasing: false }
+        // Spark 2: upper-right crackling zip
+        Rectangle { x: parent.width - (root.zapFlashOn ? 5 : 4); y: root.zapFlashOn ? 5 : 8; width: 2; height: 1; color: root.zapFlashOn ? "#f0fbff" : "#5ce1ff"; antialiasing: false }
+        Rectangle { x: parent.width - (root.zapFlashOn ? 4 : 3); y: root.zapFlashOn ? 6 : 9; width: 1; height: 2; color: "#5ce1ff"; antialiasing: false }
+        // Spark 3: mid-left horizontal snap
+        Rectangle { x: root.zapFlashOn ? 1 : 3; y: Math.round(parent.height * 0.55) + (root.zapFlashOn ? 0 : -2); width: 2; height: 1; color: root.zapFlashOn ? "#8be9ff" : "#f0fbff"; antialiasing: false }
+        Rectangle { x: root.zapFlashOn ? 2 : 2; y: Math.round(parent.height * 0.55) + (root.zapFlashOn ? 1 : -1); width: 1; height: 2; color: "#f0fbff"; antialiasing: false }
+        // Spark 4: lower-right sharp spark
+        Rectangle { x: parent.width - (root.zapFlashOn ? 6 : 4); y: Math.round(parent.height * 0.65) + (root.zapFlashOn ? -1 : 2); width: 1; height: 2; color: root.zapFlashOn ? "#5ce1ff" : "#f0fbff"; antialiasing: false }
+        Rectangle { x: parent.width - (root.zapFlashOn ? 5 : 5); y: Math.round(parent.height * 0.65) + (root.zapFlashOn ? 0 : 3); width: 2; height: 1; color: "#f0fbff"; antialiasing: false }
+    }
+
+    // Lingering charred soot specks (silhouette-safe, no bounding-box rectangle)
+    Item {
+        id: charredWisps
+        visible: root.isCharred && !root.isZapped && !root.isSleeping
+        x: Math.round((parent.width - width) * 0.5)
+        y: Math.round(parent.height * 0.2)
+        width: 12
+        height: 10
+        z: 10
+
+        Rectangle { x: 2; y: 5; width: 1; height: 1; color: "#a02a2320"; antialiasing: false }
+        Rectangle { x: 6; y: 2; width: 2; height: 1; color: "#90362e2a"; antialiasing: false }
+        Rectangle { x: 9; y: 6; width: 1; height: 1; color: "#88221b18"; antialiasing: false }
     }
 
     // Reuses MIT pixelfx spark_arc sprite while zapped!
@@ -517,43 +561,63 @@ Item {
         Rectangle { visible: root.bucketState === "full"; x: 3; y: 2; width: 2; height: 1; color: "#c2efff" }
     }
 
-    // Swinging pixel-art hammer + impact sparks while repairing damaged structures
+    // Pixel-snapped repair hammer (2 crisp integer-aligned poses: raised vs strike)
     Item {
         id: repairHammer
+        readonly property bool facingLeft: root.facingDirection === 1
+        readonly property bool isStrikePose: root.repairSwingPhase === 2 || root.repairSwingPhase === 3
         visible: root.isRepairing && !root.isSleeping && !root.isZapped
-        x: (root.facingDirection === 1) ? -5 : (root.drawW - 5)
-        y: Math.round(root.drawH * 0.28)
-        width: 10
+        x: isStrikePose
+            ? (facingLeft
+                ? (-8 + (root.repairSwingPhase === 3 ? 2 : 0))
+                : (root.drawW - 4 + (root.repairSwingPhase === 3 ? -2 : 0)))
+            : (facingLeft ? -5 : (root.drawW - 7))
+        y: isStrikePose
+            ? Math.round(root.drawH * 0.34)
+            : (Math.round(root.drawH * 0.24) + (root.repairSwingPhase === 1 ? -1 : 0))
+        width: 12
         height: 12
         z: 13
-        transformOrigin: Item.Bottom
-        rotation: {
-            var dir = (root.facingDirection === 1) ? -1 : 1;
-            if (root.repairSwingPhase === 1) return dir * -45; // windup back
-            if (root.repairSwingPhase === 2) return dir * 50;  // strike forward
-            if (root.repairSwingPhase === 3) return dir * 18;  // recoil
-            return dir * -10;
+
+        // Pose A: raised upright
+        Item {
+            anchors.fill: parent
+            visible: !repairHammer.isStrikePose
+            // Wooden handle
+            Rectangle { x: 5; y: 4; width: 2; height: 8; color: "#7a5230"; antialiasing: false }
+            Rectangle { x: 6; y: 4; width: 1; height: 8; color: "#5c3d22"; antialiasing: false }
+            // Iron head (outline + fill + highlight)
+            Rectangle { x: 2; y: 1; width: 8; height: 4; color: "#2b3036"; antialiasing: false }
+            Rectangle { x: 3; y: 2; width: 6; height: 2; color: "#5e6873"; antialiasing: false }
+            Rectangle { x: 3; y: 2; width: 6; height: 1; color: "#9aa5b1"; antialiasing: false }
         }
-        Behavior on rotation { NumberAnimation { duration: 110; easing.type: Easing.OutQuad } }
-        // Wooden handle
-        Rectangle { x: 4; y: 4; width: 2; height: 8; color: "#7a5230"; border.width: 0 }
-        // Iron head
-        Rectangle { x: 1; y: 1; width: 8; height: 4; color: "#5e6873"; border.width: 1; border.color: "#2b3036" }
-        Rectangle { x: 2; y: 2; width: 6; height: 1; color: "#9aa5b1" }
+
+        // Pose B: crisp horizontal strike
+        Item {
+            anchors.fill: parent
+            visible: repairHammer.isStrikePose
+            // Wooden handle
+            Rectangle { x: repairHammer.facingLeft ? 4 : 0; y: 5; width: 8; height: 2; color: "#7a5230"; antialiasing: false }
+            Rectangle { x: repairHammer.facingLeft ? 4 : 0; y: 6; width: 8; height: 1; color: "#5c3d22"; antialiasing: false }
+            // Iron head (outline + fill + highlight)
+            Rectangle { x: repairHammer.facingLeft ? 1 : 7; y: 2; width: 4; height: 8; color: "#2b3036"; antialiasing: false }
+            Rectangle { x: repairHammer.facingLeft ? 2 : 8; y: 3; width: 2; height: 6; color: "#5e6873"; antialiasing: false }
+            Rectangle { x: repairHammer.facingLeft ? 2 : 9; y: 3; width: 1; height: 6; color: "#9aa5b1"; antialiasing: false }
+        }
     }
 
-    // Tiny pixel sparks / wood chips popping off on hammer strike frame
+    // Tiny crisp pixel sparks / wood chips popping off on hammer strike frame
     Item {
         visible: root.isRepairing && root.repairSwingPhase === 2 && !root.isSleeping && !root.isZapped
-        x: (root.facingDirection === 1) ? -8 : (root.drawW - 2)
-        y: Math.round(root.drawH * 0.34)
+        x: (root.facingDirection === 1) ? -10 : (root.drawW + 2)
+        y: Math.round(root.drawH * 0.36)
         width: 10
         height: 10
         z: 14
-        Rectangle { x: 1; y: 2; width: 2; height: 2; color: "#ffe169" }
-        Rectangle { x: 6; y: 0; width: 2; height: 2; color: "#ff9e2c" }
-        Rectangle { x: 7; y: 6; width: 2; height: 2; color: "#c28f5c" }
-        Rectangle { x: 3; y: 7; width: 2; height: 2; color: "#fff5c2" }
+        Rectangle { x: 1; y: 2; width: 2; height: 2; color: "#ffe169"; antialiasing: false }
+        Rectangle { x: 6; y: 0; width: 2; height: 2; color: "#ff9e2c"; antialiasing: false }
+        Rectangle { x: 7; y: 6; width: 2; height: 2; color: "#c28f5c"; antialiasing: false }
+        Rectangle { x: 3; y: 7; width: 2; height: 1; color: "#fff5c2"; antialiasing: false }
     }
 
     Timer {
@@ -627,33 +691,69 @@ Item {
         Rectangle { x: 1; y: 3; width: parent.width - 2; height: 1; color: "#582a2222"; antialiasing: false }
     }
 
-    // Floating sleepy "z Z z" indicator
+    // Floating pixel-art sleepy "z Z z" indicator
     Item {
+        id: sleepZzz
         visible: root.isSleeping
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.top
-        anchors.bottomMargin: root.isTuckedIn ? (2 - root.sleepOffsetY) : 2
+        x: Math.round((parent.width - width) * 0.5)
+        y: Math.round(-height - (root.isTuckedIn ? (2 - root.sleepOffsetY) : 2))
+        width: 17
+        height: 12
         z: 10
 
-        Text {
-            text: "z Z z"
-            color: "#c2d8f2"
-            font.family: Theme.font
-            font.pixelSize: 8
-            font.bold: true
+        property real floatPhase: 0
+        NumberAnimation on floatPhase {
+            running: root.simRunning && root.isSleeping
+            loops: Animation.Infinite
+            from: 0
+            to: 1
+            duration: 2600
         }
 
-        SequentialAnimation on y {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -6; duration: 1600; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: -6; to: 0; duration: 1600; easing.type: Easing.InOutQuad }
+        function glyphOpacity(p) {
+            if (p < 0.25) return 0.35 + (p / 0.25) * 0.6;
+            if (p > 0.72) return 0.95 * (1.0 - (p - 0.72) / 0.28);
+            return 0.95;
         }
-        SequentialAnimation on opacity {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.4; to: 0.95; duration: 1600; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 0.95; to: 0.4; duration: 1600; easing.type: Easing.InOutQuad }
+
+        // First small 3x4 pixel "z"
+        Item {
+            readonly property real p: (sleepZzz.floatPhase + 0.0) % 1.0
+            x: 0
+            y: 6 - Math.round(p * 6)
+            width: 3; height: 4
+            opacity: sleepZzz.glyphOpacity(p)
+            Rectangle { x: 0; y: 0; width: 3; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 2; y: 1; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 1; y: 2; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 0; y: 3; width: 3; height: 1; color: "#c2d8f2"; antialiasing: false }
+        }
+
+        // Center large 5x5 pixel "Z"
+        Item {
+            readonly property real p: (sleepZzz.floatPhase + 0.33) % 1.0
+            x: 6
+            y: 3 - Math.round(p * 6)
+            width: 5; height: 5
+            opacity: sleepZzz.glyphOpacity(p)
+            Rectangle { x: 0; y: 0; width: 5; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 3; y: 1; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 2; y: 2; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 1; y: 3; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 0; y: 4; width: 5; height: 1; color: "#c2d8f2"; antialiasing: false }
+        }
+
+        // Third small 3x4 pixel "z"
+        Item {
+            readonly property real p: (sleepZzz.floatPhase + 0.66) % 1.0
+            x: 13
+            y: 7 - Math.round(p * 6)
+            width: 3; height: 4
+            opacity: sleepZzz.glyphOpacity(p)
+            Rectangle { x: 0; y: 0; width: 3; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 2; y: 1; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 1; y: 2; width: 1; height: 1; color: "#c2d8f2"; antialiasing: false }
+            Rectangle { x: 0; y: 3; width: 3; height: 1; color: "#c2d8f2"; antialiasing: false }
         }
     }
 
@@ -816,9 +916,10 @@ Item {
         }
     }
 
-    // Path Movement Update Timer (30 FPS)
+    // Path Movement Update Timer (30 FPS normal, ~12.5 FPS eco; delta-time scaled)
     Timer {
-        interval: 33
+        id: moveTimer
+        interval: root.ecoActive ? 80 : 33
         running: root.simRunning && !root.isPossessed && !root.isDragging && root.pathQueue.length > 0
         repeat: true
         onTriggered: {
@@ -847,7 +948,7 @@ Item {
             }
 
             root.isMoving = true;
-            var step = root.moveSpeed * 0.033;
+            var step = root.moveSpeed * (moveTimer.interval / 1000.0);
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

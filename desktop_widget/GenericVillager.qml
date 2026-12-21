@@ -11,11 +11,21 @@ BaseVillager {
     actionSpriteSource: (villagerData && villagerData.actionSprite) ? villagerData.actionSprite : ""
     property bool pendingWorkOnArrival: false
     property bool initialized: false
-    property int sleepStartHour: (villagerData && villagerData.sleepStartHour !== undefined) ? villagerData.sleepStartHour : 23
-    property int sleepEndHour: (villagerData && villagerData.sleepEndHour !== undefined) ? villagerData.sleepEndHour : 6
+    property int sleepStartHour: (villagerData && villagerData.sleepStartHour !== undefined)
+        ? villagerData.sleepStartHour
+        : ((villagerData && villagerData.lateStragglerHour !== undefined)
+            ? villagerData.lateStragglerHour
+            : ((villagerData && villagerData.nightOwlBuddy) ? 3 : 23))
+    property int sleepEndHour: (villagerData && villagerData.sleepEndHour !== undefined)
+        ? villagerData.sleepEndHour
+        : ((villagerData && villagerData.earlyRiserHour !== undefined) ? villagerData.earlyRiserHour : 6)
+
+    readonly property bool isInsomniac: !!(villagerData && villagerData.isInsomniac)
+    property bool isStargazing: false
+    readonly property bool isLateStragglerActive: !!(villagerData && villagerData.lateStragglerHour !== undefined && (currentHour >= 23 || currentHour < villagerData.lateStragglerHour))
 
     isNightWatch: !!(villagerData && villagerData.isNightWatch && (currentHour >= 19 || currentHour < 6))
-    isSleeping: (isPossessed || isNightWatch || hasTaskOverride)
+    isSleeping: (isPossessed || isNightWatch || hasTaskOverride || isStargazing)
         ? false
         : (sleepStartHour > sleepEndHour
             ? (currentHour >= sleepStartHour || currentHour < sleepEndHour)
@@ -94,10 +104,30 @@ BaseVillager {
             }
             return;
         }
-        if (currentHour >= 19 && currentHour < 23 && villagerData.hall) {
+        if (isStargazing) {
+            var gaze = villagerData.stargazeSpot || villagerData.hall || villagerData.home;
+            if (gaze && Math.hypot(gaze.x - currentX, gaze.y - currentY) > 14) {
+                pendingWorkOnArrival = false;
+                navigateTo(gaze.x, gaze.y, gaze.dir !== undefined ? gaze.dir : 0);
+            } else if (Math.random() < 0.45) {
+                showEmote("note", 2000);
+            }
+            return;
+        }
+        if (((currentHour >= 19 && currentHour < 23) || isLateStragglerActive) && villagerData.hall && !villagerData.keepWorkingEvening) {
             if (Math.hypot(villagerData.hall.x - currentX, villagerData.hall.y - currentY) > 18) {
                 pendingWorkOnArrival = false;
                 navigateTo(villagerData.hall.x, villagerData.hall.y, villagerData.hall.dir !== undefined ? villagerData.hall.dir : 0);
+            } else if (isLateStragglerActive && Math.random() < 0.35) {
+                showEmote("toast", 1800);
+            }
+            return;
+        }
+        if (villagerData.nightOwlBuddy && (currentHour >= 23 || currentHour < sleepStartHour) && villagerData.nightSpot) {
+            var ns = villagerData.nightSpot;
+            if (Math.hypot(ns.x - currentX, ns.y - currentY) > 14) {
+                pendingWorkOnArrival = false;
+                navigateTo(ns.x, ns.y, ns.dir !== undefined ? ns.dir : 0);
             }
             return;
         }
@@ -123,6 +153,31 @@ BaseVillager {
         repeat: true
         onTriggered: {
             interval = 5800 + Math.floor(Math.random() * 8800);
+            root.chooseNextDestination();
+        }
+    }
+
+    // Insomniac stargazer loop: occasionally steps outside for ~42s between 00:00 and 04:30
+    Timer {
+        id: insomniacTimer
+        interval: 55000 + ((root.villagerIndex * 9100) % 45000)
+        running: root.simRunning && !root.isAway && root.isInsomniac && root.currentHour >= 0 && root.currentHour < 5
+        repeat: true
+        onTriggered: {
+            if (!root.isStargazing && !root.inDialogue && !root.isPossessed && Math.random() < 0.55) {
+                root.isStargazing = true;
+                root.chooseNextDestination();
+                stargazeEndTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: stargazeEndTimer
+        interval: 42000
+        repeat: false
+        onTriggered: {
+            root.isStargazing = false;
             root.chooseNextDestination();
         }
     }
