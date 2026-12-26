@@ -19,7 +19,7 @@
 #include <QWindow>
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.2.0"
+#define WIDGETWICK_VERSION "1.2.1"
 #endif
 
 static bool detectWaylandLayerShellAvailable()
@@ -117,7 +117,12 @@ int main(int argc, char *argv[])
 
     // Register compiled binary asset pack (assets.rcc) so distributed builds ship zero loose PNGs
     bool packedAssets = false;
-    const QString rccPath = appDir + QStringLiteral("/assets.rcc");
+    QString rccPath = appDir + QStringLiteral("/assets.rcc");
+#ifdef Q_OS_MACOS
+    if (!QFileInfo::exists(rccPath)) {
+        rccPath = appDir + QStringLiteral("/../Resources/assets.rcc");
+    }
+#endif
     if (QFileInfo::exists(rccPath)) {
         packedAssets = QResource::registerResource(rccPath);
     }

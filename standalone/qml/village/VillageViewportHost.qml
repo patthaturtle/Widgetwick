@@ -136,6 +136,13 @@ Item {
         enabled: host.activeHost && !host.weatherPopupOpen
         onActivated: if (host.activeScene) host.activeScene.zoomOut(0.22)
     }
+    Shortcut {
+        sequence: "L"
+        enabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
+            && !host.settingsPopupOpen && !host.updatePopupOpen
+            && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+        onActivated: host.smiteMode = !host.smiteMode
+    }
 
     // Arrow-Key Camera Panning (active when zoomed in and not in Walk/Possession mode)
     readonly property bool _arrowPanEnabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
@@ -595,6 +602,138 @@ Item {
         }
     }
 
+    // ── Battery-Friendly "Stopped Diorama" Pause Overlay (0% idle cost) ──
+    // Strictly static after a short ~240ms one-shot settle transition on toggle.
+    readonly property bool isSimPaused: !(host.powerService && host.powerService.running)
+
+    function togglePauseWithFx() {
+        if (!host.powerService) return;
+        host.powerService.toggleRunning();
+        if (pauseRippleAnim.running) pauseRippleAnim.stop();
+        pauseRipple.visible = true;
+        pauseRippleAnim.start();
+        if (pauseBtnPunch.running) pauseBtnPunch.stop();
+        pauseBtnPunch.start();
+    }
+
+    Item {
+        id: pausedDioramaOverlay
+        x: 0
+        y: 0
+        width: host.width
+        height: host.isWindowHost ? host.dockTopY : host.height
+        z: 88
+        opacity: host.isSimPaused ? 1.0 : 0.0
+        visible: opacity > 0.005
+        Behavior on opacity {
+            NumberAnimation {
+                duration: host.isSimPaused ? 240 : 180
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        // Gentle warm-charcoal storybook tint (keeps pixel art readable)
+        Rectangle {
+            anchors.fill: parent
+            color: "#331a1510"
+        }
+
+        // Soft 4-edge vignette framing the village like a painted postcard
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Math.round(parent.height * 0.24)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#72140e09" }
+                GradientStop { position: 1.0; color: "#00140e09" }
+            }
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Math.round(parent.height * 0.26)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#00140e09" }
+                GradientStop { position: 1.0; color: "#7a140e09" }
+            }
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: Math.round(parent.width * 0.16)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#5e140e09" }
+                GradientStop { position: 1.0; color: "#00140e09" }
+            }
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            width: Math.round(parent.width * 0.16)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#00140e09" }
+                GradientStop { position: 1.0; color: "#5e140e09" }
+            }
+        }
+
+        // Subtle engraved brass inner frame rule
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: host.isWindowHost ? 8 : 4
+            color: "transparent"
+            radius: host.isWindowHost ? 6 : 8
+            border.width: 1
+            border.color: "#44e0bc7a"
+        }
+    }
+
+    // One-shot forged-brass "Time-Stop" ripple (stops immediately after 280ms; 0% idle cost)
+    Rectangle {
+        id: pauseRipple
+        visible: false
+        z: 89
+        readonly property real viewH: host.isWindowHost ? host.dockTopY : host.height
+        x: (host.width - width) * 0.5
+        y: (viewH - height) * 0.5
+        width: 48
+        height: 48
+        radius: width * 0.5
+        color: "transparent"
+        border.width: 2
+        border.color: host.isSimPaused ? "#e8c47a" : "#9ec480"
+        opacity: 0.0
+
+        ParallelAnimation {
+            id: pauseRippleAnim
+            onFinished: pauseRipple.visible = false
+            NumberAnimation {
+                target: pauseRipple
+                property: "width"
+                from: 42
+                to: Math.max(host.width, host.isWindowHost ? host.dockTopY : host.height) * 0.72
+                duration: 280
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: pauseRipple
+                property: "height"
+                from: 42
+                to: Math.max(host.width, host.isWindowHost ? host.dockTopY : host.height) * 0.72
+                duration: 280
+                easing.type: Easing.OutCubic
+            }
+            SequentialAnimation {
+                NumberAnimation { target: pauseRipple; property: "opacity"; from: 0.62; to: 0.0; duration: 280; easing.type: Easing.OutQuad }
+            }
+        }
+    }
+
     // ── Option C: Dedicated Hand-Painted Carved Walnut & Iron Fullscreen Dock ──
     // Strictly below the village viewport (sceneLoader ends at fullscreenDockBackdrop.top) — never overlaps or turns see-through!
     Item {
@@ -690,12 +829,46 @@ Item {
 
         HoverHandler { id: optRowHover }
 
-        // 1. Pause / Play
+        // 1. Pause / Play (tactile brass rim + static status ember + one-shot latch punch)
         OptionBtn {
+            id: pausePlayBtn
             iconName: (host.powerService && host.powerService.running) ? "pause" : "play"
             tileLabel: (host.powerService && host.powerService.running) ? "Pause" : "Play"
-            isActive: !(host.powerService && host.powerService.running)
-            onClicked: if (host.powerService) host.powerService.toggleRunning()
+            isActive: host.isSimPaused
+            onClicked: host.togglePauseWithFx()
+
+            SequentialAnimation {
+                id: pauseBtnPunch
+                NumberAnimation { target: pausePlayBtn; property: "scale"; from: 1.0; to: 0.90; duration: 75; easing.type: Easing.OutQuad }
+                NumberAnimation { target: pausePlayBtn; property: "scale"; from: 0.90; to: 1.0; duration: 120; easing.type: Easing.OutBack }
+            }
+
+            // Crisp forged-brass rim highlight when paused (static, zero idle cost)
+            Rectangle {
+                anchors.fill: parent
+                radius: Math.max(4, Math.round(6 * (host.isWindowHost ? host.dockFitScale : host.cardFitScale)))
+                color: "transparent"
+                border.width: host.isSimPaused ? 1.5 : 0
+                border.color: "#f0cc8c"
+                visible: host.isSimPaused
+                z: 4
+            }
+
+            // Tiny corner ember pip: soft sage when live, warm wax-amber when paused (static)
+            Rectangle {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.topMargin: host.isWindowHost ? 3 : 2
+                anchors.rightMargin: host.isWindowHost ? 3 : 2
+                width: host.isWindowHost ? 6 : 5
+                height: width
+                radius: width * 0.5
+                color: host.isSimPaused ? "#f0b84e" : "#8fb86e"
+                border.width: 1
+                border.color: host.isSimPaused ? "#5a2b08" : "#263b19"
+                opacity: host.isSimPaused ? 1.0 : 0.85
+                z: 5
+            }
         }
 
         // 2. Reload Village (Left-click = instant in-process reload; Right/Shift-click = full QML/shell reload)
@@ -1636,7 +1809,7 @@ Item {
         property bool showSteppers: false
         signal valueEdited(real newVal)
 
-        readonly property bool compact: host.height < 310
+        readonly property bool compact: host.height < 420
 
         width: parent ? parent.width : 260
         height: compact ? 32 : 36
@@ -1784,10 +1957,15 @@ Item {
         visible: host.settingsPopupOpen
         z: 150
         opacity: host.popupOpacity
+        readonly property bool compact: host.height < 420
         width: host.isWindowHost ? 344 : Math.min(318, host.width - 16)
-        height: settingsPopupCol.implicitHeight + (host.height < 310 ? 40 : 48)
+        height: settingsPopupCol.implicitHeight + (settingsPopup.compact ? 36 : 48)
         transformOrigin: Item.TopLeft
-        scale: Math.max(0.75, Math.min(host.popupScale, (host.width - 16) / Math.max(1, width), (host.height - 20) / Math.max(1, height)))
+        scale: Math.max(0.50, Math.min(
+            host.popupScale,
+            (host.width - 16) / Math.max(1, width),
+            (host.isWindowHost ? (host.dockTopY - 20) : (host.height - 20)) / Math.max(1, height)
+        ))
 
         Rectangle {
             anchors.fill: parent
@@ -1837,8 +2015,8 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: host.height < 310 ? 20 : 24
-            spacing: host.height < 310 ? 5 : 7
+            anchors.margins: settingsPopup.compact ? 18 : 24
+            spacing: settingsPopup.compact ? 4 : 7
 
             // Header: Title + Guide + Reset
             Item {
@@ -2039,7 +2217,7 @@ Item {
             // 7. Window Size quick actions (16:9 snap & Default size reset)
             Item {
                 width: parent.width
-                height: host.height < 310 ? 22 : 24
+                height: settingsPopup.compact ? 22 : 24
 
                 Text {
                     anchors.left: parent.left
@@ -2119,7 +2297,7 @@ Item {
             // 8. Eco Mode (throttles ambient & entity ticks to save battery)
             Item {
                 width: parent.width
-                height: host.height < 310 ? 22 : 24
+                height: settingsPopup.compact ? 22 : 24
 
                 Text {
                     anchors.left: parent.left
@@ -2190,7 +2368,7 @@ Item {
             CraftParchmentCard {
                 visible: !!host.pcHealthService
                 width: parent.width
-                height: host.height < 310 ? 22 : 24
+                height: settingsPopup.compact ? 22 : 24
 
                 Text {
                     anchors.centerIn: parent
@@ -2216,7 +2394,7 @@ Item {
             // Quick Actions: Shade (Glade/Sunlit), Free Games, Update, Quit
             Item {
                 width: parent.width
-                height: host.height < 310 ? 22 : 24
+                height: settingsPopup.compact ? 22 : 24
 
                 Row {
                     anchors.left: parent.left
@@ -2382,9 +2560,9 @@ Item {
                 }
             }
 
-            // Subtle hint footer (hidden on very short widget cards)
+            // Subtle hint footer (hidden on short widget cards to keep Quit clear)
             Text {
-                visible: host.height >= 335
+                visible: host.height >= 380
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: "Scroll wheel zooms · Double-click toggles All · Hover reveals faded UI"

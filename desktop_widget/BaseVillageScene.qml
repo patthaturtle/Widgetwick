@@ -243,11 +243,6 @@ Item {
             event.accepted = true;
             return;
         }
-        if (event.key === Qt.Key_L && !root.possessingVagrant) {
-            root.smiteMode = !root.smiteMode;
-            event.accepted = true;
-            return;
-        }
         if (event.key === Qt.Key_PageUp) {
             root.zoomIn(0.22);
             event.accepted = true;

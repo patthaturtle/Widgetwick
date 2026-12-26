@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Widgetwick VERSION 1.2.0 LANGUAGES CXX)
+project(Widgetwick VERSION 1.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,6 +22,14 @@ set(WIDGETWICK_SOURCES
 if(WIN32)
     list(APPEND WIDGETWICK_SOURCES resources/widgetwick.rc)
     add_executable(Widgetwick WIN32 ${WIDGETWICK_SOURCES})
+elseif(APPLE)
+    add_executable(Widgetwick MACOSX_BUNDLE ${WIDGETWICK_SOURCES})
+    set_target_properties(Widgetwick PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME "Widgetwick"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "com.widgetwick.app"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    )
 else()
     add_executable(Widgetwick ${WIDGETWICK_SOURCES})
 endif()
@@ -53,6 +61,15 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E rm -f
             "$<TARGET_FILE_DIR:Widgetwick>/qml/MainLayerShell.qml"
         COMMENT "Syncing QML files to output directory"
+    )
+elseif(APPLE)
+    add_custom_target(Widgetwick_sync_qml ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/qml"
+            "$<TARGET_FILE_DIR:Widgetwick>/qml"
+        COMMAND ${CMAKE_COMMAND} -E rm -f
+            "$<TARGET_FILE_DIR:Widgetwick>/qml/MainLayerShell.qml"
+        COMMENT "Syncing QML files to macOS app bundle"
     )
 else()
     add_custom_target(Widgetwick_sync_qml ALL

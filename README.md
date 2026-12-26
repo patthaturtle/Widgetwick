@@ -62,9 +62,10 @@ Switch between **7 living biomes** from the World Map:
 - **Real-time daylight & lunar cycle:** Smooth day/night lighting, dusk lamplighting, sleeping-house dimming, fireflies, and sunrise/sunset + moon phase.
 - **Live weather & +8h forecast:** Syncs rain, storms, clouds, and snow to your city via Open-Meteo.
 - **Interactive villagers:** Hover/click to chat, drag around town, feed ducks at Widgetwick Lake, explore on foot in **Walk Mode (`🎮`)**, or strike lightning with **Smite (`⚡`)**.
-- **Ambient effects:** Butterflies, birds, campfires, and `pixelfx` overlays (wisps, fish, jellyfish, frogs, bats, ghosts, runes, sparks, crystal shards).
-- **HUD & Settings (`⚙`):** UI & chat-bubble size/transparency, **News Talk (`0%–100%`)** blending BBC World headlines with village banter, minimizable corner bars, and a built-in **`? Guide`**.
-- **Desktop extras:** Live PC health (CPU / RAM / Temps), Free PC Games board (GamerPower), Eco/battery pause, pin-to-desktop mode, autostart, and in-app self-updater.
+- **Ambient effects:** Butterflies, birds, campfires, **night critters** (20:00–06:00), **sand footsteps** in Mrglmire Cove, and `pixelfx` overlays (wisps, fish, jellyfish, frogs, bats, ghosts, runes, sparks, crystal shards).
+- **Handcrafted Timber UI & Settings (`⚙`):** Warm timber-styled HUD and menus, UI & chat-bubble size/transparency, **News Talk (`0%–100%`)** blending BBC World headlines with village banter, minimizable corner bars, and a built-in **`? Guide`**.
+- **Eco Mode (`Auto` / `On` / `Off`):** Battery-friendly throttling — set to `Auto` to automatically ease off simulation when running on battery power, or pause instantly into a static **Stopped Diorama** postcard frame with zero idle animation cost.
+- **Desktop extras:** Live PC health (CPU / RAM / Temps), Free PC Games board (GamerPower), pin-to-desktop mode, autostart, and in-app self-updater.
 
 ---
 

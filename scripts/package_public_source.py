@@ -35,7 +35,7 @@ DIRS_TO_COPY = [
 ]
 
 SKIP_DIR_NAMES = {"build", "build-win", "dist", "__pycache__", ".git"}
-SKIP_FILE_NAMES = {".last_realm", ".last_palette", ".village_state.json", ".DS_Store", "Thumbs.db", "release.yml"}
+SKIP_FILE_NAMES = {".last_realm", ".last_palette", ".village_state.json", ".DS_Store", "Thumbs.db", "release.yml", "build-macos.yml"}
 SKIP_EXTS = {".pyc", ".pyo", ".rcc", ".zip", ".log", ".import", ".psd", ".aseprite", ".xcf"}
 
 
@@ -74,6 +74,21 @@ def main():
     for fn in sorted(os.listdir(os.path.join(ROOT, "art"))):
         if fn.endswith(".py"):
             shutil.copy2(os.path.join(ROOT, "art", fn), os.path.join(art_out, fn))
+
+    # Swap in the public edition icon (Twilight Cottage) while keeping the dev
+    # edition icon (Village Lantern) active in the private dev repository.
+    pub_icons_src = os.path.join(ROOT, "standalone", "resources", "public")
+    if os.path.isdir(pub_icons_src):
+        pub_png = os.path.join(pub_icons_src, "widgetwick_icon.png")
+        pub_ico = os.path.join(pub_icons_src, "widgetwick.ico")
+        if os.path.isfile(pub_png):
+            shutil.copy2(pub_png, os.path.join(OUT, "standalone", "resources", "widgetwick_icon.png"))
+            shutil.copy2(pub_png, os.path.join(OUT, "docs", "media", "widgetwick_icon.png"))
+        if os.path.isfile(pub_ico):
+            shutil.copy2(pub_ico, os.path.join(OUT, "standalone", "resources", "widgetwick.ico"))
+        pub_icons_out = os.path.join(OUT, "standalone", "resources", "public")
+        if os.path.isdir(pub_icons_out):
+            shutil.rmtree(pub_icons_out)
 
     # Safety check: verify zero SuperRetroWorld or CraftPix files made it in
     leaks = []

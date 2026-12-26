@@ -196,14 +196,14 @@ Item {
                     Rotation {
                         origin.x: 8
                         origin.y: 13
-                        angle: parent.peckAngle
+                        angle: songbirdItem.peckAngle
                     },
                     Scale {
                         origin.x: 8
                         origin.y: 13
                         // winter_birds.png sprites face LEFT by default -> 1 = left, -1 = right
-                        xScale: parent.facingLeft ? 1 : -1
-                        yScale: parent.isHopping ? 1.08 : 1.0
+                        xScale: songbirdItem.facingLeft ? 1 : -1
+                        yScale: songbirdItem.isHopping ? 1.08 : 1.0
                     }
                 ]
 
