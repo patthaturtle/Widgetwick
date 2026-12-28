@@ -3028,14 +3028,19 @@ def build_undercanopy_world(theme_name='glade', suffix=''):
     roofs.save(os.path.join(OUT, 'undercanopy_roofs.png'))
     depth.export('undercanopy', OUT, QML_OUT, 'UnderCanopyDepthData.js', variant='glade', emit_snow=True, snow_style='village')
 
-    def make_snow_tint(src_img, strength=0.38):
-        s_arr = np.asarray(src_img).copy()
-        a = s_arr[:, :, 3] > 20
-        snow = np.zeros_like(s_arr)
-        snow[a, 0] = 236
-        snow[a, 1] = 244
-        snow[a, 2] = 252
-        snow[a, 3] = int(255 * strength)
+    def make_directional_snow(src_img, cap_px=9, fade_px=19, seed=131):
+        s_arr = np.asarray(src_img.convert("RGBA"))
+        solid = s_arr[:, :, 3] > 140
+        top_d = np.zeros((H, W), dtype=np.int16)
+        for y in range(H):
+            top_d[y] = np.where(solid[y], 1 if y == 0 else np.minimum(top_d[y - 1] + 1, 100), 0)
+        n_fine = value_noise(W, H, 10, seed)
+        snow = np.zeros((H, W, 4), dtype=np.uint8)
+        heavy = solid & (top_d >= 1) & (top_d <= cap_px) & ((top_d <= 5) | (n_fine > 0.30))
+        dither = solid & (top_d > cap_px) & (top_d <= fade_px) & (n_fine > (0.35 + (top_d - cap_px) * 0.04))
+        snow[dither] = (214, 232, 248, 148)
+        snow[heavy] = (242, 248, 255, 222)
+        snow[heavy & (top_d >= cap_px - 3)] = (206, 226, 246, 192)
         return Image.fromarray(snow, 'RGBA')
 
     # Uniform Widgetwick-style 3-tone snowdrifts ground overlay (clean trails, creek, plaza & interiors!)
@@ -3050,18 +3055,19 @@ def build_undercanopy_world(theme_name='glade', suffix=''):
     s_arr[open_grass] = (224, 236, 248, 215)
     s_arr[open_grass & (sn_noise > 0.56)] = (242, 248, 255, 228)
     s_arr[open_grass & (sn_noise < 0.36)] = (194, 214, 236, 205)
-    # Keep a cozy melted warmth ring right around the Great Kettle fire (768, 458)
+    # Feathered warm melt ring around the Great Kettle fire (768, 458)
     yy_s, xx_s = np.ogrid[:H, :W]
-    hearth_melt = ((xx_s - 768) ** 2 + (yy_s - 458) ** 2) < (48 ** 2)
-    s_arr[hearth_melt, 3] = 0
+    dist_k = np.sqrt((xx_s - 768.0) ** 2 + (yy_s - 458.0) ** 2) + (sn_noise - 0.5) * 14.0
+    melt_t = np.clip((dist_k - 36.0) / 24.0, 0.0, 1.0)
+    s_arr[:, :, 3] = (s_arr[:, :, 3].astype(np.float32) * melt_t).astype(np.uint8)
     snow_g = Image.fromarray(s_arr, 'RGBA')
     snow_g.save(os.path.join(OUT, 'undercanopy_snow_ground.png'))
     save_snow_trail_mask(snow_g, os.path.join(OUT, 'undercanopy_snow_trail_mask.png'), thresh=160, exclude_rects=[
         (296, 318, 386, 396), (1316, 632, 1422, 718),
         (268, 444, 334, 534), (562, 568, 650, 646), (924, 588, 1006, 668),
     ])
-    make_snow_tint(roofs, 0.46).save(os.path.join(OUT, 'undercanopy_snow_roofs.png'))
-    make_snow_tint(canopy, 0.44).save(os.path.join(OUT, 'undercanopy_snow_canopy.png'))
+    make_directional_snow(roofs, cap_px=8, fade_px=18, seed=131).save(os.path.join(OUT, 'undercanopy_snow_roofs.png'))
+    make_directional_snow(canopy, cap_px=7, fade_px=16, seed=149).save(os.path.join(OUT, 'undercanopy_snow_canopy.png'))
 
     print(f'Rebuilt The Under-Canopy with {len(trees)} volumetric trees, 14 hand-textured buildings & roofs!')
     build_undercanopy_leaf_skiff_sheet()

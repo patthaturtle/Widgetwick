@@ -1,7 +1,7 @@
 .pragma library
 .import "VillageConfig.js" as Config
 
-// Vilewick (The Under-Lair) — 32 Lively Hooded Minions across a Dense 25-Chamber Stronghold!
+// Vilewick (The Under-Lair) — 35 Lively Villagers (32 Minions + 3 Skeletons) across a 25-Chamber Stronghold!
 // Every bedroom sits in the South Living Wing (Dormitories A, B, C), Holding Cells are a dead-end
 // cellblock off the Guardhouse & War Room, the Treasury Vault is guarded behind the Trap Workshop,
 // and the Kitchen & Brewery sit directly above the Minion Canteen.
@@ -9,7 +9,7 @@
 var VILLAGERS = [
     // === DORMITORY A (West Living Wing: 48..224, 720..832 — 11 bunks) ===
     {
-        id: "malkor", name: "Overlord Malkor", role: "Grand Master of Mild Evil", workEmote: "wave",
+        id: "malkor", name: "Overlord Malkor", role: "Master of Mild Evil", workEmote: "wave",
         sprite: Config.assetUrl("vile_malkor.png"),
         home: { x: 112, y: 748 }, bed: { x: 62, y: 734 },
         hall: { x: 496, y: 736, dir: 0 },
@@ -30,7 +30,7 @@ var VILLAGERS = [
         hall: { x: 518, y: 736, dir: 0 },
         workSpots: [
             { x: 494, y: 294, dir: 2 }, { x: 820, y: 300, dir: 3 },
-            { x: 554, y: 294, dir: 1 }, { x: 760, y: 404, dir: 3 }
+            { x: 564, y: 294, dir: 1 }, { x: 760, y: 404, dir: 3 }
         ],
         thoughts: [
             "Zero days without an incident again. We've never made it to 001.",
@@ -52,7 +52,7 @@ var VILLAGERS = [
         ]
     },
     {
-        id: "pips", name: "Pips", role: "Lair Courier & Tea Runner", workEmote: "wave",
+        id: "pips", name: "Pips", role: "Courier & Tea Runner", workEmote: "wave",
         sprite: Config.assetUrl("vile_pips.png"),
         actionSprite: Config.assetUrl("vile_action_pips.png"), keepWorkingEvening: true,
         home: { x: 112, y: 748 }, bed: { x: 210, y: 734 },
@@ -150,7 +150,7 @@ var VILLAGERS = [
         sleepEndHour: 4,
         workSpots: [
             { x: 524, y: 444, dir: 3 }, { x: 484, y: 496, dir: 2 },
-            { x: 556, y: 496, dir: 1 }, { x: 570, y: 756, dir: 0 }
+            { x: 556, y: 496, dir: 1 }, { x: 588, y: 756, dir: 0 }
         ],
         thoughts: [
             "Garlic scones and mushroom pies coming down to the canteen.",
@@ -197,7 +197,7 @@ var VILLAGERS = [
         home: { x: 320, y: 748 }, bed: { x: 290, y: 734 },
         hall: { x: 612, y: 772, dir: 3 },
         isInsomniac: true,
-        stargazeSpot: { x: 674, y: 298 },
+        stargazeSpot: { x: 674, y: 314 },
         workSpots: [
             { x: 128, y: 118, dir: 3 }, { x: 160, y: 118, dir: 3 },
             { x: 96, y: 116, dir: 1 }, { x: 304, y: 134, dir: 3 }
@@ -226,7 +226,7 @@ var VILLAGERS = [
         ]
     },
     {
-        id: "malakor", name: "Malakor", role: "High Summoner", workEmote: "note",
+        id: "malakor", name: "Vaelor", role: "High Summoner", workEmote: "note",
         sprite: Config.assetUrl("vile_malakor.png"),
         home: { x: 320, y: 748 }, bed: { x: 418, y: 734 },
         hall: { x: 496, y: 800, dir: 0 },
@@ -309,7 +309,7 @@ var VILLAGERS = [
         home: { x: 320, y: 748 }, bed: { x: 364, y: 812 },
         hall: { x: 562, y: 736, dir: 0 },
         workSpots: [
-            { x: 936, y: 110, dir: 2 }, { x: 978, y: 76, dir: 0 },
+            { x: 926, y: 110, dir: 2 }, { x: 978, y: 76, dir: 0 },
             { x: 1030, y: 110, dir: 1 }, { x: 1156, y: 118, dir: 3 }
         ],
         thoughts: [
@@ -324,7 +324,7 @@ var VILLAGERS = [
         hall: { x: 518, y: 836, dir: 3 },
         workSpots: [
             { x: 344, y: 466, dir: 3 }, { x: 304, y: 502, dir: 2 },
-            { x: 382, y: 502, dir: 1 }, { x: 570, y: 742, dir: 3 }
+            { x: 382, y: 502, dir: 1 }, { x: 588, y: 742, dir: 3 }
         ],
         thoughts: [
             "Tapping a fresh keg of brimstone root beer.",
@@ -472,7 +472,7 @@ var VILLAGERS = [
         ]
     },
     {
-        id: "sable", name: "Sable", role: "Training Drill Instructor", workEmote: "hammer",
+        id: "sable", name: "Sable", role: "Drill Instructor", workEmote: "hammer",
         sprite: Config.assetUrl("vile_sable.png"),
         home: { x: 1328, y: 748 }, bed: { x: 1382, y: 812 },
         hall: { x: 634, y: 836, dir: 3 },
@@ -547,7 +547,7 @@ var VILLAGERS = [
         isNightWatch: true,
         workSpots: [
             { x: 470, y: 558, dir: 3 }, { x: 524, y: 514, dir: 3 },
-            { x: 570, y: 742, dir: 0 }, { x: 968, y: 504, dir: 3 }
+            { x: 588, y: 742, dir: 0 }, { x: 968, y: 504, dir: 3 }
         ],
         thoughts: [
             "Scrubbing soup bowls at the scullery sink.",
@@ -590,22 +590,66 @@ var LIGHT_SOURCES = [
     { id: "ch_dojo",   x: 1136, y: 774, r: 30, type: "window", tint: "forge" },
     { id: "ch_dormA",  x: 182,  y: 720, r: 34, type: "window", tint: "gold" },
     { id: "ch_dormB",  x: 390,  y: 720, r: 34, type: "window", tint: "gold" },
-    { id: "ch_dormC",  x: 1424, y: 720, r: 34, type: "window", tint: "gold" }
+    { id: "ch_dormC",  x: 1424, y: 720, r: 34, type: "window", tint: "gold" },
+
+    // Grand Corridor Wall Sconces, Wing Accents & Colored Arcane Bounce Pools
+    { id: "gc_s1",     x: 160,  y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "gc_s2",     x: 340,  y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "gc_s3",     x: 520,  y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "gc_s4",     x: 920,  y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "gc_s5",     x: 1120, y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "gc_s6",     x: 1320, y: 656, r: 22, type: "lamp",   tint: "forge" },
+    { id: "slime_g1",  x: 1196, y: 512, r: 34, type: "crystal", tint: "cyan" },
+    { id: "slime_g2",  x: 1344, y: 512, r: 34, type: "crystal", tint: "cyan" },
+    { id: "plant_g",   x: 168,  y: 340, r: 30, type: "crystal", tint: "cyan" },
+    { id: "lab_cyan",  x: 128,  y: 88,  r: 32, type: "crystal", tint: "cyan" },
+    { id: "sanc_vio",  x: 736,  y: 92,  r: 36, type: "crystal", tint: "violet" },
+    { id: "dormA_c",   x: 76,   y: 804, r: 22, type: "hearth", tint: "gold" },
+    { id: "dormB_c",   x: 288,  y: 804, r: 22, type: "hearth", tint: "gold" },
+    { id: "dormC_c",   x: 1300, y: 804, r: 22, type: "hearth", tint: "gold" },
+    { id: "cant_e",    x: 682,  y: 812, r: 24, type: "hearth", tint: "gold" },
+    { id: "cant_w",    x: 500,  y: 812, r: 24, type: "hearth", tint: "gold" }
 ];
 
-var SHADOW_CASTERS = [];
+var SHADOW_CASTERS = [
+    { x: 708, y: 494, h: 52 }, // Grand Avenue NW Pillar
+    { x: 784, y: 494, h: 52 }, // Grand Avenue NE Pillar
+    { x: 708, y: 626, h: 52 }, // Grand Avenue SW Pillar
+    { x: 784, y: 626, h: 52 }, // Grand Avenue SE Pillar
+    { x: 674, y: 304, h: 56 }, // Doomsday Gong
+    { x: 760, y: 366, h: 46 }  // Grand Doom Cauldron
+];
 
 var FIREFLY_SPOTS = [
     { x: 168, y: 340 }, { x: 760, y: 336 }, { x: 1284, y: 512 },
-    { x: 736, y: 120 }, { x: 128, y: 112 }, { x: 144, y: 536 }
+    { x: 736, y: 120 }, { x: 128, y: 112 }, { x: 144, y: 536 },
+    { x: 968, y: 496 }, { x: 484, y: 112 }, { x: 588, y: 780 },
+    { x: 1136, y: 774 }, { x: 920, y: 774 }, { x: 344, y: 496 }
 ];
 
 var FESTIVAL_STRINGS = [
     { x0: 696, y0: 262, x1: 824, y1: 262, sag: 10, count: 5 },
-    { x0: 696, y0: 416, x1: 824, y1: 416, sag: 10, count: 5 }
+    { x0: 696, y0: 416, x1: 824, y1: 416, sag: 10, count: 5 },
+    { x0: 472, y0: 736, x1: 696, y1: 736, sag: 11, count: 6 },
+    { x0: 472, y0: 836, x1: 696, y1: 836, sag: 10, count: 6 }
 ];
 
-var MIST_CONFIG = null;
+var MIST_CONFIG = { xMin: 120, xSpan: 1280, yBase: 510, yStep: 110, color: "rgba(148, 178, 212, 0.06)" };
+
+// Declarative chamber bounds so VillageSmiteOverlay fires & craftsman repair loops work in Vilewick
+var BUILDINGS = [
+    { id: "lab",       name: "Mad Alchemy Lab",     doorX: 128,  bounds: { x1: 48,   y1: 64,  x2: 208,  y2: 160 } },
+    { id: "archives",  name: "Forbidden Archives",  doorX: 484,  bounds: { x1: 400,  y1: 64,  x2: 576,  y2: 160 } },
+    { id: "sanctum",   name: "Summoning Sanctum",   doorX: 736,  bounds: { x1: 624,  y1: 64,  x2: 848,  y2: 176 } },
+    { id: "warroom",   name: "War Room",            doorX: 978,  bounds: { x1: 896,  y1: 64,  x2: 1072, y2: 160 } },
+    { id: "smithy",    name: "Dungeon Smithy",      doorX: 992,  bounds: { x1: 928,  y1: 240, x2: 1056, y2: 336 } },
+    { id: "trap",      name: "Trap Workshop",       doorX: 1168, bounds: { x1: 1088, y1: 240, x2: 1232, y2: 352 } },
+    { id: "kitchen",   name: "Dungeon Kitchen",     doorX: 524,  bounds: { x1: 448,  y1: 416, x2: 608,  y2: 576 } },
+    { id: "canteen",   name: "Minion Canteen",      doorX: 592,  bounds: { x1: 464,  y1: 720, x2: 704,  y2: 848 } },
+    { id: "dormA",     name: "Dormitory A",         doorX: 112,  bounds: { x1: 48,   y1: 720, x2: 224,  y2: 832 } },
+    { id: "dormB",     name: "Dormitory B",         doorX: 320,  bounds: { x1: 256,  y1: 720, x2: 432,  y2: 832 } },
+    { id: "dormC",     name: "Dormitory C",         doorX: 1328, bounds: { x1: 1264, y1: 720, x2: 1472, y2: 832 } }
+];
 
 var LAMPLIGHTER_ID = "nyx";
 var LAMPLIGHT_ROUTE = [
@@ -698,11 +742,6 @@ var LANDMARKS = [
         x: 1320, y: 274, w: 88, h: 52,
         title: "Lair Treasury Hoard", role: "Dead-End Vault",
         text: "4,912 gold coins and a chipped overlord mug."
-    },
-    {
-        x: 1194, y: 740, w: 28, h: 58,
-        title: "Evil Laugh Practice Mirror", role: "Training Dojo",
-        text: "Tall mirror for rehearsing glares and posture."
     },
     {
         x: 930, y: 232, w: 48, h: 36,
@@ -822,7 +861,8 @@ function isWalkable(x, y) {
     if (_isInTableObstacle(x, y, 2)) return false;
     for (var i = 0; i < WALKABLE_RECTS.length; i++) {
         var r = WALKABLE_RECTS[i];
-        if (x >= r[0] + 4 && x <= r[2] - 4 && y >= r[1] + 4 && y <= r[3] - 4) return true;
+        // Union bounds (no per-rect inward shrink) so adjacent room/corridor doorway seams stay open
+        if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return true;
     }
     return false;
 }
@@ -930,7 +970,7 @@ var NAV_NODES = {
     relic_c:     { x: 968,  y: 518, n: ["relic_w", "relic_e", "relic_se", "relic_gal"] },
     relic_e:     { x: 1004, y: 506, n: ["relic_n", "relic_c", "relic_se"] },
     relic_se:    { x: 1004, y: 526, n: ["relic_c", "relic_e", "relic_out"] },
-    relic_out:   { x: 1054, y: 524, n: ["relic_se", "slime_w"] },
+    relic_out:   { x: 1048, y: 524, n: ["relic_se", "slime_w"] },
     relic_gal:   { x: 960,  y: 604, n: ["relic_c", "gal_tailor"] },
 
     // Fence-strict Slime Farm routing (fence box x=1144..1424, y=452..574; North Gate x=1176, South Gate x=1266!)
@@ -1165,10 +1205,84 @@ var DIALOGUE_POOL = [
     ["Did Marrow really misplace his left kneecap again?", "Found it in the compost cellar—he was very relieved."]
 ];
 
+var PAIRED_DIALOGUES = [
+    { a: "malkor", b: "gribble", line1: "Gribble, how many days since our last workplace incident?", line2: "Zero, sir. Chompers ate an intern's boot again.", line3: "Right. Reset the board to 000." },
+    { a: "crump", b: "cinder", line1: "Fresh garlic scones are out — save two for the Vault shift.", line2: "Already hid three behind the Brimstone kegs, Crump." },
+    { a: "latch", b: "pips", line1: "Earl Grey and a fresh bookmark for Sir Cedric in Cell #1?", line2: "Steeped four minutes flat, Latch. Best prisoner we ever had." },
+    { a: "zapp", b: "fizz", line1: "Did the Tesla coil just turn the hallway cyan again?", line2: "Only when I tried charging the coffee-warmer, Zapp!" },
+    { a: "rattles", b: "marrow", line1: "Found your left kneecap behind the compost bin, Marrow.", line2: "Oh thank the crypt — I was walking in circles all night!" },
+    { a: "rattles", b: "clatter", line1: "Card night in the Canteen at midnight. Bringing buttons?", line2: "Only if you stop hiding aces in your ribcage, Rattles." },
+    { a: "bellow", b: "clank", line1: "Oiled those Vault trapdoor springs twice this morning.", line2: "Good — though the Overlord misses the ominous squeak." },
+    { a: "vorn", b: "quill", line1: "Sketch the secret tunnel straight toward Widgetwick's bakery.", line2: "Marked it 'Operation Warm Croissant,' Commander." },
+    { a: "bramble", b: "stitch", line1: "One of the carnivorous ferns bit a hole in my cloak again.", line2: "Sit still, Bramble — I'll patch it with neon-pink thread." },
+    { a: "oozbert", b: "gloop", line1: "Wait — didn't we have thirteen slimes yesterday?", line2: "Big Jiggle split into two during lunch, Oozbert." },
+    { a: "malakor", b: "vesperis", line1: "Vesperis, the summoning circle's holding a crisp charge tonight.", line2: "Fingers crossed we don't summon another crowned duck." },
+    { a: "tome", b: "inkwell", line1: "Did that rogue grimoire fly out of the Archives again?", line2: "Third lap past the Doomsday Gong. Someone fetch a net!" },
+    { a: "grit", b: "crump", line1: "New batch of Brimstone Root Beer just finished fizzing.", line2: "Pour me a mug — goes great with mushroom tart." },
+    { a: "nyx", b: "umbra", line1: "All corridor braziers trimmed for the midnight watch.", line2: "Appreciate it, Nyx. Keeps the skeletons from tripping." },
+    { a: "sable", b: "malkor", line1: "Dojo squad practiced three dramatic cape-swirls before lunch.", line2: "Splendid. Menacing posture is half the battle, Sable." },
+    { a: "wisp", b: "vexia", line1: "Put three drops of glow-moss into the bubbling cauldron.", line2: "Smells like mint thunder, Wisp. That's a good sign." },
+    { a: "sprocket", b: "clank", line1: "Dropped my brass wrench somewhere near the east rafters.", line2: "Check the mimic chest — Chomp-Chest hoards shiny things." },
+    { a: "gribble", b: "quill", line1: "Did Evil HR finally approve our dental plan?", line2: "Stamped 'Sinisterly Approved' — starts next Tuesday!" }
+];
+
+var VILLAGER_TOPICS = {
+    malkor:   { craft: "Mild Evil Command", workplace: "the Grand Hub" },
+    gribble:  { craft: "Safety & HR Forms", workplace: "Evil HR" },
+    quill:    { craft: "Blueprint Drafting", workplace: "the War Room" },
+    pips:     { craft: "Tea & Parcel Running", workplace: "the Grand Corridor" },
+    bramble:  { craft: "Carnivorous Botany", workplace: "the Plantation" },
+    crump:    { craft: "Under-Lair Baking", workplace: "the Kitchen" },
+    cinder:   { craft: "Oven & Stew Firing", workplace: "the Kitchen" },
+    zapp:     { craft: "Tesla Engineering", workplace: "the Mad Lab" },
+    fizz:     { craft: "Arc Troubleshooting", workplace: "the Mad Lab" },
+    rattles:  { craft: "Midnight Card Sharping", workplace: "the Canteen" },
+    marrow:   { craft: "Bone Organization", workplace: "the Ossuary" },
+    clatter:  { craft: "Halberd Guarding", workplace: "the Holding Cells" },
+    malakor:  { craft: "Ritual Summoning", workplace: "the Sanctum" },
+    vesperis: { craft: "Chant Conducting", workplace: "the Sanctum" },
+    stitch:   { craft: "Cloak Tailoring", workplace: "the Tailor Studio" },
+    latch:    { craft: "Polite Jailkeeping", workplace: "the Holding Cells" },
+    nyx:      { craft: "Brazier Lighting", workplace: "the Grand Corridor" },
+    sable:    { craft: "Evil-Laugh Drilling", workplace: "the Dojo" },
+    umbra:    { craft: "Night Patrolling", workplace: "the Grand Avenue" },
+    vorn:     { craft: "Snack Strategy", workplace: "the War Room" }
+};
+
+var MINDFULNESS_PROMPTS = [
+    "Overlord decree: unclench your jaw and drop your shoulders.",
+    "Take one deep, menacing breath — then exhale the stress.",
+    "Hydrate with water (or Brimstone Root Beer, we won't judge).",
+    "Look away from the glowing Tesla screen for twenty seconds.",
+    "Zero incidents for a whole hour counts as a triumph.",
+    "Even the skeletons take a midnight break at the Canteen.",
+    "One tiny scheme at a time. No need to conquer everything today.",
+    "Stretch your hands like you're practicing a grand cape swirl."
+];
+
+var GOSSIP_DIALOGUES = [
+    { a: "rattles", b: "gribble", line1: "I wore my best mustache disguise up to Widgetwick for sourdough.", line2: "Please tell me nobody asked why your jaw clicked." },
+    { a: "pips", b: "crump", line1: "Kragdûr's goblins offered coal in exchange for our garlic knot recipe.", line2: "Never! That crust secret stays in the Under-Lair." }
+];
+
 function getDialogue(vAOrId, vBOrId, ctx) {
     var idA = (typeof vAOrId === "string") ? vAOrId : (vAOrId && vAOrId.id ? vAOrId.id : "");
     var idB = (typeof vBOrId === "string") ? vBOrId : (vBOrId && vBOrId.id ? vBOrId.id : "");
-    if (!idA || !idB || idA === "vagrant" || idB === "vagrant") return null;
+    if (!idA || !idB || idA === idB) return null;
+    var matches = [];
+    for (var i = 0; i < PAIRED_DIALOGUES.length; i++) {
+        var d = PAIRED_DIALOGUES[i];
+        if ((d.a === idA && d.b === idB) || (d.a === idB && d.b === idA)) matches.push(d);
+    }
+    if (matches.length > 0) {
+        var ch = matches[Math.floor(Math.random() * matches.length)];
+        var outP = [
+            { speakerId: ch.a, text: ch.line1 },
+            { speakerId: ch.b, text: ch.line2 }
+        ];
+        if (ch.line3) outP.push({ speakerId: ch.a, text: ch.line3 });
+        return outP;
+    }
     var pair = DIALOGUE_POOL[Math.floor(Math.random() * DIALOGUE_POOL.length)];
     var out = [
         { speakerId: idA, text: pair[0] },

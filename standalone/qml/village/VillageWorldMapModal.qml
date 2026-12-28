@@ -1,12 +1,15 @@
 import QtQuick
 import "VillageConfig.js" as Config
+import "VillageSimEngine.js" as SimEngine
 
 Item {
     id: root
 
     property bool open: false
     property string currentRealm: "main"
+    property var travelService: null
     property real s: 1.0
+    property real arcPhase: 0.0
 
     signal travelRequested(string realmId)
 
@@ -15,6 +18,40 @@ Item {
     z: 260
 
     readonly property real uiScale: Math.max(1.0, Math.min(2.0, Math.max(root.s, width / 640.0)))
+    readonly property var activeTrips: (root.travelService && root.travelService.version >= 0 && root.travelService.activeTrips) ? root.travelService.activeTrips : []
+    readonly property bool isLanternFestival: SimEngine.isWeekendLanternFestival((new Date()).getHours())
+
+    function _pinCoords(realmId) {
+        if (realmId === "main") return { nx: 0.485, ny: 0.615 };
+        if (realmId === "elven") return { nx: 0.245, ny: 0.790 };
+        if (realmId === "undercanopy") return { nx: 0.755, ny: 0.820 };
+        if (realmId === "duskhollow") return { nx: 0.195, ny: 0.525 };
+        if (realmId === "kragdur") return { nx: 0.555, ny: 0.315 };
+        if (realmId === "vilewick") return { nx: 0.885, ny: 0.520 };
+        if (realmId === "mrglmire") return { nx: 0.665, ny: 0.455 };
+        return { nx: 0.485, ny: 0.615 };
+    }
+
+    function _tripSummaryFor(realmId) {
+        var list = root.activeTrips;
+        for (var i = 0; i < list.length; i++) {
+            var tr = list[i];
+            if (!tr) continue;
+            if (tr.dest === realmId) return "Visiting: " + tr.name + " (" + tr.goods + ")";
+            if (tr.origin === realmId) return "Away → " + (root.travelService ? root.travelService.realmLabel(tr.dest) : tr.dest);
+        }
+        return "";
+    }
+
+    Timer {
+        interval: 90
+        running: root.open && root.activeTrips.length > 0
+        repeat: true
+        onTriggered: {
+            root.arcPhase = (root.arcPhase + 0.025) % 1.0;
+            tradeArcCanvas.requestPaint();
+        }
+    }
 
     // Dimmed backdrop (click outside map to close)
     Rectangle {
@@ -72,6 +109,61 @@ Item {
             fillMode: Image.PreserveAspectFit
             smooth: true
 
+            // Animated golden trader arcs connecting origin & destination realms
+            Canvas {
+                id: tradeArcCanvas
+                anchors.fill: parent
+                z: 5
+                visible: root.open && root.activeTrips.length > 0
+                onVisibleChanged: if (visible) requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    var list = root.activeTrips;
+                    if (!list || list.length === 0) return;
+                    for (var i = 0; i < list.length; i++) {
+                        var tr = list[i];
+                        if (!tr) continue;
+                        var p0 = root._pinCoords(tr.origin);
+                        var p1 = root._pinCoords(tr.dest);
+                        var x0 = width * p0.nx;
+                        var y0 = height * p0.ny;
+                        var x1 = width * p1.nx;
+                        var y1 = height * p1.ny;
+                        var cx = (x0 + x1) * 0.5;
+                        var cy = (y0 + y1) * 0.5 - Math.max(24, Math.hypot(x1 - x0, y1 - y0) * 0.18);
+
+                        ctx.save();
+                        ctx.strokeStyle = "rgba(246, 206, 108, 0.85)";
+                        ctx.lineWidth = Math.max(1.5, 2.0 * root.uiScale);
+                        if (typeof ctx.setLineDash === "function") ctx.setLineDash([6, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(x0, y0);
+                        ctx.quadraticCurveTo(cx, cy, x1, y1);
+                        ctx.stroke();
+                        ctx.restore();
+
+                        var t = tr.departing ? (1.0 - root.arcPhase) : root.arcPhase;
+                        var omt = 1.0 - t;
+                        var mx = omt * omt * x0 + 2 * omt * t * cx + t * t * x1;
+                        var my = omt * omt * y0 + 2 * omt * t * cy + t * t * y1;
+                        var rGlow = 7 * root.uiScale;
+                        var g = ctx.createRadialGradient(mx, my, 1, mx, my, rGlow);
+                        g.addColorStop(0.0, "rgba(255, 244, 180, 0.95)");
+                        g.addColorStop(1.0, "rgba(242, 178, 66, 0.0)");
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(mx, my, rGlow, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = "#fff6cf";
+                        ctx.beginPath();
+                        ctx.arc(mx, my, Math.max(2.5, 3.0 * root.uiScale), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
             // Interactive Realm Pins (aligned to 1344x756 painterly Cartographer's Map)
             Repeater {
                 model: [
@@ -124,6 +216,7 @@ Item {
                     required property var modelData
                     readonly property bool isHere: root.currentRealm === modelData.id
                     readonly property bool showBelow: modelData.ny < 0.25
+                    readonly property string pinTripText: root._tripSummaryFor(modelData.id)
                     x: Math.round(mapImage.width * modelData.nx - width / 2)
                     y: Math.round(mapImage.height * modelData.ny - height / 2)
                     width: Math.round(28 * root.uiScale)
@@ -159,6 +252,21 @@ Item {
                         Behavior on width { NumberAnimation { duration: 120 } }
                     }
 
+                    // Active trader badge dot on pins hosting or sending a traveler
+                    Rectangle {
+                        visible: pinItem.pinTripText.length > 0
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.topMargin: Math.round(2 * root.uiScale)
+                        anchors.rightMargin: Math.round(2 * root.uiScale)
+                        width: Math.max(6, Math.round(7 * root.uiScale))
+                        height: width
+                        radius: width * 0.5
+                        color: "#f6cc56"
+                        border.width: 1
+                        border.color: "#4d2f14"
+                    }
+
                     // Edge-clamped hover tooltip (flips below for northern pins like Kragdûr)
                     Item {
                         id: tipBox
@@ -192,27 +300,41 @@ Item {
                             border.color: CraftTheme.woodGold
                         }
 
-                        Row {
+                        Column {
                             id: tipCol
                             anchors.centerIn: parent
-                            spacing: Math.round(5 * root.uiScale)
+                            spacing: Math.round(2 * root.uiScale)
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.label
-                                color: CraftTheme.woodInk
-                                font.family: CraftTheme.serifFont
-                                font.pixelSize: Math.round(9.5 * root.uiScale)
-                                font.bold: true
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: Math.round(5 * root.uiScale)
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.label
+                                    color: CraftTheme.woodInk
+                                    font.family: CraftTheme.serifFont
+                                    font.pixelSize: Math.round(9.5 * root.uiScale)
+                                    font.bold: true
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: pinItem.isHere ? "· Here" : "· Travel"
+                                    color: pinItem.isHere ? "#f29a8f" : CraftTheme.woodGoldBright
+                                    font.family: CraftTheme.bodyFont
+                                    font.pixelSize: Math.round(8.5 * root.uiScale)
+                                    font.bold: true
+                                }
                             }
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: pinItem.isHere ? "· Here" : "· Travel"
-                                color: pinItem.isHere ? "#f29a8f" : CraftTheme.woodGoldBright
+                                visible: pinItem.pinTripText.length > 0
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: pinItem.pinTripText
+                                color: "#f8e096"
                                 font.family: CraftTheme.bodyFont
-                                font.pixelSize: Math.round(8.5 * root.uiScale)
-                                font.bold: true
+                                font.pixelSize: Math.round(7.5 * root.uiScale)
                             }
                         }
                     }
@@ -228,6 +350,44 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        // Live Active Trader / Weekend Lantern Festival Status Pill
+        Rectangle {
+            visible: root.activeTrips.length > 0 || root.isLanternFestival
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Math.round(18 * root.uiScale)
+            width: Math.min(parent.width - Math.round(36 * root.uiScale), statusTxt.implicitWidth + Math.round(20 * root.uiScale))
+            height: statusTxt.implicitHeight + Math.round(8 * root.uiScale)
+            radius: Math.round(6 * root.uiScale)
+            color: "#e6241911"
+            border.width: 1
+            border.color: CraftTheme.woodGold
+            z: 25
+
+            Text {
+                id: statusTxt
+                anchors.centerIn: parent
+                text: {
+                    var parts = [];
+                    if (root.isLanternFestival) {
+                        parts.push("All-Realms Lantern Festival · Paper lanterns aglow across all 7 realms");
+                    }
+                    if (root.activeTrips.length > 0) {
+                        var tr = root.activeTrips[0];
+                        var oLbl = root.travelService ? root.travelService.realmLabel(tr.origin) : tr.origin;
+                        var dLbl = root.travelService ? root.travelService.realmLabel(tr.dest) : tr.dest;
+                        parts.push("Active Trader: " + tr.name + " · " + oLbl + (tr.departing ? " ← " : " → ") + dLbl);
+                    }
+                    return parts.join("   |   ");
+                }
+                color: "#f8e4ae"
+                font.family: CraftTheme.bodyFont
+                font.pixelSize: Math.round(8.5 * root.uiScale)
+                font.bold: true
+                elide: Text.ElideRight
             }
         }
 

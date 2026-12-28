@@ -29,7 +29,7 @@ GenericVillager {
 
     moveSpeed: isSwimming
         ? 54.0
-        : ((isNightWatch ? 34 : 44) * (isRaining && !isSleeping ? 1.25 : 1.0))
+        : ((isNightWatch ? 34 : 44) * (isRaining && !isSleeping ? 0.95 : 1.0))
 
     extraBobY: isSwimming ? Math.round(Math.sin(swimBobPhase) * 1.2) : 0
 
@@ -100,7 +100,8 @@ GenericVillager {
             return;
         }
         var pts = null;
-        if (allowDive && typeof root.dataModule.findPathWithSwimShortcut === "function" && Math.random() < 0.58) {
+        var canDive = allowDive && !(villagerData && villagerData.noSwimShortcut);
+        if (canDive && typeof root.dataModule.findPathWithSwimShortcut === "function" && Math.random() < 0.58) {
             pts = root.dataModule.findPathWithSwimShortcut(root.currentX, root.currentY, tx, ty);
         } else if (typeof root.dataModule.findPath === "function") {
             pts = root.dataModule.findPath(root.currentX, root.currentY, tx, ty);
@@ -138,7 +139,7 @@ GenericVillager {
             }
             return;
         }
-        if (((currentHour >= 19 && currentHour < 23) || isLateStragglerActive) && villagerData.hall && !villagerData.keepWorkingEvening) {
+        if ((isLateStragglerActive || (currentHour >= 19 && currentHour < 23 && !villagerData.keepWorkingEvening)) && villagerData.hall) {
             if (Math.hypot(villagerData.hall.x - currentX, villagerData.hall.y - currentY) > 18) {
                 pendingWorkOnArrival = false;
                 _routeWithOptionalDive(villagerData.hall.x, villagerData.hall.y,

@@ -44,7 +44,9 @@ Item {
                         root.dealsRefreshed();
                         return;
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("VillageFreeGamesService: failed to parse deals JSON:", e);
+                }
             }
 
             if (root.deals.length === 0) {

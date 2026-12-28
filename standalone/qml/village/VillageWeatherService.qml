@@ -128,6 +128,8 @@ Item {
     }
 
     readonly property string locationName: Host.weatherLocationName
+    readonly property real latitude: Host.weatherLatitude
+    readonly property real longitude: Host.weatherLongitude
 
     function refreshWeather() {
         var lat = Number(Host.weatherLatitude).toFixed(4);

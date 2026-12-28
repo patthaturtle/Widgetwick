@@ -130,7 +130,7 @@ BaseVillager {
             if (root.isStarlightReverie) {
                 var reverieSpots = [
                     { x: 1095, y: 214, dir: 3 },
-                    { x: 1160, y: 556, dir: 0 }
+                    { x: 1066, y: 514, dir: 0 }
                 ];
                 if (root.isAtAnySpot(reverieSpots, 24)) {
                     if (Math.random() < 0.35) root.showEmote("note", 2000);

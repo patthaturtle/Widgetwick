@@ -27,6 +27,8 @@ Item {
     // Real astronomical moon phase + daily sunrise/sunset for Imladris Glade Observatory & Mirror Pool
     property string sunriseTime: "07:45"
     property string sunsetTime: "16:05"
+    property real latitude: 52.52
+    property real longitude: 13.41
     property string moonPhaseName: "Waxing Gibbous"
     property string moonGlyph: "🌔"
     property int moonIllumination: 50

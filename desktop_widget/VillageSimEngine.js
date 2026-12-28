@@ -7,6 +7,12 @@ function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
 }
 
+function isWeekendLanternFestival(hour) {
+    var d = (new Date()).getDay();
+    var h = (hour !== undefined && hour !== null) ? hour : (new Date()).getHours();
+    return (d === 5 || d === 6) && (h >= 18 || h < 1);
+}
+
 function calculateTurnDuration(text) {
     if (!text) return 3800;
     return clamp(2400 + String(text).length * 44, 3400, 7600);
@@ -188,7 +194,15 @@ function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, trave
     var vx = item.currentX;
     var vy = item.currentY;
     var district = realm.label;
-    if (biomeId === "kragdur") {
+    if (realm.districtZones && realm.districtZones.length > 0) {
+        for (var zi = 0; zi < realm.districtZones.length; zi++) {
+            var z = realm.districtZones[zi];
+            if (vx >= z.x1 && vx <= z.x2 && vy >= z.y1 && vy <= z.y2) {
+                district = z.name;
+                break;
+            }
+        }
+    } else if (biomeId === "kragdur") {
         if (item.isUnderMountain) district = "Deep Mountain Mines";
         else if (vx < 560 && vy >= 460) district = "Great Mead Hall";
         else if (vx > 1020 && vy < 460) district = "Crystal Terrace";

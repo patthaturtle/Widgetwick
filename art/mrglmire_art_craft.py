@@ -308,10 +308,10 @@ def build_hut_interior_and_roof(spec):
         f_pal = [(104, 78, 52), (94, 70, 46), (112, 84, 56), (88, 64, 42)]
         rug_c = ((56, 104, 58), (156, 184, 82))
     elif style == "deepfin":
-        draw_weathered_ashlar(wd, 0, 0, w - 1, h - 1, CORAL_STONE, rnd, row_h=5, block_w=10)
-        wd.rectangle([0, 0, w - 1, 3], fill=rgba(CORAL_STONE["l"]))
-        wd.line([(0, 0), (w - 1, 0)], fill=rgba(CORAL_STONE["hl"]))
-        wd.line([(0, 4), (w - 1, 4)], fill=rgba(CORAL_STONE["dd"]))
+        draw_organic_reef_wall(wd, 0, 0, w - 1, h - 1, rnd)
+        wd.rectangle([0, 0, w - 1, 3], fill=rgba(REEF_PAL["l"]))
+        wd.line([(0, 0), (w - 1, 0)], fill=rgba(REEF_PAL["hl"]))
+        wd.line([(0, 4), (w - 1, 4)], fill=rgba(REEF_PAL["dd"]))
         win_tint = (108, 246, 242)
         f_pal = [(74, 82, 118), (66, 74, 108), (82, 92, 128), (62, 68, 100)]
         rug_c = ((48, 124, 146), (124, 236, 232))
@@ -620,9 +620,190 @@ def _draw_detailed_skull_gable(im, cx, cy):
     _stamp_with_shadow(im, _paint, dx=1, dy=3, shadow_alpha=145)
 
 
+REEF_PAL = dict(
+    o=(22, 28, 34), mortar=(36, 48, 54),
+    dd=(42, 58, 64), d=(62, 84, 90),
+    b=(88, 114, 116), l=(118, 146, 144), hl=(158, 182, 174),
+)
+
+
+def draw_organic_reef_wall(d, x0, y0, x1, y1, rnd):
+    """Organic sea-worn reef-coral cobble masonry with moss crevices & barnacles (no cut bricks!)."""
+    d.rectangle([x0, y0, x1, y1], fill=rgba(REEF_PAL["d"]))
+    for _ in range(int(max(1, (x1 - x0) * (y1 - y0)) / 16)):
+        rx = rnd.randint(x0, x1)
+        ry = rnd.randint(y0, y1)
+        rw = rnd.randint(3, 6)
+        rh = rnd.randint(2, 4)
+        c = REEF_PAL[rnd.choice(["dd", "d", "b", "b", "l"])]
+        d.ellipse([rx - rw, ry - rh, rx + rw, ry + rh], fill=rgba(c), outline=rgba(REEF_PAL["o"]))
+        d.point((rx - 1, ry - 1), fill=rgba(REEF_PAL["hl"]))
+    for _ in range(max(10, (x1 - x0) // 3)):
+        mx = rnd.randint(x0 + 2, max(x0 + 2, x1 - 2))
+        my = rnd.randint(y0 + 1, max(y0 + 1, y1 - 1))
+        d.ellipse([mx - 1, my - 1, mx + 2, my + 1], fill=rgba(MOSS["b"]))
+        d.point((mx, my - 1), fill=rgba(MOSS["hl"]))
+    for _ in range(12):
+        bx = rnd.randint(x0 + 2, max(x0 + 2, x1 - 2))
+        by = rnd.randint(y0 + 2, max(y0 + 2, y1 - 2))
+        d.point((bx, by), fill=(228, 224, 206, 255))
+
+
+def _build_deepfin_grotto_roof(bw, bh, hid, rnd):
+    """Deepfin Mossy Reef-Stone Grotto roof: organic craggy boulder dome covering 100% of
+    all four wall corners (incl. back corners!), ZERO front windows, mossy stone arch door,
+    hanging sea-glass lantern, Bayer-dithered strata/moss, glow-shrooms & coral sprigs."""
+    rox, roy = -10, -16
+    ox, oy = -rox, -roy
+    sw, sh = bw + 20, bh + 20
+    cx_s = ox + bw // 2
+    flip_var = (rnd.random() < 0.5)
+    seed_i = sum(ord(ch) for ch in hid)
+    c_bot = 4
+
+    spr = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+    fw0, fw1 = ox, ox + bw - 1
+    fy0, fy1 = oy + bh - 24, oy + bh - 1
+    eaves_base_y = oy + bh - 18
+
+    # 1. 3/4 South Reef-Coral Wall Facade (ZERO FRONT WINDOWS!)
+    wall_tmp = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wall_tmp, "RGBA")
+    draw_organic_reef_wall(wd, fw0, fy0, fw1, fy1, rnd)
+    w_mask = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(w_mask).polygon([
+        (fw0, fy0), (fw1, fy0), (fw1, fy1 - c_bot), (fw1 - c_bot, fy1),
+        (fw0 + c_bot, fy1), (fw0, fy1 - c_bot),
+    ], fill=255)
+    spr.paste(wall_tmp, (0, 0), w_mask)
+
+    sd = ImageDraw.Draw(spr, "RGBA")
+    sd.rectangle([fw0 + 1, fy0, fw1 - 1, eaves_base_y + 6], fill=(10, 14, 18, 160))
+
+    # Rough mossy reef-stone arch framing weathered driftwood doorway
+    sd.rounded_rectangle([cx_s - 12, fy1 - 17, cx_s + 12, fy1], radius=9, fill=rgba(REEF_PAL["b"]), outline=rgba(REEF_PAL["o"]))
+    sd.arc([cx_s - 11, fy1 - 16, cx_s + 11, fy1 - 2], 195, 345, fill=rgba(REEF_PAL["hl"]), width=1)
+    sd.point((cx_s - 10, fy1 - 10), fill=rgba(MOSS["hl"]))
+    sd.point((cx_s + 9, fy1 - 11), fill=rgba(MOSS["b"]))
+    sd.rounded_rectangle([cx_s - 9, fy1 - 14, cx_s + 9, fy1], radius=7, fill=rgba(DRIFT["b"]), outline=OUTL)
+    for dx_p in (-4, 0, 4):
+        sd.line([(cx_s + dx_p, fy1 - 12), (cx_s + dx_p, fy1 - 1)], fill=rgba(BARK["d"]))
+    sd.point((cx_s + 4, fy1 - 6), fill=rgba(GOLD["hl"]))
+
+    # Single tiny hanging sea-glass lantern beside the door frame (NO windows)
+    lx = cx_s + (16 if flip_var else -16)
+    ly = fy1 - 11
+    sd.line([(lx, eaves_base_y + 1), (lx, ly)], fill=(26, 32, 40, 255))
+    sd.rectangle([lx - 2, ly, lx + 2, ly + 4], fill=(44, 164, 188, 255), outline=(22, 28, 36, 255))
+    sd.rectangle([lx - 1, ly + 1, lx + 1, ly + 3], fill=(176, 255, 252, 255))
+
+    # 2. Full-Coverage Craggy Reef-Stone Boulder Roof (100% coverage of all back corners!)
+    rock_ramp = [(32, 48, 56), (48, 70, 76), (68, 96, 100), (96, 128, 126), (138, 166, 158)]
+    moss_ramp = [(26, 52, 26), (42, 82, 34), (64, 118, 44), (96, 156, 60), (136, 192, 86)]
+    px = spr.load()
+
+    rcx = cx_s
+    rcy = oy + 24
+    rx_b = bw * 0.5 + 7.5
+    ry_b = 29.0
+    eaves_y = eaves_base_y + 1
+
+    for y_c in range(2, min(sh - 2, eaves_y + 5)):
+        for x_c in range(2, sw - 2):
+            nx = (x_c - rcx) / rx_b
+            ny = (y_c - rcy) / ry_b
+            ang = math.atan2(ny, nx)
+            wob = 1.0 + 0.042 * math.sin(ang * 5.0 + 0.7 + (seed_i % 5) * 0.4) + 0.028 * math.cos(ang * 8.0 - 0.5)
+            # Fuller boxy-round upper shoulders (p=3.2) guarantee zero back-corner leaks!
+            if y_c < rcy:
+                dist = (abs(nx / wob) ** 3.25 + abs(ny / wob) ** 2.70) ** (1.0 / 2.95)
+            else:
+                dist = (abs(nx / wob) ** 2.90 + abs(ny / wob) ** 2.35) ** (1.0 / 2.60)
+            if dist > 1.0:
+                continue
+
+            door_arch = 3.0 * max(0.0, 1.0 - (abs(x_c - cx_s) / 15.0) ** 2)
+            eave_wave = (_hash2(x_c // 3, 2, seed_i + 17) - 0.5) * 3.0 + math.sin(x_c * 0.35 + seed_i) * 1.1
+            if y_c > eaves_y - door_arch + eave_wave:
+                continue
+
+            nz = math.sqrt(max(0.04, 1.0 - min(0.96, dist * dist)))
+            macro_n = _hash2(x_c // 8, y_c // 6, seed_i + 41)
+            mid_n = _hash2(x_c // 4, y_c // 3, seed_i + 83)
+            fine_n = _hash2(x_c // 2, y_c // 2, seed_i + 19)
+
+            strata = math.sin((y_c * 0.52 + x_c * 0.14) + macro_n * 2.4)
+            ridge_val = -0.24 if strata < -0.78 else (0.10 if strata > 0.65 else 0.0)
+            crag = math.sin(x_c * 0.32 - y_c * 0.22 + mid_n * 1.8)
+            crag_val = -0.18 if (crag > 0.88 and y_c > 12) else 0.0
+
+            light = 0.54 * nz - 0.26 * nx - 0.28 * ny + 0.36 + (mid_n - 0.5) * 0.18 + (fine_n - 0.5) * 0.08 + ridge_val + crag_val
+            if y_c > eaves_y - door_arch + eave_wave - 2.4:
+                light -= 0.20
+
+            moss_score = _hash2(x_c // 6, y_c // 5, seed_i + 91) * 0.60 + _hash2(x_c // 3, y_c // 3, seed_i + 47) * 0.40
+            use_moss = (moss_score > 0.50 and ny < 0.38) or (moss_score > 0.62)
+            ramp = moss_ramp if use_moss else rock_ramp
+            if use_moss:
+                light += 0.04
+
+            sc_l = max(0.0, min(0.999, light)) * (len(ramp) - 1)
+            ilo = int(sc_l)
+            bt = (BAYER4[y_c & 3][x_c & 3] + 0.5) / 16.0
+            idx = min(len(ramp) - 1, ilo + (1 if (sc_l - ilo) > bt else 0))
+            c = ramp[idx]
+            px[x_c, y_c] = (c[0], c[1], c[2], 255)
+
+    # 3. Natural stone-lipped glowing cyan tide-pool oculus at crown
+    oc_y = oy + 10
+    def _draw_grotto_oculus(ov):
+        od = ImageDraw.Draw(ov, "RGBA")
+        od.ellipse([cx_s - 11, oc_y - 6, cx_s + 11, oc_y + 6], fill=(42, 62, 68, 255), outline=(22, 30, 36, 255))
+        od.arc([cx_s - 10, oc_y - 5, cx_s + 10, oc_y + 5], 190, 330, fill=(142, 174, 166, 255))
+        od.ellipse([cx_s - 8, oc_y - 4, cx_s + 8, oc_y + 4], fill=(28, 152, 186, 255))
+        od.ellipse([cx_s - 5, oc_y - 2, cx_s + 5, oc_y + 2], fill=(116, 248, 244, 255))
+        od.point((cx_s - 2, oc_y - 1), fill=(242, 255, 255, 255))
+        od.point((cx_s - 1, oc_y - 1), fill=(242, 255, 255, 255))
+        od.point((cx_s + 8, oc_y - 3), fill=rgba(MOSS["hl"]))
+        od.point((cx_s + 9, oc_y - 2), fill=rgba(MOSS["b"]))
+    _stamp_with_shadow(spr, _draw_grotto_oculus, dx=0, dy=2, shadow_alpha=125)
+
+    # Hanging sea-moss tendrils along south rim (skipping door arch)
+    for vx in range(fw0 + 6, fw1 - 5, 8):
+        if abs(vx - cx_s) < 12:
+            continue
+        vlen = rnd.randint(5, 10)
+        for vi in range(vlen):
+            swv = int(round(math.sin(vi * 0.7) * 1.1))
+            col = MOSS["hl"] if vi % 2 == 0 else MOSS["b"]
+            _blend_px(spr, vx + swv, eaves_y - 1 + vi, rgba(col))
+            if vi in (2, 5):
+                _blend_px(spr, vx + swv + 1, eaves_y - 1 + vi, rgba(MOSS["l"]))
+
+    # Glowing cyan tide-mushrooms, branching coral sprigs & tiny barnacles
+    sh_s = -1 if flip_var else 1
+    _draw_tiny_glow_shroom(spr, cx_s + sh_s * 26, eaves_y - 9, (78, 242, 226), (198, 255, 250), r=3)
+    _draw_tiny_glow_shroom(spr, cx_s + sh_s * 20, eaves_y - 5, (78, 242, 226), (198, 255, 250), r=2)
+    _draw_tiny_glow_shroom(spr, cx_s - sh_s * 24, eaves_y - 12, (112, 248, 236), (218, 255, 252), r=2)
+    _draw_tiny_glow_shroom(spr, cx_s - sh_s * 29, eaves_y - 8, (78, 242, 226), (198, 255, 250), r=2)
+
+    rd = ImageDraw.Draw(spr, "RGBA")
+    for px_c, py_c in ((cx_s + 22, oy + 10), (cx_s - 24, oy + 12), (cx_s + 32, oy + 28)):
+        rd.line([(px_c, py_c + 2), (px_c, py_c - 3)], fill=(216, 92, 92, 255), width=2)
+        rd.line([(px_c, py_c), (px_c - 3, py_c - 2)], fill=(246, 154, 138, 255))
+        rd.line([(px_c, py_c - 1), (px_c + 3, py_c - 3)], fill=(246, 154, 138, 255))
+    for bx, by in ((fw0 + 12, eaves_y - 4), (fw0 + 14, eaves_y - 3), (fw1 - 14, eaves_y - 5), (fw1 - 12, eaves_y - 3), (cx_s + 14, oy + 18)):
+        rd.point((bx, by), fill=(228, 224, 206, 255))
+        rd.point((bx + 1, by), fill=(154, 152, 138, 255))
+
+    return ups.material_outline(spr, ups.OUT_WARM, 0.44), (rox, roy)
+
+
 def _build_volumetric_pod_roof(bw, bh, style, hid, rnd):
     """Per-tribe sculpted 3/4 coastal-swamp roofs with real surface materiality, curved 3D ribs,
     overlapping courses, cloth drape folds, and grounded contact shadows under every prop."""
+    if style == "deepfin":
+        return _build_deepfin_grotto_roof(bw, bh, hid, rnd)
     rox, roy = -10, -16
     ox, oy = -rox, -roy
     sw, sh = bw + 20, bh + 20

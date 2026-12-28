@@ -11,6 +11,7 @@ Item {
     property var dataModule: null
     property var weatherService: null
     property var newsService: null
+    property var ambientHub: null
     property real newsProbability: 0.35
     property string realmName: "Widgetwick"
     property var bubbleItem: null
@@ -104,10 +105,19 @@ Item {
         var ctx = SimEngine.detectContext(root.weatherService, root.currentHour);
         var raw = null;
 
+        // Share optional Wikipedia "On This Day" chronicle blurbs when enabled
+        var otd = (root.ambientHub && root.ambientHub.onThisDay) ? root.ambientHub.onThisDay : null;
+        if (!raw && otd && otd.enabled && otd.events && otd.events.length > 0 && otd.gossipWeight > 0 && Math.random() < otd.gossipWeight) {
+            var chron = otd.generateChronicleGossip(vA.villagerData.name, vB.villagerData.name, root.realmName, root.currentHour);
+            if (chron && chron.line1) {
+                raw = chron;
+            }
+        }
+
         // Share live world news across ALL villages (user-configurable 0%..100%, default 35%),
         // with realm-tailored & time-of-day-aware gossip phrasing!
         var newsProb = Math.max(0.0, Math.min(1.0, root.newsProbability));
-        if (root.newsService && root.newsService.newsCount > 0 && typeof root.newsService.generateNewsGossip === "function" && newsProb > 0 && Math.random() < newsProb) {
+        if (!raw && root.newsService && root.newsService.newsCount > 0 && typeof root.newsService.generateNewsGossip === "function" && newsProb > 0 && Math.random() < newsProb) {
             var newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName, root.currentHour);
             if (newsGossip && newsGossip.headline && newsGossip.headline === root._lastNewsHeadline && root.newsService.newsCount > 1) {
                 newsGossip = root.newsService.generateNewsGossip(vA.villagerData.name, vB.villagerData.name, root.realmName, root.currentHour);
@@ -116,6 +126,24 @@ Item {
                 root._lastNewsHeadline = newsGossip.headline || "";
                 raw = newsGossip;
             }
+        }
+
+        if (!raw && SimEngine.isWeekendLanternFestival(root.currentHour) && Math.random() < 0.15) {
+            var festLines = [
+                {
+                    speakerA: vA.villagerData.name,
+                    line1: "Every road from Widgetwick through Imladris, Kragdûr, Duskhollow, and Mrglmire has lanterns up tonight.",
+                    speakerB: vB.villagerData.name,
+                    line2: "Even Vilewick and the Under-Canopy joined in — feels like the whole Seven Realms share one hearth."
+                },
+                {
+                    speakerA: vA.villagerData.name,
+                    line1: "Happy Lantern Festival, " + vB.villagerData.name + "! Heard the paper lanterns glow all the way to Kragdûr's fjord pier.",
+                    speakerB: vB.villagerData.name,
+                    line2: "Hard not to smile when all seven villages light up together on the weekend."
+                }
+            ];
+            raw = festLines[Math.floor(Math.random() * festLines.length)];
         }
 
         if (!raw) {

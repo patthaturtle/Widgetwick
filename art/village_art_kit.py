@@ -94,12 +94,18 @@ def export_standard_snow_layers(
     top_depth = np.zeros((h, w), dtype=np.int16)
     for y in range(h):
         top_depth[y] = np.where(roof_solid[y], 1 if y == 0 else np.minimum(top_depth[y - 1] + 1, 100), 0)
+    bot_depth = np.zeros((h, w), dtype=np.int16)
+    for y in range(h - 1, -1, -1):
+        bot_depth[y] = np.where(roof_solid[y], 1 if y == h - 1 else np.minimum(bot_depth[y + 1] + 1, 100), 0)
+    n_fine = value_noise_2d(w, h, 8, seed + 47)
     snow_r = np.zeros((h, w, 4), dtype=np.uint8)
-    heavy_cap = roof_solid & ~is_glow_win & (top_depth >= 2) & (top_depth <= 14) & ((top_depth <= 7) | (n_drift > 0.42))
-    light_cap = roof_solid & ~is_glow_win & (top_depth > 14) & (n_drift > 0.58)
-    snow_r[heavy_cap] = (242, 248, 255, 220)
-    snow_r[heavy_cap & (top_depth >= 10)] = (204, 224, 244, 195)
-    snow_r[light_cap] = (232, 242, 252, 130)
+    ridge_cap = roof_solid & ~is_glow_win & (top_depth >= 1) & (top_depth <= 7) & ((top_depth <= 4) | (n_fine > 0.30))
+    shingle_frost = roof_solid & ~is_glow_win & (top_depth > 7) & (bot_depth > 3) & ((top_depth % 4) <= 1) & (n_fine > 0.44)
+    eave_lip = roof_solid & ~is_glow_win & (bot_depth >= 1) & (bot_depth <= 3) & (n_fine > 0.34)
+    snow_r[shingle_frost] = (224, 236, 250, 128)
+    snow_r[eave_lip] = (232, 242, 252, 185)
+    snow_r[ridge_cap] = (242, 248, 255, 224)
+    snow_r[ridge_cap & (top_depth >= 5)] = (208, 226, 246, 196)
     Image.fromarray(snow_r, "RGBA").save(os.path.join(out_dir, f"{prefix}_snow_roofs.png"))
 
     # 3. Snow-dusted canopy crowns

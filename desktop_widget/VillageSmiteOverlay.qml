@@ -43,12 +43,12 @@ Item {
     function _fallbackWaterSpots() {
         var b = root.biomeId;
         if (b === "main") return [{ x: 230, y: 226 }, { x: 520, y: 660 }, { x: 701, y: 96 }, { x: 1340, y: 706 }];
-        if (b === "elven") return [{ x: 760, y: 420 }, { x: 430, y: 510 }, { x: 1080, y: 460 }];
-        if (b === "undercanopy") return [{ x: 760, y: 460 }, { x: 520, y: 580 }];
-        if (b === "duskhollow") return [{ x: 740, y: 440 }, { x: 480, y: 560 }];
-        if (b === "kragdur") return [{ x: 760, y: 520 }, { x: 420, y: 600 }];
-        if (b === "vilewick") return [{ x: 768, y: 480 }, { x: 540, y: 560 }];
-        if (b === "mrglmire") return [{ x: 768, y: 520 }, { x: 480, y: 540 }, { x: 1040, y: 500 }];
+        if (b === "elven") return [{ x: 626, y: 224 }, { x: 654, y: 418 }, { x: 760, y: 668 }, { x: 1095, y: 214 }];
+        if (b === "undercanopy") return [{ x: 516, y: 555 }, { x: 768, y: 465 }, { x: 1070, y: 622 }, { x: 340, y: 356 }];
+        if (b === "duskhollow") return [{ x: 664, y: 124 }, { x: 590, y: 372 }, { x: 700, y: 436 }, { x: 700, y: 676 }];
+        if (b === "kragdur") return [{ x: 210, y: 240 }, { x: 482, y: 384 }, { x: 760, y: 740 }, { x: 1080, y: 380 }];
+        if (b === "vilewick") return [{ x: 260, y: 340 }, { x: 560, y: 480 }, { x: 768, y: 440 }, { x: 1180, y: 520 }];
+        if (b === "mrglmire") return [{ x: 420, y: 360 }, { x: 768, y: 520 }, { x: 1060, y: 640 }, { x: 1240, y: 460 }];
         return [{ x: 768, y: 432 }];
     }
 

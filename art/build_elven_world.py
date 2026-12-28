@@ -1033,6 +1033,7 @@ def build_elven_world(theme_name='glade', suffix=''):
         quad_curve((656, 582), (795, 616), (868, 666), 14),
         quad_curve((868, 666), (882, 752), (975, 750), 14),
         quad_curve((845, 505), (980, 560), (1160, 586), 16),
+        [(1066, 568), (1066, 544)],
         quad_curve((975, 750), (1150, 782), (1325, 770), 16),
         # Southern woodland road descending from Imladris Glade to The Under-Canopy!
         [(1142, 770), (1142, 864)],
@@ -1165,15 +1166,16 @@ def build_elven_world(theme_name='glade', suffix=''):
 
     # Localized Organic Mossy Boulder-Grotto Waterfalls (NO ugly cross-map wall!)
     def draw_mossy_grotto_waterfall(wx, wy0, wy1, ww):
-        # Natural layered mossy boulders & ferns framing the waterfall cascade in the woods
+        # Asymmetric layered mossy boulders & ferns framing the waterfall cascade
         for side in (-1, 1):
-            bx = wx + side * (ww // 2 + 8)
-            draw_mossy_boulder(d, bx + side * 6, wy0 + 4, 11)
-            draw_mossy_boulder(d, bx, wy0 + 16, 10)
-            draw_mossy_boulder(d, bx + side * 4, wy1 - 12, 11)
-            draw_mossy_boulder(d, bx - side * 2, wy1 - 2, 8)
-            draw_fern(d, bx + side * 10, wy0 + 18)
-            draw_fern(d, bx + side * 8, wy1 + 4)
+            asym = (3 if side > 0 else -1) + (wx % 3)
+            bx = wx + side * (ww // 2 + 8 + (2 if side > 0 else 0))
+            draw_mossy_boulder(d, bx + side * 6, wy0 + 3 + asym, 12 if side < 0 else 10)
+            draw_mossy_boulder(d, bx - side, wy0 + 17 - (asym // 2), 9 if side < 0 else 11)
+            draw_mossy_boulder(d, bx + side * (5 if side > 0 else 3), wy1 - 12 + (2 if side < 0 else -2), 11)
+            draw_mossy_boulder(d, bx - side * 2, wy1 - 1, 8 if side < 0 else 9)
+            draw_fern(d, bx + side * 11, wy0 + 18 + asym)
+            draw_fern(d, bx + side * 7, wy1 + 5 - asym)
         # Cascading white-cyan water veil tumbling over mossy ledge stones
         d.rectangle([wx - ww // 2, wy0, wx + ww // 2, wy1], fill=rgba(WATER['ll']))
         for sx in range(wx - ww // 2 + 2, wx + ww // 2 - 1, 3):
@@ -1649,11 +1651,11 @@ def build_elven_world(theme_name='glade', suffix=''):
         ground.alpha_composite(eps.material_outline(vt, eps.OUT_WARM, 0.42), (vx - 2, 400))
 
     # 5h. Grand Curved Birch Acoustic Song-Shell Arbor (Y-sorted 3/4-perspective carved pavilion + stage dais!)
-    # Stepped weathered sandstone stage platform on ground
-    eps.soft_ground_shadow(ground, 1134, 548, 1188, 574, 72)
-    d.ellipse([1136, 547, 1184, 571], fill=rgba(SANDSTONE['d']), outline=rgba(OUTL))
-    d.ellipse([1139, 545, 1181, 567], fill=rgba(TRAIL['stone_l']), outline=rgba(GOLD['b']), width=1)
-    d.polygon([(1160, 550), (1162, 555), (1167, 556), (1162, 557), (1160, 562), (1158, 557), (1153, 556), (1158, 555)], fill=rgba(GOLD['hl']))
+    # Stepped weathered sandstone stage platform on ground (tucked cleanly west of the N-S road at (1066, 514))
+    eps.soft_ground_shadow(ground, 1040, 506, 1094, 532, 72)
+    d.ellipse([1042, 505, 1090, 529], fill=rgba(SANDSTONE['d']), outline=rgba(OUTL))
+    d.ellipse([1045, 503, 1087, 525], fill=rgba(TRAIL['stone_l']), outline=rgba(GOLD['b']), width=1)
+    d.polygon([(1066, 508), (1068, 513), (1073, 514), (1068, 515), (1066, 520), (1064, 515), (1059, 514), (1064, 513)], fill=rgba(GOLD['hl']))
     # Y-sorted carved birch acoustic vault shell (per-pixel curved shading + acoustic timber ribs + ivy!)
     sh_w, sh_h = 70, 44
     shim = Image.new("RGBA", (sh_w, sh_h), (0, 0, 0, 0))
@@ -1699,13 +1701,13 @@ def build_elven_world(theme_name='glade', suffix=''):
         shd.point((ix_s - 1, iy_s - 1), fill=rgba(IVY['hl']))
         shd.point((ix_s + 1, iy_s), fill=rgba((252, 228, 108)))
     shim = eps.material_outline(shim, eps.OUT_WARM, 0.38)
-    ground.alpha_composite(shim, (1160 - scx, 518))
-    depth.add_sprite(shim, 1160 - scx, 518, base_y=556, channel="world", snow=False)
+    ground.alpha_composite(shim, (1066 - scx, 476))
+    depth.add_sprite(shim, 1066 - scx, 476, base_y=514, channel="world", snow=False)
 
     # Directional Y-sorted amphitheater benches facing the Song-Shell stage!
     for b_ang, orient in ((34, "diag_l"), (68, "horiz"), (112, "horiz"), (146, "diag_r")):
-        bx = 1160 + int(31 * math.cos(math.radians(b_ang)))
-        by = 564 + int(23 * math.sin(math.radians(b_ang)))
+        bx = 1066 + int(31 * math.cos(math.radians(b_ang)))
+        by = 522 + int(23 * math.sin(math.radians(b_ang)))
         _draw_elven_bench(bx, by, orient=orient, length=16)
 
     # 5i. Golden Orchard & Niphredil Blossom Glade (natural textured grass + weathered stone wall + mulched fruit beds!)
@@ -2201,7 +2203,7 @@ def build_elven_world(theme_name='glade', suffix=''):
         (370, 422, 434, 466),
         (312, 542, 432, 608),
         (1028, 368, 1106, 424),
-        (1126, 520, 1196, 594),
+        (1020, 466, 1114, 562),
         (802, 466, 888, 546),
         (736, 472, 774, 506),
         (1058, 658, 1238, 754),
@@ -2786,9 +2788,17 @@ def build_elven_snow_overlays():
     top_d = np.zeros((H, W), dtype=np.int16)
     for y in range(H):
         top_d[y] = np.where(roof_solid[y], 1, 0) if y == 0 else np.where(roof_solid[y], np.minimum(top_d[y - 1] + 1, 100), 0)
+    bot_d = np.zeros((H, W), dtype=np.int16)
+    for y in range(H - 1, -1, -1):
+        bot_d[y] = np.where(roof_solid[y], 1, 0) if y == H - 1 else np.where(roof_solid[y], np.minimum(bot_d[y + 1] + 1, 100), 0)
+    n_fine = value_noise(W, H, 8, 131)
     snow_r = np.zeros((H, W, 4), dtype=np.uint8)
-    heavy = roof_solid & (top_d >= 2) & (top_d <= 12) & ((top_d <= 6) | (n_drift > 0.44))
-    snow_r[heavy] = (242, 248, 255, 210)
+    heavy = roof_solid & (top_d >= 1) & (top_d <= 8) & ((top_d <= 4) | (n_fine > 0.30))
+    shingle_frost = roof_solid & (top_d > 8) & (top_d <= 24) & ((top_d % 4) <= 1) & (n_fine > 0.46)
+    eave_lip = roof_solid & (bot_d >= 1) & (bot_d <= 3) & (n_fine > 0.38)
+    snow_r[shingle_frost] = (224, 238, 250, 125)
+    snow_r[eave_lip] = (232, 244, 255, 178)
+    snow_r[heavy] = (242, 248, 255, 220)
     Image.fromarray(snow_r).save(os.path.join(OUT, 'elven_snow_roofs.png'))
 
     carr = np.asarray(canopy)

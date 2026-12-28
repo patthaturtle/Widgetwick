@@ -64,26 +64,26 @@ DUSK_THEMES = {
     },
     "sunlit": {
         "grass_ramp": np.array([
-            [26, 56, 48], [38, 74, 56], [52, 94, 66],
-            [70, 116, 76], [92, 140, 88], [118, 164, 102],
+            [34, 58, 42], [48, 76, 48], [66, 98, 56],
+            [88, 122, 64], [116, 148, 76], [148, 174, 88],
         ], dtype=np.uint8),
-        "blade_dark": (32, 66, 52),
-        "blade_mid": (62, 106, 72),
-        "blade_hi": (106, 152, 96),
-        "path": dict(rim=(58, 64, 74), d=(84, 92, 104), b=(112, 120, 132), l=(136, 144, 156), ll=(164, 172, 184)),
+        "blade_dark": (42, 68, 46),
+        "blade_mid": (78, 112, 62),
+        "blade_hi": (132, 160, 84),
+        "path": dict(rim=(70, 66, 66), d=(98, 94, 92), b=(128, 124, 120), l=(152, 146, 140), ll=(180, 174, 164)),
         "water": dict(
             abyss=(14, 44, 72), deep=(22, 66, 100), mid=(36, 96, 128),
             shallow=(56, 122, 134), shelf=(72, 134, 122),
-            sky_lo=(74, 138, 168), sky_hi=(114, 176, 200), sky_peak=(160, 212, 230),
-            foam=(214, 242, 250), bank_mud=(50, 46, 44), bank_wet=(34, 62, 54), back_refl=(12, 34, 54),
+            sky_lo=(84, 140, 164), sky_hi=(128, 178, 194), sky_peak=(178, 216, 224),
+            foam=(224, 244, 246), bank_mud=(58, 48, 40), bank_wet=(42, 62, 48), back_refl=(14, 34, 52),
         ),
-        "pine": [(14, 34, 44), (24, 56, 66), (40, 82, 90), (68, 114, 120), (110, 154, 160)],
-        "spruce": [(16, 38, 38), (28, 64, 56), (46, 94, 76), (74, 126, 98), (114, 164, 126)],
-        "stone": dict(o=(26, 28, 38), dd=(54, 60, 74), d=(80, 88, 104), b=(108, 116, 130), l=(138, 146, 158), hl=(170, 178, 188)),
-        "moss": [(42, 82, 58), (68, 118, 74), (106, 154, 92)],
-        "forest_vignette": 0.22,
-        "out_dark": (14, 26, 34),
-        "out_lit": (34, 60, 68),
+        "pine": [(18, 34, 38), (30, 56, 56), (48, 84, 78), (80, 116, 102), (126, 158, 138)],
+        "spruce": [(20, 38, 32), (34, 64, 48), (56, 94, 66), (88, 128, 84), (132, 166, 108)],
+        "stone": dict(o=(30, 28, 34), dd=(62, 60, 66), d=(92, 88, 94), b=(122, 116, 120), l=(152, 146, 148), hl=(184, 176, 174)),
+        "moss": [(52, 84, 50), (84, 122, 64), (128, 160, 82)],
+        "forest_vignette": 0.20,
+        "out_dark": (16, 26, 30),
+        "out_lit": (42, 62, 58),
     },
 }
 
@@ -2825,7 +2825,7 @@ def build_duskhollow_world(theme_name="glade", suffix=""):
         snow_g_im.save(os.path.join(OUT, "duskhollow_snow_ground.png"))
         save_snow_trail_mask(snow_g_im, os.path.join(OUT, "duskhollow_snow_trail_mask.png"), thresh=160)
 
-        # Snow-capped roofs & snow-dusted canopy (matching Widgetwick 3-tone snow palette)
+        # Directional alpine snowdrifts on roofs (ridge cap + shingle-row frost + eave lip, NO cow-print blobs!)
         rarr = np.asarray(roofs)
         ra = rarr[:, :, 3]
         rr, rg, rb = rarr[:, :, 0].astype(np.int16), rarr[:, :, 1].astype(np.int16), rarr[:, :, 2].astype(np.int16)
@@ -2834,12 +2834,18 @@ def build_duskhollow_world(theme_name="glade", suffix=""):
         top_depth = np.zeros((H, W), dtype=np.int16)
         for y in range(H):
             top_depth[y] = np.where(roof_solid[y], 1 if y == 0 else np.minimum(top_depth[y - 1] + 1, 100), 0)
+        bot_depth = np.zeros((H, W), dtype=np.int16)
+        for y in range(H - 1, -1, -1):
+            bot_depth[y] = np.where(roof_solid[y], 1 if y == H - 1 else np.minimum(bot_depth[y + 1] + 1, 100), 0)
+        n_fine = value_noise(W, H, 8, 131)
         snow_r = np.zeros((H, W, 4), dtype=np.uint8)
-        heavy_cap = roof_solid & ~is_glow_win & (top_depth >= 2) & (top_depth <= 14) & ((top_depth <= 7) | (n_drift > 0.42))
-        light_cap = roof_solid & ~is_glow_win & (top_depth > 14) & (n_drift > 0.58)
-        snow_r[heavy_cap] = (242, 248, 255, 220)
-        snow_r[heavy_cap & (top_depth >= 10)] = (204, 224, 244, 195)
-        snow_r[light_cap] = (232, 242, 252, 130)
+        ridge_cap = roof_solid & ~is_glow_win & (top_depth >= 1) & (top_depth <= 7) & ((top_depth <= 4) | (n_fine > 0.30))
+        shingle_frost = roof_solid & ~is_glow_win & (top_depth > 7) & (bot_depth > 3) & ((top_depth % 4) <= 1) & (n_fine > 0.44)
+        eave_lip = roof_solid & ~is_glow_win & (bot_depth >= 1) & (bot_depth <= 3) & (n_fine > 0.34)
+        snow_r[shingle_frost] = (224, 236, 250, 128)
+        snow_r[eave_lip] = (232, 242, 252, 185)
+        snow_r[ridge_cap] = (242, 248, 255, 224)
+        snow_r[ridge_cap & (top_depth >= 5)] = (208, 226, 246, 196)
         Image.fromarray(snow_r, "RGBA").save(os.path.join(OUT, "duskhollow_snow_roofs.png"))
 
         carr = np.asarray(canopy)

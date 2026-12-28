@@ -206,6 +206,7 @@ BaseVillageScene {
         dataModule: VillageData
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: "Widgetwick"
         bubbleItem: root.bubble

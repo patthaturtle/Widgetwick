@@ -7,6 +7,7 @@ Item {
     property bool isNight: false
     property bool isRaining: false
     property bool isSnowing: false
+    property int pcCpu: 0
     property real animTime: 0.0
 
     property var forgeSparks: []
@@ -103,12 +104,6 @@ Item {
             { cx: 1358, cy: 676, rx: 36, ry: 22, phase: 1.2, speed: 1.4, col: "#aefcf0" },
             { cx: 805,  cy: 120, rx: 40, ry: 20, phase: 3.9, speed: 1.5, col: "#92f6fa" }
         ];
-
-        var drops = [];
-        for (var d = 0; d < 64; d++) {
-            drops.push({ x: Math.random() * 1536, y: Math.random() * 864, speed: 1.0 + Math.random() * 0.6 });
-        }
-        root.weatherDrops = drops;
     }
 
     function burstForgeSparks(fx, fy, count) {
@@ -386,7 +381,8 @@ Item {
                 root.scraps = keptSc;
             }
 
-            if (root.isRaining || root.isSnowing) {
+            // Rain & snow are rendered by shared VillagePrecipitation layer at z=2500
+            if (false && (root.isRaining || root.isSnowing)) {
                 var vyW = root.isSnowing ? 46 : 260;
                 var vxW = root.isSnowing ? 18 : -44;
                 for (var w = 0; w < root.weatherDrops.length; w++) {

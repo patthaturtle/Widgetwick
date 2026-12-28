@@ -47,16 +47,27 @@ def read_temps():
         name_p = os.path.join(hw, "name")
         if not os.path.exists(name_p):
             continue
-        name = open(name_p).read().strip().lower()
+        try:
+            with open(name_p, "r") as f:
+                name = f.read().strip().lower()
+        except OSError:
+            continue
         for tpath in sorted(glob.glob(os.path.join(hw, "temp*_input"))):
             try:
-                val = int(open(tpath).read().strip()) / 1000.0
-            except Exception:
+                with open(tpath, "r") as f:
+                    val = int(f.read().strip()) / 1000.0
+            except (OSError, ValueError):
                 continue
             if val <= 5.0 or val > 130.0:
                 continue
             lbl_p = tpath.replace("_input", "_label")
-            lbl = open(lbl_p).read().strip().lower() if os.path.exists(lbl_p) else ""
+            lbl = ""
+            if os.path.exists(lbl_p):
+                try:
+                    with open(lbl_p, "r") as f:
+                        lbl = f.read().strip().lower()
+                except OSError:
+                    lbl = ""
 
             if name in ("coretemp", "k10temp", "zenpower", "cpu_thermal"):
                 if "package" in lbl or "tctl" in lbl or "tdie" in lbl or cpu_t is None:

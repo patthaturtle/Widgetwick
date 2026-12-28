@@ -161,7 +161,7 @@ BaseVillager {
             }
             if (root.isKettleStraggler && h === 0) {
                 var kettleSpot = (data.id === "bento")
-                    ? { x: 768, y: 458, dir: 0 }
+                    ? { x: 768, y: 486, dir: 3 }
                     : { x: 744, y: 518, dir: 3 };
                 if (Math.hypot(kettleSpot.x - root.currentX, kettleSpot.y - root.currentY) > 14) {
                     root.targetFacingDir = kettleSpot.dir;

@@ -43,7 +43,7 @@ var BUILDINGS = [
 
 var CATTLE = [
     { name: "Brutus", species: "bull", x: 1362, y: 176, dir: 2 },
-    { name: "Pip",    species: "calf", x: 1394, y: 170, dir: 1 },
+    { name: "Hazel",  species: "calf", x: 1394, y: 170, dir: 1 },
     { name: "Clover", species: "calf", x: 1378, y: 190, dir: 0 }
 ];
 
@@ -94,6 +94,7 @@ function _v(id, name, role, gender, isChild, homeX, homeY, bedX, bedY, workSpots
         gender: gender, isChild: !!isChild,
         sprite: base + "_human.png", humanSprite: base + "_human.png", werewolfSprite: base + "_werewolf.png",
         wolfActionSprite: base + "_wolf_action.png",
+        humanActionSprite: base + "_human_action.png",
         home: { x: homeX, y: homeY }, bed: { x: bedX, y: bedY },
         work: workSpots[0], workSpots: workSpots, hall: { x: hallX, y: hallY },
         thoughts: humanThoughts, wolfThoughts: wolfThoughts
@@ -119,7 +120,7 @@ var VILLAGERS = [
         ["Making the rounds over all three gorge bridges.", "Crossings are clear tonight."]),
     _v("corvus", "Corvus", "Moon-Bell Watchman", "male", false, 104, 526, 123, 519,
         [{ x: 112, y: 168, dir: 0 }, { x: 124, y: 168, dir: 0 }, { x: 134, y: 168, dir: 0 }, { x: 124, y: 228, dir: 3 }], 124, 168,
-        ["Climbing the watchtower stairs to check the north pass before dusk.", "Tending the Moon-Bell rope and west signal brazier."],
+        ["Climbing the watchtower stairs to check the north pass before dusk.", "Sharp raven eyes catch lanterns down the whole gorge."],
         ["All clear across the gorge from the watchtower.", "Sweeping the pine ridge with the lantern."]),
 
     // home_03 (546..668, 464..548, family_3) -> Beds (565,498), (649,498) & Child Cot (649,524)
@@ -131,6 +132,20 @@ var VILLAGERS = [
         [{ x: 492, y: 676, dir: 0 }, { x: 496, y: 228, dir: 0 }, { x: 736, y: 60, dir: 3 }], 736, 60,
         ["Coiling mooring ropes along the creek banks and dock.", "Cool mountain mist drifting over the cove."],
         ["Checking the creek crossings and boat dock by moonlight.", "Clear view of the stars from the shore."]),
+    _v("bram", "Bram", "Pier Net-Runner", "male", true, 636, 528, 649, 524,
+        [{ x: 672, y: 60, dir: 3 }, { x: 660, y: 74, dir: 1 }, { x: 496, y: 228, dir: 0 }], 672, 60,
+        ["Hauling damp fishing nets out onto the Moon-Lake pier.", "Counting trout baskets before the evening run."],
+        ["Chasing silver ripples off the edge of the lantern dock.", "Bet I haul in a bigger catch than Mirek tonight."]),
+
+    // home_04 (546..668, 574..658, Moss-Bridge Cottage) -> Beds (565,608) & (649,608)
+    _v("orin", "Orin", "Watchtower Runner", "male", false, 580, 620, 565, 608,
+        [{ x: 124, y: 186, dir: 0 }, { x: 124, y: 228, dir: 3 }, { x: 274, y: 292, dir: 0 }], 124, 186,
+        ["Running watch messages between the Moon-Bell and plaza.", "Keeping an eye on the north pass clouds."],
+        ["Relieving Corvus on the belfry stairs after dusk.", "Crisp howl carries all the way down the gorge."]),
+    _v("finn", "Finn", "Creekside Angler", "male", true, 626, 620, 649, 608,
+        [{ x: 492, y: 676, dir: 0 }, { x: 492, y: 436, dir: 0 }, { x: 436, y: 630, dir: 1 }], 492, 676,
+        ["Skipping flat slate stones across Moon-Creek.", "Checking the willow bank for night-lines."],
+        ["Splashing along the shallow creek under silver moonlight.", "Best frogs hide beneath the south bridge arches."]),
 
     // home_05 (936..1054, 464..548, family_3_sw) -> Beds (955,498), (1035,498) & Child Cot (955,524)
     _v("sylvi", "Sylvi", "Apothecary & Village Healer", "female", false, 974, 528, 955, 498,
@@ -141,12 +156,20 @@ var VILLAGERS = [
         [{ x: 816, y: 328, dir: 2 }, { x: 812, y: 356, dir: 1 }, { x: 812, y: 294, dir: 1 }], 816, 328,
         ["Weeding the furrowed wolfsbane rows in the quiet afternoon.", "Rich alpine loam keeps every root strong."],
         ["Tending night-blooming wolfsbane by starlight.", "Botanical beds are coming in strong this week."]),
+    _v("lumi", "Lumi", "Elixir Apprentice", "female", true, 968, 528, 955, 524,
+        [{ x: 964, y: 354, dir: 2 }, { x: 816, y: 328, dir: 0 }, { x: 986, y: 336, dir: 3 }], 964, 354,
+        ["Sorting glowing herb phials by color for Sylvi.", "Making sure the mint bundles dry flat."],
+        ["Glowing moss jars look like captured fireflies tonight.", "Helping count every jar before midnight."]),
 
     // home_06 (936..1054, 574..658, classic) -> Beds (955,608) & (1035,608)
     _v("pip", "Pip", "Street-Lantern Runner", "male", true, 974, 638, 955, 608,
         [{ x: 718, y: 436, dir: 3 }, { x: 376, y: 228, dir: 3 }, { x: 1058, y: 436, dir: 3 }], 236, 266,
         ["Making sure every iron street lantern has fresh tallow.", "Almost sundown. Time to wake up."],
         ["Making the lantern lap down every avenue.", "All twenty street lanterns are lit."]),
+    _v("freya_w", "Freya", "Herb-Basket Runner", "female", true, 998, 638, 1035, 608,
+        [{ x: 816, y: 328, dir: 2 }, { x: 986, y: 336, dir: 3 }, { x: 492, y: 436, dir: 1 }], 816, 328,
+        ["Carrying woven sage baskets across the slate lanes.", "Trying not to sneeze near the dried moonroot."],
+        ["Moonlight makes the herb rows shine blue.", "Delivered three baskets without dropping a sprig!"]),
 
     // home_07 (1100..1222, 290..378, diag_lr) -> Beds (1119,324) & (1203,352)
     _v("alder", "Alder", "Fiddler & Skald", "male", false, 1142, 358, 1119, 324,
@@ -187,6 +210,10 @@ var VILLAGERS = [
         [{ x: 224, y: 250, dir: 0 }, { x: 224, y: 298, dir: 3 }, { x: 326, y: 298, dir: 3 }], 224, 250,
         ["Stocking the striped market stalls before sunset.", "Fresh loaves, herbs, and pelts ready for dusk."],
         ["Night-Market's open till dawn.", "Bonfire plaza has a good crowd tonight."]),
+    _v("tamsin", "Tamsin", "Garden Apprentice", "female", true, 392, 760, 337, 755,
+        [{ x: 812, y: 356, dir: 1 }, { x: 812, y: 294, dir: 1 }, { x: 224, y: 250, dir: 0 }], 812, 356,
+        ["Counting alpine pumpkins and pale turnips before market.", "Saving the roundest gourd for the bonfire bench."],
+        ["Carrying sweet gourds to Freydis's stall under the moon.", "Frost makes the pumpkin leaves crunch."]),
 
     // home_11 (554..672, 696..780, classic) -> Beds (573,730) & (653,730)
     _v("garrick", "Garrick", "Smokehouse Butcher", "male", false, 596, 760, 573, 730,
@@ -207,6 +234,10 @@ var VILLAGERS = [
         [{ x: 326, y: 250, dir: 0 }, { x: 326, y: 294, dir: 3 }, { x: 812, y: 186, dir: 3 }], 246, 294,
         ["Arranging honey pastries at the Night-Market pastry stall.", "Easy afternoon until the ovens hit peak heat."],
         ["Selling warm honey-loaves by the plaza fire.", "Smells sweet all across the square."]),
+    _v("bjorn_w", "Bjorn", "Bakery Flour-Runner", "male", true, 816, 760, 825, 756,
+        [{ x: 812, y: 186, dir: 3 }, { x: 326, y: 294, dir: 3 }, { x: 590, y: 340, dir: 0 }], 812, 186,
+        ["Hauling flour sacks down the gristmill lane.", "Sneaking one warm corner crust while Vesper blinks."],
+        ["Moon-bread smells twice as good after midnight.", "Stacked ten loaves on the plaza bench without tripping."]),
 
     // home_13 (864..982, 696..780, diag_lr) -> Beds (883,730) & (963,755)
     _v("linnea", "Linnea", "Weaver & Chandler", "female", false, 904, 760, 883, 730,
@@ -223,6 +254,10 @@ var VILLAGERS = [
         [{ x: 820, y: 554, dir: 3 }, { x: 820, y: 502, dir: 0 }, { x: 1304, y: 696, dir: 0 }], 1304, 696,
         ["Reading pack chronicles in the Grand Pack Hall.", "Let daylight belong to Widgetwick; moonlight belongs to us."],
         ["Presiding over the Pack Hall tonight.", "Good moon for the midnight gathering."]),
+    _v("wren", "Wren", "Moonmint Gatherer", "female", true, 1072, 760, 1021, 755,
+        [{ x: 816, y: 328, dir: 2 }, { x: 964, y: 354, dir: 2 }, { x: 1304, y: 696, dir: 0 }], 816, 328,
+        ["Snipping fresh moonmint along the garden stone wall.", "Pressed two leaves inside Fenris's chronicle book."],
+        ["Moonmint glows soft blue when the breeze hits.", "Trading dry sprigs for honey-loaf crumbs later."]),
 
     // home_15 (1246..1368, 574..654, diag_rl) -> Beds (1349,608) & (1265,629)
     _v("nyx", "Nyx", "Stargazer & Astronomer", "female", false, 1288, 636, 1349, 608,
@@ -241,12 +276,12 @@ var VILLAGERS = [
         ["Curing pelts in the oak-bark vats.", "Best furs on this side of the range."]),
     _v("halvar", "Halvar", "Highland Cattle Herder", "male", false, 112, 636, 123, 608,
         [{ x: 1298, y: 188, dir: 3 }, { x: 1368, y: 188, dir: 3 }, { x: 1392, y: 162, dir: 1 }], 1280, 718,
-        ["Tossing fresh hay bales for the highland cattle.", "Brutus and the calves are calm and sturdy."],
-        ["Checking the cattle in the warm byre.", "Quiet night along the north fence."]),
+        ["Moss stays damp and cool out by the cattle byre. Brutus likes leaning on my shoulder.", "Gentle stone hands make lifting heavy hay bales easy."],
+        ["Checking the cattle in the warm byre.", "Quiet night along the north fence. My chest rune glows soft for the calves."]),
     {
         id: "vagrant",
         name: "Vagrant",
-        role: "",
+        role: "Wandering Traveler",
         gender: "male",
         isChild: false,
         neverSleeps: true,
@@ -285,6 +320,44 @@ var VILLAGERS = [
         ]
     }
 ];
+
+// Wire species-accurate permanent forms & night archetype labels (fixes werewolf label/lore bugs!)
+for (var _di = 0; _di < VILLAGERS.length; _di++) {
+    var _dv = VILLAGERS[_di];
+    if (_dv.id === "ulric") {
+        _dv.nightSpeciesLabel = "Werebear";
+    } else if (_dv.id === "halvar") {
+        _dv.neverWerewolf = true;
+        _dv.speciesLabel = "Stone Golem";
+        _dv.frameW = 24;
+        _dv.frameH = 24;
+        _dv.sprite = Config.assetUrl("dusk_halvar_golem.png");
+        _dv.humanSprite = Config.assetUrl("dusk_halvar_golem.png");
+        _dv.werewolfSprite = Config.assetUrl("dusk_halvar_golem.png");
+        _dv.humanActionSprite = Config.assetUrl("dusk_halvar_golem_action.png");
+        _dv.wolfActionSprite = Config.assetUrl("dusk_halvar_golem_action.png");
+    } else if (_dv.id === "corvus") {
+        _dv.neverWerewolf = true;
+        _dv.speciesLabel = "Corvid-Kin";
+        _dv.frameW = 24;
+        _dv.frameH = 24;
+        _dv.sprite = Config.assetUrl("dusk_corvus_corvid.png");
+        _dv.humanSprite = Config.assetUrl("dusk_corvus_corvid.png");
+        _dv.werewolfSprite = Config.assetUrl("dusk_corvus_corvid.png");
+        _dv.humanActionSprite = Config.assetUrl("dusk_corvus_corvid_action.png");
+        _dv.wolfActionSprite = Config.assetUrl("dusk_corvus_corvid_action.png");
+    } else if (_dv.id === "selene") {
+        _dv.neverWerewolf = true;
+        _dv.speciesLabel = "Moon-Dhampir";
+        _dv.frameW = 16;
+        _dv.frameH = 20;
+        _dv.sprite = Config.assetUrl("dusk_selene_human.png");
+        _dv.humanSprite = Config.assetUrl("dusk_selene_human.png");
+        _dv.werewolfSprite = Config.assetUrl("dusk_selene_human.png");
+        _dv.humanActionSprite = Config.assetUrl("dusk_selene_human_action.png");
+        _dv.wolfActionSprite = Config.assetUrl("dusk_selene_human_action.png");
+    }
+}
 
 // ── Exact 8px High-Resolution A* Pathfinder (ZERO wall, water, or fence clipping; strictly road-following!) ──
 var GRID = 8;
@@ -764,6 +837,23 @@ function generateDynamicConversation(vA, vB, context, hour, isWerewolf) {
     if (chosen.length >= 3) res.line3 = chosen[2];
     return res;
 }
+
+var MINDFULNESS_PROMPTS = [
+    "Take a slow breath like crisp pine air drifting down Moon-Creek.",
+    "Unclench your shoulders and let the plaza bonfire warm your thoughts.",
+    "One steady task at a time — even the Moon-Bell only rings when it's time.",
+    "Listen to the quiet gorge water. Rest is part of every good watch.",
+    "Pause for a sip of water before the next stretch of work.",
+    "Let your eyes wander to the silver horizon for twenty seconds.",
+    "You don't have to sprint every night — pacing keeps the whole pack strong.",
+    "Warm hearth, clear sky, steady breath. You're doing fine."
+];
+
+var GOSSIP_DIALOGUES = [
+    { a: "corvus", b: "sable", line1: "Heard from Widgetwick traders that someone's still chasing sheep across their square.", line2: "Least our rams stay in the pen — mostly." },
+    { a: "nyx", b: "fenris", line1: "The Imladris elves sent a star-chart asking why we're awake till dawn.", line2: "Tell them the best constellations don't even show up till two." },
+    { a: "torin", b: "doran", line1: "Rumor says Kragdûr's forge hit a new coal vein three shafts deep.", line2: "Good for them — tell them to send a crate north before frost!" }
+];
 
 function getDialogue(vAOrId, vBOrId, context, hour, isWerewolf) {
     var vA = _findVillager(vAOrId);

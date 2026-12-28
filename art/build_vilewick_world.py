@@ -1259,6 +1259,27 @@ def build_world(theme_name="glade", suffix=""):
     # ------------------------------------------------------------------
     # 4. SAVE ALL ASSETS (ZERO ROOFS — ROOFS = []!)
     # ------------------------------------------------------------------
+    if sunlit:
+        # "Peak Hearth & Torchlight" sunlit pass: warm radial washes + colored arcane bounce glows
+        import numpy as _np
+        g_arr = _np.asarray(ground).astype(_np.float32)
+        yy_v, xx_v = _np.ogrid[:WORLD_H, :WORLD_W]
+        washes = [
+            (760, 336, 150, 22.0, 12.0, -8.0),   # Grand Hub Cauldron & Braziers
+            (524, 512, 120, 20.0, 10.0, -6.0),   # Kitchen Oven warm bounce
+            (992, 296, 120, 22.0, 9.0, -8.0),    # Smithy Forge ember bounce
+            (588, 780, 145, 18.0, 10.0, -6.0),   # Canteen Hearth & Tables
+            (736, 120, 115, 10.0, -4.0, 22.0),   # Summoning Sanctum violet bounce
+            (128, 112, 110, -6.0, 16.0, 24.0),   # Mad Alchemy Lab cyan bounce
+            (1288, 512, 145, -4.0, 20.0, 6.0),   # Slime Corral emerald underglow
+        ]
+        for wx, wy, wr, dr, dg, db in washes:
+            falloff = _np.clip(1.0 - _np.sqrt((xx_v - wx) ** 2 + (yy_v - wy) ** 2) / float(wr), 0.0, 1.0) ** 1.6
+            g_arr[:, :, 0] += falloff * dr
+            g_arr[:, :, 1] += falloff * dg
+            g_arr[:, :, 2] += falloff * db
+        ground = Image.fromarray(_np.clip(g_arr, 0, 255).astype(_np.uint8), "RGBA")
+
     ground.save(os.path.join(OUT, f"vilewick_composite_base{suffix}.png"))
     roofs.save(os.path.join(OUT, f"vilewick_roofs{suffix}.png"))
     canopy.save(os.path.join(OUT, f"vilewick_canopy{suffix}.png"))
@@ -1274,6 +1295,9 @@ def build_world(theme_name="glade", suffix=""):
         for c in range(45, 49):
             south_ext.paste(tile_fl_b.crop(((c % 2) * 16, (r % 2) * 16, (c % 2) * 16 + 16, (r % 2) * 16 + 16)), (c * TILE, r * TILE))
     comp_clipped(south_ext, draw_red_runner(26, SOUTH_EXT_H), 739, 0)
+    # Frame the stronghold entrance with flanking carved gate pillars & glowing braziers
+    for gpx in (704, 784):
+        comp_clipped(south_ext, pillar_im, gpx, 6)
     south_ext.save(os.path.join(OUT, f"vilewick_south_ext{suffix}.png"))
 
     if not sunlit:

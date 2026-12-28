@@ -57,6 +57,7 @@ VillageDialogueDirector 1.0 VillageDialogueDirector.qml
 VillageActivityDirector 1.0 VillageActivityDirector.qml
 VillageViewportHost 1.0 VillageViewportHost.qml
 GenericVillager 1.0 GenericVillager.qml
+GenericFauna 1.0 GenericFauna.qml
 GenericVillageScene 1.0 GenericVillageScene.qml
 VillageNightCritter 1.0 VillageNightCritter.qml
 VilewickFeature 1.0 VilewickFeature.qml
@@ -75,3 +76,17 @@ CraftParchmentCard 1.0 CraftParchmentCard.qml
 CraftWoodButton 1.0 CraftWoodButton.qml
 CraftActionButton 1.0 CraftActionButton.qml
 CraftWoodSlider 1.0 CraftWoodSlider.qml
+VillageHttpClient 1.0 VillageHttpClient.qml
+AmbientPollBase 1.0 AmbientPollBase.qml
+VillageAuroraService 1.0 VillageAuroraService.qml
+VillageOnThisDayService 1.0 VillageOnThisDayService.qml
+VillageSkyTrafficService 1.0 VillageSkyTrafficService.qml
+VillageMarketService 1.0 VillageMarketService.qml
+VillageLiveStreamService 1.0 VillageLiveStreamService.qml
+VillageDadJokeService 1.0 VillageDadJokeService.qml
+VillageAmbientHub 1.0 VillageAmbientHub.qml
+VillageSkyOverlay 1.0 VillageSkyOverlay.qml
+VillageLiveCourier 1.0 VillageLiveCourier.qml
+VillageAmbientModal 1.0 VillageAmbientModal.qml
+VillageMarketModal 1.0 VillageMarketModal.qml
+VillageMarketBoard 1.0 VillageMarketBoard.qml

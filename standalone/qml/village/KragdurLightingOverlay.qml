@@ -23,13 +23,17 @@ BaseLightingOverlay {
 
     fireflySpots: [
         { x: 642, y: 314 }, { x: 866, y: 316 }, { x: 722, y: 540 },
-        { x: 806, y: 540 }, { x: 452, y: 728 }, { x: 1026, y: 728 }
+        { x: 806, y: 540 }, { x: 452, y: 728 }, { x: 1026, y: 728 },
+        { x: 960, y: 378 }, { x: 688, y: 762 }, { x: 882, y: 762 },
+        { x: 1340, y: 560 }, { x: 210, y: 690 }, { x: 520, y: 790 }
     ]
 
     festivalStrings: [
         { x0: 376, y0: 424, x1: 562, y1: 424, sag: 8, count: 5 },
         { x0: 426, y0: 606, x1: 562, y1: 606, sag: 7, count: 4 },
-        { x0: 724, y0: 424, x1: 806, y1: 424, sag: 6, count: 3 }
+        { x0: 724, y0: 424, x1: 806, y1: 424, sag: 6, count: 3 },
+        { x0: 704, y0: 750, x1: 888, y1: 750, sag: 8, count: 5 },
+        { x0: 1038, y0: 424, x1: 1236, y1: 424, sag: 8, count: 5 }
     ]
 
     festivalStyles: [
@@ -86,31 +90,38 @@ BaseLightingOverlay {
         { id: "kr_crys_1",   x: 1184, y: 180, r: 38, type: "crystal", tint: "cyan",   surfaceOnly: true },
         { id: "kr_crys_2",   x: 1318, y: 190, r: 40, type: "crystal", tint: "violet", surfaceOnly: true },
         { id: "kr_plaza_br", x: 478,  y: 362, r: 46, type: "hearth",  tint: "forge" },
+        { id: "kr_plz_nw",   x: 396,  y: 308, r: 26, type: "hearth",  tint: "forge" },
+        { id: "kr_plz_ne",   x: 540,  y: 308, r: 26, type: "hearth",  tint: "forge" },
+        { id: "kr_plz_sw",   x: 396,  y: 404, r: 26, type: "hearth",  tint: "forge" },
+        { id: "kr_plz_se",   x: 540,  y: 404, r: 26, type: "hearth",  tint: "forge" },
         { id: "kr_pier_1",   x: 704,  y: 750, r: 30, type: "lamp",    tint: "gold",   alwaysLit: true },
         { id: "kr_pier_2",   x: 836,  y: 706, r: 26, type: "lamp",    tint: "gold",   alwaysLit: true },
+        { id: "kr_pier_sw",  x: 704,  y: 798, r: 28, type: "lamp",    tint: "gold",   alwaysLit: true },
+        { id: "kr_pier_se",  x: 888,  y: 798, r: 28, type: "lamp",    tint: "gold",   alwaysLit: true },
+        { id: "kr_fnd_door", x: 336,  y: 390, r: 28, type: "hearth",  tint: "forge",  alwaysLit: true },
 
         // Street Brass Lanterns (eligible for progressive dusk lamplighting!)
-        { id: "kl_1",  x: 140,  y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_2",  x: 376,  y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_3",  x: 562,  y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_4",  x: 724,  y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_5",  x: 960,  y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_6",  x: 1120, y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_7",  x: 1236, y: 246, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_8",  x: 140,  y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_9",  x: 376,  y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_10", x: 562,  y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_11", x: 724,  y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_12", x: 806,  y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_13", x: 1038, y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_14", x: 1236, y: 424, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_15", x: 140,  y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_16", x: 426,  y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_17", x: 562,  y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_18", x: 724,  y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_19", x: 806,  y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_20", x: 1038, y: 606, r: 20, type: "lamp", tint: "gold" },
-        { id: "kl_21", x: 1236, y: 606, r: 20, type: "lamp", tint: "gold" },
+        { id: "kl_1",  x: 140,  y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_2",  x: 376,  y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_3",  x: 562,  y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_4",  x: 724,  y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_5",  x: 960,  y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_6",  x: 1120, y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_7",  x: 1236, y: 246, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_8",  x: 140,  y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_9",  x: 376,  y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_10", x: 562,  y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_11", x: 724,  y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_12", x: 806,  y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_13", x: 1038, y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_14", x: 1236, y: 424, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_15", x: 140,  y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_16", x: 426,  y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_17", x: 562,  y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_18", x: 724,  y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_19", x: 806,  y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_20", x: 1038, y: 606, r: 26, type: "lamp", tint: "gold" },
+        { id: "kl_21", x: 1236, y: 606, r: 26, type: "lamp", tint: "gold" },
         { id: "kl_22", x: 170,  y: 732, r: 24, type: "lamp", tint: "gold" },
         { id: "kl_23", x: 426,  y: 732, r: 20, type: "lamp", tint: "gold" },
         { id: "kl_24", x: 1038, y: 732, r: 20, type: "lamp", tint: "gold" },

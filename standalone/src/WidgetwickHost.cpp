@@ -1,6 +1,8 @@
 #include "WidgetwickHost.h"
+#include "MacDesktopPin.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -28,10 +30,11 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <wincrypt.h>
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.2.0"
+#define WIDGETWICK_VERSION "1.2.1"
 #endif
 
 static const char *kGitHubLatestReleaseApi =
@@ -263,17 +266,30 @@ void WidgetwickHost::checkForUpdates()
             const QString wantSuffix = QStringLiteral("-linux-x64.tar.gz");
 #endif
             QString downloadUrl;
+            QString expectedSha256;
             const QJsonArray assets = obj.value(QStringLiteral("assets")).toArray();
             for (const QJsonValue &val : assets) {
                 const QJsonObject asset = val.toObject();
                 const QString name = asset.value(QStringLiteral("name")).toString().toLower();
                 if (name.endsWith(wantSuffix)) {
-                    downloadUrl = asset.value(QStringLiteral("browser_download_url")).toString();
+                    const QString candidateUrl = asset.value(QStringLiteral("browser_download_url")).toString();
+                    if (QUrl(candidateUrl).scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) == 0) {
+                        downloadUrl = candidateUrl;
+                        QString digest = asset.value(QStringLiteral("digest")).toString().trimmed();
+                        if (digest.startsWith(QLatin1String("sha256:"), Qt::CaseInsensitive)) {
+                            digest = digest.mid(7).toLower();
+                        }
+                        static const QRegularExpression kSha256Re(QStringLiteral("^[0-9a-f]{64}$"));
+                        if (kSha256Re.match(digest).hasMatch()) {
+                            expectedSha256 = digest;
+                        }
+                    }
                     break;
                 }
             }
 
             m_updateDownloadUrl = downloadUrl;
+            m_updateExpectedSha256 = expectedSha256;
             m_updateAvailable = true;
             if (!downloadUrl.isEmpty()) {
                 m_updateStatusText = QStringLiteral("New version v%1 is ready to install!").arg(tag);
@@ -283,6 +299,7 @@ void WidgetwickHost::checkForUpdates()
         } else {
             m_updateAvailable = false;
             m_updateDownloadUrl.clear();
+            m_updateExpectedSha256.clear();
             m_updateStatusText = QStringLiteral("You are up to date (v%1).").arg(appVersion());
         }
 
@@ -384,6 +401,38 @@ void WidgetwickHost::installUpdate()
             m_updateStatusText = ok
                 ? QStringLiteral("Downloaded update archive was incomplete.")
                 : QStringLiteral("Download failed: %1").arg(errStr);
+            emit updateStateChanged();
+            return;
+        }
+
+        if (m_updateExpectedSha256.size() != 64) {
+            QFile::remove(archivePath);
+            m_updateInstalling = false;
+            m_updateProgress = 0;
+            m_updateStatusText = QStringLiteral("Release is missing a SHA-256 checksum — opening GitHub Releases.");
+            emit updateStateChanged();
+            openReleasePage();
+            return;
+        }
+
+        QFile verifyFile(archivePath);
+        if (!verifyFile.open(QIODevice::ReadOnly)) {
+            QFile::remove(archivePath);
+            m_updateInstalling = false;
+            m_updateProgress = 0;
+            m_updateStatusText = QStringLiteral("Could not verify downloaded update archive.");
+            emit updateStateChanged();
+            return;
+        }
+        QCryptographicHash hasher(QCryptographicHash::Sha256);
+        hasher.addData(&verifyFile);
+        verifyFile.close();
+        const QString actualSha256 = QString::fromLatin1(hasher.result().toHex()).toLower();
+        if (actualSha256 != m_updateExpectedSha256) {
+            QFile::remove(archivePath);
+            m_updateInstalling = false;
+            m_updateProgress = 0;
+            m_updateStatusText = QStringLiteral("Update checksum mismatch — download aborted.");
             emit updateStateChanged();
             return;
         }
@@ -503,16 +552,258 @@ void WidgetwickHost::openReleasePage()
 
 void WidgetwickHost::httpGet(const QString &requestId, const QString &url)
 {
-    QNetworkRequest req{QUrl(url)};
+    const QUrl parsedUrl(url);
+    if (!parsedUrl.isValid() || parsedUrl.scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) != 0) {
+        emit httpFinished(requestId, false, QString());
+        return;
+    }
+
+    static constexpr qint64 kMaxResponseBytes = 2 * 1024 * 1024;
+    QNetworkRequest req{parsedUrl};
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Widgetwick/%1").arg(appVersion()));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setTransferTimeout(8000);
 
     QNetworkReply *reply = m_net.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, requestId]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QString body = ok ? QString::fromUtf8(reply->readAll()) : QString();
+        bool ok = (reply->error() == QNetworkReply::NoError);
+        QString body;
+        if (ok) {
+            const QByteArray raw = reply->read(kMaxResponseBytes + 1);
+            if (raw.size() > kMaxResponseBytes) {
+                ok = false;
+            } else {
+                body = QString::fromUtf8(raw);
+            }
+        }
         reply->deleteLater();
         emit httpFinished(requestId, ok, body);
+    });
+}
+
+void WidgetwickHost::httpGetEx(const QString &requestId, const QString &url, const QVariantMap &headers)
+{
+    const QUrl parsedUrl(url);
+    if (!parsedUrl.isValid() || parsedUrl.scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) != 0) {
+        emit httpFinishedEx(requestId, false, 0, QString(), 0);
+        return;
+    }
+
+    static constexpr qint64 kMaxResponseBytes = 2 * 1024 * 1024;
+    QNetworkRequest req{parsedUrl};
+    req.setHeader(QNetworkRequest::UserAgentHeader,
+                  QStringLiteral("Widgetwick/%1 (https://github.com/patthaturtle/Widgetwick)").arg(appVersion()));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(8000);
+
+    // Strict allow-list for custom headers to prevent smuggling Host/Cookie/etc.
+    for (auto it = headers.constBegin(); it != headers.constEnd(); ++it) {
+        const QString hName = it.key().trimmed();
+        const QString hLower = hName.toLower();
+        if (hLower == QLatin1String("accept") ||
+            hLower == QLatin1String("client-id") ||
+            hLower == QLatin1String("authorization")) {
+            const QString hVal = it.value().toString().trimmed();
+            if (!hVal.isEmpty() && !hVal.contains(QLatin1Char('\r')) && !hVal.contains(QLatin1Char('\n'))) {
+                req.setRawHeader(hName.toUtf8(), hVal.toUtf8());
+            }
+        }
+    }
+
+    QNetworkReply *reply = m_net.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, requestId]() {
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        bool ok = (reply->error() == QNetworkReply::NoError);
+
+        int retryAfterSec = 0;
+        const QByteArray retryHdr = reply->rawHeader("X-Rate-Limit-Retry-After-Seconds");
+        const QByteArray stdRetryHdr = reply->rawHeader("Retry-After");
+        const QByteArray chosenRetry = !retryHdr.isEmpty() ? retryHdr : stdRetryHdr;
+        if (!chosenRetry.isEmpty()) {
+            bool parsedOk = false;
+            const int secs = chosenRetry.trimmed().toInt(&parsedOk);
+            if (parsedOk && secs > 0) {
+                retryAfterSec = qMin(secs, 3600);
+            }
+        }
+
+        QString body;
+        if (ok) {
+            const QByteArray raw = reply->read(kMaxResponseBytes + 1);
+            if (raw.size() > kMaxResponseBytes) {
+                ok = false;
+            } else {
+                body = QString::fromUtf8(raw);
+            }
+        }
+        reply->deleteLater();
+        emit httpFinishedEx(requestId, ok, statusCode, body, retryAfterSec);
+    });
+}
+
+QString WidgetwickHost::secretsFilePath() const
+{
+    const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    return QDir(cfgDir).filePath(QStringLiteral("secrets.json"));
+}
+
+bool WidgetwickHost::isAllowedSecretKey(const QString &key) const
+{
+    return key == QLatin1String("twitch_client_id") ||
+           key == QLatin1String("twitch_client_secret") ||
+           key == QLatin1String("youtube_api_key");
+}
+
+QString WidgetwickHost::protectSecretValue(const QString &plain) const
+{
+#ifdef Q_OS_WIN
+    const QByteArray inBytes = plain.toUtf8();
+    DATA_BLOB inBlob{};
+    inBlob.pbData = reinterpret_cast<BYTE *>(const_cast<char *>(inBytes.data()));
+    inBlob.cbData = static_cast<DWORD>(inBytes.size());
+    DATA_BLOB outBlob{};
+    if (!CryptProtectData(&inBlob, L"Widgetwick", nullptr, nullptr, nullptr, 0, &outBlob)) {
+        return QString();
+    }
+    const QByteArray enc(reinterpret_cast<const char *>(outBlob.pbData), static_cast<int>(outBlob.cbData));
+    LocalFree(outBlob.pbData);
+    return QStringLiteral("dpapi:") + QString::fromLatin1(enc.toBase64());
+#else
+    return plain;
+#endif
+}
+
+QString WidgetwickHost::unprotectSecretValue(const QString &stored) const
+{
+#ifdef Q_OS_WIN
+    if (!stored.startsWith(QLatin1String("dpapi:"))) {
+        return stored;
+    }
+    const QByteArray enc = QByteArray::fromBase64(stored.mid(6).toLatin1());
+    DATA_BLOB inBlob{};
+    inBlob.pbData = reinterpret_cast<BYTE *>(const_cast<char *>(enc.data()));
+    inBlob.cbData = static_cast<DWORD>(enc.size());
+    DATA_BLOB outBlob{};
+    if (!CryptUnprotectData(&inBlob, nullptr, nullptr, nullptr, nullptr, 0, &outBlob)) {
+        return QString();
+    }
+    const QString plain = QString::fromUtf8(reinterpret_cast<const char *>(outBlob.pbData), static_cast<int>(outBlob.cbData));
+    LocalFree(outBlob.pbData);
+    return plain;
+#else
+    return stored;
+#endif
+}
+
+QJsonObject WidgetwickHost::readSecretsObject() const
+{
+    QFile f(secretsFilePath());
+    if (!f.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    return doc.isObject() ? doc.object() : QJsonObject();
+}
+
+bool WidgetwickHost::writeSecretsObject(const QJsonObject &obj) const
+{
+    const QString path = secretsFilePath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return false;
+    }
+    f.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+    f.close();
+#ifndef Q_OS_WIN
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#endif
+    return true;
+}
+
+bool WidgetwickHost::saveSecret(const QString &key, const QString &value)
+{
+    if (!isAllowedSecretKey(key)) return false;
+    const QString trimmed = value.trimmed();
+    QJsonObject obj = readSecretsObject();
+    if (trimmed.isEmpty()) {
+        obj.remove(key);
+        return writeSecretsObject(obj);
+    }
+    const QString encoded = protectSecretValue(trimmed);
+    if (encoded.isEmpty()) return false;
+    obj.insert(key, encoded);
+    return writeSecretsObject(obj);
+}
+
+bool WidgetwickHost::hasSecret(const QString &key) const
+{
+    if (!isAllowedSecretKey(key)) return false;
+    const QJsonObject obj = readSecretsObject();
+    return obj.contains(key) && !obj.value(key).toString().isEmpty();
+}
+
+QString WidgetwickHost::loadSecret(const QString &key) const
+{
+    if (!isAllowedSecretKey(key)) return QString();
+    const QJsonObject obj = readSecretsObject();
+    const QString raw = obj.value(key).toString();
+    if (raw.isEmpty()) return QString();
+    return unprotectSecretValue(raw);
+}
+
+void WidgetwickHost::clearSecret(const QString &key)
+{
+    if (!isAllowedSecretKey(key)) return;
+    QJsonObject obj = readSecretsObject();
+    obj.remove(key);
+    writeSecretsObject(obj);
+}
+
+void WidgetwickHost::twitchFetchAppToken(const QString &requestId)
+{
+    const QString clientId = loadSecret(QStringLiteral("twitch_client_id"));
+    const QString clientSecret = loadSecret(QStringLiteral("twitch_client_secret"));
+    if (clientId.isEmpty() || clientSecret.isEmpty()) {
+        emit twitchTokenReady(requestId, false, QString(), 0,
+                              QStringLiteral("Twitch Client ID or Secret not configured."));
+        return;
+    }
+
+    QUrlQuery form;
+    form.addQueryItem(QStringLiteral("client_id"), clientId);
+    form.addQueryItem(QStringLiteral("client_secret"), clientSecret);
+    form.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("client_credentials"));
+
+    QNetworkRequest req{QUrl(QStringLiteral("https://id.twitch.tv/oauth2/token"))};
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
+    req.setHeader(QNetworkRequest::UserAgentHeader,
+                  QStringLiteral("Widgetwick/%1 (https://github.com/patthaturtle/Widgetwick)").arg(appVersion()));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setTransferTimeout(8000);
+
+    QNetworkReply *reply = m_net.post(req, form.toString(QUrl::FullyEncoded).toUtf8());
+    connect(reply, &QNetworkReply::finished, this, [this, reply, requestId]() {
+        static constexpr qint64 kMaxTokenBytes = 64 * 1024;
+        const bool netOk = (reply->error() == QNetworkReply::NoError);
+        const QByteArray raw = reply->read(kMaxTokenBytes);
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        reply->deleteLater();
+
+        if (!netOk || raw.isEmpty()) {
+            emit twitchTokenReady(requestId, false, QString(), 0,
+                                  QStringLiteral("Twitch auth failed (HTTP %1).").arg(statusCode));
+            return;
+        }
+        const QJsonObject obj = QJsonDocument::fromJson(raw).object();
+        const QString token = obj.value(QStringLiteral("access_token")).toString();
+        const int expiresIn = obj.value(QStringLiteral("expires_in")).toInt(3600);
+        if (token.isEmpty()) {
+            emit twitchTokenReady(requestId, false, QString(), 0,
+                                  QStringLiteral("Twitch auth returned no token."));
+            return;
+        }
+        emit twitchTokenReady(requestId, true, token, expiresIn, QString());
     });
 }
 
@@ -1025,6 +1316,8 @@ void WidgetwickHost::applyWindowFlagsNow()
         SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+#elif defined(Q_OS_MACOS)
+    applyMacDesktopPinning(m_mainWindow, m_pinnedToDesktop);
 #else
     if (m_isLayerShell) {
         // LayerShellQt owns layer stacking (LayerBottom / LayerTop) directly via MainLayerShell.qml
@@ -1079,7 +1372,8 @@ void WidgetwickHost::applyHyprlandWindowState(bool applyGeometry)
                 break;
             }
         }
-        if (addr.isEmpty()) return;
+        static const QRegularExpression kHexAddrRe(QStringLiteral("^0x[0-9a-fA-F]+$"));
+        if (addr.isEmpty() || !kHexAddrRe.match(addr).hasMatch()) return;
 
         const QString sel = QStringLiteral("address:%1").arg(addr);
         QStringList cmds;

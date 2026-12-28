@@ -1,6 +1,6 @@
 import QtQuick
 
-// Unified PC Health telemetry service (CPU %, RAM GB/%, CPU/GPU/NVMe temps) shared across ALL 6 villages.
+// Unified PC Health telemetry service (CPU %, RAM GB/%, CPU/GPU/NVMe temps) shared across ALL 7 realms.
 // Backed natively by Host.samplePcHealth() on both Windows and Linux.
 Item {
     id: root

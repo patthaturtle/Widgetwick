@@ -44,10 +44,11 @@ def _is_srw_outline_or_eye(r, g, b):
 def _recolor_srw_pixel(r, g, b, target_rgb):
     _, _, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
     th, ts, tv = colorsys.rgb_to_hsv(target_rgb[0] / 255.0, target_rgb[1] / 255.0, target_rgb[2] / 255.0)
-    new_v = max(0.16, min(0.98, tv * (0.48 + 0.78 * v)))
-    new_s = max(0.0, min(1.0, ts * (1.10 - 0.22 * v)))
+    # Raise shadow floor slightly so dark skin tones retain warm undertones & crisp contrast
+    new_v = max(0.22, min(0.98, tv * (0.54 + 0.70 * v)))
+    new_s = max(0.0, min(1.0, ts * (1.06 - 0.16 * v)))
     nr, ng, nb = colorsys.hsv_to_rgb(th, new_s, new_v)
-    return int(nr * 255), int(ng * 255), int(nb * 255), 255
+    return int(round(nr * 255)), int(round(ng * 255)), int(round(nb * 255)), 255
 
 
 def _ramp(rgb):
@@ -70,6 +71,7 @@ def make_elven_sheet(
     apron_rgb=None,
     cloak_rgb=None,
     src_file=None,
+    skin_rgb=None,
 ):
     """Creates a 48x80 (3 cols x 4 rows of 16x20) Widgetwick-aligned authentic SRW Elven villager
     built on SuperRetroWorld_Farming human/elf bases with hue-shifted Rivendell hair & tunic
@@ -88,7 +90,11 @@ def make_elven_sheet(
         row = y // 20
         for x in range(arr.shape[1]):
             r, g, b, a = int(arr[y, x, 0]), int(arr[y, x, 1]), int(arr[y, x, 2]), int(arr[y, x, 3])
-            if a == 0 or _is_srw_outline_or_eye(r, g, b) or _is_srw_skin(r, g, b):
+            if a == 0 or _is_srw_outline_or_eye(r, g, b):
+                continue
+            if _is_srw_skin(r, g, b):
+                if skin_rgb is not None:
+                    arr[y, x] = _recolor_srw_pixel(r, g, b, skin_rgb)
                 continue
             cx = x % 16
             if row == 0 and cy in (8, 9) and cx in (5, 6, 9, 10):
@@ -106,8 +112,9 @@ def make_elven_sheet(
     d = ImageDraw.Draw(out)
 
     OUT = (38, 24, 32, 255)
-    SKIN = (242, 206, 174, 255)
-    SKIN_D = (206, 158, 128, 255)
+    base_skin = skin_rgb if skin_rgb is not None else (242, 206, 174)
+    SKIN = (*base_skin, 255)
+    SKIN_D = (max(0, base_skin[0] - 36), max(0, base_skin[1] - 48), max(0, base_skin[2] - 46), 255)
     TRIM = (*trim_rgb, 255)
     GOLD_HI = (254, 238, 154, 255)
     SILV_HI = (240, 246, 252, 255)
@@ -1063,41 +1070,49 @@ def build_all_elven_characters():
             hair_rgb=(92, 98, 116), tunic_rgb=(36, 98, 108), trim_rgb=(242, 206, 96),
             eye_rgb=(96, 178, 204), boot_rgb=(54, 46, 56), gender='male',
             headpiece='gold_circlet', cloak_rgb=(28, 72, 86), src_file='chara_1.png',
+            skin_rgb=(242, 206, 174),
         ),
         'elven_thalorien': dict(
             hair_rgb=(176, 88, 52), tunic_rgb=(66, 78, 102), trim_rgb=(214, 224, 238),
             eye_rgb=(112, 168, 208), boot_rgb=(52, 44, 46), gender='male',
             apron_rgb=(188, 198, 212), src_file='chara_4.png',
+            skin_rgb=(196, 146, 106),
         ),
         'elven_caelumir': dict(
             hair_rgb=(88, 56, 38), tunic_rgb=(42, 106, 68), trim_rgb=(224, 188, 92),
             eye_rgb=(84, 156, 96), boot_rgb=(68, 48, 36), gender='male',
             headpiece='hood', cloak_rgb=(32, 84, 54), src_file='chara_0.png',
+            skin_rgb=(212, 172, 134),
         ),
         'elven_orophin': dict(
             hair_rgb=(216, 222, 236), tunic_rgb=(52, 68, 134), trim_rgb=(236, 216, 126),
             eye_rgb=(132, 196, 246), boot_rgb=(44, 46, 74), gender='male',
             headpiece='silver_diadem', gown=True, cloak_rgb=(38, 50, 104), src_file='chara_18.png',
+            skin_rgb=(246, 218, 196),
         ),
         'elven_lindirion': dict(
             hair_rgb=(236, 196, 92), tunic_rgb=(142, 54, 74), trim_rgb=(244, 212, 102),
             eye_rgb=(82, 154, 172), boot_rgb=(68, 40, 44), gender='male',
             headpiece='gold_circlet', src_file='chara_12.png',
+            skin_rgb=(232, 194, 162),
         ),
         'elven_fingolwen': dict(
-            hair_rgb=(116, 78, 50), tunic_rgb=(104, 134, 108), trim_rgb=(234, 202, 108),
+            hair_rgb=(212, 218, 228), tunic_rgb=(104, 134, 108), trim_rgb=(234, 202, 108),
             eye_rgb=(92, 146, 122), boot_rgb=(68, 54, 42), gender='male',
-            gown=True, src_file='chara_10.png',
+            headpiece='silver_diadem', gown=True, src_file='chara_10.png',
+            skin_rgb=(138, 94, 68),
         ),
         'elven_belegorn': dict(
             hair_rgb=(228, 204, 134), tunic_rgb=(92, 118, 68), trim_rgb=(218, 176, 86),
             eye_rgb=(88, 152, 188), boot_rgb=(78, 56, 38), gender='male',
             cloak_rgb=(216, 214, 204), src_file='chara_14.png',
+            skin_rgb=(198, 152, 112),
         ),
         'elven_calenon': dict(
             hair_rgb=(188, 122, 56), tunic_rgb=(76, 134, 78), trim_rgb=(240, 226, 176),
             eye_rgb=(78, 154, 104), boot_rgb=(74, 54, 40), gender='male',
             apron_rgb=(232, 222, 192), src_file='chara_13.png',
+            skin_rgb=(124, 80, 56),
         ),
 
         # ---- 8 ELVEN WOMEN ----
@@ -1105,41 +1120,49 @@ def build_all_elven_characters():
             hair_rgb=(236, 226, 178), tunic_rgb=(142, 196, 190), trim_rgb=(246, 224, 136),
             eye_rgb=(98, 176, 214), boot_rgb=(162, 168, 174), gender='female',
             headpiece='silver_diadem', gown=True, src_file='chara_6.png',
+            skin_rgb=(246, 216, 194),
         ),
         'elven_elanor': dict(
             hair_rgb=(44, 42, 56), tunic_rgb=(54, 136, 98), trim_rgb=(234, 240, 244),
             eye_rgb=(78, 174, 146), boot_rgb=(64, 58, 62), gender='female',
             headpiece='hairpin', gown=True, src_file='chara_2.png',
+            skin_rgb=(166, 118, 86),
         ),
         'elven_miriel': dict(
             hair_rgb=(234, 208, 142), tunic_rgb=(58, 142, 148), trim_rgb=(244, 208, 104),
             eye_rgb=(88, 166, 196), boot_rgb=(76, 62, 58), gender='female',
             headpiece='gold_circlet', gown=True, src_file='chara_15.png',
+            skin_rgb=(224, 184, 148),
         ),
         'elven_idril': dict(
             hair_rgb=(132, 82, 52), tunic_rgb=(196, 142, 58), trim_rgb=(248, 240, 216),
             eye_rgb=(112, 148, 86), boot_rgb=(82, 56, 42), gender='female',
             gown=True, apron_rgb=(248, 244, 232), src_file='chara_6.png',
+            skin_rgb=(192, 142, 104),
         ),
         'elven_taurielis': dict(
             hair_rgb=(192, 74, 42), tunic_rgb=(48, 114, 74), trim_rgb=(218, 176, 78),
             eye_rgb=(74, 168, 96), boot_rgb=(68, 46, 36), gender='female',
             headpiece='hairpin', src_file='chara_5.png',
+            skin_rgb=(142, 96, 68),
         ),
         'elven_nimloth': dict(
             hair_rgb=(196, 198, 212), tunic_rgb=(112, 74, 138), trim_rgb=(232, 236, 246),
             eye_rgb=(138, 122, 198), boot_rgb=(62, 48, 72), gender='female',
             headpiece='silver_diadem', gown=True, src_file='chara_2.png',
+            skin_rgb=(242, 212, 188),
         ),
         'elven_aredhel': dict(
             hair_rgb=(228, 192, 108), tunic_rgb=(136, 122, 178), trim_rgb=(242, 232, 182),
             eye_rgb=(96, 162, 142), boot_rgb=(78, 66, 72), gender='female',
             headpiece='flowers', gown=True, src_file='chara_15.png',
+            skin_rgb=(118, 78, 56),
         ),
         'elven_vanya': dict(
             hair_rgb=(232, 236, 246), tunic_rgb=(62, 98, 154), trim_rgb=(246, 232, 148),
             eye_rgb=(116, 192, 244), boot_rgb=(54, 62, 84), gender='female',
             headpiece='silver_diadem', cloak_rgb=(46, 72, 122), src_file='chara_6.png',
+            skin_rgb=(208, 168, 132),
         ),
 
         # ---- 4 ELVEN CHILDREN (2 Boys, 2 Girls — compact child stature!) ----
@@ -1147,21 +1170,25 @@ def build_all_elven_characters():
             hair_rgb=(188, 92, 52), tunic_rgb=(56, 136, 86), trim_rgb=(242, 206, 98),
             eye_rgb=(88, 164, 124), boot_rgb=(74, 54, 40), gender='child_boy',
             src_file='chara_16.png',
+            skin_rgb=(238, 202, 174),
         ),
         'elven_lirien': dict(
             hair_rgb=(238, 224, 168), tunic_rgb=(118, 192, 196), trim_rgb=(248, 232, 152),
             eye_rgb=(96, 178, 214), boot_rgb=(122, 112, 106), gender='child_girl',
             headpiece='flowers', gown=True, src_file='chara_5.png',
+            skin_rgb=(194, 148, 112),
         ),
         'elven_tinnu': dict(
             hair_rgb=(104, 68, 44), tunic_rgb=(184, 142, 58), trim_rgb=(88, 146, 82),
             eye_rgb=(88, 152, 104), boot_rgb=(72, 50, 36), gender='child_boy',
             src_file='chara_14.png',
+            skin_rgb=(148, 102, 74),
         ),
         'elven_elowen': dict(
             hair_rgb=(230, 196, 112), tunic_rgb=(204, 128, 146), trim_rgb=(248, 238, 198),
             eye_rgb=(92, 164, 138), boot_rgb=(86, 64, 66), gender='child_girl',
             headpiece='flowers', gown=True, src_file='chara_2.png',
+            skin_rgb=(124, 82, 58),
         ),
     }
 
@@ -1194,19 +1221,23 @@ def build_all_elven_characters():
         'farm_hoe_01_32x32.png', built_sheets['elven_thalorien'], HEAD_OFFSETS_HOE,
         tunic_base=(84, 98, 126), tunic_dark=(52, 62, 82),
         tool_modifier=mod_starfire_hammer,
+        skin_rgb=specs['elven_thalorien']['skin_rgb'],
     ).save(os.path.join(OUT_DIR, 'elven_thalorien_forge.png'))
     make_transplanted_action_sheet(
         'farm_shovel_01_32x32.png', built_sheets['elven_idril'], HEAD_OFFSETS_SHOVEL,
         tunic_base=(196, 142, 58), tunic_dark=(142, 98, 42),
         tool_modifier=mod_baker_peel,
+        skin_rgb=specs['elven_idril']['skin_rgb'],
     ).save(os.path.join(OUT_DIR, 'elven_idril_bake.png'))
     make_transplanted_action_sheet(
         'farm_watering_01_32x32.png', built_sheets['elven_aredhel'], HEAD_OFFSETS_WATER,
         tunic_base=(136, 122, 178), tunic_dark=(96, 84, 134),
+        skin_rgb=specs['elven_aredhel']['skin_rgb'],
     ).save(os.path.join(OUT_DIR, 'elven_aredhel_water.png'))
     make_transplanted_action_sheet(
         'farm_watering_01_32x32.png', built_sheets['elven_calenon'], HEAD_OFFSETS_WATER,
         tunic_base=(76, 134, 78), tunic_dark=(48, 92, 54),
+        skin_rgb=specs['elven_calenon']['skin_rgb'],
     ).save(os.path.join(OUT_DIR, 'elven_calenon_water.png'))
 
     # ---- ELVEN STEEDS, WHITE SWANS & WOODLAND DEER ----

@@ -18,6 +18,7 @@ SKIP_FILES = {
     "VillageNewsService.qml",
     "VillageFreeGamesService.qml",
     "VillagePcHealthService.qml",
+    "VillageHttpClient.qml",
 }
 
 

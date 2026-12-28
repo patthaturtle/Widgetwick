@@ -23,7 +23,6 @@ BaseVillageScene {
     property bool nibbleLighting: false
     property int nibbleLampIdx: 0
     property var activeBoatFolk: null
-    property var activeDelivery: null
 
     ambientButterflies: [
         { x: 340, y: 356, rx: 28, ry: 14, speed: 0.72, phase: 0.3 },
@@ -41,8 +40,16 @@ BaseVillageScene {
 
     snowExtraEntitiesFn: function() {
         var out = [];
-        var pets = [poogieBacon, poogieTruffle, boarBristle];
-        for (var i = 0; i < pets.length; i++) out.push({ key: "up_" + i, x: pets[i].currentX, y: pets[i].currentY, r: 4.8, step: 3.8 });
+        var pets = [
+            { item: poogieBacon, r: 4.8 }, { item: poogieTruffle, r: 4.8 },
+            { item: boarBristle, r: 4.8 }, { item: boarSnout, r: 4.8 },
+            { item: snailMossy, r: 3.4 },  { item: snailPebble, r: 3.4 },
+            { item: cloverHop, r: 3.2 }
+        ];
+        for (var i = 0; i < pets.length; i++) {
+            var pt = pets[i];
+            if (pt.item && pt.item.visible) out.push({ key: "up_" + i, x: pt.item.currentX, y: pt.item.currentY, r: pt.r, step: 3.8 });
+        }
         for (var j = 0; j < ucVisitorRepeater.count; j++) {
             var vis = ucVisitorRepeater.itemAt(j);
             if (vis && vis.visible) out.push({ key: "uv_" + j, x: vis.currentX, y: vis.currentY, r: 4.8, step: 3.8 });
@@ -134,6 +141,7 @@ BaseVillageScene {
         dataModule: UnderCanopyData
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: "The Under-Canopy"
         bubbleItem: root.bubble
@@ -151,7 +159,58 @@ BaseVillageScene {
         MouseArea { x: 400; y: 544; width: 92; height: 74; z: 12; cursorShape: Qt.PointingHandCursor; onClicked: root.showPcHealthReadout("Cog", "Scrapwick Forge · PC Health", 445, 582) },
         MouseArea {
             x: 444; y: 312; width: 64; height: 58; z: 12; cursorShape: Qt.PointingHandCursor
-            onClicked: { ucEffects.burstSporePuff(476, 342, "#86f4f8"); root.bubble.show("Bioluminescent Fairy Ring", "Bramblecap Glade", "Pale cyan spores glow along the toadstool ring.", 476, 336); }
+            onClicked: {
+                ucEffects.burstSporePuff(476, 342, "#86f4f8");
+                ucEffects.triggerSporeRing(476, 342, "#8cf6f6");
+                root.bubble.show("Bioluminescent Fairy Ring", "Bramblecap Glade", "Pale cyan spores glow along the toadstool ring.", 476, 336);
+            }
+        },
+        MouseArea {
+            x: 590; y: 754; width: 88; height: 64; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (!ucEffects.oreCartActive) ucEffects.triggerOreCartRun();
+                root.bubble.show("Goblin Mine Portal", "Deep-Root Shaft", "Ore cart rattled down the iron spur!", 633, 787);
+            }
+        },
+        MouseArea {
+            x: 486; y: 526; width: 64; height: 60; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                ucEffects.burstForgeSparks(516, 555, 8);
+                root.bubble.show("Creek Waterwheel", "Scrapwick Mill", "Turning at " + Math.max(12, Math.round(12 + root.pcCpu * 0.45)) + " RPM (synced to PC load)!", 516, 555);
+            }
+        },
+        MouseArea {
+            x: 300; y: 320; width: 84; height: 70; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                ucEffects.triggerSporeRing(340, 356, "#8cf6f6");
+                root.bubble.show("NW Spore-Garden", "Mycelin Beds", "Tapped the glow-caps — shimmering rings ripple through the moss!", 340, 356);
+            }
+        },
+        MouseArea {
+            x: 1185; y: 700; width: 80; height: 68; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                ucEffects.burstSporePuff(1225, 735, "#f4a4c8");
+                root.bubble.show("Berry Greenhouse", "Warm Glasshouse", "Fresh dew-berries and honeyed moss buds ripening under glass.", 1225, 735);
+            }
+        },
+        MouseArea {
+            x: 564; y: 344; width: 58; height: 48; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: { ucEffects.dropScraps(592, 376); root.bubble.show("Jam Stall", "Market Square", "Dropped a sticky berry crumb for the poogies!", 592, 368); }
+        },
+        MouseArea {
+            x: 900; y: 320; width: 58; height: 48; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: { ucEffects.dropScraps(928, 356); root.bubble.show("Skewer Stall", "Market Square", "Tossed a grilled trout nibble toward the plaza!", 928, 344); }
+        },
+        MouseArea {
+            x: 658; y: 554; width: 58; height: 48; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: { ucEffects.burstForgeSparks(686, 578, 6); root.bubble.show("Shiny Button Stall", "Grumble's Bazaar", "Found a glinty brass button worth two mushroom pies!", 686, 578); }
+        },
+        MouseArea {
+            x: 1030; y: 590; width: 82; height: 62; z: 12; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                ucEffects.spawnCreekFish(mouse.x + 1030, mouse.y + 590);
+                root.bubble.show("Angler's Dock", "Lily-Pad Creek", "Splashed the surface — a creek trout leaped after the ripple!", 1070, 622);
+            }
         },
 
         // 2. All 21 Villagers (7 Mycelin · 7 Felynes · 7 Goblins)
@@ -181,7 +240,7 @@ BaseVillageScene {
                 }
                 onVillagerClicked: function(data, sx, sy) {
                     if (data.id === "miso") {
-                        root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game drops from the tall-folk world.", sx, sy);
+                        root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game drops from across the northern valleys.", sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
@@ -312,6 +371,7 @@ BaseVillageScene {
 
         // 4. Companion Critters & Carved Leaf-Skiff
         VillageHorse {
+            id: snailMossy
             horseName: "Mossy"; horseRole: "Dappled Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
             minX: 240; maxX: 460; minY: 286; maxY: 322; currentX: 332; currentY: 304; facingDirection: 2; moveSpeed: 9.0
             stallX: 256; stallY: 288
@@ -320,6 +380,7 @@ BaseVillageScene {
             onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "Hauling dew-berries across the glade.", sx, sy - 6); }
         },
         VillageHorse {
+            id: snailPebble
             horseName: "Pebble"; horseRole: "Garden Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
             minX: 1120; maxX: 1320; minY: 642; maxY: 684; currentX: 1210; currentY: 662; facingDirection: 1; moveSpeed: 8.5
             stallX: 1225; stallY: 740
@@ -352,6 +413,7 @@ BaseVillageScene {
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Saddlebags packed with copper rivets.", sx, sy - 6); }
         },
         VillageHorse {
+            id: boarSnout
             horseName: "Snout"; horseRole: "Bazaar Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
             minX: 240; maxX: 376; minY: 792; maxY: 826; currentX: 306; currentY: 806; facingDirection: 1; moveSpeed: 13.5
             stallX: 256; stallY: 796
@@ -359,15 +421,38 @@ BaseVillageScene {
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Standing guard over a crate of brass buttons.", sx, sy - 6); }
         },
-        VillageWildlife {
-            critterName: "Hoot-Mail"; critterKind: "Plump Delivery Owlet"; spriteSource: Config.assetUrl("felyne_owlet.png")
-            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278; moveSpeed: 30.0; simRunning: root.simRunning
-            onCritterClicked: function(name, kind, sx, sy) { root.bubble.show(name, kind, "Carrying mail between the neighboring villages.", sx, sy - 6); }
+        GenericFauna {
+            faunaName: "Hoot-Mail"; faunaRole: "Plump Delivery Owlet"; spriteAsset: "felyne_owlet.png"
+            minX: 770; maxX: 1260; minY: 240; maxY: 360; currentX: 980; currentY: 278
+            moveSpeed: 30.0; bobAmp: 2.0; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining
+            clickLines: ["Carrying mail between the neighboring villages.", "Huffs proudly with a tiny wax-sealed letter."]
+            onFaunaClicked: function(name, role, line, sx, sy) { root.bubble.show(name, role, line, sx, sy - 6); }
         },
-        VillageWildlife {
-            critterName: "Glint"; critterKind: "Glitter-Winged Cave-Bat"; spriteSource: Config.assetUrl("goblin_bat.png")
-            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618; moveSpeed: 28.0; simRunning: root.simRunning
-            onCritterClicked: function(name, kind, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, kind, "Swooping over the burrow with a shiny button.", sx, sy - 6); }
+        GenericFauna {
+            faunaName: "Glint"; faunaRole: "Glitter-Winged Cave-Bat"; spriteAsset: "goblin_bat.png"
+            minX: 140; maxX: 500; minY: 540; maxY: 740; currentX: 312; currentY: 618
+            moveSpeed: 28.0; bobAmp: 2.0; shelterOnRain: false
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining
+            clickLines: ["Swooping over the burrow with a shiny button.", "*Squeak!* Dodges forge sparks on quick wings."]
+            onFaunaClicked: function(name, role, line, sx, sy) { ucEffects.burstForgeSparks(sx, sy - 4, 6); root.bubble.show(name, role, line, sx, sy - 6); }
+        },
+        GenericFauna {
+            id: cloverHop
+            faunaName: "Clover-Hop"; faunaRole: "Canopy Meadow Bunny"; spriteAsset: "animal_bunny.png"
+            minX: 320; maxX: 470; minY: 340; maxY: 415; currentX: 392; currentY: 378
+            moveSpeed: 22.0; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining
+            clickLines: ["Nibbles a tender glow-cap stem.", "Thumps one hind foot and hops behind the moss."]
+            onFaunaClicked: function(name, role, line, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#b8f4d4"); root.bubble.show(name, role, line, sx, sy - 6); }
+        },
+        GenericFauna {
+            faunaName: "Bramble-Owl"; faunaRole: "Canopy Lantern-Owl"; spriteAsset: "animal_owl.png"
+            minX: 1040; maxX: 1240; minY: 625; maxY: 720; currentX: 1138; currentY: 672
+            moveSpeed: 24.0; bobAmp: 2.0; activeStartHour: 18; activeEndHour: 7; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining
+            clickLines: ["Blinks amber eyes at the berry greenhouse lamps.", "Glides silently above the lily-pad creek."]
+            onFaunaClicked: function(name, role, line, sx, sy) { root.bubble.show(name, role, line, sx, sy - 6); }
         },
         VillageNightCritter {
             critterName: "Lumina"; critterRole: "Bioluminescent Moth"; spriteAsset: "mycelin_moth.png"
@@ -418,6 +503,7 @@ BaseVillageScene {
             isNight: root.isNight
             isRaining: root.isRaining
             isSnowing: root.isSnowing
+            pcCpu: root.pcCpu
         },
         UnderCanopyLightingOverlay {
             id: ucLighting
@@ -520,6 +606,11 @@ BaseVillageScene {
                 uv.navigateTo(UnderCanopyData.getPath({ x: uv.currentX, y: uv.currentY }, sp));
             }
         }
+        if (typeof ucEffects !== "undefined" && ucEffects) {
+            if (typeof ucEffects.stokeKettleFire === "function") ucEffects.stokeKettleFire();
+            if (typeof ucEffects.dropScraps === "function") ucEffects.dropScraps(952, 472);
+            if (typeof ucEffects.triggerSporeRing === "function") ucEffects.triggerSporeRing(768, 458, "#8cf6f6");
+        }
         if (showBubble) root.bubble.show("The Great Kettle", "Communal Hearth", "Dinner bell. Chanterelle broth, trout skewers, and root-fritters at the plaza.", 768, 440);
     }
 
@@ -540,13 +631,13 @@ BaseVillageScene {
     function dispatchCanopyDelivery() {
         if (root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 21) return;
         var routes = [
-            { who: "morel",    item: 3, dest: { x: 768, y: 404, dir: 0 } },
+            { who: "pipmew",   item: 3, dest: { x: 768, y: 404, dir: 0 } },
             { who: "bento",    item: 5, dest: { x: 768, y: 404, dir: 0 } },
             { who: "skillet",  item: 0, dest: { x: 768, y: 522, dir: 3 } },
             { who: "cog",      item: 4, dest: { x: 686, y: 562, dir: 0 } },
             { who: "puffkin",  item: 1, dest: { x: 592, y: 388, dir: 3 } },
             { who: "barley",   item: 5, dest: { x: 928, y: 368, dir: 3 } },
-            { who: "pip",      item: 2, dest: { x: 572, y: 432, dir: 0 } },
+            { who: "pippin",   item: 2, dest: { x: 572, y: 432, dir: 0 } },
             { who: "sprocket", item: 4, dest: { x: 916, y: 446, dir: 0 } }
         ];
         var startIdx = Math.floor(Math.random() * routes.length);

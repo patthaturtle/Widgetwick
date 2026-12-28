@@ -82,6 +82,7 @@ Item {
 
     function triggerTribalRally(vItem) {
         if (!vItem || !scene) return false;
+        if (!vItem.villagerData || vItem.villagerData.id !== "rrlglug") return false;
         var closeNeighbor = false;
         if (scene.villagerRepeater) {
             for (var i = 0; i < scene.villagerRepeater.count; i++) {
@@ -554,6 +555,16 @@ Item {
             source: Config.assetUrl("mrgl_canoe.png")
             smooth: false
         }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                featureRoot.spawnRipple(916, 800);
+                if (featureRoot.scene && featureRoot.scene.bubble) {
+                    featureRoot.scene.bubble.show("Moored Outrigger", "Twin Canoe Dock", "Salt-worn cedar hull ready for the next tide run.", 916, 784);
+                }
+            }
+        }
     }
 
     Item {
@@ -586,16 +597,27 @@ Item {
             mirror: featureRoot.patrolCanoeDir < 0
         }
         Item {
-            x: 14; y: -10
+            x: 12; y: -12
             width: 24; height: 18
             clip: true
-            scale: 1.0
+            scale: Config.VILLAGER_SCALE
+            transformOrigin: Item.Bottom
             Image {
                 source: Config.assetUrl("mrgl_reefclaw.png")
                 smooth: false
                 fillMode: Image.Pad
                 x: -24
                 y: -(featureRoot.patrolCanoeDir > 0 ? 2 : 1) * 24
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                featureRoot.spawnRipple(featureRoot.patrolCanoeX, featureRoot.patrolCanoeY);
+                if (featureRoot.scene && featureRoot.scene.bubble) {
+                    featureRoot.scene.bubble.show("Paddle-Fin", "Estuary Patrol Canoe", "Mrgl! Watching the tide-channel for drifting shiny bottles.", featureRoot.patrolCanoeX, featureRoot.patrolCanoeY - 16);
+                }
             }
         }
     }
@@ -639,15 +661,19 @@ Item {
                 onClicked: {
                     if (featureRoot.scene && featureRoot.scene.bubble) {
                         var names = ["Pip-Mrgl", "Bloop", "Squirt", "Wigglefin"];
-                        var lines = [
-                            "Mrrgl-pip. Staying right in line behind Grrlgl.",
-                            "Look at my back-spikes. Coming in pretty sharp.",
-                            "Got a mouthful of fog near Wartgl's cauldron. Tastes like moss."
+                        var roles = ["Mirefin Hatchling", "Tidefin Hatchling", "Reefclaw Hatchling", "Deepfin Hatchling"];
+                        var perTad = [
+                            ["Mrrgl-pip! Keeping everyone in a neat line behind Grrlgl.", "Counting lilypads as we waddle past."],
+                            ["*Bloop!* Just sneezed a glowing cyan bubble!", "Wanna see me splash bigger than Sir Bubbles?"],
+                            ["Pinched a beach crab right on the toe! Almost!", "My back-spikes are coming in extra sharp."],
+                            ["Wartgl's cauldron smells like minty moss today.", "Staring at the glowing mushrooms makes my fins wiggle."]
                         ];
+                        var idx = tadItem.index % 4;
+                        var tLines = perTad[idx];
                         featureRoot.scene.bubble.show(
-                            names[tadItem.index % 4],
-                            "Tadpole Hatchling #" + (tadItem.index + 1),
-                            lines[(tadItem.index + Math.floor(featureRoot.animTime)) % lines.length],
+                            names[idx],
+                            roles[idx],
+                            tLines[Math.floor(Math.random() * tLines.length)],
                             tadItem.st.x, tadItem.st.y
                         );
                     }
@@ -681,23 +707,102 @@ Item {
                     y: 0
                 }
             }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (featureRoot.scene && featureRoot.scene.bubble) {
+                        var lines = ["*Snap-snap!* Guards its shiny shell fiercely.", "Scuttles sideways faster than a Tidefin bargain.", "Clicks both claws in polite disapproval."];
+                        featureRoot.scene.bubble.show("Reef Crab", "Mrglmire Beach", lines[Math.floor(Math.random() * lines.length)], cx, modelData.baseY - 12);
+                    }
+                }
+            }
+        }
+    }
+
+    // 5b. Coastal GenericFauna (Sea-Gulls & Shipwreck Hermit Crab)
+    GenericFauna {
+        parent: (featureRoot.scene && featureRoot.scene.worldLayer) ? featureRoot.scene.worldLayer : featureRoot
+        faunaName: "Gully"
+        faunaRole: "Coastal Sea-Gull"
+        spriteAsset: "animal_bird.png"
+        minX: 1180; maxX: 1410; minY: 360; maxY: 490
+        currentX: 1292; currentY: 422
+        moveSpeed: 28.0; bobAmp: 2.5
+        shelterOnRain: true; shelterAtNight: true
+        simRunning: featureRoot.simActive
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.scene ? featureRoot.scene.currentHour : 12
+        isRaining: !!(featureRoot.scene && featureRoot.scene.isRaining)
+        clickLines: [
+            "Eyes the Clam Bazaar for stray kelp crisps.",
+            "*Skree!* Circles high above the tide pools.",
+            "Ruffles salt-dusted wings on the warm sand."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) {
+            if (featureRoot.scene && featureRoot.scene.bubble) featureRoot.scene.bubble.show(n, r, l, sx, sy);
+        }
+    }
+    GenericFauna {
+        parent: (featureRoot.scene && featureRoot.scene.worldLayer) ? featureRoot.scene.worldLayer : featureRoot
+        faunaName: "Pip-Gull"
+        faunaRole: "Dockside Sea-Gull"
+        spriteAsset: "animal_bird.png"
+        minX: 940; maxX: 1150; minY: 620; maxY: 720
+        currentX: 1044; currentY: 668
+        moveSpeed: 26.0; bobAmp: 2.5
+        shelterOnRain: true; shelterAtNight: true
+        simRunning: featureRoot.simActive
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.scene ? featureRoot.scene.currentHour : 12
+        isRaining: !!(featureRoot.scene && featureRoot.scene.isRaining)
+        clickLines: [
+            "Perched watchfully near the outrigger canoes.",
+            "Hops along the planks waiting for smoked reef-fish.",
+            "Bobs its tail in time with the estuary tide."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) {
+            if (featureRoot.scene && featureRoot.scene.bubble) featureRoot.scene.bubble.show(n, r, l, sx, sy);
+        }
+    }
+    GenericFauna {
+        parent: (featureRoot.scene && featureRoot.scene.worldLayer) ? featureRoot.scene.worldLayer : featureRoot
+        faunaName: "Bramble-Pinch"
+        faunaRole: "Shipwreck Hermit Crab"
+        spriteAsset: "mrgl_crab.png"
+        frameW: 16; frameH: 16; frameCount: 2; hasDirRows: false; spriteScale: 1.0
+        minX: 1235; maxX: 1375; minY: 675; maxY: 735
+        currentX: 1304; currentY: 706
+        moveSpeed: 12.0; shelterOnRain: false
+        simRunning: featureRoot.simActive
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.scene ? featureRoot.scene.currentHour : 12
+        isRaining: !!(featureRoot.scene && featureRoot.scene.isRaining)
+        clickLines: [
+            "*Clack-clack!* Claims this whole caravel hull as property.",
+            "Hides behind a splintered barrel whenever the tide splashes.",
+            "Defends a remarkably shiny brass buckle."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) {
+            if (featureRoot.scene && featureRoot.scene.bubble) featureRoot.scene.bubble.show(n, r, l, sx, sy);
         }
     }
 
     Timer {
-        interval: 55
+        readonly property bool isEco: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        interval: isEco ? 180 : 55
         running: featureRoot.simActive
         repeat: true
         onTriggered: {
-            var dt = 0.055;
+            var dt = isEco ? 0.180 : 0.055;
             featureRoot.animTime += dt;
             if (Math.floor(featureRoot.animTime * 5) % 2 !== featureRoot.crabFrame) {
                 featureRoot.crabFrame = 1 - featureRoot.crabFrame;
             }
 
-            // 1. Patrol Outrigger Canoe in the open South-Central Estuary Mouth (x: 748..922, y: 836)
+            // 1. Patrol Outrigger Canoe in the open Estuary Channel (x: 748..922, y: 794..804)
             featureRoot.patrolCanoeX += featureRoot.patrolCanoeDir * 18.0 * dt;
-            featureRoot.patrolCanoeY = 836.0 + Math.sin(featureRoot.patrolCanoeX * 0.03) * 4.0;
+            featureRoot.patrolCanoeY = 798.0 + Math.sin(featureRoot.patrolCanoeX * 0.03) * 4.0;
             if (featureRoot.patrolCanoeX > 916) featureRoot.patrolCanoeDir = -1;
             else if (featureRoot.patrolCanoeX < 752) featureRoot.patrolCanoeDir = 1;
 

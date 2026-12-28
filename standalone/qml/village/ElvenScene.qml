@@ -47,6 +47,9 @@ BaseVillageScene {
         }
         out.push({ key: "hart_e", x: hartElen.currentX, y: hartElen.currentY, r: 4.5, step: 3.6 });
         out.push({ key: "hart_c", x: hartCala.currentX, y: hartCala.currentY, r: 4.5, step: 3.6 });
+        if (typeof brambleKit !== "undefined" && brambleKit && brambleKit.visible) {
+            out.push({ key: "ekit_0", x: brambleKit.currentX, y: brambleKit.currentY, r: 3.6, step: 3.2 });
+        }
         for (var j = 0; j < elvenVisitorRepeater.count; j++) {
             var vis = elvenVisitorRepeater.itemAt(j);
             if (vis && vis.visible) out.push({ key: "ev_" + j, x: vis.currentX, y: vis.currentY, r: 4.5, step: 3.6 });
@@ -59,7 +62,7 @@ BaseVillageScene {
             root.showCelestialReading(1095, 168);
             return true;
         }
-        if (Math.hypot(v.currentX - 1160, v.currentY - 556) < 68) {
+        if (Math.hypot(v.currentX - 1066, v.currentY - 514) < 68) {
             root.startHarpConcert(true);
             return true;
         }
@@ -76,7 +79,7 @@ BaseVillageScene {
         var sSeats = ElvenData.SONG_BENCHES || [];
         var lSeats = ElvenData.LORE_SEATS || [];
 
-        asgn["lindirion"] = { mode: "concert", spot: { x: 1160, y: 556, dir: 0 } };
+        asgn["lindirion"] = { mode: "concert", spot: { x: 1066, y: 514, dir: 0 } };
         asgn["aelindor"]  = { mode: "council", spot: cSeats[1] || { x: 845, y: 482, dir: 0 } };
         asgn["silmariel"] = { mode: "council", spot: cSeats[2] || { x: 868, y: 492, dir: 1 } };
         asgn["fingolwen"] = { mode: "lore",    spot: lSeats[0] || { x: 1204, y: 234, dir: 3 } };
@@ -103,12 +106,12 @@ BaseVillageScene {
 
     function syncSleepingHouses() {
         var homeLightMap = {
-            "healing_lamp": ["elanor", "silmariel"], "nw_hearth": ["fingolwen", "aelindor"],
-            "ne_hearth": ["belegorn", "nimloth"],    "obs_star": ["orophin"],
+            "healing_lamp": ["elanor"],              "nw_hearth": ["thalorien", "miriel", "faelar"],
+            "ne_hearth": ["fingolwen", "nimloth", "tinnu"], "obs_star": ["orophin"],
             "forge_crucible": ["thalorien"],         "ranger_hearth": ["caelumir", "taurielis"],
-            "fern_hearth": ["faelar", "tinnu"],      "bakery_hearth": ["idril"],
+            "fern_hearth": ["vanya"],                "bakery_hearth": ["idril"],
             "weaver_lamp": ["miriel"],               "song_brazier": ["lindirion"],
-            "cons_lantern": ["aredhel", "calenon"],  "willow_hearth": ["elowen", "lirien"],
+            "cons_lantern": ["aredhel", "calenon"],  "willow_hearth": ["calenon", "aredhel", "elowen"],
             "dewdrop_glow": ["mycelin_dewdrop"],     "biscuit_glow": ["mycelin_biscuit"],
             "clover_glow": ["mycelin_clover"]
         };
@@ -147,6 +150,7 @@ BaseVillageScene {
         dataModule: ElvenData
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: "Imladris"
         bubbleItem: root.bubble
@@ -180,7 +184,7 @@ BaseVillageScene {
         },
         MouseArea { x: 1341; y: 324; width: 88; height: 82; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: root.showCelestialReading(1385, 360) },
         MouseArea { x: 239;  y: 180; width: 102; height: 76; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: root.showWellbeingStatus("Elanor", "House of Healing · Break Reminders", 290, 214) },
-        MouseArea { x: 1128; y: 524; width: 64; height: 52; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: root.startHarpConcert(true) },
+        MouseArea { x: 1032; y: 482; width: 68; height: 56; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: root.startHarpConcert(true) },
         MouseArea { x: 314;  y: 546; width: 116; height: 58; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: elvenEffects.fireElvenArrow(332, 572) },
         MouseArea { x: 374;  y: 424; width: 58; height: 40; z: 5; cursorShape: Qt.PointingHandCursor; onClicked: elvenEffects.burstStarSparks(395, 440, 18) },
         MouseArea {
@@ -211,6 +215,26 @@ BaseVillageScene {
         MouseArea {
             x: 744; y: 696; width: 64; height: 42; z: 5; cursorShape: Qt.PointingHandCursor
             onClicked: { elvenEffects.spawnJumpingTrout(712, 712); root.startSwanSkiffExcursion(false); }
+        },
+        MouseArea {
+            x: 726; y: 472; width: 56; height: 50; z: 5; cursorShape: Qt.PointingHandCursor
+            onClicked: { elvenEffects.triggerChimeRing(754, 496); root.bubble.show("Birch Swing", "Central Glade", "Gave the silver-birch swing a gentle push into the falling petals.", 754, 496); }
+        },
+        MouseArea {
+            x: 1068; y: 678; width: 120; height: 84; z: 5; cursorShape: Qt.PointingHandCursor
+            onClicked: { elvenEffects.burstStarSparks(1126, 720, 10); root.bubble.show("Golden Orchard", "Pear & Mallorn Grove", "Ripe golden pears rustle beneath the autumn leaves.", 1126, 720); }
+        },
+        MouseArea {
+            x: 1044; y: 398; width: 62; height: 50; z: 5; cursorShape: Qt.PointingHandCursor
+            onClicked: { elvenEffects.burstStarSparks(1068, 422, 8); root.bubble.show("Star-Silk Trellis", "Miriel's Dye Yard", "Teal and silver ribbons ripple cleanly in the valley breeze.", 1068, 422); }
+        },
+        MouseArea {
+            x: 540; y: 84; width: 64; height: 68; z: 5; cursorShape: Qt.PointingHandCursor
+            onClicked: { elvenEffects.spawnJumpingTrout(568, 152); root.bubble.show("Great North Waterfall", "Bruinen Headwaters", "Cool mist sparkles across the mossy grotto stones.", 568, 128); }
+        },
+        MouseArea {
+            x: 410; y: 720; width: 68; height: 56; z: 5; cursorShape: Qt.PointingHandCursor
+            onClicked: { elvenEffects.burstStarSparks(440, 744, 6); root.bubble.show("Lembas Bakery", "Idril's Oven", "Warm honey-lembas and acorn biscuits cooling on the sill.", 440, 744); }
         },
 
         // 3. The 23 Active Villagers (20 Elves + 3 Mycelin Assistants)
@@ -328,7 +352,7 @@ BaseVillageScene {
                 entryPoint: (modelData && modelData.origin === "undercanopy") ? ({ x: 1142, y: 868 }) : ({ x: 626, y: -8 })
                 pathFn: ElvenData.getPath
                 onVisitorDeparted: function(trip) { if (root.travelService) root.travelService.completeTrip(trip.origin, trip.id); }
-                tradeSpots: [{ x: 845, y: 505, dir: 0 }, { x: 895, y: 412, dir: 3 }, { x: 440, y: 754, dir: 3 }, { x: 1155, y: 444, dir: 3 }]
+                tradeSpots: [{ x: 845, y: 528, dir: 3 }, { x: 895, y: 412, dir: 3 }, { x: 440, y: 754, dir: 3 }, { x: 1155, y: 444, dir: 3 }]
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
                     var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
@@ -402,11 +426,38 @@ BaseVillageScene {
             minX: 1084; maxX: 1210; minY: 678; maxY: 736; currentX: 1148; currentY: 706; facingDirection: 2; moveSpeed: 17.0; simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Browsing the orchard edge.", sx, sy - 6); }
         },
-        VillageWildlife {
-            critterName: "Lómelindë"; critterKind: "Rivendell Nightingale"
-            spriteSource: Config.assetUrl("animal_bird.png")
-            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492; moveSpeed: 28.0; simRunning: root.simRunning
-            onCritterClicked: function(name, kind, sx, sy) { elvenEffects.emitHarpNotes(sx, sy - 8, 2); }
+        GenericFauna {
+            faunaName: "Lómelindë"; faunaRole: "Rivendell Nightingale"; spriteAsset: "animal_bird.png"
+            minX: 710; maxX: 790; minY: 460; maxY: 530; currentX: 746; currentY: 492
+            moveSpeed: 28.0; bobAmp: 2.0; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Trills a silver note echoing off the birch arbor.", "Hops beside the council stones humming softly."]
+            onFaunaClicked: function(name, role, line, sx, sy) {
+                elvenEffects.emitHarpNotes(sx, sy - 8, 2);
+                root.bubble.show(name, role, line, sx, sy - 6);
+            }
+        },
+        GenericFauna {
+            faunaName: "Nimloth-Dove"; faunaRole: "Silver-Glade Dove"; spriteAsset: "animal_bird.png"
+            minX: 945; maxX: 1075; minY: 452; maxY: 524; currentX: 1008; currentY: 486
+            moveSpeed: 26.0; bobAmp: 2.0; shelterOnRain: true; shelterAtNight: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Settles softly near the Song-Shell lawn.", "Preens white feathers in a patch of sunlit leaves."]
+            onFaunaClicked: function(name, role, line, sx, sy) {
+                elvenEffects.emitHarpNotes(sx, sy - 8, 1);
+                root.bubble.show(name, role, line, sx, sy - 6);
+            }
+        },
+        GenericFauna {
+            id: brambleKit
+            faunaName: "Bramble-Kit"; faunaRole: "Golden Orchard Fox"; spriteAsset: "animal_fox.png"
+            minX: 1078; maxX: 1212; minY: 682; maxY: 742; currentX: 1144; currentY: 716
+            moveSpeed: 22.0; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Sniffs beneath the pear trees for fallen fruit.", "Flicks a bright russet tail along the garden wall."]
+            onFaunaClicked: function(name, role, line, sx, sy) {
+                root.bubble.show(name, role, line, sx, sy - 6);
+            }
         },
         VillageNightCritter {
             critterName: "Aurelion"; critterRole: "Starlight Spirit"
@@ -432,7 +483,7 @@ BaseVillageScene {
             startHour: 20; endHour: 6
             currentHour: root.currentHour; isRaining: root.isRaining; simRunning: root.simRunning
             waypoints: [
-                { x: 1084, y: 230 }, { x: 1160, y: 380 }, { x: 1160, y: 556 },
+                { x: 1084, y: 230 }, { x: 1160, y: 380 }, { x: 1066, y: 524 },
                 { x: 980, y: 510 }
             ]
             clickLines: [
@@ -472,7 +523,7 @@ BaseVillageScene {
         ElvenEnt {
             id: entLasselanta; entName: "Lasselanta"; entRole: "Young Autumn-Beech Ent"; spriteSource: Config.assetUrl("elven_ent_beech_young.png")
             isJuvenile: true; currentX: 1126; currentY: 726; lastNodeKey: "golden_orchard"; facingDirection: 1; moveSpeed: 15.6; simRunning: root.simRunning
-            patrolNodes: ["golden_orchard", "cons_door", "se_lagoon_shore", "council_e", "song_shell", "weaver_door", "east_loop_mid"]
+            patrolNodes: ["golden_orchard", "cons_door", "se_lagoon_shore", "council_e", "east_crossroad", "weaver_door", "east_loop_mid"]
             quotes: ["Catching falling leaves beats standing still all afternoon.", "The orchard pears are ripe. Cala has been eyeing them too."]
             onEntClicked: function(name, role, quote, sx, sy) { root.bubble.show(name, role, quote, sx, sy); }
         },
@@ -503,22 +554,27 @@ BaseVillageScene {
     ]
 
     // ── Living Imladris Spectacles: Harp Concert · Lantern Rounds · Tag · Entmoot · Swan Feeding · Archery Duel ──
+    property var concertParticipants: []
+    property var _vanyaOnReach: null
     function startHarpConcert(showBubble) {
         var lin = root.getVillagerItem("lindirion");
         if (!lin || lin.isSleeping) return;
         root.concertActive = true; lin.busyWithEvent = true; lin.targetFacingDir = 0;
-        lin.navigateTo(ElvenData.getPath({ x: lin.currentX, y: lin.currentY }, { x: 1160, y: 556 }));
+        var participants = [lin];
+        lin.navigateTo(ElvenData.getPath({ x: lin.currentX, y: lin.currentY }, { x: 1066, y: 514 }));
         var benches = ElvenData.SONG_BENCHES || [];
         var seated = 0;
         for (var i = 0; i < elvenRepeater.count && seated < benches.length; i++) {
             var ev = elvenRepeater.itemAt(i);
-            if (!ev || !ev.villagerData || ev.isSleeping || ev.isAway || ev.inDialogue || ev.villagerData.id === "lindirion" || ev.villagerData.isLanternKeeper) continue;
+            if (!ev || !ev.villagerData || ev.isSleeping || ev.isAway || ev.inDialogue || ev.inBoat || ev.carriedItemIndex >= 0 || ev.villagerData.id === "lindirion" || ev.villagerData.isLanternKeeper) continue;
             var seat = benches[seated++];
             ev.busyWithEvent = true; ev.targetFacingDir = seat.dir;
+            participants.push(ev);
             ev.navigateTo(ElvenData.getPath({ x: ev.currentX, y: ev.currentY }, seat));
         }
-        elvenEffects.emitHarpNotes(1160, 546, 5);
-        if (showBubble) root.bubble.show("Lindirion's Song-Shell Concert", "Harp Ballad", "Harp notes drifting out from the birch arbor.", 1160, 546);
+        root.concertParticipants = participants;
+        elvenEffects.emitHarpNotes(1066, 504, 5);
+        if (showBubble) root.bubble.show("Lindirion's Song-Shell Concert", "Harp Ballad", "Harp notes drifting out from the birch arbor.", 1066, 504);
         concertEndTimer.restart();
     }
 
@@ -526,10 +582,14 @@ BaseVillageScene {
         id: concertEndTimer; interval: 38000; repeat: false
         onTriggered: {
             root.concertActive = false;
-            for (var i = 0; i < elvenRepeater.count; i++) {
-                var ev = elvenRepeater.itemAt(i);
-                if (ev && ev.busyWithEvent && ev.villagerData && !ev.villagerData.isLanternKeeper) ev.busyWithEvent = false;
+            var list = root.concertParticipants || [];
+            for (var i = 0; i < list.length; i++) {
+                var ev = list[i];
+                if (ev && ev.busyWithEvent && !ev.inBoat && ev.carriedItemIndex < 0 && ev.villagerData && !ev.villagerData.isLanternKeeper) {
+                    ev.busyWithEvent = false;
+                }
             }
+            root.concertParticipants = [];
         }
     }
 
@@ -556,11 +616,19 @@ BaseVillageScene {
             if (!path || path.length === 0) {
                 lightingOverlay.lightNearestLamp(stop.x, stop.y, 160); root.vanyaLampIdx += 1; vanyaStepTimer.restart(); return;
             }
+            if (root._vanyaOnReach) {
+                try { vanya.reachedDestination.disconnect(root._vanyaOnReach); } catch (e) {}
+                root._vanyaOnReach = null;
+            }
             var onReach = function() {
-                vanya.reachedDestination.disconnect(onReach);
+                if (root._vanyaOnReach) {
+                    try { vanya.reachedDestination.disconnect(root._vanyaOnReach); } catch (e) {}
+                    root._vanyaOnReach = null;
+                }
                 lightingOverlay.lightNearestLamp(vanya.currentX, vanya.currentY, 180);
                 root.vanyaLampIdx += 1; vanyaStepTimer.restart();
             };
+            root._vanyaOnReach = onReach;
             vanya.reachedDestination.connect(onReach);
             vanya.navigateTo(path);
         }
@@ -667,7 +735,7 @@ BaseVillageScene {
         var routes = [
             { who: "idril",     item: 0, dest: { x: 895, y: 398, dir: 3 }, kind: "lembas"  },
             { who: "elanor",    item: 3, dest: { x: 845, y: 486, dir: 0 }, kind: "herbs"   },
-            { who: "thalorien", item: 4, dest: { x: 845, y: 505, dir: 0 }, kind: "mithril" },
+            { who: "thalorien", item: 4, dest: { x: 845, y: 528, dir: 3 }, kind: "mithril" },
             { who: "miriel",    item: 2, dest: { x: 895, y: 398, dir: 3 }, kind: "cloak"   },
             { who: "aredhel",   item: 1, dest: { x: 762, y: 416, dir: 3 }, kind: "fruit"   },
             { who: "faelar",    item: 3, dest: { x: 526, y: 404, dir: 2 }, kind: "herbs"   },

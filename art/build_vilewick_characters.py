@@ -101,47 +101,47 @@ def pt(px, x, y, col, flip=False, w=16, h=20):
 
 VILLAGERS = [
     # Core & Bureaucracy (4)
-    {"id": "malkor",   "cloak": (56, 54, 72),   "scarf": (196, 44, 62),  "eye": (255, 68, 68),   "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "gribble",  "cloak": (184, 138, 42), "scarf": (246, 222, 128),"eye": (255, 248, 124), "hood_style": "round",   "eye_style": "wide"},
-    {"id": "quill",    "cloak": (144, 114, 64), "scarf": (236, 214, 156),"eye": (255, 244, 186), "hood_style": "droop",   "eye_style": "calm"},
-    {"id": "pips",     "cloak": (188, 66, 94),  "scarf": (252, 174, 162),"eye": (255, 208, 188), "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "malkor",   "cloak": (56, 54, 72),   "scarf": (196, 44, 62),  "eye": (255, 68, 68),   "hood_style": "pointed", "eye_style": "scheme", "archetype": "demon_lord"},
+    {"id": "gribble",  "cloak": (184, 138, 42), "scarf": (246, 222, 128),"eye": (255, 248, 124), "hood_style": "round",   "eye_style": "wide",   "archetype": "goblin", "skin": (118, 166, 86), "gear": "specs"},
+    {"id": "quill",    "cloak": (144, 114, 64), "scarf": (236, 214, 156),"eye": (255, 244, 186), "hood_style": "droop",   "eye_style": "calm",   "archetype": "scholar", "gear": "specs"},
+    {"id": "pips",     "cloak": (188, 66, 94),  "scarf": (252, 174, 162),"eye": (255, 208, 188), "hood_style": "droop",   "eye_style": "wide",   "archetype": "goblin", "skin": (146, 178, 92)},
     # Dense Plantation (3)
-    {"id": "bramble",  "cloak": (42, 144, 78),  "scarf": (146, 218, 78), "eye": (188, 255, 76),  "hood_style": "droop",   "eye_style": "wide"},
-    {"id": "thistle",  "cloak": (84, 128, 48),  "scarf": (198, 232, 92), "eye": (224, 255, 108), "hood_style": "round",   "eye_style": "calm"},
-    {"id": "nettle",   "cloak": (36, 108, 66),  "scarf": (124, 212, 134),"eye": (152, 255, 146), "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "bramble",  "cloak": (42, 144, 78),  "scarf": (146, 218, 78), "eye": (188, 255, 76),  "hood_style": "droop",   "eye_style": "wide",   "archetype": "gardener"},
+    {"id": "thistle",  "cloak": (84, 128, 48),  "scarf": (198, 232, 92), "eye": (224, 255, 108), "hood_style": "round",   "eye_style": "calm",   "archetype": "gardener"},
+    {"id": "nettle",   "cloak": (36, 108, 66),  "scarf": (124, 212, 134),"eye": (152, 255, 146), "hood_style": "pointed", "eye_style": "scheme", "archetype": "gardener"},
     # Dense Slime Farm (3)
-    {"id": "oozbert",  "cloak": (36, 144, 138), "scarf": (132, 242, 202),"eye": (136, 255, 204), "hood_style": "droop",   "eye_style": "wide"},
-    {"id": "gloop",    "cloak": (48, 132, 168), "scarf": (138, 234, 248),"eye": (146, 248, 255), "hood_style": "round",   "eye_style": "wide"},
-    {"id": "squelch",  "cloak": (54, 162, 116), "scarf": (164, 250, 172),"eye": (176, 255, 178), "hood_style": "droop",   "eye_style": "calm"},
+    {"id": "oozbert",  "cloak": (36, 144, 138), "scarf": (132, 242, 202),"eye": (136, 255, 204), "hood_style": "droop",   "eye_style": "wide",   "archetype": "slime_kin", "skin": (82, 212, 146)},
+    {"id": "gloop",    "cloak": (48, 132, 168), "scarf": (138, 234, 248),"eye": (146, 248, 255), "hood_style": "round",   "eye_style": "wide",   "archetype": "slime_kin", "skin": (76, 198, 224)},
+    {"id": "squelch",  "cloak": (54, 162, 116), "scarf": (164, 250, 172),"eye": (176, 255, 178), "hood_style": "droop",   "eye_style": "calm",   "archetype": "slime_kin", "skin": (168, 118, 226)},
     # Mad Alchemy Laboratory (2)
-    {"id": "zapp",     "cloak": (66, 98, 184),  "scarf": (134, 244, 255),"eye": (142, 252, 255), "hood_style": "pointed", "eye_style": "wide"},
-    {"id": "fizz",     "cloak": (104, 152, 48), "scarf": (214, 255, 96), "eye": (228, 255, 118), "hood_style": "round",   "eye_style": "wide"},
+    {"id": "zapp",     "cloak": (66, 98, 184),  "scarf": (134, 244, 255),"eye": (142, 252, 255), "hood_style": "pointed", "eye_style": "wide",   "archetype": "automaton", "gear": "antennae"},
+    {"id": "fizz",     "cloak": (104, 152, 48), "scarf": (214, 255, 96), "eye": (228, 255, 118), "hood_style": "round",   "eye_style": "wide",   "archetype": "imp", "skin": (182, 74, 88)},
     # Grand Summoning Chamber (3)
-    {"id": "malakor",  "cloak": (92, 34, 146),  "scarf": (226, 94, 255), "eye": (244, 116, 255), "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "vesperis", "cloak": (136, 42, 128), "scarf": (248, 146, 224),"eye": (255, 154, 236), "hood_style": "droop",   "eye_style": "calm"},
-    {"id": "cinder",   "cloak": (176, 64, 42),  "scarf": (255, 198, 84), "eye": (255, 224, 96),  "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "malakor",  "cloak": (92, 34, 146),  "scarf": (226, 94, 255), "eye": (244, 116, 255), "hood_style": "pointed", "eye_style": "scheme", "archetype": "scholar", "gear": "spire"},
+    {"id": "vesperis", "cloak": (136, 42, 128), "scarf": (248, 146, 224),"eye": (255, 154, 236), "hood_style": "droop",   "eye_style": "calm",   "archetype": "witch"},
+    {"id": "cinder",   "cloak": (176, 64, 42),  "scarf": (255, 198, 84), "eye": (255, 224, 96),  "hood_style": "pointed", "eye_style": "scheme", "archetype": "imp", "skin": (204, 88, 62)},
     # Forbidden Archives Library (2)
-    {"id": "tome",     "cloak": (86, 62, 118),  "scarf": (224, 196, 134),"eye": (246, 232, 158), "hood_style": "round",   "eye_style": "calm"},
-    {"id": "inkwell",  "cloak": (48, 56, 96),   "scarf": (148, 188, 242),"eye": (174, 224, 255), "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "tome",     "cloak": (86, 62, 118),  "scarf": (224, 196, 134),"eye": (246, 232, 158), "hood_style": "round",   "eye_style": "calm",   "archetype": "scholar"},
+    {"id": "inkwell",  "cloak": (48, 56, 96),   "scarf": (148, 188, 242),"eye": (174, 224, 255), "hood_style": "droop",   "eye_style": "wide",   "archetype": "scholar", "gear": "specs"},
     # Evil War Room & Holding Cells (2)
-    {"id": "vorn",     "cloak": (134, 34, 44),  "scarf": (236, 184, 78), "eye": (255, 102, 82),  "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "latch",    "cloak": (78, 86, 104),  "scarf": (196, 206, 224),"eye": (232, 246, 255), "hood_style": "round",   "eye_style": "calm"},
+    {"id": "vorn",     "cloak": (134, 34, 44),  "scarf": (236, 184, 78), "eye": (255, 102, 82),  "hood_style": "pointed", "eye_style": "scheme", "archetype": "knight", "gear": "plume"},
+    {"id": "latch",    "cloak": (78, 86, 104),  "scarf": (196, 206, 224),"eye": (232, 246, 255), "hood_style": "round",   "eye_style": "calm",   "archetype": "gargoyle"},
     # Trap Bay & Treasury Vault (3)
-    {"id": "clank",    "cloak": (192, 88, 38),  "scarf": (244, 188, 72), "eye": (255, 214, 64),  "hood_style": "round",   "eye_style": "wide"},
-    {"id": "sprocket", "cloak": (134, 76, 46),  "scarf": (224, 146, 68), "eye": (255, 172, 68),  "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "grimwald", "cloak": (82, 96, 122),  "scarf": (168, 196, 228),"eye": (186, 232, 255), "hood_style": "round",   "eye_style": "scheme"},
+    {"id": "clank",    "cloak": (192, 88, 38),  "scarf": (244, 188, 72), "eye": (255, 214, 64),  "hood_style": "round",   "eye_style": "wide",   "archetype": "automaton", "gear": "rivets"},
+    {"id": "sprocket", "cloak": (134, 76, 46),  "scarf": (224, 146, 68), "eye": (255, 172, 68),  "hood_style": "pointed", "eye_style": "scheme", "archetype": "goblin", "skin": (176, 146, 78), "gear": "goggles"},
+    {"id": "grimwald", "cloak": (82, 96, 122),  "scarf": (168, 196, 228),"eye": (186, 232, 255), "hood_style": "round",   "eye_style": "scheme", "archetype": "knight"},
     # Cauldron, Canteen, Cape Tailor, Lights & Watch (4)
-    {"id": "vexia",    "cloak": (124, 54, 174), "scarf": (228, 128, 255),"eye": (255, 96, 236),  "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "stitch",   "cloak": (166, 52, 128), "scarf": (248, 214, 98), "eye": (255, 232, 134), "hood_style": "droop",   "eye_style": "wide"},
-    {"id": "nyx",      "cloak": (46, 74, 158),  "scarf": (108, 206, 246),"eye": (124, 248, 255), "hood_style": "droop",   "eye_style": "calm"},
-    {"id": "sable",    "cloak": (164, 40, 56),  "scarf": (236, 178, 138),"eye": (250, 252, 255), "hood_style": "pointed", "eye_style": "calm"},
-    {"id": "umbra",    "cloak": (96, 44, 108),  "scarf": (194, 132, 244),"eye": (214, 134, 255), "hood_style": "pointed", "eye_style": "scheme"},
+    {"id": "vexia",    "cloak": (124, 54, 174), "scarf": (228, 128, 255),"eye": (255, 96, 236),  "hood_style": "pointed", "eye_style": "scheme", "archetype": "witch"},
+    {"id": "stitch",   "cloak": (166, 52, 128), "scarf": (248, 214, 98), "eye": (255, 232, 134), "hood_style": "droop",   "eye_style": "wide",   "archetype": "spider_tailor"},
+    {"id": "nyx",      "cloak": (46, 74, 158),  "scarf": (108, 206, 246),"eye": (124, 248, 255), "hood_style": "droop",   "eye_style": "calm",   "archetype": "cowl", "gear": "crescent"},
+    {"id": "sable",    "cloak": (164, 40, 56),  "scarf": (236, 178, 138),"eye": (250, 252, 255), "hood_style": "pointed", "eye_style": "calm",   "archetype": "cowl", "gear": "mask"},
+    {"id": "umbra",    "cloak": (96, 44, 108),  "scarf": (194, 132, 244),"eye": (214, 134, 255), "hood_style": "pointed", "eye_style": "scheme", "archetype": "witch"},
     # Kitchen Bakery, Apothecary, Brewery, Smithy & Relic Gallery (5 more -> 32 total!)
-    {"id": "crump",    "cloak": (162, 92, 46),  "scarf": (248, 224, 152),"eye": (255, 226, 118), "hood_style": "round",   "eye_style": "wide"},
-    {"id": "wisp",     "cloak": (58, 124, 128), "scarf": (168, 242, 232),"eye": (176, 255, 246), "hood_style": "droop",   "eye_style": "calm"},
-    {"id": "grit",     "cloak": (98, 116, 52),  "scarf": (228, 194, 96), "eye": (248, 232, 112), "hood_style": "round",   "eye_style": "scheme"},
-    {"id": "bellow",   "cloak": (76, 52, 48),   "scarf": (244, 124, 46), "eye": (255, 168, 64),  "hood_style": "pointed", "eye_style": "scheme"},
-    {"id": "skitter",  "cloak": (118, 44, 72),  "scarf": (154, 226, 176),"eye": (178, 255, 198), "hood_style": "droop",   "eye_style": "wide"},
+    {"id": "crump",    "cloak": (162, 92, 46),  "scarf": (248, 224, 152),"eye": (255, 226, 118), "hood_style": "round",   "eye_style": "wide",   "archetype": "chef"},
+    {"id": "wisp",     "cloak": (58, 124, 128), "scarf": (168, 242, 232),"eye": (176, 255, 246), "hood_style": "droop",   "eye_style": "calm",   "archetype": "cowl", "gear": "halo"},
+    {"id": "grit",     "cloak": (98, 116, 52),  "scarf": (228, 194, 96), "eye": (248, 232, 112), "hood_style": "round",   "eye_style": "scheme", "archetype": "cowl", "gear": "cap"},
+    {"id": "bellow",   "cloak": (76, 52, 48),   "scarf": (244, 124, 46), "eye": (255, 168, 64),  "hood_style": "pointed", "eye_style": "scheme", "archetype": "knight", "gear": "beard"},
+    {"id": "skitter",  "cloak": (118, 44, 72),  "scarf": (154, 226, 176),"eye": (178, 255, 198), "hood_style": "droop",   "eye_style": "wide",   "archetype": "goblin", "skin": (166, 116, 108)},
 ]
 
 
@@ -307,6 +307,255 @@ def make_caped_minion_sheet(v):
                 pt(px, 4, y + 5, EYE_DIM, flip)
                 if estyle == "wide":
                     pt(px, 3, y + 4, EYE_DIM, flip)
+
+            # ── Distinct Anatomical Archetype Overlays (breaks 32/35 hood-clone monoculture!) ──
+            arch = v.get("archetype", "cowl")
+            gear = v.get("gear", "")
+            GOLD = (244, 206, 86, 255)
+            GOLD_D = (176, 134, 42, 255)
+            IRON = (138, 148, 166, 255)
+            IRON_D = (78, 86, 102, 255)
+            IRON_L = (206, 214, 228, 255)
+            HORN_OBS = (46, 36, 54, 255)
+            HORN_BONE = (224, 212, 184, 255)
+            LEAF = (86, 182, 74, 255)
+            LEAF_L = (154, 228, 96, 255)
+            WHITE_HAT = (242, 238, 228, 255)
+            WHITE_D = (196, 190, 178, 255)
+
+            if arch == "demon_lord":
+                # Swept obsidian ram horns + askew golden crown + high crimson collar
+                if row in (0, 3):
+                    rect(px, 2, y + 1, 3, y + 3, HORN_OBS)
+                    pt(px, 1, y, HORN_OBS); pt(px, 3, y + 2, HORN_BONE)
+                    rect(px, 12, y + 1, 13, y + 3, HORN_OBS)
+                    pt(px, 14, y, HORN_OBS); pt(px, 12, y + 2, HORN_BONE)
+                    if row == 0:
+                        rect(px, 5, y, 10, y + 1, GOLD_D)
+                        pt(px, 5, y - 1 if y > 0 else y, GOLD); pt(px, 7, y, GOLD); pt(px, 10, y - 1 if y > 0 else y, GOLD)
+                        pt(px, 4, y + 7, (196, 44, 62, 255)); pt(px, 11, y + 7, (196, 44, 62, 255))
+                else:
+                    rect(px, 8, y, 11, y + 2, HORN_OBS, flip)
+                    pt(px, 12, y, HORN_BONE, flip)
+                    rect(px, 4, y + 1, 8, y + 1, GOLD, flip)
+                    pt(px, 4, y, GOLD_D, flip)
+
+            elif arch == "goblin":
+                # Visible green/ochre/rust goblin face + wide pointed ears sticking past head!
+                gskin = v.get("skin", (118, 166, 86))
+                GD, GM, GL, _ = ramp4(gskin)
+                if row in (0, 3):
+                    rect(px, 1, y + 4, 3, y + 5, GM); pt(px, 1, y + 4, GL)
+                    rect(px, 12, y + 4, 14, y + 5, GM); pt(px, 14, y + 4, GL)
+                    if row == 0:
+                        rect(px, 5, y + 3, 10, y + 6, GM)
+                        rect(px, 5, y + 3, 10, y + 3, GD)
+                        pt(px, 6, y + 5, (32, 24, 24, 255)); pt(px, 9, y + 5, (32, 24, 24, 255))
+                        if gear == "specs":
+                            pt(px, 5, y + 5, GOLD); pt(px, 7, y + 5, GOLD); pt(px, 8, y + 5, GOLD); pt(px, 10, y + 5, GOLD)
+                        elif gear == "goggles":
+                            rect(px, 5, y + 2, 10, y + 2, (164, 112, 54, 255))
+                            pt(px, 6, y + 2, (124, 232, 252, 255)); pt(px, 9, y + 2, (124, 232, 252, 255))
+                else:
+                    rect(px, 8, y + 4, 11, y + 5, GM, flip); pt(px, 11, y + 4, GL, flip)
+                    rect(px, 3, y + 3, 6, y + 6, GM, flip)
+                    pt(px, 3, y + 5, (32, 24, 24, 255), flip)
+                    if gear == "goggles":
+                        rect(px, 3, y + 2, 7, y + 2, (164, 112, 54, 255), flip)
+                        pt(px, 4, y + 2, (124, 232, 252, 255), flip)
+
+            elif arch == "slime_kin":
+                # Translucent domed jelly head/body with specular shine & cute ranch brimmed hat!
+                sk = v.get("skin", (82, 212, 146))
+                JD, JM, JL, JHI = ramp4(sk)
+                if row in (0, 3):
+                    rect(px, 4, y + 2, 11, y + 7, JM)
+                    rect(px, 5, y + 3, 6, y + 4, JHI)
+                    rect(px, 2, y + 2, 13, y + 2, (148, 106, 62, 255))
+                    rect(px, 5, y, 10, y + 1, (186, 136, 78, 255))
+                    if row == 0:
+                        pt(px, 6, y + 5, (20, 28, 34, 255)); pt(px, 9, y + 5, (20, 28, 34, 255))
+                        pt(px, 6, y + 4, (255, 255, 255, 255)); pt(px, 9, y + 4, (255, 255, 255, 255))
+                else:
+                    rect(px, 3, y + 2, 10, y + 7, JM, flip)
+                    rect(px, 4, y + 3, 6, y + 4, JHI, flip)
+                    rect(px, 2, y + 2, 11, y + 2, (148, 106, 62, 255), flip)
+                    rect(px, 4, y, 9, y + 1, (186, 136, 78, 255), flip)
+                    pt(px, 4, y + 5, (20, 28, 34, 255), flip)
+
+            elif arch == "automaton":
+                # Riveted brass/iron diving-helm head + glowing visor slit (+ antennae for Zapp!)
+                if row in (0, 3):
+                    rect(px, 4, y + 1, 11, y + 7, IRON)
+                    rect(px, 4, y + 1, 6, y + 5, IRON_L)
+                    rect(px, 10, y + 2, 11, y + 7, IRON_D)
+                    if row == 0:
+                        rect(px, 5, y + 4, 10, y + 5, VOID_DARK)
+                        rect(px, 6, y + 4, 9, y + 4, EYE)
+                    if gear == "antennae":
+                        pt(px, 5, y, IRON_L); pt(px, 5, max(0, y - 1), EYE)
+                        pt(px, 10, y, IRON_L); pt(px, 10, max(0, y - 1), EYE)
+                    else:
+                        pt(px, 5, y + 2, GOLD); pt(px, 10, y + 2, GOLD)
+                else:
+                    rect(px, 3, y + 1, 10, y + 7, IRON, flip)
+                    rect(px, 4, y + 1, 7, y + 4, IRON_L, flip)
+                    rect(px, 3, y + 4, 6, y + 5, VOID_DARK, flip)
+                    rect(px, 3, y + 4, 5, y + 4, EYE, flip)
+                    if gear == "antennae":
+                        pt(px, 7, y, EYE, flip)
+
+            elif arch == "imp":
+                isk = v.get("skin", (182, 74, 88))
+                ID, IM, IL, _ = ramp4(isk)
+                if row in (0, 3):
+                    pt(px, 4, y, HORN_BONE); pt(px, 5, y + 1, HORN_BONE)
+                    pt(px, 11, y, HORN_BONE); pt(px, 10, y + 1, HORN_BONE)
+                    if row == 0:
+                        rect(px, 5, y + 3, 10, y + 6, IM)
+                        pt(px, 6, y + 5, EYE); pt(px, 9, y + 5, EYE)
+                else:
+                    pt(px, 7, y, HORN_BONE, flip); pt(px, 6, y + 1, HORN_BONE, flip)
+                    rect(px, 3, y + 3, 6, y + 6, IM, flip)
+                    pt(px, 3, y + 5, EYE, flip)
+
+            elif arch == "witch":
+                # Tall crooked wide-brimmed witch hat with bright potion band
+                if row in (0, 3):
+                    rect(px, 1, y + 2, 14, y + 2, C_DD)
+                    rect(px, 4, y + 1, 11, y + 1, S_M)
+                    rect(px, 5, y, 10, y, C_M)
+                    rect(px, 7, max(0, y - 1), 9, max(0, y - 1), C_L)
+                    pt(px, 10, max(0, y - 1), C_D)
+                else:
+                    rect(px, 1, y + 2, 13, y + 2, C_DD, flip)
+                    rect(px, 4, y + 1, 10, y + 1, S_M, flip)
+                    rect(px, 5, y, 9, y, C_M, flip)
+                    pt(px, 10, max(0, y - 1), C_D, flip)
+
+            elif arch == "knight":
+                if gear == "beard":
+                    # Ash-dwarf smith: ember-tipped braided beard + heavy leather apron (4-dir!)
+                    if row in (0, 3):
+                        rect(px, 4, y + 2, 11, y + 2, IRON_D)
+                        if row == 0:
+                            rect(px, 5, y + 6, 10, y + 9, (112, 74, 54, 255))
+                            pt(px, 6, y + 9, (248, 144, 48, 255)); pt(px, 9, y + 9, (248, 144, 48, 255))
+                            rect(px, 6, y + 10, 9, 15, (88, 56, 42, 255))
+                    else:
+                        rect(px, 3, y + 2, 10, y + 2, IRON_D, flip)
+                        rect(px, 3, y + 6, 7, y + 9, (112, 74, 54, 255), flip)
+                        pt(px, 4, y + 9, (248, 144, 48, 255), flip)
+                        rect(px, 4, y + 10, 7, 15, (88, 56, 42, 255), flip)
+                else:
+                    # Armored knight helm (+ crimson plume for Commander Vorn!)
+                    if row in (0, 3):
+                        rect(px, 4, y + 1, 11, y + 6, IRON)
+                        rect(px, 4, y + 1, 6, y + 5, IRON_L)
+                        if row == 0:
+                            rect(px, 5, y + 4, 10, y + 5, VOID_DARK)
+                            pt(px, 6, y + 4, EYE); pt(px, 9, y + 4, EYE)
+                        if gear == "plume":
+                            rect(px, 6, max(0, y - 1), 9, y, (206, 44, 56, 255))
+                            pt(px, 4, y + 1, HORN_BONE); pt(px, 11, y + 1, HORN_BONE)
+                    else:
+                        rect(px, 3, y + 1, 10, y + 6, IRON, flip)
+                        rect(px, 3, y + 4, 6, y + 5, VOID_DARK, flip)
+                        pt(px, 3, y + 4, EYE, flip)
+                        if gear == "plume":
+                            rect(px, 6, max(0, y - 1), 10, y, (206, 44, 56, 255), flip)
+
+            elif arch == "gargoyle":
+                # Pale-slate stone face + blunt horns + tucked stone wingtips behind shoulders (4-dir!)
+                ST_D, ST_M, ST_L, _ = ramp4((138, 146, 162))
+                if row in (0, 3):
+                    rect(px, 1, y + 7, 3, y + 11, ST_D); pt(px, 1, y + 6, ST_L)
+                    rect(px, 12, y + 7, 14, y + 11, ST_D); pt(px, 14, y + 6, ST_L)
+                    pt(px, 4, y + 1, ST_L); pt(px, 11, y + 1, ST_L)
+                    if row == 0:
+                        rect(px, 5, y + 3, 10, y + 6, ST_M)
+                        pt(px, 6, y + 5, EYE); pt(px, 9, y + 5, EYE)
+                else:
+                    rect(px, 9, y + 6, 12, y + 11, ST_D, flip); pt(px, 12, y + 5, ST_L, flip)
+                    pt(px, 7, y + 1, ST_L, flip)
+                    rect(px, 3, y + 3, 6, y + 6, ST_M, flip)
+                    pt(px, 3, y + 5, EYE, flip)
+
+            elif arch == "spider_tailor":
+                # Pincushion crown with gold/silver pins!
+                if row in (0, 3):
+                    rect(px, 5, y, 10, y + 1, (208, 56, 108, 255))
+                    pt(px, 4, max(0, y - 1), GOLD); pt(px, 8, max(0, y - 1), IRON_L); pt(px, 11, max(0, y - 1), GOLD)
+                else:
+                    rect(px, 5, y, 9, y + 1, (208, 56, 108, 255), flip)
+                    pt(px, 5, max(0, y - 1), GOLD, flip); pt(px, 9, max(0, y - 1), IRON_L, flip)
+
+            elif arch == "chef":
+                # Rounded pleated baker's toque + flour-dusted apron (4-dir!)
+                if row in (0, 3):
+                    rect(px, 5, max(0, y - 1), 10, max(0, y - 1), WHITE_HAT)
+                    rect(px, 3, y, 12, y + 1, WHITE_HAT)
+                    pt(px, 6, y, WHITE_D); pt(px, 9, y, WHITE_D)
+                    rect(px, 4, y + 2, 11, y + 2, WHITE_D)
+                    if row == 0:
+                        rect(px, 6, y + 9, 9, 15, WHITE_HAT)
+                else:
+                    rect(px, 4, max(0, y - 1), 9, max(0, y - 1), WHITE_HAT, flip)
+                    rect(px, 3, y, 11, y + 1, WHITE_HAT, flip)
+                    pt(px, 6, y, WHITE_D, flip)
+                    rect(px, 3, y + 2, 10, y + 2, WHITE_D, flip)
+                    rect(px, 4, y + 9, 6, 15, WHITE_HAT, flip)
+
+            elif arch == "scholar":
+                if gear == "spire":
+                    if row in (0, 3):
+                        rect(px, 6, max(0, y - 1), 9, y + 1, (108, 42, 168, 255))
+                        rect(px, 3, y + 2, 12, y + 2, (226, 94, 255, 255))
+                    else:
+                        rect(px, 5, max(0, y - 1), 8, y + 1, (108, 42, 168, 255), flip)
+                        rect(px, 2, y + 2, 11, y + 2, (226, 94, 255, 255), flip)
+                elif row in (0, 3):
+                    rect(px, 3, y + 1, 12, y + 1, (48, 38, 62, 255))
+                    pt(px, 12, y + 2, GOLD)
+                    if row == 0 and gear == "specs":
+                        pt(px, 5, y + 5, GOLD); pt(px, 7, y + 5, GOLD); pt(px, 8, y + 5, GOLD); pt(px, 10, y + 5, GOLD)
+                else:
+                    rect(px, 2, y + 1, 11, y + 1, (48, 38, 62, 255), flip)
+                    pt(px, 11, y + 2, GOLD, flip)
+                    if gear == "specs":
+                        pt(px, 3, y + 5, GOLD, flip); pt(px, 5, y + 5, GOLD, flip)
+
+            elif arch == "gardener":
+                # Wide mossy sun-hat with sprouting green leaf!
+                if row in (0, 3):
+                    rect(px, 1, y + 2, 14, y + 2, (162, 134, 72, 255))
+                    rect(px, 4, y + 1, 11, y + 1, (198, 168, 92, 255))
+                    pt(px, 7, y, LEAF); pt(px, 8, max(0, y - 1), LEAF_L)
+                else:
+                    rect(px, 1, y + 2, 13, y + 2, (162, 134, 72, 255), flip)
+                    pt(px, 7, y, LEAF, flip); pt(px, 8, max(0, y - 1), LEAF_L, flip)
+
+            elif arch == "cowl":
+                if gear == "halo":
+                    if row in (0, 3):
+                        rect(px, 5, max(0, y - 1), 10, max(0, y - 1), (186, 252, 248, 255))
+                    else:
+                        rect(px, 4, max(0, y - 1), 9, max(0, y - 1), (186, 252, 248, 255), flip)
+                elif gear == "crescent":
+                    if row == 0:
+                        pt(px, 7, y + 1, (152, 244, 255, 255)); pt(px, 8, y + 1, (152, 244, 255, 255))
+                    elif row in (1, 2):
+                        pt(px, 4, y + 1, (152, 244, 255, 255), flip)
+                elif gear == "mask":
+                    if row == 0:
+                        rect(px, 5, y + 6, 10, y + 7, (164, 40, 56, 255))
+                    elif row in (1, 2):
+                        rect(px, 3, y + 6, 6, y + 7, (164, 40, 56, 255), flip)
+                elif gear == "cap":
+                    if row in (0, 3):
+                        rect(px, 3, y + 1, 12, y + 2, (118, 98, 56, 255))
+                    else:
+                        rect(px, 2, y + 1, 11, y + 2, (118, 98, 56, 255), flip)
 
             # Dithered tone transitions (hand-pixelled feel) instead of hard flat bands
             src = cell.copy().load()
@@ -1265,12 +1514,12 @@ def build_skel_rattle_prop():
     return strip
 
 
-def build_minion_action_sheet(kind, cloak_rgb, scarf_rgb, eye_rgb):
-    """Generates a richly shaded 96x128 (3 cols x 4 rows of 32x32) animated working action sprite!"""
+def build_minion_action_sheet(kind, v):
+    """Generates a richly shaded 96x128 (3 cols x 4 rows of 32x32) animated working action sprite
+    built directly from the villager's full spec so archetype hats/horns/ears NEVER shapeshift!"""
     out = Image.new("RGBA", (96, 128), (0, 0, 0, 0))
     from PIL import ImageDraw
-    base_v = {"id": "act", "cloak": cloak_rgb, "scarf": scarf_rgb, "eye": eye_rgb, "hood_style": "droop", "eye_style": "wide"}
-    base_sheet = make_caped_minion_sheet(base_v)
+    base_sheet = make_caped_minion_sheet(v)
 
     for row_idx in range(4):  # 0=down, 1=left, 2=right, 3=up
         for col_idx in range(3):  # 0=windup, 1=action, 2=follow-through
@@ -1737,10 +1986,10 @@ def main():
     build_skel_rattle_prop().save(os.path.join(OUT_DIR, "vile_skel_rattle_prop.png"))
     build_mustache_rattles_sheet().save(os.path.join(OUT_DIR, "vile_mustache_rattles.png"))
 
-    # Color-matched per-minion 32x32 working action sheets!
+    # Color- and archetype-matched per-minion 32x32 working action sheets!
     for vid, kind in MINION_ACTION_ROLES.items():
         v = v_by_id[vid]
-        build_minion_action_sheet(kind, v["cloak"], v["scarf"], v["eye"]).save(os.path.join(OUT_DIR, f"vile_action_{vid}.png"))
+        build_minion_action_sheet(kind, v).save(os.path.join(OUT_DIR, f"vile_action_{vid}.png"))
     build_skeleton_action_sheet("scrub", SKELETONS[2]).save(os.path.join(OUT_DIR, "vile_action_marrow.png"))
     build_skeleton_action_sheet("wrench", SKELETONS[0]).save(os.path.join(OUT_DIR, "vile_action_rattles.png"))
 

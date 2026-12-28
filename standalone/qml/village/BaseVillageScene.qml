@@ -29,6 +29,7 @@ Item {
     property var newsService: null
     property var freeGamesService: null
     property var pcHealthService: null
+    property var ambientHub: null
     property bool simRunning: true
     property bool ecoActive: false
     property bool showRoofs: false
@@ -112,6 +113,7 @@ Item {
     signal exitSmiteRequested()
     signal scoutClicked(var data)
     signal cartographerMapClicked()
+    signal marketBoardClicked()
     signal toggleMineInteriorRequested()
     signal travelToMainVillage()
     signal travelToElvenVillage()
@@ -236,6 +238,87 @@ Item {
         }
     }
 
+    // ── Optional Ambient Integration Reactions (zero work when disabled) ──
+    function _pickAwakeVillager(roleRegex) {
+        var rep = root.villagerRepeater;
+        if (!rep || rep.count <= 0) return null;
+        var matched = [];
+        var fallback = [];
+        for (var i = 0; i < rep.count; i++) {
+            var v = rep.itemAt(i);
+            if (!v || !v.visible || !v.villagerData || v.villagerData.id === "vagrant") continue;
+            if (v.isSleeping || v.isDragging || v.isPossessed || v.inDialogue || v.busyWithEvent || v.isUnderMountain) continue;
+            fallback.push(v);
+            var role = String(v.villagerData.role || "");
+            if (roleRegex && roleRegex.test(role)) matched.push(v);
+        }
+        var pool = matched.length > 0 ? matched : fallback;
+        if (pool.length === 0) return null;
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function _reactVillagersToSky(kind, info) {
+        var rep = root.villagerRepeater;
+        if (!rep || rep.count <= 0) return;
+        var picked = [];
+        for (var i = 0; i < rep.count && picked.length < 3; i++) {
+            var v = rep.itemAt(i);
+            if (!v || !v.visible || !v.villagerData || v.villagerData.id === "vagrant") continue;
+            if (v.isSleeping || v.isDragging || v.isPossessed || v.inDialogue || v.busyWithEvent || v.isUnderMountain) continue;
+            if (Math.random() < 0.35 || picked.length === 0) {
+                v.facingDirection = 3; // look skyward
+                v.showEmote("alert", 2200);
+                picked.push(v);
+            }
+        }
+        if (picked.length > 0 && root.showBubbles && !speechBubble.active && info && info.label) {
+            var watcher = picked[0];
+            var rmSky = Config.getRealm(root.biomeId);
+            var pfx = (rmSky && rmSky.skyPrefix) ? rmSky.skyPrefix : "";
+            var line = (kind === "iss")
+                ? (pfx + "Look up! That bright moving star is the space station (" + info.label + ").")
+                : (pfx + "Whoa, an airship crossing overhead — " + info.label + "!");
+            speechBubble.show(watcher.villagerData.name, "Sky Watch", line, watcher.currentX, watcher.currentY, 5200);
+        }
+    }
+
+    Connections {
+        target: (root.ambientHub && root.ambientHub.market) ? root.ambientHub.market : null
+        function onNotableMove(entry) {
+            if (!root.showBubbles || speechBubble.active || !entry) return;
+            var merchant = root._pickAwakeVillager(/merchant|trader|jewelsmith|bazaar|banker|peddler|clockmaker|clam|assay/i);
+            if (!merchant) return;
+            var verb = entry.isUp ? "jumped" : "dipped";
+            var rmMkt = Config.getRealm(root.biomeId);
+            var lead = (rmMkt && rmMkt.marketLead) ? rmMkt.marketLead : "Heard from the guild ledger — ";
+            speechBubble.show(
+                merchant.villagerData.name,
+                "Merchant Guild",
+                lead + entry.symbol + " " + verb + " " + entry.changeStr + " (" + entry.priceStr + ")!",
+                merchant.currentX,
+                merchant.currentY,
+                6500
+            );
+        }
+    }
+
+    Connections {
+        target: (root.ambientHub && root.ambientHub.dadJokes) ? root.ambientHub.dadJokes : null
+        function onJokeReady(jokeText) {
+            if (!root.showBubbles || !jokeText) return;
+            if (speechBubble.active) return;
+            if (root.dialogueDirector && root.dialogueDirector.activeConv) return;
+            var teller = root._pickAwakeVillager(/bartender|innkeeper|tavern|bard|harpist|cook|storyteller|mead|alchemist/i);
+            if (!teller) return;
+            teller.showEmote("heart", 2600);
+            var near = SimEngine.pickNearestVillager(root.villagerRepeater, teller.currentX, teller.currentY, teller.villagerData.id, 80.0);
+            if (near && !near.isSleeping && !near.inDialogue && near.villagerData && near.villagerData.id !== "vagrant") {
+                near.showEmote("dots", 2600);
+            }
+            speechBubble.show(teller.villagerData.name, teller.villagerData.role || "Jest", jokeText, teller.currentX, teller.currentY);
+        }
+    }
+
     Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape && root.smiteMode) {
             root.smiteMode = false;
@@ -352,10 +435,11 @@ Item {
             source: Config.assetUrl(root.assetPrefix + "_composite_base" + worldContainer.paletteSuffix + ".png")
             smooth: false; cache: true; z: 0
         }
+        readonly property real southExtOverlap: (Config.getRealm(root.biomeId).southExtOverlap !== undefined) ? Config.getRealm(root.biomeId).southExtOverlap : 0
         Image {
-            x: 0; y: Config.WORLD_H; width: Config.WORLD_W; height: Config.SOUTH_EXT_H
+            x: 0; y: Config.WORLD_H - worldContainer.southExtOverlap; width: Config.WORLD_W; height: Config.SOUTH_EXT_H
             source: Config.assetUrl(root.assetPrefix + "_south_ext" + worldContainer.paletteSuffix + ".png")
-            smooth: false; cache: true; z: 0
+            smooth: false; cache: true; z: worldContainer.southExtOverlap > 0 ? 2 : 0
         }
 
         // 1b. Seasonal Ground Snow + South Extension Snow
@@ -367,11 +451,11 @@ Item {
             z: 4
         }
         Image {
-            x: 0; y: Config.WORLD_H; width: Config.WORLD_W; height: Config.SOUTH_EXT_H
+            x: 0; y: Config.WORLD_H - worldContainer.southExtOverlap; width: Config.WORLD_W; height: Config.SOUTH_EXT_H
             source: Config.assetUrl(root.assetPrefix + "_south_ext_snow.png")
             smooth: false; visible: opacity > 0.01; opacity: root.hasGroundSnow ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 900 } }
-            z: 4
+            z: worldContainer.southExtOverlap > 0 ? 5 : 4
         }
 
         // 1c. Optional Mountain Interior Cutaway Layer (Kragdûr)
@@ -562,6 +646,59 @@ Item {
             ecoActive: root.ecoActive
             isRaining: root.isRaining
             isSnowing: root.isSnowing
+        }
+
+        // 5b. Optional Ambient Sky Effects (Aurora, ISS, Pixel Airship)
+        VillageSkyOverlay {
+            id: skyOverlay
+            z: 1235
+            simRunning: root.simRunning
+            ecoActive: root.ecoActive
+            isUnderground: root.isUnderground
+            hasMineCutaway: root.hasMineCutaway
+            showMineInterior: root.showMineInterior
+            mountainMaskFn: root.mountainMaskFn
+            isRaining: root.isRaining
+            nightIntensity: (root.currentHour >= 20 || root.currentHour < 6) ? 1.0 : ((root.currentHour >= 18 || root.currentHour < 7) ? 0.5 : 0.0)
+            auroraService: root.ambientHub ? root.ambientHub.aurora : null
+            skyTrafficService: root.ambientHub ? root.ambientHub.skyTraffic : null
+            onFlyoverStarted: function(kind, info) { root._reactVillagersToSky(kind, info); }
+        }
+
+        // 5c. Optional Live Stream Lantern Courier (strictly follows realm roads, realm-native sprite)
+        VillageLiveCourier {
+            id: liveCourier
+            readonly property var rm: Config.getRealm(root.biomeId)
+            simRunning: root.simRunning
+            liveService: root.ambientHub ? root.ambientHub.liveCheck : null
+            bubbleItem: speechBubble
+            spriteSource: Config.assetUrl((rm && rm.courierSprite) ? rm.courierSprite : "villager_ragnar.png")
+            courierTitle: (rm && rm.courierTitle) ? rm.courierTitle : "Herald"
+            frameW: (rm && rm.courierFrameW) ? rm.courierFrameW : 16
+            frameH: (rm && rm.courierFrameH) ? rm.courierFrameH : 20
+            entryPoint: (rm && rm.courierEntry) ? rm.courierEntry : ({ x: 616, y: 868 })
+            targetPoint: (rm && rm.courierPost) ? rm.courierPost : ({ x: 246, y: 204 })
+            pathFn: function(a, b) {
+                if (!root.dataModule) return [b];
+                if (typeof root.dataModule.getPath === "function") return root.dataModule.getPath(a, b);
+                if (typeof root.dataModule.findPath === "function") return root.dataModule.findPath(a.x, a.y, b.x, b.y);
+                return [b];
+            }
+        }
+
+        // 5d. Optional In-World Merchant Guild Exchange Noticeboard (biome-themed)
+        VillageMarketBoard {
+            id: marketBoard
+            readonly property var spot: Config.getRealm(root.biomeId).marketBoardSpot
+            visible: !!(root.ambientHub && root.ambientHub.market.enabled && root.ambientHub.market.showBadge)
+            marketService: root.ambientHub ? root.ambientHub.market : null
+            boardX: spot ? spot.x : 326
+            boardY: spot ? spot.y : 256
+            boardStyle: (spot && spot.style) ? spot.style : root.biomeId
+            useExistingProp: !!(spot && spot.useExistingProp)
+            propW: (spot && spot.w) ? spot.w : 34
+            propH: (spot && spot.h) ? spot.h : 38
+            onBoardClicked: root.marketBoardClicked()
         }
 
         // 6. Unified External Top-Layer Hover Name Tag (never clipped by roofs or plants!)

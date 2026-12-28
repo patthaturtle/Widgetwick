@@ -22,6 +22,7 @@ Item {
     property int animalIndex: 0
     property bool simRunning: true
     property int currentHour: 12
+    signal animalClicked(string name, string kind, real sx, real sy)
     property bool isRaining: false
 
     readonly property bool isNight: (currentHour >= 19 || currentHour < 6)
@@ -40,7 +41,7 @@ Item {
     readonly property real spriteScale: kind === "mule" ? 1.0 : 1.25
     readonly property string spriteSrc: kind === "mule"
         ? Config.assetUrl("krag_mule.png")
-        : Config.assetUrl("animal_sheep.png")
+        : (kind === "goat" ? Config.assetUrl("krag_goat.png") : Config.assetUrl("animal_sheep.png"))
 
     x: Math.round(currentX - fw / 2)
     y: Math.round(currentY - fh + 3)
@@ -165,7 +166,7 @@ Item {
         Text {
             id: lsLbl
             anchors.centerIn: parent
-            text: root.animalName + " (" + (root.kind === "mule" ? "Pack-Mule" : "Mountain Sheep") + ")" + (root.isSettledSheltered ? " · Stabled" : "")
+            text: root.animalName + " (" + (root.kind === "mule" ? "Pack-Mule" : (root.kind === "goat" ? "Mountain Goat" : "Mountain Sheep")) + ")" + (root.isSettledSheltered ? " · Stabled" : "")
             color: "#f6e2b6"
             font.family: Theme.font
             font.pixelSize: 9
@@ -177,7 +178,8 @@ Item {
         id: hoverArea
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.animalClicked(root.animalName, root.kind, root.currentX, root.currentY)
     }
 }

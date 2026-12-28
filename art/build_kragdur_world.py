@@ -3899,7 +3899,7 @@ def build_kragdur_world(theme_name="glade", suffix=""):
         snow_im.save(os.path.join(OUT, "kragdur_snow_ground.png"))
         save_snow_trail_mask(snow_im, os.path.join(OUT, "kragdur_snow_trail_mask.png"), thresh=160)
 
-        # Snow-capped roofs & snow-dusted canopy (matching Widgetwick 3-tone snow palette)
+        # Directional alpine snowdrifts on roofs (ridge cap + shingle-row frost + eave lip, NO cow-print blobs!)
         rarr = np.asarray(roofs)
         ra = rarr[:, :, 3]
         rr, rg, rb = rarr[:, :, 0].astype(np.int16), rarr[:, :, 1].astype(np.int16), rarr[:, :, 2].astype(np.int16)
@@ -3908,12 +3908,18 @@ def build_kragdur_world(theme_name="glade", suffix=""):
         top_depth = np.zeros((H, W), dtype=np.int16)
         for y in range(H):
             top_depth[y] = np.where(roof_solid[y], 1 if y == 0 else np.minimum(top_depth[y - 1] + 1, 100), 0)
+        bot_depth = np.zeros((H, W), dtype=np.int16)
+        for y in range(H - 1, -1, -1):
+            bot_depth[y] = np.where(roof_solid[y], 1 if y == H - 1 else np.minimum(bot_depth[y + 1] + 1, 100), 0)
+        n_fine = value_noise(W, H, 8, 131)
         snow_r = np.zeros((H, W, 4), dtype=np.uint8)
-        heavy_cap = roof_solid & ~is_glow_win & (top_depth >= 2) & (top_depth <= 14) & ((top_depth <= 7) | (n_drift > 0.42))
-        light_cap = roof_solid & ~is_glow_win & (top_depth > 14) & (n_drift > 0.58)
-        snow_r[heavy_cap] = (242, 248, 255, 220)
-        snow_r[heavy_cap & (top_depth >= 10)] = (204, 224, 244, 195)
-        snow_r[light_cap] = (232, 242, 252, 130)
+        ridge_cap = roof_solid & ~is_glow_win & (top_depth >= 1) & (top_depth <= 7) & ((top_depth <= 4) | (n_fine > 0.30))
+        shingle_frost = roof_solid & ~is_glow_win & (top_depth > 7) & (bot_depth > 3) & ((top_depth % 4) <= 1) & (n_fine > 0.44)
+        eave_lip = roof_solid & ~is_glow_win & (bot_depth >= 1) & (bot_depth <= 3) & (n_fine > 0.34)
+        snow_r[shingle_frost] = (224, 236, 250, 128)
+        snow_r[eave_lip] = (232, 242, 252, 185)
+        snow_r[ridge_cap] = (242, 248, 255, 224)
+        snow_r[ridge_cap & (top_depth >= 5)] = (208, 226, 246, 196)
         Image.fromarray(snow_r, "RGBA").save(os.path.join(OUT, "kragdur_snow_roofs.png"))
 
         carr = np.asarray(canopy)
@@ -3925,6 +3931,14 @@ def build_kragdur_world(theme_name="glade", suffix=""):
         Image.fromarray(snow_c, "RGBA").save(os.path.join(OUT, "kragdur_snow_canopy.png"))
         print("Saved Kragdur snow ground, snow roofs, snow canopy, trail mask & full composite preview.")
     else:
+        # Warm golden-hour directional lift on sunlit granite/roof highlights
+        s_arr = np.asarray(ground).astype(np.float32)
+        lum = 0.299 * s_arr[:, :, 0] + 0.587 * s_arr[:, :, 1] + 0.114 * s_arr[:, :, 2]
+        hi = np.clip((lum - 42.0) / 140.0, 0.0, 1.0)
+        s_arr[:, :, 0] = np.clip(s_arr[:, :, 0] + hi * 22.0, 0, 255)
+        s_arr[:, :, 1] = np.clip(s_arr[:, :, 1] + hi * 11.0, 0, 255)
+        s_arr[:, :, 2] = np.clip(s_arr[:, :, 2] - hi * 10.0, 0, 255)
+        Image.fromarray(s_arr.astype(np.uint8), "RGBA").save(os.path.join(OUT, f"kragdur_composite_base{suffix}.png"))
         depth.export("kragdur", OUT, QML_OUT, "KragdurDepthData.js", variant="sunlit", emit_snow=False)
     print(f"Built Kragdur [{theme_name}] world art in {OUT}!")
 

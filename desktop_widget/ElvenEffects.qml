@@ -75,12 +75,6 @@ Item {
             });
         }
         root.autumnLeaves = leaves;
-
-        var drops = [];
-        for (var d = 0; d < 64; d++) {
-            drops.push({ x: Math.random() * 1536, y: Math.random() * 864, speed: 1.0 + Math.random() * 0.6 });
-        }
-        root.weatherDrops = drops;
     }
 
     function fireElvenArrow(sx, sy) {
@@ -299,8 +293,8 @@ Item {
                 root.mirrorRipples = keptR;
             }
 
-            // Update weather rain/snow particles
-            if (root.isRaining || root.isSnowing) {
+            // Weather rain/snow particles are rendered by shared VillagePrecipitation layer at z=2500
+            if (false && (root.isRaining || root.isSnowing)) {
                 for (var w = 0; w < root.weatherDrops.length; w++) {
                     var wd = root.weatherDrops[w];
                     if (root.isSnowing) {

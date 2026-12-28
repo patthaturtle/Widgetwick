@@ -30,7 +30,7 @@ Window {
     title: "Widgetwick"
     flags: Qt.FramelessWindowHint
 
-    // Full-output wlr-layer-shell surface (matches Ryoku desktop widgets).
+    // Full-output wlr-layer-shell surface for desktop widget pinning.
     // Input mask restricts pointer events strictly to the card when idle so
     // clicks everywhere else pass straight through to the desktop & other widgets.
     LayerShell.Window.scope: "widgetwick"
@@ -179,7 +179,7 @@ Window {
 
         HoverHandler { id: cardHover }
 
-        // Ctrl+Wheel scales proportionally from the top-left corner, matching Ryoku widgets
+        // Ctrl+Wheel scales proportionally from the top-left corner
         WheelHandler {
             enabled: !Host.lockedPosition && !villageWidget.isWindowed
             acceptedModifiers: Qt.ControlModifier
@@ -281,7 +281,7 @@ Window {
             }
         }
 
-        // Bottom-right corner resize handle — immediately resizes live (matches Ryoku widgets)
+        // Bottom-right corner resize handle — immediately resizes live
         // Hold Shift to lock 16:9; double-click to snap height to 16:9.
         Item {
             id: resizeHandle

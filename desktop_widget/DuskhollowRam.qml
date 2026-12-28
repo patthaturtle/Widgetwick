@@ -6,6 +6,7 @@ import Ryoku.Ui.Singletons
 Item {
     id: root
 
+    signal ramClicked(string name, real sx, real sy)
     property string ramName: "Bramble"
     property real currentX: 1320
     property real currentY: 174
@@ -19,6 +20,9 @@ Item {
     property bool isRaining: false
     property real shelterX: 1298
     property real shelterY: 150
+    property var sleepEntryPath: []
+    property var wakeExitPath: []
+    property var _waypointQueue: []
 
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 1
@@ -30,15 +34,28 @@ Item {
     readonly property bool isResting: (currentHour >= 23 || currentHour < 5)
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
 
+    function _navigateQueue(pts) {
+        if (!pts || pts.length === 0) return;
+        root._waypointQueue = pts.slice();
+        var first = root._waypointQueue.shift();
+        root.targetX = first.x;
+        root.targetY = first.y;
+        root.isMoving = true;
+    }
+
     onShouldShelterChanged: {
         if (root.shouldShelter) {
-            root.targetX = root.shelterX;
-            root.targetY = root.shelterY;
-            root.isMoving = true;
+            var enterPts = (root.sleepEntryPath && root.sleepEntryPath.length > 0)
+                ? root.sleepEntryPath.concat([{ x: root.shelterX, y: root.shelterY }])
+                : [{ x: root.shelterX, y: root.shelterY }];
+            root._navigateQueue(enterPts);
         } else {
-            root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
-            root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
-            root.isMoving = true;
+            var gx = root.minX + Math.random() * (root.maxX - root.minX);
+            var gy = root.minY + Math.random() * (root.maxY - root.minY);
+            var exitPts = (root.wakeExitPath && root.wakeExitPath.length > 0)
+                ? root.wakeExitPath.concat([{ x: gx, y: gy }])
+                : [{ x: gx, y: gy }];
+            root._navigateQueue(exitPts);
         }
     }
 
@@ -49,8 +66,24 @@ Item {
     z: Math.round(currentY)
 
     Component.onCompleted: {
+        if (root.shouldShelter) {
+            root.currentX = root.shelterX;
+            root.currentY = root.shelterY;
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+        }
         wanderTimer.interval = 2000 + (ramIndex * 900) % 3500;
         wanderTimer.start();
+    }
+
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 2
+        width: 14
+        height: 4
+        radius: 2
+        color: "#2c000000"
     }
 
     Item {
@@ -82,8 +115,15 @@ Item {
             if (dist <= step) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
-                root.isMoving = false;
-                root.currentFrame = 1;
+                if (root._waypointQueue && root._waypointQueue.length > 0) {
+                    var nxt = root._waypointQueue.shift();
+                    root.targetX = nxt.x;
+                    root.targetY = nxt.y;
+                    root.isMoving = true;
+                } else {
+                    root.isMoving = false;
+                    root.currentFrame = 1;
+                }
             } else {
                 root.currentX += (dx / dist) * step;
                 root.currentY += (dy / dist) * step;
@@ -157,7 +197,8 @@ Item {
         id: hoverArea
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.ramClicked(root.ramName, root.currentX, root.currentY)
     }
 }

@@ -91,6 +91,16 @@ public:
 
     // Async HTTP GET (replaces curl subprocesses)
     Q_INVOKABLE void httpGet(const QString &requestId, const QString &url);
+    Q_INVOKABLE void httpGetEx(const QString &requestId, const QString &url, const QVariantMap &headers = QVariantMap());
+
+    // Local secret storage (0600 JSON on POSIX, DPAPI-encrypted on Windows; never in stateJson/QSettings)
+    Q_INVOKABLE bool saveSecret(const QString &key, const QString &value);
+    Q_INVOKABLE bool hasSecret(const QString &key) const;
+    Q_INVOKABLE QString loadSecret(const QString &key) const;
+    Q_INVOKABLE void clearSecret(const QString &key);
+
+    // Twitch OAuth2 Client Credentials token fetch (hardcoded strictly to id.twitch.tv/oauth2/token)
+    Q_INVOKABLE void twitchFetchAppToken(const QString &requestId);
 
     // BBC World RSS news fetch (replaces fetch_news.py)
     Q_INVOKABLE void fetchNews();
@@ -124,6 +134,8 @@ signals:
     void weatherCitySearchFinished(bool ok, const QString &message);
     void updateStateChanged();
     void httpFinished(const QString &requestId, bool ok, const QString &body);
+    void httpFinishedEx(const QString &requestId, bool ok, int statusCode, const QString &body, int retryAfterSec);
+    void twitchTokenReady(const QString &requestId, bool ok, const QString &accessToken, int expiresInSec, const QString &errorMsg);
     void newsReady(const QVariantList &items);
     void pcHealthReady(const QVariantMap &data);
     void toggleExpandedRequested();
@@ -134,6 +146,13 @@ signals:
     void openWeatherSettingsRequested();
 
 private:
+    QString secretsFilePath() const;
+    bool isAllowedSecretKey(const QString &key) const;
+    QJsonObject readSecretsObject() const;
+    bool writeSecretsObject(const QJsonObject &obj) const;
+    QString protectSecretValue(const QString &plain) const;
+    QString unprotectSecretValue(const QString &stored) const;
+
     QVariantList fallbackNews() const;
     void applyWindowFlagsNow();
     void applyHyprlandWindowState(bool applyGeometry);
@@ -170,6 +189,7 @@ private:
     bool m_updateInstalling = false;
     QString m_latestVersion;
     QString m_updateDownloadUrl;
+    QString m_updateExpectedSha256;
     QString m_releasePageUrl = QStringLiteral("https://github.com/patthaturtle/Widgetwick/releases");
     QString m_updateStatusText = QStringLiteral("Click Check to look for updates.");
     int m_updateProgress = 0;

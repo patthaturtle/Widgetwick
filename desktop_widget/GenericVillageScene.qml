@@ -38,6 +38,7 @@ BaseVillageScene {
         dataModule: root.dataModule
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: Config.getRealm(root.biomeId).label
         bubbleItem: root.bubble

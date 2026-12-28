@@ -1,5 +1,6 @@
 import QtQuick
 import "VillageConfig.js" as Config
+import "VillageSimEngine.js" as SimEngine
 import "VillageData.js" as VillageData
 import "ElvenData.js" as ElvenData
 import "UnderCanopyData.js" as UnderCanopyData
@@ -35,6 +36,9 @@ Item {
     }
 
     function getRealmGossip(originRealm, weatherSvc) {
+        if (SimEngine.isWeekendLanternFestival((new Date()).getHours()) && Math.random() < 0.35) {
+            return "Every road from " + realmLabel(originRealm) + " is strung with paper lanterns tonight — the whole Seven Realms glow!";
+        }
         if (originRealm === "main") {
             var wCond = (weatherSvc && weatherSvc.currentCondition) ? weatherSvc.currentCondition.toLowerCase() : "";
             var poolM = [

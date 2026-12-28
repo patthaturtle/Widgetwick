@@ -43,6 +43,7 @@ Item {
     property alias newsService: newsSvc
     property alias travelService: travelSvc
     property alias pcHealthService: pcHealthSvc
+    property alias ambientHub: ambientHub
 
     readonly property var _activeWinHost: (root.externalWindowHost && root.externalWinHost) ? root.externalWinHost : winHost
 
@@ -135,6 +136,7 @@ Item {
     VillageNewsService      { id: newsSvc }
     VillageTravelService    { id: travelSvc; simRunning: powerSvc.running }
     VillagePcHealthService  { id: pcHealthSvc; simRunning: powerSvc.running }
+    VillageAmbientHub       { id: ambientHub; simRunning: powerSvc.running; ecoActive: root.ecoActive; weatherService: weatherSvc; onConfigChanged: root.scheduleSaveState() }
 
     Connections {
         target: weatherSvc
@@ -160,7 +162,8 @@ Item {
             realmBarCollapsed: root.realmBarCollapsed,
             weatherOffsetHours: weatherSvc ? weatherSvc.forecastOffsetHours : 0,
             forceSnow: weatherSvc ? weatherSvc.forceSnow : false,
-            openRealmInAllView: root.openRealmInAllView
+            openRealmInAllView: root.openRealmInAllView,
+            integrations: ambientHub ? ambientHub.serializeConfig() : ({})
         });
     }
 
@@ -201,6 +204,9 @@ Item {
         if (weatherSvc) {
             if (st.forceSnow !== undefined) weatherSvc.forceSnow = !!st.forceSnow;
             if (st.weatherOffsetHours !== undefined) weatherSvc.setForecastOffset(Number(st.weatherOffsetHours));
+        }
+        if (st.integrations && ambientHub) {
+            ambientHub.applyConfig(st.integrations);
         }
     }
 
@@ -253,6 +259,7 @@ Item {
         if (weatherSvc && typeof weatherSvc.refreshWeather === "function") weatherSvc.refreshWeather();
         if (newsSvc && typeof newsSvc.refresh === "function") newsSvc.refresh();
         if (gamesSvc && typeof gamesSvc.refresh === "function") gamesSvc.refresh();
+        if (ambientHub && typeof ambientHub.refreshAllEnabled === "function") ambientHub.refreshAllEnabled();
     }
 
     function toggleArtPalette() {
@@ -354,6 +361,7 @@ Item {
             newsService: newsSvc
             travelService: travelSvc
             pcHealthService: pcHealthSvc
+            ambientHub: ambientHub
             onToggleWindowedRequested: root.isWindowed = !root.isWindowed
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior
@@ -444,6 +452,7 @@ Item {
             newsService: newsSvc
             travelService: travelSvc
             pcHealthService: pcHealthSvc
+            ambientHub: ambientHub
             onToggleWindowedRequested: root.isWindowed = false
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior

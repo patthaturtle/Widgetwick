@@ -287,10 +287,13 @@ def paint_continuous_water_and_coast(w, h, sunlit=False, y_offset=0):
     wy = yy + y_offset
     bayer = BAYER4[yy & 3, xx & 3]
 
-    n_coarse = value_noise_2d(w, h, cell=64, seed=41 + y_offset)
-    n_med = value_noise_2d(w, h, cell=18, seed=73 + y_offset)
-    n_tuft = value_noise_2d(w, h, cell=9, seed=97 + y_offset)
-    n_fine = value_noise_2d(w, h, cell=4, seed=109 + y_offset)
+    # Generate noise once across combined WORLD_H + SOUTH_EXT_H canvas with fixed seeds
+    # so row 0 of south_ext aligns seamlessly with row 863 of composite_base.
+    full_h = WORLD_H + SOUTH_EXT_H
+    n_coarse = value_noise_2d(w, full_h, cell=64, seed=41)[y_offset:y_offset + h]
+    n_med = value_noise_2d(w, full_h, cell=18, seed=73)[y_offset:y_offset + h]
+    n_tuft = value_noise_2d(w, full_h, cell=9, seed=97)[y_offset:y_offset + h]
+    n_fine = value_noise_2d(w, full_h, cell=4, seed=109)[y_offset:y_offset + h]
 
     # Diagonal biome water blend: SW Murky Bog (0.0) -> Center Jade Estuary (0.5) -> NE Turquoise Sea (1.0)
     diag = (xx.astype(np.float32) - 470.0) / 540.0 - (wy.astype(np.float32) - 432.0) / 1500.0 + (n_coarse - 0.5) * 0.36 + (n_med - 0.5) * 0.14
@@ -1442,12 +1445,40 @@ def build_world(theme_name="glade", suffix=""):
         boardwalk_mask = np.zeros((WORLD_H, WORLD_W), dtype=bool)
         for x0, y0, x1, y1, _ in BOARDWALK_SEGMENTS:
             boardwalk_mask[max(0, y0):min(WORLD_H, y1), max(0, x0):min(WORLD_W, x1)] = True
-        snow_ground_mask = beach_mask | peat_mask | boardwalk_mask
         hut_rects = [(s["x"], s["y"], s["x"] + s["w"], s["y"] + s["h"]) for s in HUT_SPECS]
+        # Exclude huts, active beach/plaza prop zones, and boardwalk interiors from heavy snow
+        # so the eastern beach, Clam Bazaar, bonfire, kiln, fish racks, and boardwalk planks stay readable.
+        snow_ground_mask = (beach_mask | peat_mask) & (~boardwalk_mask)
+        for x0, y0, x1, y1 in hut_rects:
+            snow_ground_mask[max(0, y0):min(WORLD_H, y1), max(0, x0):min(WORLD_W, x1)] = False
+        for px0, py0, px1, py1 in [
+            (1240, 450, 1470, 540),  # Clam Bazaar stalls
+            (1160, 300, 1240, 380),  # Net-Loft Pavilion
+            (1140, 195, 1320, 275),  # Smokehouse Kiln & drying racks
+            (690, 595, 815, 675),    # Oracle Conch Sanctuary
+        ]:
+            snow_ground_mask[max(0, py0):min(WORLD_H, py1), max(0, px0):min(WORLD_W, px1)] = False
+        sy_g, sx_g = np.mgrid[0:WORLD_H, 0:WORLD_W]
+        snow_ground_mask &= (((sx_g - 1418) ** 2 + (sy_g - 384) ** 2) > (34 ** 2))
         export_standard_snow_layers(
             "mrglmire", OUT, ground, roofs, canopy, snow_ground_mask,
             trail_exclude_rects=hut_rects, seed=91,
         )
+        # Soften coastal snow into patchy frost/slush (alpha 110-145) + subtle 2px boardwalk outer-edge frost
+        mg_snow_path = os.path.join(OUT, "mrglmire_snow_ground.png")
+        mg_arr = np.asarray(Image.open(mg_snow_path).convert("RGBA")).copy()
+        n_coastal = value_noise_2d(WORLD_W, WORLD_H, cell=20, seed=149)
+        on_sand = sand_mask & (mg_arr[:, :, 3] > 0)
+        mg_arr[on_sand & (n_coastal < 0.38), 3] = 0
+        mg_arr[on_sand & (n_coastal >= 0.38), 3] = np.clip((mg_arr[on_sand & (n_coastal >= 0.38), 3].astype(np.float32) * 0.62).astype(np.uint8), 105, 145)
+        bw_pad = np.pad(boardwalk_mask, 2, mode="constant", constant_values=False)
+        bw_inner = (
+            bw_pad[0:WORLD_H, 2:WORLD_W+2] & bw_pad[4:WORLD_H+4, 2:WORLD_W+2]
+            & bw_pad[2:WORLD_H+2, 0:WORLD_W] & bw_pad[2:WORLD_H+2, 4:WORLD_W+4]
+        )
+        bw_edge = boardwalk_mask & (~bw_inner) & (n_coastal > 0.42)
+        mg_arr[bw_edge] = (224, 238, 250, 140)
+        Image.fromarray(mg_arr, "RGBA").save(mg_snow_path)
         # Pixel-exact half-res (768x432) bare beach sand mask for animated sand footsteps
         sand_trail = sand_mask & ~boardwalk_mask
         for x0, y0, x1, y1 in hut_rects:
@@ -1461,8 +1492,9 @@ def build_world(theme_name="glade", suffix=""):
         Image.fromarray(sand_rgba, "RGBA").resize((WORLD_W // 2, WORLD_H // 2), Image.NEAREST).save(
             os.path.join(OUT, "mrglmire_sand_trail_mask.png")
         )
+        n_s_frost = value_noise_2d(WORLD_W, SOUTH_EXT_H, cell=20, seed=157)
         s_snow = np.zeros((SOUTH_EXT_H, WORLD_W, 4), dtype=np.uint8)
-        s_snow[s_beach | s_peat] = (228, 238, 248, 210)
+        s_snow[(s_beach | s_peat) & (n_s_frost > 0.36)] = (224, 238, 250, 135)
         Image.fromarray(s_snow, "RGBA").save(os.path.join(OUT, "mrglmire_south_ext_snow.png"))
         depth.export("mrglmire", OUT, QML_OUT, "MrglmireDepthData.js", variant="glade", emit_snow=True)
     else:

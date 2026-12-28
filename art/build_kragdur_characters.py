@@ -782,43 +782,51 @@ def make_ore_barge_sprite():
 # 4. Complete 38-Resident Roster Specification (Eragon-Inspired Knurla + Goblins)
 # ---------------------------------------------------------------------------
 DWARF_SPECS = [
-    # ── 12 MALE DWARVES ──
-    dict(id="orik",     kind="male", hair=(126, 68, 36),  tunic=(64, 88, 124),  trim=(232, 186, 66),  eye=(54, 72, 92),   headgear="miner_helm",  beard="spade",  tool="pickaxe"),
-    dict(id="hrothgar", kind="male", hair=(194, 78, 32),  tunic=(74, 66, 70),   trim=(238, 192, 68),  eye=(142, 74, 34),  headgear="none",        beard="forked", apron=(112, 68, 42), tool="hammer"),
-    dict(id="gannel",   kind="male", hair=(168, 166, 172),tunic=(96, 102, 114), trim=(226, 182, 72),  eye=(62, 82, 104),  headgear="none",        beard="wide",   apron=(132, 124, 114), tool="chisel"),
-    dict(id="undin",    kind="male", hair=(158, 108, 46), tunic=(138, 72, 52),  trim=(242, 202, 76),  eye=(88, 62, 38),   headgear="miner_helm",  beard="braid",  tool="pickaxe"),
-    dict(id="dondar",   kind="male", hair=(92, 58, 38),   tunic=(86, 104, 74),  trim=(224, 176, 64),  eye=(66, 84, 58),   headgear="fur_cap",     beard="spade",  tool="bucket"),
-    dict(id="korgan",   kind="male", hair=(74, 54, 48),   tunic=(62, 96, 112),  trim=(104, 218, 236), eye=(52, 124, 144), headgear="miner_helm",  beard="forked", tool="pickaxe"),
-    dict(id="havard",   kind="male", hair=(206, 208, 216),tunic=(136, 46, 58),  trim=(242, 198, 74),  eye=(68, 86, 116),  headgear="fur_cap",     beard="wide",   cloak=(108, 36, 46), tool="lantern"),
-    dict(id="thorv",    kind="male", hair=(146, 84, 44),  tunic=(164, 112, 56), trim=(234, 192, 74),  eye=(94, 62, 36),   headgear="none",        beard="wide",   apron=(88, 56, 40), tool="mug"),
-    dict(id="nado",     kind="male", hair=(112, 86, 64),  tunic=(56, 98, 128),  trim=(232, 186, 72),  eye=(48, 88, 122),  headgear="fur_cap",     beard="braid",  tool="crate"),
-    dict(id="vermund",  kind="male", hair=(82, 72, 76),   tunic=(124, 52, 56),  trim=(224, 184, 78),  eye=(96, 52, 48),   headgear="horned_helm", beard="forked", cloak=(72, 44, 48), tool="lantern"),
-    dict(id="thorgir",  kind="male", hair=(142, 92, 48),  tunic=(82, 112, 68),  trim=(218, 174, 74),  eye=(72, 92, 54),   headgear="fur_cap",     beard="spade",  tool="bucket"),
-    dict(id="brevik",   kind="male", hair=(186, 134, 58), tunic=(98, 66, 124),  trim=(238, 196, 82),  eye=(76, 62, 116),  headgear="none",        beard="braid",  cloak=(78, 52, 102), tool="cittern"),
+    # ── 12 MALE DWARVES (varied skin ramps across highlands & deep-stone clans) ──
+    dict(id="orik",     kind="male", skin=(234, 184, 146), hair=(126, 68, 36),  tunic=(64, 88, 124),  trim=(232, 186, 66),  eye=(54, 72, 92),   headgear="miner_helm",  beard="spade",  tool="pickaxe"),
+    dict(id="hrothgar", kind="male", skin=(194, 138, 96),  hair=(194, 78, 32),  tunic=(74, 66, 70),   trim=(238, 192, 68),  eye=(142, 74, 34),  headgear="none",        beard="forked", apron=(112, 68, 42), tool="hammer"),
+    dict(id="gannel",   kind="male", skin=(206, 166, 122), hair=(168, 166, 172),tunic=(96, 102, 114), trim=(226, 182, 72),  eye=(62, 82, 104),  headgear="none",        beard="wide",   apron=(132, 124, 114), tool="chisel"),
+    dict(id="undin",    kind="male", skin=(142, 94, 66),   hair=(158, 108, 46), tunic=(138, 72, 52),  trim=(242, 202, 76),  eye=(88, 62, 38),   headgear="miner_helm",  beard="braid",  tool="pickaxe"),
+    dict(id="dondar",   kind="male", skin=(242, 204, 178), hair=(92, 58, 38),   tunic=(86, 104, 74),  trim=(224, 176, 64),  eye=(66, 84, 58),   headgear="fur_cap",     beard="spade",  tool="bucket"),
+    dict(id="korgan",   kind="male", skin=(166, 164, 174), hair=(74, 54, 48),   tunic=(62, 96, 112),  trim=(104, 218, 236), eye=(52, 124, 144), headgear="miner_helm",  beard="forked", tool="pickaxe"),
+    dict(id="havard",   kind="male", skin=(234, 184, 146), hair=(206, 208, 216),tunic=(136, 46, 58),  trim=(242, 198, 74),  eye=(68, 86, 116),  headgear="fur_cap",     beard="wide",   cloak=(108, 36, 46), tool="lantern"),
+    dict(id="thorv",    kind="male", skin=(194, 138, 96),  hair=(146, 84, 44),  tunic=(164, 112, 56), trim=(234, 192, 74),  eye=(94, 62, 36),   headgear="none",        beard="wide",   apron=(88, 56, 40), tool="mug"),
+    dict(id="nado",     kind="male", skin=(116, 74, 52),   hair=(112, 86, 64),  tunic=(56, 98, 128),  trim=(232, 186, 72),  eye=(48, 88, 122),  headgear="fur_cap",     beard="braid",  tool="crate"),
+    dict(id="vermund",  kind="male", skin=(206, 166, 122), hair=(82, 72, 76),   tunic=(124, 52, 56),  trim=(224, 184, 78),  eye=(96, 52, 48),   headgear="horned_helm", beard="forked", cloak=(72, 44, 48), tool="lantern"),
+    dict(id="thorgir",  kind="male", skin=(242, 204, 178), hair=(142, 92, 48),  tunic=(82, 112, 68),  trim=(218, 174, 74),  eye=(72, 92, 54),   headgear="fur_cap",     beard="spade",  tool="bucket"),
+    dict(id="brevik",   kind="male", skin=(142, 94, 66),   hair=(186, 134, 58), tunic=(98, 66, 124),  trim=(238, 196, 82),  eye=(76, 62, 116),  headgear="none",        beard="braid",  cloak=(78, 52, 102), tool="cittern"),
 
     # ── 12 FEMALE DWARVES ──
-    dict(id="iorunn",   kind="female", hair=(168, 62, 38),  tunic=(46, 116, 86),  trim=(234, 190, 68), eye=(46, 124, 94),  headgear="goggles",     apron=(104, 68, 44), tool="gem"),
-    dict(id="hvedra",   kind="female", hair=(132, 82, 46),  tunic=(176, 118, 56), trim=(228, 184, 78), eye=(72, 102, 134), headgear="braid_band",  apron=(82, 54, 42),  tool="mug"),
-    dict(id="valka",    kind="female", hair=(196, 88, 44),  tunic=(58, 104, 128), trim=(104, 224, 240),eye=(52, 136, 162), headgear="goggles",     apron=(88, 62, 48),  tool="gem"),
-    dict(id="sigrun",   kind="female", hair=(188, 146, 68), tunic=(78, 94, 118),  trim=(232, 188, 72), eye=(56, 88, 116),  headgear="goggles",     apron=(96, 64, 44),  tool="wrench"),
-    dict(id="aldis",    kind="female", hair=(152, 66, 42),  tunic=(118, 56, 52),  trim=(238, 186, 66), eye=(128, 68, 44),  headgear="braid_band",  apron=(72, 54, 48),  tool="hammer"),
-    dict(id="morran",   kind="female", hair=(94, 62, 46),   tunic=(84, 96, 108),  trim=(228, 182, 68), eye=(64, 78, 96),   headgear="goggles",     apron=(102, 68, 46), tool="wrench"),
-    dict(id="helva",    kind="female", hair=(174, 112, 52), tunic=(128, 76, 54),  trim=(236, 192, 74), eye=(88, 68, 44),   headgear="miner_helm",  tool="lantern"),
-    dict(id="runa",     kind="female", hair=(146, 98, 56),  tunic=(166, 92, 68),  trim=(238, 206, 118),eye=(78, 106, 74),  headgear="braid_band",  apron=(224, 214, 194), tool="peel"),
-    dict(id="gerd",     kind="female", hair=(204, 162, 76), tunic=(134, 54, 62),  trim=(224, 188, 86), eye=(58, 96, 128),  headgear="horned_helm", cloak=(96, 42, 48), tool="pickaxe"),
-    dict(id="dis",      kind="female", hair=(108, 74, 52),  tunic=(54, 102, 134), trim=(236, 194, 76), eye=(48, 108, 136), headgear="braid_band",  tool="crate"),
-    dict(id="brenna",   kind="female", hair=(164, 78, 46),  tunic=(118, 84, 56),  trim=(232, 186, 68), eye=(84, 64, 46),   headgear="fur_cap",     tool="crate"),
-    dict(id="keldra",   kind="female", hair=(182, 178, 186),tunic=(88, 96, 112),  trim=(226, 184, 76), eye=(64, 86, 108),  headgear="braid_band",  apron=(128, 122, 116), tool="chisel"),
+    dict(id="iorunn",   kind="female", skin=(206, 166, 122), hair=(168, 62, 38),  tunic=(46, 116, 86),  trim=(234, 190, 68), eye=(46, 124, 94),  headgear="goggles",     apron=(104, 68, 44), tool="gem"),
+    dict(id="hvedra",   kind="female", skin=(234, 184, 146), hair=(132, 82, 46),  tunic=(176, 118, 56), trim=(228, 184, 78), eye=(72, 102, 134), headgear="braid_band",  apron=(82, 54, 42),  tool="mug"),
+    dict(id="valka",    kind="female", skin=(166, 164, 174), hair=(196, 88, 44),  tunic=(58, 104, 128), trim=(104, 224, 240),eye=(52, 136, 162), headgear="goggles",     apron=(88, 62, 48),  tool="gem"),
+    dict(id="sigrun",   kind="female", skin=(242, 204, 178), hair=(188, 146, 68), tunic=(78, 94, 118),  trim=(232, 188, 72), eye=(56, 88, 116),  headgear="goggles",     apron=(96, 64, 44),  tool="wrench"),
+    dict(id="aldis",    kind="female", skin=(142, 94, 66),   hair=(152, 66, 42),  tunic=(118, 56, 52),  trim=(238, 186, 66), eye=(128, 68, 44),  headgear="braid_band",  apron=(72, 54, 48),  tool="hammer"),
+    dict(id="morran",   kind="female", skin=(194, 138, 96),  hair=(94, 62, 46),   tunic=(84, 96, 108),  trim=(228, 182, 68), eye=(64, 78, 96),   headgear="goggles",     apron=(102, 68, 46), tool="wrench"),
+    dict(id="helva",    kind="female", skin=(116, 74, 52),   hair=(174, 112, 52), tunic=(128, 76, 54),  trim=(236, 192, 74), eye=(88, 68, 44),   headgear="miner_helm",  tool="lantern"),
+    dict(id="runa",     kind="female", skin=(234, 184, 146), hair=(146, 98, 56),  tunic=(166, 92, 68),  trim=(238, 206, 118),eye=(78, 106, 74),  headgear="braid_band",  apron=(224, 214, 194), tool="peel"),
+    dict(id="gerd",     kind="female", skin=(166, 164, 174), hair=(204, 162, 76), tunic=(134, 54, 62),  trim=(224, 188, 86), eye=(58, 96, 128),  headgear="horned_helm", cloak=(96, 42, 48), tool="pickaxe"),
+    dict(id="dis",      kind="female", skin=(194, 138, 96),  hair=(108, 74, 52),  tunic=(54, 102, 134), trim=(236, 194, 76), eye=(48, 108, 136), headgear="braid_band",  tool="crate"),
+    dict(id="brenna",   kind="female", skin=(206, 166, 122), hair=(164, 78, 46),  tunic=(118, 84, 56),  trim=(232, 186, 68), eye=(84, 64, 46),   headgear="fur_cap",     tool="crate"),
+    dict(id="keldra",   kind="female", skin=(242, 204, 178), hair=(182, 178, 186),tunic=(88, 96, 112),  trim=(226, 184, 76), eye=(64, 86, 108),  headgear="braid_band",  apron=(128, 122, 116), tool="chisel"),
 
     # ── 8 DWARVEN CHILDREN ──
-    dict(id="orin",     kind="child_m", hair=(98, 60, 38),  tunic=(166, 116, 58), trim=(234, 190, 68), eye=(66, 98, 138),  headgear="brass_cap",     tool="bucket"),
-    dict(id="borik",    kind="child_m", hair=(192, 146, 64),tunic=(96, 72, 62),   trim=(232, 186, 68), eye=(84, 66, 46),   headgear="braid_band",    tool="hammer"),
-    dict(id="kaeld",    kind="child_m", hair=(136, 74, 44), tunic=(68, 96, 124),  trim=(228, 184, 66), eye=(56, 86, 118),  headgear="brass_cap",     tool="bucket"),
-    dict(id="torg",     kind="child_m", hair=(112, 78, 52), tunic=(58, 104, 128), trim=(232, 188, 74), eye=(54, 96, 124),  headgear="fur_cap",       tool="crate"),
-    dict(id="kelda",    kind="child_f", hair=(212, 102, 42),tunic=(156, 54, 64),  trim=(236, 196, 84), eye=(48, 146, 166), headgear="crystal_clips", tool="gem"),
-    dict(id="vira",     kind="child_f", hair=(162, 74, 44), tunic=(54, 118, 94),  trim=(234, 192, 76), eye=(48, 126, 104), headgear="crystal_clips", tool="gem"),
-    dict(id="nissa",    kind="child_f", hair=(148, 96, 54), tunic=(172, 108, 62), trim=(238, 206, 114),eye=(76, 108, 72),  headgear="braid_band",    tool="bucket"),
-    dict(id="thri",     kind="child_f", hair=(186, 142, 68),tunic=(86, 118, 74),  trim=(232, 194, 88), eye=(68, 102, 64),  headgear="braid_band",    tool="bucket"),
+    dict(id="orin",     kind="child_m", skin=(194, 138, 96),  hair=(98, 60, 38),  tunic=(166, 116, 58), trim=(234, 190, 68), eye=(66, 98, 138),  headgear="brass_cap",     tool="bucket"),
+    dict(id="borik",    kind="child_m", skin=(234, 184, 146), hair=(192, 146, 64),tunic=(96, 72, 62),   trim=(232, 186, 68), eye=(84, 66, 46),   headgear="braid_band",    tool="hammer"),
+    dict(id="kaeld",    kind="child_m", skin=(142, 94, 66),   hair=(136, 74, 44), tunic=(68, 96, 124),  trim=(228, 184, 66), eye=(56, 86, 118),  headgear="brass_cap",     tool="bucket"),
+    dict(id="torg",     kind="child_m", skin=(206, 166, 122), hair=(112, 78, 52), tunic=(58, 104, 128), trim=(232, 188, 74), eye=(54, 96, 124),  headgear="fur_cap",       tool="crate"),
+    dict(id="kelda",    kind="child_f", skin=(242, 204, 178), hair=(212, 102, 42),tunic=(156, 54, 64),  trim=(236, 196, 84), eye=(48, 146, 166), headgear="crystal_clips", tool="gem"),
+    dict(id="vira",     kind="child_f", skin=(166, 164, 174), hair=(162, 74, 44), tunic=(54, 118, 94),  trim=(234, 192, 76), eye=(48, 126, 104), headgear="crystal_clips", tool="gem"),
+    dict(id="nissa",    kind="child_f", skin=(194, 138, 96),  hair=(148, 96, 54), tunic=(172, 108, 62), trim=(238, 206, 114),eye=(76, 108, 72),  headgear="braid_band",    tool="bucket"),
+    dict(id="thri",     kind="child_f", skin=(116, 74, 52),   hair=(186, 142, 68),tunic=(86, 118, 74),  trim=(232, 194, 88), eye=(68, 102, 64),  headgear="braid_band",    tool="bucket"),
+
+    # ── 6 DEDICATED DEEP-MOUNTAIN DWARVEN MINERS (eliminates all 6 dwarf clones!) ──
+    dict(id="bofur",    kind="male", skin=(206, 166, 122), hair=(108, 66, 42),  tunic=(98, 112, 72),  trim=(228, 184, 72),  eye=(72, 96, 62),   headgear="fur_cap",     beard="braid",  tool="pickaxe"),
+    dict(id="rurik",    kind="male", skin=(142, 94, 66),   hair=(64, 52, 48),   tunic=(76, 86, 118),  trim=(232, 188, 68),  eye=(56, 84, 118),  headgear="miner_helm",  beard="wide",   tool="pickaxe"),
+    dict(id="thrain",   kind="male", skin=(234, 184, 146), hair=(178, 124, 52), tunic=(152, 104, 46), trim=(248, 212, 92),  eye=(108, 78, 42),  headgear="miner_helm",  beard="spade",  tool="pickaxe"),
+    dict(id="balin",    kind="male", skin=(166, 164, 174), hair=(218, 222, 232),tunic=(84, 62, 58),   trim=(228, 192, 86),  eye=(98, 132, 158), headgear="horned_helm", beard="forked", cloak=(66, 46, 48), tool="lantern"),
+    dict(id="dori",     kind="male", skin=(194, 138, 96),  hair=(88, 72, 62),   tunic=(48, 108, 122), trim=(112, 232, 248), eye=(64, 158, 186), headgear="goggles",     beard="braid",  tool="gem"),
+    dict(id="nori",     kind="male", skin=(116, 74, 52),   hair=(138, 86, 146), tunic=(98, 68, 128),  trim=(218, 156, 244), eye=(142, 98, 186), headgear="fur_cap",     beard="spade",  tool="gem"),
 ]
 
 GOBLIN_SPECS = [
@@ -827,24 +835,49 @@ GOBLIN_SPECS = [
         tunic_rgb=(92, 74, 58), trim_rgb=(228, 184, 68), boot_rgb=(72, 48, 34), apron_rgb=(116, 78, 48), has_earring=True
     )),
     dict(id="gob_ratchet", tool="wrench", kwargs=dict(
-        skin_rgb=(132, 170, 92), eye_rgb=(234, 152, 44), head_style="goggles", head_rgb=(142, 92, 54),
+        skin_rgb=(148, 174, 86), eye_rgb=(234, 152, 44), head_style="goggles", head_rgb=(142, 92, 54),
         tunic_rgb=(68, 96, 114), trim_rgb=(236, 194, 72), boot_rgb=(66, 46, 36), has_satchel=True
     )),
     dict(id="gob_sparkle", tool="gem", kwargs=dict(
-        skin_rgb=(122, 168, 94), eye_rgb=(104, 218, 238), head_style="hood", head_rgb=(118, 82, 54),
+        skin_rgb=(94, 162, 148), eye_rgb=(104, 218, 238), head_style="hood", head_rgb=(118, 82, 54),
         tunic_rgb=(96, 82, 62), trim_rgb=(104, 224, 240), boot_rgb=(68, 46, 34), has_satchel=True
     )),
     dict(id="gob_soot",    tool="bellows", kwargs=dict(
-        skin_rgb=(112, 152, 78), eye_rgb=(248, 148, 44), head_style="bandana", head_rgb=(168, 56, 48),
+        skin_rgb=(106, 132, 98), eye_rgb=(248, 148, 44), head_style="bandana", head_rgb=(168, 56, 48),
         tunic_rgb=(76, 68, 66), trim_rgb=(232, 176, 62), boot_rgb=(58, 42, 36), apron_rgb=(96, 62, 44), neckerchief_rgb=(176, 58, 48)
     )),
     dict(id="gob_wick",    tool="lantern", kwargs=dict(
-        skin_rgb=(128, 166, 86), eye_rgb=(244, 198, 56), head_style="goggles", head_rgb=(118, 92, 68),
+        skin_rgb=(132, 168, 96), eye_rgb=(244, 198, 56), head_style="goggles", head_rgb=(118, 92, 68),
         tunic_rgb=(72, 98, 82), trim_rgb=(236, 198, 78), boot_rgb=(66, 48, 36), has_vials=True, has_spectacles=True
     )),
     dict(id="gob_barnacle",tool="crate", kwargs=dict(
-        skin_rgb=(116, 160, 88), eye_rgb=(238, 174, 48), head_style="bandana", head_rgb=(58, 98, 134),
+        skin_rgb=(104, 148, 118), eye_rgb=(238, 174, 48), head_style="bandana", head_rgb=(58, 98, 134),
         tunic_rgb=(112, 82, 56), trim_rgb=(228, 186, 72), boot_rgb=(64, 46, 36), has_earring=True
+    )),
+    # ── 6 DEDICATED SW GOBLIN DISTRICT WORKERS (including rust-scaled Kobold Fizz!) ──
+    dict(id="gob_nib",     tool="pickaxe", kwargs=dict(
+        skin_rgb=(138, 164, 78), eye_rgb=(252, 212, 64), head_style="pot_helm", head_rgb=(96, 108, 122),
+        tunic_rgb=(118, 74, 54), trim_rgb=(232, 192, 72), boot_rgb=(68, 46, 32), has_satchel=True
+    )),
+    dict(id="gob_glim",    tool="gem", kwargs=dict(
+        skin_rgb=(92, 164, 152), eye_rgb=(128, 244, 255), head_style="bandana", head_rgb=(66, 122, 148),
+        tunic_rgb=(72, 94, 104), trim_rgb=(116, 234, 248), boot_rgb=(58, 44, 38), has_earring=True
+    )),
+    dict(id="gob_brik",    tool="wrench", kwargs=dict(
+        skin_rgb=(162, 154, 84), eye_rgb=(246, 168, 52), head_style="pot_helm", head_rgb=(134, 112, 78),
+        tunic_rgb=(84, 96, 62), trim_rgb=(228, 186, 68), boot_rgb=(64, 44, 32), apron_rgb=(104, 74, 48)
+    )),
+    dict(id="gob_fizz",    tool="gem", kwargs=dict(
+        skin_rgb=(182, 92, 72), eye_rgb=(255, 224, 92), head_style="goggles", head_rgb=(138, 86, 48),
+        tunic_rgb=(84, 62, 98), trim_rgb=(116, 236, 252), boot_rgb=(58, 42, 36), has_satchel=True, has_vials=True
+    )),
+    dict(id="gob_grub",    tool="bellows", kwargs=dict(
+        skin_rgb=(110, 122, 114), eye_rgb=(248, 142, 46), head_style="hood", head_rgb=(68, 62, 66),
+        tunic_rgb=(64, 58, 60), trim_rgb=(238, 178, 68), boot_rgb=(48, 38, 34), apron_rgb=(86, 56, 42)
+    )),
+    dict(id="gob_tink",    tool="crate", kwargs=dict(
+        skin_rgb=(182, 148, 78), eye_rgb=(234, 198, 58), head_style="bandana", head_rgb=(146, 66, 54),
+        tunic_rgb=(68, 92, 118), trim_rgb=(236, 196, 76), boot_rgb=(64, 44, 34), has_satchel=True
     )),
 ]
 
@@ -859,6 +892,7 @@ def build_all():
             hair_rgb=sp["hair"],
             tunic_rgb=sp["tunic"],
             trim_rgb=sp["trim"],
+            skin_rgb=sp.get("skin", (234, 184, 146)),
             eye_rgb=sp["eye"],
             headgear=sp.get("headgear", "none"),
             apron_rgb=sp.get("apron"),

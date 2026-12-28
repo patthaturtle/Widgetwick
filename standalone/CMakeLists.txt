@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Widgetwick VERSION 1.2.1 LANGUAGES CXX)
+project(Widgetwick VERSION 1.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,6 +23,11 @@ if(WIN32)
     list(APPEND WIDGETWICK_SOURCES resources/widgetwick.rc)
     add_executable(Widgetwick WIN32 ${WIDGETWICK_SOURCES})
 elseif(APPLE)
+    enable_language(OBJCXX)
+    list(APPEND WIDGETWICK_SOURCES
+        src/MacDesktopPin.h
+        src/MacDesktopPin.mm
+    )
     add_executable(Widgetwick MACOSX_BUNDLE ${WIDGETWICK_SOURCES})
     set_target_properties(Widgetwick PROPERTIES
         MACOSX_BUNDLE_BUNDLE_NAME "Widgetwick"
@@ -49,7 +54,9 @@ target_link_libraries(Widgetwick PRIVATE
 )
 
 if(WIN32)
-    target_link_libraries(Widgetwick PRIVATE user32)
+    target_link_libraries(Widgetwick PRIVATE user32 crypt32)
+elseif(APPLE)
+    target_link_libraries(Widgetwick PRIVATE "-framework AppKit" "-framework CoreGraphics")
 endif()
 
 # Always sync qml/ next to the built executable so QML-only edits are picked up immediately

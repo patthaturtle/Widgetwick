@@ -30,6 +30,16 @@ GenericVillageScene {
     readonly property bool pcIsHot: (pcCpu >= 82 || pcCpuTemp >= 80)
 
     onCustomPossessInteract: function(vItem) {
+        // Yield Space/E to normal face-to-face minion conversations when standing near someone
+        if (vItem && root.villagerRepeater) {
+            for (var i = 0; i < root.villagerRepeater.count; i++) {
+                var n = root.villagerRepeater.itemAt(i);
+                if (!n || n === vItem || n.isSleeping || n.isAway) continue;
+                if (Math.hypot(n.currentX - vItem.currentX, n.currentY - vItem.currentY) <= 68) {
+                    return false;
+                }
+            }
+        }
         if (root.featureRef && typeof root.featureRef.triggerOverlordSalute === "function") {
             return root.featureRef.triggerOverlordSalute(vItem);
         }

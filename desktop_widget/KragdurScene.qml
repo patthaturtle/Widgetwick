@@ -44,6 +44,9 @@ BaseVillageScene {
             var m = muleRepeater.itemAt(j);
             if (m && m.visible) out.push({ key: "km_" + j, x: m.currentX, y: m.currentY, r: 5.5, step: 3.8 });
         }
+        if (typeof cragGoat !== "undefined" && cragGoat && cragGoat.visible) {
+            out.push({ key: "kcg_0", x: cragGoat.currentX, y: cragGoat.currentY, r: 4.0, step: 3.4 });
+        }
         for (var k = 0; k < kragVisitorRepeater.count; k++) {
             var vis = kragVisitorRepeater.itemAt(k);
             if (vis && vis.visible) out.push({ key: "kv_" + k, x: vis.currentX, y: vis.currentY, r: 4.5, step: 3.6 });
@@ -87,6 +90,7 @@ BaseVillageScene {
         dataModule: KragData
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: "Kragdûr"
         bubbleItem: root.bubble
@@ -106,10 +110,10 @@ BaseVillageScene {
         showBubbles: root.showBubbles
         lamplighterId: "gob_wick"
         lamplightRoute: [
-            { x: 140, y: 246, dir: 2 }, { x: 376, y: 246, dir: 2 }, { x: 562, y: 246, dir: 2 },
+            { x: 140, y: 246, dir: 2 }, { x: 376, y: 246, dir: 2 }, { x: 568, y: 272, dir: 2 },
             { x: 724, y: 246, dir: 0 }, { x: 960, y: 246, dir: 2 }, { x: 1120, y: 246, dir: 2 },
             { x: 1038, y: 424, dir: 1 }, { x: 724, y: 424, dir: 1 }, { x: 376, y: 424, dir: 0 },
-            { x: 426, y: 606, dir: 2 }, { x: 724, y: 606, dir: 2 }, { x: 1038, y: 606, dir: 0 }
+            { x: 426, y: 632, dir: 2 }, { x: 724, y: 606, dir: 2 }, { x: 1038, y: 606, dir: 0 }
         ]
         deliveryErrands: [
             { carrierId: "orin",   recipientId: "hrothgar", itemIcon: 2, lineCarrier: "Brought up a load of iron ingots from the West Adit, Hrothgar." },
@@ -119,10 +123,19 @@ BaseVillageScene {
             { carrierId: "kaeld",  recipientId: "sigrun",   itemIcon: 3, lineCarrier: "Dropped off the oak timbers for the waterwheel, Sigrún." }
         ]
         homeLightMap: ({
-            thorv: "mead_hearth_w", hvedra: "mead_hearth_e", hrothgar: "cot_1",
-            undin: "cot_2", sigrun: "cot_3", orik: "cot_4", aldis: "cot_5",
-            morran: "cot_6", korgan: "cot_7", valka: "cot_8", helva: "cot_9",
-            dondar: "cot_10", kaeld: "cot_11", borik: "cot_12"
+            thorv: "mead_hearth_w", hvedra: "mead_hearth_w", bofur: "mead_hearth_w",
+            undin: "cot_1", sigrun: "cot_1", kaeld: "cot_1",
+            dondar: "cot_2", helva: "cot_2",
+            orik: "cot_3", aldis: "cot_3", orin: "cot_3",
+            hrothgar: "cot_4", morran: "cot_4", borik: "cot_4",
+            korgan: "cot_5", valka: "cot_5", kelda: "cot_5",
+            havard: "cot_6", iorunn: "cot_6", vira: "cot_6",
+            vermund: "cot_7", gerd: "cot_7", rurik: "cot_7",
+            brevik: "cot_8", brenna: "cot_8", thrain: "cot_8",
+            nado: "cot_9", dis: "cot_9", torg: "cot_9",
+            thorgir: "cot_10", thri: "cot_10", balin: "cot_10",
+            gannel: "cot_11", keldra: "cot_11", dori: "cot_11",
+            runa: "cot_12", nissa: "cot_12", nori: "cot_12"
         })
         bellConfig: ({
             title: "Great Mead Hall Horn",
@@ -146,11 +159,11 @@ BaseVillageScene {
             property real phase: 0.0
 
             Timer {
-                interval: 85
+                interval: root.ecoActive ? 260 : 85
                 running: root.simRunning
                 repeat: true
                 onTriggered: {
-                    waterfallAnim.phase += 0.22;
+                    waterfallAnim.phase += root.ecoActive ? 0.44 : 0.22;
                     waterfallAnim.requestPaint();
                 }
             }
@@ -513,6 +526,30 @@ BaseVillageScene {
             }
         },
 
+        MouseArea {
+            x: 444; y: 332; width: 68; height: 60; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Central Plaza Brazier", "Kragdûr Square", "Stoked the anthracite coals — warm amber light fills the terrace.", 478, 362)
+        },
+        MouseArea {
+            x: 866; y: 148; width: 68; height: 84; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Waterwheel Stamp-Mill", "Beor Waterfall", "Snowmelt drives the oak wheel steady, crushing fresh ore seams.", 898, 186)
+        },
+        MouseArea {
+            x: 816; y: 336; width: 96; height: 82; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Hearth Bakery", "Rúna's Ovens", "Mushroom pies and rye oatcakes cooling beside the brick flue.", 864, 376)
+        },
+        MouseArea {
+            x: 1068; y: 318; width: 138; height: 102; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Council Hall", "Hold Archives", "Iron-bound ledgers track every ingot shipped across the fjord.", 1137, 366)
+        },
+        MouseArea {
+            x: 1272; y: 318; width: 134; height: 102; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Assay Office", "Crystal Scales", "Sorting glowing cyan quartz and violet amethyst inclusions.", 1340, 366)
+        },
+        MouseArea {
+            x: 192; y: 756; width: 108; height: 74; z: 90; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Hold Brewery", "Copper Vats", "Honey-mead and stout aging in oak barrels for the Mead Hall.", 246, 792)
+        },
         // 4. Deep Underground Miners (visible when Mountain Cutaway is open)
         Repeater {
             model: KragData.DEEP_MINERS
@@ -581,10 +618,39 @@ BaseVillageScene {
             model: KragData.SHEEP
             delegate: KragdurLivestock {
                 required property var modelData; required property int index
-                kind: "sheep"; animalName: modelData.name || "Flint"
+                kind: "goat"; animalName: modelData.name || "Flint"
                 pastureX: modelData.x; pastureY: modelData.y; stallX: modelData.stallX; stallY: modelData.stallY
                 animalIndex: index; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+                onAnimalClicked: function(name, k, sx, sy) {
+                    root.bubble.show(name, "Mountain Goat", "Baa! Chews tough ridge clover without blinking.", sx, sy);
+                }
             }
+        },
+        GenericFauna {
+            id: cragGoat
+            faunaName: "Crag"; faunaRole: "Highland Cliff Kid"; spriteAsset: "krag_goat.png"
+            minX: 1085; maxX: 1210; minY: 325; maxY: 365; currentX: 1146; currentY: 344
+            moveSpeed: 18.0; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Balances calmly on the crystal ridge ledge.", "Bleats cheerfully at the minecart whistle."]
+            onFaunaClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
+        },
+        GenericFauna {
+            faunaName: "Fjord-Wing"; faunaRole: "Fjord Sea-Bird"; spriteAsset: "animal_bird.png"
+            minX: 690; maxX: 900; minY: 742; maxY: 808; currentX: 794; currentY: 774
+            moveSpeed: 28.0; bobAmp: 2.5; shelterOnRain: true; shelterAtNight: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Glides alongside the incoming ore barge.", "Rides the cool spray rising off the fjord."]
+            onFaunaClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
+        },
+        GenericFauna {
+            faunaName: "Spark-Moth"; faunaRole: "Crystal Cavern Moth"; spriteAsset: "mycelin_moth.png"
+            frameW: 16; frameH: 16; glowColor: "#4478eeff"
+            minX: 1055; maxX: 1195; minY: 355; maxY: 425; currentX: 1126; currentY: 392
+            moveSpeed: 20.0; bobAmp: 2.0; activeStartHour: 19; activeEndHour: 6; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: ["Wings glint like chipped sapphire near the vein.", "Circles lazily between the glowing quartz spires."]
+            onFaunaClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
         },
         Repeater {
             id: muleRepeater
@@ -594,6 +660,9 @@ BaseVillageScene {
                 kind: "mule"; animalName: modelData.name || "Anvil"
                 pastureX: modelData.x; pastureY: modelData.y; stallX: modelData.stallX; stallY: modelData.stallY
                 animalIndex: index + 4; simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+                onAnimalClicked: function(name, k, sx, sy) {
+                    root.bubble.show(name, "Pack-Mule", "Snorts and stamps an iron shoe against the stone.", sx, sy);
+                }
             }
         },
 

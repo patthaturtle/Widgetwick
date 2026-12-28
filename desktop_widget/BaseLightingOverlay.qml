@@ -22,10 +22,7 @@ Item {
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
 
-    readonly property bool isWeekendFestival: {
-        var d = (new Date()).getDay();
-        return (d === 5 || d === 6) && (root.currentHour >= 18 || root.currentHour < 1);
-    }
+    readonly property bool isWeekendFestival: SimEngine.isWeekendLanternFestival(root.currentHour)
 
     // Declarative biome lighting data (supplied by each village wrapper)
     property var lightSources: []
@@ -39,8 +36,8 @@ Item {
         { halo: "rgba(255, 178, 72, ",  outer: "#d86b2c", mid: "#f6a944", core: "#fff3c2", tassel: "#b83630" },
         { halo: "rgba(255, 214, 102, ", outer: "#c88a28", mid: "#f2c64e", core: "#fff9d8", tassel: "#c84238" }
     ]
-    property bool enableMidnightFlickers: biomeId !== "duskhollow"
-    property bool enableHearthEmbers: biomeId !== "duskhollow"
+    property bool enableMidnightFlickers: Config.getLightingProfile(biomeId).enableMidnightFlickers !== false
+    property bool enableHearthEmbers: Config.getLightingProfile(biomeId).enableHearthEmbers !== false
     property bool enableLampMoths: false
     property bool enableShootingStars: false
 

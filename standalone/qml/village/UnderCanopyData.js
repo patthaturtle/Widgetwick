@@ -20,13 +20,13 @@ var VILLAGERS = [
             { x: 768, y: 410, dir: 0 },  // Greeting all three races at the Great Kettle Plaza
             { x: 805, y: 232, dir: 0 },  // Checking Owlet mail at the Crossroads Pavilion
             { x: 215, y: 232, dir: 0 },  // Reading spore-scrolls in Elder's Hollow-Stump
-            { x: 805, y: 122, dir: 3 },  // Watching the Northern Giant-Root Archway
+            { x: 805, y: 122, dir: 3 },  // Watching the Northern Old-Root Archway
             { x: 340, y: 392, dir: 3 }   // Inspecting the glowing NW Spore-Garden
         ],
         thoughts: [
             "May your cap stay damp and your kettle stay warm.",
             "Mycelin, Felynes, and Goblins sharing one soup pot warms these old roots.",
-            "The tall-folk valleys up north feel like giants' lands from down here.",
+            "The northern valleys feel wide and open compared to our sheltered root-trails.",
             "Elder Grumble traded me three brass buttons for dried chanterelle spice."
         ]
     },
@@ -99,13 +99,13 @@ var VILLAGERS = [
             "Cog builds it fast, Flint builds it strong, and I bolt on the acorn pulleys.",
             "Good brass goggles keep sawdust and stray spores out of your whiskers.",
             "That hollow-log bridge holds two Moss-Snails and a Pack-Boar at once.",
-            "Found a bent tall-folk nail by the roots. Makes a fine door-latch."
+            "Found a forged iron spike along the north road. Makes a fine door-latch."
         ]
     },
     {
         id: "nibble",
         name: "Nibble",
-        role: "Truffle-Scout & Lantern Watch",
+        role: "Lantern-Scout",
         race: "mycelin",
         sprite: Config.assetUrl("mycelin_nibble.png"),
         actionSprite: Config.assetUrl("mycelin_nibble_lantern.png"),
@@ -116,7 +116,7 @@ var VILLAGERS = [
         hall: { x: 768, y: 518 },
         workSpots: [
             { x: 300, y: 440, dir: 0 },  // Guarding West Moss-Log Bridge with brass lantern
-            { x: 805, y: 126, dir: 3 },  // Scouting the Northern Giant-Root Archway
+            { x: 805, y: 126, dir: 3 },  // Scouting the Northern Old-Root Archway
             { x: 660, y: 416, dir: 2 },  // Trimming trail spore-lanterns near Great Kettle Plaza
             { x: 1042, y: 662, dir: 2 }  // Checking the SE Lily-Pad Creek trail
         ],
@@ -214,7 +214,7 @@ var VILLAGERS = [
         workSpots: [
             { x: 1248, y: 444, dir: 0 }, // Watching the Meowstead stepping-stone alley
             { x: 965, y: 628, dir: 1 },  // Patrolling across Lily Hollow-Log Bridge
-            { x: 805, y: 124, dir: 3 },  // Checking trails past the Northern Giant-Root Archway
+            { x: 805, y: 124, dir: 3 },  // Checking trails past the Northern Old-Root Archway
             { x: 1360, y: 390, dir: 3 }  // Updating woodland trail maps in Scout's Roost
         ],
         thoughts: [
@@ -330,7 +330,7 @@ var VILLAGERS = [
         work: { x: 768, y: 516 },
         hall: { x: 768, y: 516 },
         workSpots: [
-            { x: 768, y: 516, dir: 3 },  // Strumming miniature wooden lute at Great Kettle Plaza!
+            { x: 768, y: 516, dir: 3 },  // Strumming carved cedar lute at Great Kettle Plaza!
             { x: 1135, y: 408, dir: 0 }, // Tuning strings inside Hearth-Smith & Bard Lodge
             { x: 805, y: 284, dir: 0 },  // Welcoming visitors at Crossroads Pavilion
             { x: 300, y: 486, dir: 2 }   // Playing a creekside ballad on West Moss-Log Bridge
@@ -382,7 +382,7 @@ var VILLAGERS = [
         workSpots: [
             { x: 300, y: 635, dir: 0 },  // Patrolling Scrapwick crossroads with warm lantern
             { x: 195, y: 790, dir: 0 },  // Showing off shiny button finds at Shiny Bazaar
-            { x: 805, y: 124, dir: 3 },  // Scouting north roots for dropped tall-folk buttons!
+            { x: 805, y: 124, dir: 3 },  // Scouting north roots for scouting shiny brass buttons!
             { x: 1365, y: 718, dir: 1 }  // Trading trinkets near the SE Berry Patch
         ],
         thoughts: [
@@ -443,7 +443,7 @@ var VILLAGERS = [
     {
         id: "grumble",
         name: "Grumble",
-        role: "Goblin Elder & Hoard-Keeper",
+        role: "Hoard-Elder",
         race: "goblin",
         sprite: Config.assetUrl("goblin_grumble.png"),
         home: { x: 182, y: 748 },
@@ -512,25 +512,94 @@ var VILLAGERS = [
         ]
     },
     {
+        id: "peapod",
+        name: "Peapod",
+        role: "Spore-Sprout",
+        race: "mycelin",
+        isChild: true,
+        sprite: Config.assetUrl("mycelin_peapod.png"),
+        home: { x: 215, y: 234 },
+        bed:  { x: 196, y: 222 },
+        work: { x: 476, y: 342 },
+        hall: { x: 734, y: 422 },
+        shelter: { x: 215, y: 234, dir: 0 },
+        workSpots: [
+            { x: 476, y: 342, dir: 0 }, // Bramblecap Fairy Ring
+            { x: 768, y: 496, dir: 3 }, // Great Kettle Plaza
+            { x: 340, y: 356, dir: 2 }  // Spore-Garden
+        ],
+        thoughts: [
+            "Playing tag around the Great Kettle with Pip and Sprout!",
+            "Elder Bramble says my mushroom cap will double by next autumn.",
+            "Bet I can count twenty glowing spores before bedtime."
+        ]
+    },
+    {
+        id: "pip_kit",
+        name: "Pip",
+        role: "Bell-Kit",
+        race: "felyne",
+        isChild: true,
+        sprite: Config.assetUrl("felyne_pip.png"),
+        home: { x: 1020, y: 236 },
+        bed:  { x: 1004, y: 224 },
+        work: { x: 768, y: 496 },
+        hall: { x: 802, y: 422 },
+        shelter: { x: 1020, y: 236, dir: 0 },
+        workSpots: [
+            { x: 768, y: 496, dir: 3 }, // Great Kettle Plaza
+            { x: 592, y: 368, dir: 0 }, // Jam Stall
+            { x: 1070, y: 622, dir: 2 } // Angler's Dock
+        ],
+        thoughts: [
+            "Chasing firefly sparks under the hollow-log bridge!",
+            "Nyx lets me ring the brass shop bell whenever customers smile.",
+            "Mew! Snuck a sweet root-fritter crumb from Bento's tray."
+        ]
+    },
+    {
+        id: "sprout",
+        name: "Sprout",
+        role: "Button-Runner",
+        race: "goblin",
+        isChild: true,
+        sprite: Config.assetUrl("goblin_sprout.png"),
+        home: { x: 300, y: 635 },
+        bed:  { x: 282, y: 624 },
+        work: { x: 686, y: 578 },
+        hall: { x: 718, y: 496 },
+        shelter: { x: 300, y: 635, dir: 0 },
+        workSpots: [
+            { x: 686, y: 578, dir: 0 }, // Shiny Button Stall
+            { x: 476, y: 342, dir: 0 }, // Fairy Ring
+            { x: 768, y: 496, dir: 3 }  // Great Kettle Plaza
+        ],
+        thoughts: [
+            "Found three shiny brass buttons by the mine track!",
+            "Racing Peapod and Pip across the mossy log bridge!",
+            "Grumble says I can polish the big hearth ladle next week."
+        ]
+    },
+    {
         id: "vagrant",
         name: "Vagrant",
-        role: "",
+        role: "Wandering Traveler",
         neverSleeps: true,
         race: "human",
         sprite: Config.assetUrl("villager_vagrant.png"),
-        home: { x: 768, y: 465 },
-        bed:  { x: 768, y: 465 },
-        work: { x: 768, y: 465 },
+        home: { x: 768, y: 496 },
+        bed:  { x: 768, y: 496 },
+        work: { x: 768, y: 496 },
         hall: { x: 768, y: 518 },
         shelter: { x: 805, y: 232, dir: 0 }, // Crossroads Pavilion interior (no one sleeps here)
         workSpots: [
-            { x: 768, y: 465, dir: 0 }, // Grand Stump Plaza
+            { x: 768, y: 496, dir: 3 }, // Grand Stump Plaza
             { x: 768, y: 518, dir: 0 }, // South Stump Lanterns
             { x: 605, y: 606, dir: 0 }, // Kettle Hollow-Log Bridge
             { x: 1080, y: 616, dir: 3 } // Angler's Dock
         ],
         thoughts: [
-            "Strolling beneath the giant mossy roots of The Under-Canopy.",
+            "Strolling beneath the ancient mossy roots of The Under-Canopy.",
             "Warm lanterns and glowing mushrooms make every trail feel like home.",
             "Always glad to wander between the villages and lend a hand.",
             "The creek hums softly under the hollow-log bridges."
@@ -601,6 +670,7 @@ var NODES = {
     "bazaar_door":     { x: 195, y: 790 },
     "skillet_door":    { x: 415, y: 785 },
     "sw_east_se":      { x: 492, y: 785 },
+    "mine_portal":     { x: 633, y: 787 },
     "sw_east_ne":      { x: 492, y: 639 },
     "forge_door":      { x: 445, y: 639 },
     "bridge2_sw":      { x: 576, y: 620 },
@@ -656,6 +726,7 @@ var EDGES = [
     ["sw_south_junc", "bazaar_door"],
     ["sw_south_junc", "skillet_door"],
     ["skillet_door", "sw_east_se"],
+    ["sw_east_se", "mine_portal"],
     ["sw_east_se", "sw_east_ne"],
     ["sw_east_ne", "forge_door"],
     ["forge_door", "sw_mid_junc"],
@@ -830,6 +901,17 @@ var PLAZA_SEATS = [
     { x: 834, y: 486, dir: 1 }
 ];
 
+var COMMUNITY_SPOTS = [
+    { x: 734, y: 422, dir: 2 }, // Great Kettle NW
+    { x: 802, y: 422, dir: 1 }, // Great Kettle NE
+    { x: 768, y: 496, dir: 3 }, // Great Kettle South
+    { x: 476, y: 342, dir: 0 }, // Bramblecap Fairy Ring
+    { x: 1070, y: 622, dir: 2 }, // Angler's Dock
+    { x: 592, y: 368, dir: 0 }, // Jam Stall
+    { x: 928, y: 344, dir: 0 }, // Skewer Stall
+    { x: 686, y: 578, dir: 0 }  // Shiny Button Stall
+];
+
 var LANTERN_ROUTE = [
     { x: 264, y: 282, dir: 0 },   // NW Bramblecap Glade
     { x: 300, y: 432, dir: 0 },   // West Moss-Log Bridge
@@ -841,8 +923,65 @@ var LANTERN_ROUTE = [
     { x: 805, y: 281, dir: 3 }    // Crossroads Guild Pavilion
 ];
 
+var DELIVERY_ERRANDS = [
+    { carrierId: "pipmew",   recipientId: "bramble",  itemIcon: 1, lineCarrier: "Warm chanterelle broth for the Elder's stump, Bramble." },
+    { carrierId: "glimmer",  recipientId: "chai",     itemIcon: 4, lineCarrier: "Fresh glow-mint leaves for your evening tea kettle, Chai." },
+    { carrierId: "cog",      recipientId: "grumble",  itemIcon: 2, lineCarrier: "Forged a shiny batch of copper coat buttons for the bazaar." },
+    { carrierId: "pippin",   recipientId: "bento",    itemIcon: 1, lineCarrier: "Two creek trout straight off the lily-pad line!" },
+    { carrierId: "sprout",   recipientId: "nyx",      itemIcon: 2, lineCarrier: "Button delivery for the Bell Parlour counter, Nyx!" },
+    { carrierId: "peapod",   recipientId: "skillet",  itemIcon: 4, lineCarrier: "Picked three sweet berry clusters from the greenhouse!" },
+    { carrierId: "pip_kit",  recipientId: "fizz",     itemIcon: 2, lineCarrier: "One extra brass bell for your bubbling burrow, Fizz." },
+    { carrierId: "barley",   recipientId: "pipmew",   itemIcon: 1, lineCarrier: "Smoked perch from the east dock, chef!" }
+];
+
+var MINDFULNESS_PROMPTS = [
+    "Pause beneath the broad canopy boughs and take one slow, cool breath.",
+    "Unclench your paws — the Great Kettle always simmers at its own pace.",
+    "Rest your eyes on the glowing teal spores drifting over the creek.",
+    "Take a sip of water (or honeyed root-tea) before the next stretch.",
+    "Listen to the quiet click of the waterwheel and croaking frogs.",
+    "Even Scrapwick Forge cools down when the workday ends.",
+    "Small steps cross the longest hollow-log bridge.",
+    "Warm broth, mossy peace, steady breath. You're doing great."
+];
+
+var GOSSIP_DIALOGUES = [
+    { a: "nyx", b: "grumble", line1: "Heard a Kragdûr goblin wanted to trade ten coal lumps for one brass button.", line2: "Tell him fifteen lumps and a mushroom pie — final offer!" },
+    { a: "chai", b: "glimmer", line1: "Imladris's Dewdrop sent a sachet of moonmint by post-owl today.", line2: "Lovely! Brew it half-and-half with glowcap nectar tonight." }
+];
+
 // ── Cross-Race Paired Dialogues (Mycelin · Felynes · Goblins!) ───────────────
 var PAIRED_DIALOGUES = [
+    {
+        a: "peapod", b: "pip_kit",
+        line1: "Race you from the Fairy Ring to the Great Kettle!",
+        line2: "Mew! Last one there fetches Sprout's dropped buttons!"
+    },
+    {
+        a: "pip_kit", b: "sprout",
+        line1: "Sprout, is that a frog in your pouch or a shiny pebble?",
+        line2: "It's a shiny frog! Traded two bottlecaps for him!"
+    },
+    {
+        a: "peapod", b: "sprout",
+        line1: "Elder Bramble said don't bounce on the glowing spore-beds.",
+        line2: "Good thing I only *skipped* past the edges!"
+    },
+    {
+        a: "nyx", b: "grumble",
+        line1: "Grumble, you raised the price of brass buttons again!",
+        line2: "Supply and demand, Nyx! Wait till you see how shiny these are."
+    },
+    {
+        a: "fizz", b: "chai",
+        line1: "Sorry about the purple smoke puff drifting past the greenhouse, Chai.",
+        line2: "Actually the berries turned delightfully lavender — carry on!"
+    },
+    {
+        a: "barley", b: "twig",
+        line1: "Still tied three-to-three on the creek perch wager, Twig?",
+        line2: "Not for long — I brought extra spicy worms today!"
+    },
     {
         a: "pipmew", b: "bento",
         line1: "Bento, your grilled creek trout smells good. Drop two in the Great Kettle.",
@@ -881,7 +1020,7 @@ var PAIRED_DIALOGUES = [
     {
         a: "bramble", b: "grumble",
         line1: "Quiet evening by the Kettle, Elder Grumble. All three quarters are doing well.",
-        line2: "Aye, Bramble. Good stew, shiny buttons, and no tall-folk boots on our bridges."
+        line2: "Aye, Bramble. Good stew, shiny brass trade, and quiet roots over our bridges."
     },
     {
         a: "nyx", b: "grumble",
@@ -946,7 +1085,7 @@ var PAIRED_DIALOGUES = [
 ];
 
 var VILLAGER_TOPICS = {
-    bramble:  { craft: "Elder Counsel & Lore", workplace: "Elder's Hollow-Stump & Kettle Plaza", workTopic: "keeping peace across all three quarters", workDetail: "Dried chanterelle spice and greeted travelers arriving under the Giant-Root Archway.", question: "How are the three quarters doing today, Elder?" },
+    bramble:  { craft: "Elder Counsel & Lore", workplace: "Elder's Hollow-Stump & Kettle Plaza", workTopic: "keeping peace across all three quarters", workDetail: "Dried chanterelle spice and greeted travelers arriving under the Old-Root Archway.", question: "How are the three quarters doing today, Elder?" },
     pipmew:   { craft: "Kettle Broth-Cooking", workplace: "the Great Kettle Plaza", workTopic: "simmering chanterelle stew", workDetail: "Added wild thyme and root tubers to the Great Kettle. Smells right.", question: "What's simmering in the Great Kettle today?" },
     glimmer:  { craft: "Spore Alchemy", workplace: "Glowcap Apothecary", workTopic: "distilling lantern oil", workDetail: "Bottled three vials of dew-nectar for Nibble's lanterns.", question: "Brewing any lantern vials today?" },
     sprocket: { craft: "Root-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "bolting acorn pulleys and bridge pegs", workDetail: "Reinforced the pegs on West Moss-Log Bridge and tuned the forge pulleys.", question: "What pulley contraption are you bolting together?" },
@@ -961,10 +1100,10 @@ var VILLAGER_TOPICS = {
     barley:   { craft: "Creek Angling", workplace: "the Lily-Pad Fishing Pier", workTopic: "casting for speckled creek trout", workDetail: "Landed a trout right beside the pink lotuses.", question: "Are the trout biting off the pier?" },
     clover_f: { craft: "Lute Ballads", workplace: "Great Kettle Plaza", workTopic: "strumming jigs on my lute", workDetail: "Worked out a new jig that had Bacon-Puff and Truffle-Pop dancing.", question: "Got a new tune ready for tonight's feast?" },
     cog:      { craft: "Scrap-Tinkering", workplace: "the Waterwheel Scrap-Forge", workTopic: "wrenching brass gears and creek waterwheels", workDetail: "Greased the waterwheel bearings. The boiler's humming smoothly.", question: "How's the waterwheel boiler holding up, Cog?" },
-    pippin:   { craft: "Button-Scouting", workplace: "Scrapwick Crossroads & north roots", workTopic: "hunting dropped tall-folk buttons", workDetail: "Found a four-hole pearl button tucked under a fern.", question: "Find any buttons on your patrol?" },
+    pippin:   { craft: "Button-Scouting", workplace: "Scrapwick Crossroads & north roots", workTopic: "scouting shiny brass buttons & trail trinkets", workDetail: "Found a four-hole pearl button tucked under a fern.", question: "Find any buttons on your patrol?" },
     fizz:     { craft: "Goblin Brewmastery", workplace: "Fizz's Bubbling Burrow", workTopic: "brewing fizz-root cider", workDetail: "Made a batch of Sparkle-Fizz Cider. Only one purple smoke puff this time.", question: "Everything still intact inside Fizz's Burrow?" },
     skillet:  { craft: "Campfire Fritter-Frying", workplace: "Great Kettle Plaza & Skillet's Mound", workTopic: "frying garlic-toadstool fritters", workDetail: "Fried a batch of mushroom fritters. Everyone showed up fast.", question: "Frying fritters for the feast?" },
-    grumble:  { craft: "Hoard-Keeping & Barter", workplace: "Grumble's Shiny Bazaar", workTopic: "appraising brass buttons and pebbles", workDetail: "Polished two copper thimbles and swapped spices with Elder Bramble.", question: "Anything interesting come through the Bazaar?" },
+    grumble:  { craft: "Hoard-Keeping & Barter", workplace: "Grumble's Shiny Bazaar", workTopic: "appraising brass buttons and pebbles", workDetail: "Polished two copper medallions and swapped spices with Elder Bramble.", question: "Anything interesting come through the Bazaar?" },
     clank:    { craft: "Salvage Forging", workplace: "the Waterwheel Scrap-Forge", workTopic: "riveting salvaged copper hinges", workDetail: "Hammered twelve copper rivets into the minecart rails without bending one.", question: "Hammering salvage iron at the forge?" },
     twig:     { craft: "Bog Angling", workplace: "Angler's Dock & hollow-log bridges", workTopic: "fishing for creek perch", workDetail: "Pulled up two creek perch and a lost thimble.", question: "Out-fishing Barley at the dock today?" }
 };

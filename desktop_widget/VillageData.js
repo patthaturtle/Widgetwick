@@ -1007,7 +1007,7 @@ var VILLAGERS = [
     {
         id: "vagrant",
         name: "Vagrant",
-        role: "",
+        role: "Wandering Traveler",
         neverSleeps: true,
         sprite: Config.assetUrl("villager_vagrant.png"),
         home: { x: 230, y: 214 },

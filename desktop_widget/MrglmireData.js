@@ -61,10 +61,11 @@ var VILLAGERS = [
 
     // === WEST SWAMP ARCHIPELAGO: MIREFIN TRIBE (Nursery, Cauldron Deck, Plankwright, Eel-Weir, Fungus Farm) ===
     {
-        id: "grrlgl", name: "Grrlgl", role: "Mud-Pool Keeper & Tadpole Nanny",
-        tribe: "mirefin", jobLabel: "Leading the Tadpole Parade", workEmote: "heart",
+        id: "grrlgl", name: "Auntie Croak", role: "Bog-Toad Nursery Matriarch",
+        species: "bog_toad", tribe: "mirefin", jobLabel: "Leading the Tadpole Parade", workEmote: "heart",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_mirefin.png"),
+        sprite: Config.assetUrl("mrgl_grrlgl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_grrlgl.png"),
         home: { x: 396, y: 226 }, bed: { x: 370, y: 174 },
         hall: { x: 710, y: 446, dir: 2 },
         workSpots: [
@@ -132,8 +133,8 @@ var VILLAGERS = [
         id: "krrkl", name: "Krrkl", role: "Master Plankwright",
         tribe: "mirefin", jobLabel: "Sawing replacement boardwalk planks", workEmote: "hammer",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_mirefin.png"),
-        actionSprite: Config.assetUrl("mrgl_action_mirefin_work.png"),
+        sprite: Config.assetUrl("mrgl_krrkl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_krrkl_work.png"),
         home: { x: 256, y: 556 }, bed: { x: 226, y: 506 },
         hall: { x: 792, y: 452, dir: 1 },
         workSpots: [
@@ -235,16 +236,16 @@ var VILLAGERS = [
         ]
     },
     {
-        id: "sporegl", name: "Sporegl", role: "Head Lantern-Fungus Farmer",
-        tribe: "mirefin", jobLabel: "Cultivating giant glow-mushrooms", workEmote: "heart",
+        id: "sporegl", name: "Pipcap", role: "Mycelin Lantern-Fungus Envoy",
+        species: "mycelin", tribe: "envoy", noSwimShortcut: true, jobLabel: "Cultivating giant glow-mushrooms", workEmote: "heart",
         sleepStartHour: 2, sleepEndHour: 8, keepWorkingEvening: true,
         nightThoughts: [
             "Lantern-fungi bloom brightest after midnight.",
             "Harvesting glow-spores before the dawn mist rolls in."
         ],
-        frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_mirefin_shaman.png"),
-        actionSprite: Config.assetUrl("mrgl_action_mirefin_shaman_chant.png"),
+        frameW: 16, frameH: 20,
+        sprite: Config.assetUrl("mrgl_sporegl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_sporegl.png"),
         home: { x: 400, y: 816 }, bed: { x: 370, y: 768 },
         hall: { x: 672, y: 454, dir: 2 },
         workSpots: [
@@ -276,17 +277,17 @@ var VILLAGERS = [
 
     // === SOUTH-CENTER SANCTUARY: DEEPFIN ORACLES (Oracle Conch & Tide-Scroll Archive) ===
     {
-        id: "gulgurgl", name: "Old Gulgurgl", role: "Elder Deepfin Oracle",
-        tribe: "deepfin", jobLabel: "Communing with the Spiral Conch", workEmote: "music",
+        id: "gulgurgl", name: "Elder Mossback", role: "Tortle Tide-Oracle",
+        species: "tortle", tribe: "deepfin", jobLabel: "Communing with the Spiral Conch", workEmote: "music",
         isInsomniac: true,
-        stargazeSpot: { x: 734, y: 620 },
+        stargazeSpot: { x: 766, y: 616, dir: 0 },
         nightThoughts: [
             "The conch whispers clearest in the dead of night...",
             "Listening to the deep tide under the stars."
         ],
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_deepfin.png"),
-        actionSprite: Config.assetUrl("mrgl_action_deepfin_chant.png"),
+        sprite: Config.assetUrl("mrgl_gulgurgl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_gulgurgl.png"),
         home: { x: 616, y: 692 }, bed: { x: 586, y: 640 },
         hall: { x: 1384, y: 384, dir: 2 },
         workSpots: [
@@ -303,8 +304,8 @@ var VILLAGERS = [
         id: "lumamrgl", name: "Luma-Mrgl", role: "Tide-Reader & Lamplighter",
         tribe: "deepfin", jobLabel: "Reading coastal tides & shell-lamps", workEmote: "drop",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_deepfin.png"),
-        actionSprite: Config.assetUrl("mrgl_action_deepfin_chant.png"),
+        sprite: Config.assetUrl("mrgl_lumamrgl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_lumamrgl_chant.png"),
         home: { x: 616, y: 692 }, bed: { x: 636, y: 640 },
         hall: { x: 1418, y: 416, dir: 3 },
         workSpots: [
@@ -397,8 +398,8 @@ var VILLAGERS = [
         id: "mmrrsh", name: "Mmrrsh", role: "Grand Bazaar Clam-Merchant",
         tribe: "tidefin", jobLabel: "Bartering pearls on Bazaar Promenade", workEmote: "heart",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_tidefin_trader.png"),
-        actionSprite: Config.assetUrl("mrgl_action_tidefin_trader_work.png"),
+        sprite: Config.assetUrl("mrgl_mmrrsh.png"),
+        actionSprite: Config.assetUrl("mrgl_action_mmrrsh_work.png"),
         home: { x: 1110, y: 416 }, bed: { x: 1080, y: 350 },
         hall: { x: 808, y: 438, dir: 1 },
         workSpots: [
@@ -434,8 +435,8 @@ var VILLAGERS = [
         id: "kraggmrgl", name: "Kraggmrgl", role: "Chief Harpoon Hunter",
         tribe: "reefclaw", jobLabel: "Harpoon-fishing off the Twin Piers", workEmote: "toast",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_reefclaw.png"),
-        actionSprite: Config.assetUrl("mrgl_action_reefclaw_spear.png"),
+        sprite: Config.assetUrl("mrgl_kraggmrgl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_kraggmrgl_spear.png"),
         home: { x: 988, y: 572 }, bed: { x: 966, y: 520 },
         hall: { x: 1380, y: 368, dir: 2 },
         workSpots: [
@@ -502,8 +503,8 @@ var VILLAGERS = [
         tribe: "reefclaw", jobLabel: "Watching the open sea from the stack", workEmote: "wave",
         isNightWatch: true,
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_reefclaw_scout.png"),
-        actionSprite: Config.assetUrl("mrgl_action_reefclaw_scout_spear.png"),
+        sprite: Config.assetUrl("mrgl_saltyfin.png"),
+        actionSprite: Config.assetUrl("mrgl_action_saltyfin_spear.png"),
         home: { x: 1392, y: 744 }, bed: { x: 1328, y: 658 },
         hall: { x: 1094, y: 116, dir: 3 },
         workSpots: [
@@ -516,11 +517,11 @@ var VILLAGERS = [
         ]
     },
     {
-        id: "barnacla", name: "Barnacla", role: "Shipwreck Salvage Quartermaster",
-        tribe: "reefclaw", jobLabel: "Cataloguing Caravel Shipwreck loot", workEmote: "heart",
+        id: "barnacla", name: "Brine-Clank", role: "Salvaged Diving Automaton",
+        species: "automaton", tribe: "salvage", noSwimShortcut: true, jobLabel: "Cataloguing Caravel Shipwreck loot", workEmote: "heart",
         frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_reefclaw_scout.png"),
-        actionSprite: Config.assetUrl("mrgl_action_reefclaw_scout_work.png"),
+        sprite: Config.assetUrl("mrgl_barnacla.png"),
+        actionSprite: Config.assetUrl("mrgl_action_barnacla.png"),
         home: { x: 1392, y: 744 }, bed: { x: 1382, y: 658 },
         hall: { x: 1382, y: 400, dir: 2 },
         workSpots: [
@@ -528,22 +529,22 @@ var VILLAGERS = [
             { x: 1296, y: 700, dir: 1 }, { x: 1392, y: 744, dir: 3 }
         ],
         thoughts: [
-            "Hauled the caravel's iron anchor into the sand. Looks solid by the door.",
-            "Human ships make roomy bunks once you tip them into a dune."
+            "CLANK. Salvage log updated: iron anchor still resists rust. Mostly.",
+            "Porthole cleared of barnacles. Still prefer boardwalks to open water."
         ]
     },
     {
-        id: "wreckmrgl", name: "Wreckmrgl", role: "Shipwreck Galley Barkeep & Fire-Stoker",
-        tribe: "reefclaw", jobLabel: "Serving kelp-cider at the Galley Bar", workEmote: "toast",
+        id: "wreckmrgl", name: "Cap'n Brine", role: "Castaway Galley Barkeep",
+        species: "human", tribe: "castaway", noSwimShortcut: true, jobLabel: "Serving kelp-cider at the Galley Bar", workEmote: "toast",
         keepWorkingEvening: true,
         lateStragglerHour: 2,
         nightThoughts: [
             "Galley stays lit until the tide turns.",
             "Warm kelp-grog for the late crowd."
         ],
-        frameW: 24, frameH: 24,
-        sprite: Config.assetUrl("mrgl_reefclaw.png"),
-        actionSprite: Config.assetUrl("mrgl_action_reefclaw_work.png"),
+        frameW: 16, frameH: 20,
+        sprite: Config.assetUrl("mrgl_wreckmrgl.png"),
+        actionSprite: Config.assetUrl("mrgl_action_wreckmrgl.png"),
         home: { x: 1392, y: 744 }, bed: { x: 1438, y: 658 },
         hall: { x: 1456, y: 400, dir: 1 },
         workSpots: [
@@ -551,8 +552,8 @@ var VILLAGERS = [
             { x: 1454, y: 384, dir: 1 }, { x: 1218, y: 740, dir: 3 }
         ],
         thoughts: [
-            "Cold kelp-cider and hot clam chowder at the bar.",
-            "Mounted the caravel's brass wheel on the counter. Spin it for luck."
+            "Cold kelp-cider and hot clam chowder at the bar. Dry boots recommended.",
+            "Mounted my old caravel's brass wheel on the counter. Spin it for luck."
         ]
     }
 ];
@@ -596,14 +597,50 @@ var LIGHT_SOURCES = [
     { id: "win_tide_2",    x: 1110, y: 340, r: 28, type: "window", tint: "gold" },
     { id: "win_reef_1",    x: 988,  y: 510, r: 28, type: "window", tint: "forge" },
     { id: "win_reef_2",    x: 1116, y: 510, r: 28, type: "window", tint: "forge" },
-    { id: "win_shipwreck", x: 1392, y: 650, r: 40, type: "window", tint: "gold" }
+    { id: "win_shipwreck", x: 1392, y: 650, r: 40, type: "window", tint: "gold" },
+
+    // Coastal Bridges, Twin Canoe Piers, Shipwreck Prow/Bar, Kiln, Net-Loft & Spawning Spore-Lamps
+    { id: "ss_br_n",       x: 1094, y: 142, r: 22, type: "fire",    tint: "forge", alwaysLit: true },
+    { id: "ss_br_s",       x: 1094, y: 220, r: 22, type: "fire",    tint: "forge", alwaysLit: true },
+    { id: "pier_post_w",   x: 942,  y: 792, r: 24, type: "lamp",    tint: "gold",  alwaysLit: true },
+    { id: "pier_post_e",   x: 1122, y: 792, r: 24, type: "lamp",    tint: "gold",  alwaysLit: true },
+    { id: "wreck_prow",    x: 1296, y: 706, r: 26, type: "lamp",    tint: "forge" },
+    { id: "wreck_bar",     x: 1246, y: 740, r: 28, type: "hearth",  tint: "gold" },
+    { id: "rack_lan_w",    x: 1190, y: 228, r: 20, type: "lamp",    tint: "gold" },
+    { id: "rack_lan_e",    x: 1312, y: 228, r: 20, type: "lamp",    tint: "gold" },
+    { id: "netloft_lan",   x: 1200, y: 344, r: 24, type: "lamp",    tint: "gold" },
+    { id: "pool_spore_w",  x: 136,  y: 186, r: 24, type: "crystal", tint: "cyan" },
+    { id: "pool_spore_c",  x: 214,  y: 186, r: 24, type: "crystal", tint: "cyan" },
+    { id: "pool_spore_e",  x: 294,  y: 186, r: 24, type: "crystal", tint: "cyan" },
+    { id: "bazaar_w",      x: 1262, y: 492, r: 20, type: "lamp",    tint: "gold" },
+    { id: "bazaar_e",      x: 1480, y: 492, r: 20, type: "lamp",    tint: "gold" },
+    { id: "conch_east",    x: 804,  y: 632, r: 22, type: "crystal", tint: "cyan" },
+    { id: "bonfire_bench", x: 1364, y: 392, r: 22, type: "fire",    tint: "forge" }
 ];
 
-var SHADOW_CASTERS = [];
+var SHADOW_CASTERS = [
+    { x: 840,  y: 408, h: 76 },  // Great Mrgl Hut
+    { x: 1120, y: 128, h: 92 },  // Sea-Stack Watchtower
+    { x: 1484, y: 732, h: 78 },  // Caravel Shipwreck
+    { x: 1236, y: 368, h: 58 },  // Net-Loft Pavilion
+    { x: 192,  y: 358, h: 48 },  // Swamp Cauldron
+    { x: 806,  y: 672, h: 54 },  // Oracle Conch Sanctuary
+    { x: 1472, y: 296, h: 60 }   // Smokehouse Kiln
+];
 
 var FIREFLY_SPOTS = [
     { x: 168, y: 690 }, { x: 304, y: 686 }, { x: 414, y: 690 },
-    { x: 184, y: 796 }, { x: 172, y: 338 }, { x: 768, y: 652 }
+    { x: 184, y: 796 }, { x: 172, y: 338 }, { x: 768, y: 652 },
+    { x: 140, y: 188 }, { x: 290, y: 188 }, { x: 520, y: 616 },
+    { x: 834, y: 556 }, { x: 1094, y: 244 }, { x: 1384, y: 384 }
+];
+
+var NIGHT_WATCH_ROUTE = [
+    { x: 1094, y: 112, dir: 0 }, // Sea-Stack Watchtower
+    { x: 1094, y: 248, dir: 0 }, // North Headland
+    { x: 1264, y: 444, dir: 2 }, // Clam Bazaar Boardwalk
+    { x: 1086, y: 764, dir: 1 }, // Twin Canoe Piers
+    { x: 880,  y: 438, dir: 1 }  // Great Mrgl Plaza East
 ];
 
 var FESTIVAL_STRINGS = [
@@ -1257,7 +1294,139 @@ var PAIRED_DIALOGUES = [
             { speakerId: "snagfin", text: "Krrkl, the Eel-Weir deck held solid against a whole school of thrashing bog-eels!" },
             { speakerId: "krrkl",   text: "Hand-sawn bog-cypress planks! Crooked to look at, tough as turtle shells!" }
         ]
+    },
+    {
+        a: "rrlglug", b: "brrglfin",
+        lines: [
+            { speakerId: "rrlglug",  text: "Brrgl-Fin, give the Shell-Gong an extra chime at dawn — the Reefclaws slept past low tide." },
+            { speakerId: "brrglfin", text: "Aye, Chieftain! One loud ring and even the beach crabs salute!" }
+        ]
+    },
+    {
+        a: "pipscale", b: "slurrp",
+        lines: [
+            { speakerId: "pipscale", text: "Brought warm lotus leaves to wrap the spawning-pool clutch before the mist rolls in." },
+            { speakerId: "slurrp",   text: "Picked the widest ones from the west bog! Keeps every egg cozy as a clam." }
+        ]
+    },
+    {
+        a: "glubba", b: "wartgl",
+        lines: [
+            { speakerId: "glubba", text: "Wartgl, your glowing kelp oil makes the chowder shine bright teal!" },
+            { speakerId: "wartgl", text: "Secret family recipe — just don't serve it near the Shell-Gong or it hums." }
+        ]
+    },
+    {
+        a: "muckfin", b: "boghop",
+        lines: [
+            { speakerId: "muckfin", text: "Cut three dry peat blocks before the estuary swell crept up." },
+            { speakerId: "boghop",  text: "Nice! I lashed the boardwalk planks tight so the tide won't nick 'em." }
+        ]
+    },
+    {
+        a: "croakgl", b: "sporegl",
+        lines: [
+            { speakerId: "croakgl", text: "Caught Sir Bubbles trying to swallow one of your glow-caps again." },
+            { speakerId: "sporegl", text: "He's got fine taste! Makes the whole fish-pen look like a festival." }
+        ]
+    },
+    {
+        a: "glowgill", b: "lumamrgl",
+        lines: [
+            { speakerId: "glowgill", text: "Freshly bottled ten jars of spore-oil for tonight's pier rounds." },
+            { speakerId: "lumamrgl", text: "Bless your fins, Glowgill — keeps the boardwalks glowing till dawn." }
+        ]
+    },
+    {
+        a: "murkscroll", b: "abyssla",
+        lines: [
+            { speakerId: "murkscroll", text: "Checked the Tide-Scroll Archive — the seven-clawed crab was spotted in 142 too." },
+            { speakerId: "abyssla",    text: "Perfect! My bonfire story just gained three more verses." }
+        ]
+    },
+    {
+        a: "mmrrsh", b: "prrla",
+        lines: [
+            { speakerId: "mmrrsh", text: "Two Tidefin pearl-buyers coming on the afternoon tide — polish the best ones!" },
+            { speakerId: "prrla",  text: "Already buffed 'em brighter than the Sea-Stack beacon, Mmrrsh." }
+        ]
+    },
+    {
+        a: "kraggmrgl", b: "clackjaw",
+        lines: [
+            { speakerId: "kraggmrgl", text: "Bent my harpoon tip on an anchor chain near the shipwreck reef." },
+            { speakerId: "clackjaw",  text: "Bring it over — I'll lash a sharp coral barb onto it before dusk." }
+        ]
+    },
+    {
+        a: "fizzfin", b: "saltyfin",
+        lines: [
+            { speakerId: "fizzfin",  text: "Found a sealed drift-bottle off the Sea-Stack! Smells like dwarf ale!" },
+            { speakerId: "saltyfin", text: "Kragdûr traders probably tossed it overboard during a squall. Read the note!" }
+        ]
+    },
+    {
+        a: "barnacla", b: "wreckmrgl",
+        lines: [
+            { speakerId: "barnacla",  text: "CLANK. Counted every brass cleat left on the caravel hull — still missing the wheel." },
+            { speakerId: "wreckmrgl", text: "Check behind the galley bar, Brine-Clank. Makes a great coaster." }
+        ]
+    },
+    {
+        a: "rrlglug", b: "gulgurgl",
+        lines: [
+            { speakerId: "rrlglug",  text: "Elder, the Tidefins want a bigger clam stall and the Mirefins want more lilypads." },
+            { speakerId: "gulgurgl", text: "Give them both a ladle of Glubba's chowder. Biggest shiny shell still rules." }
+        ]
     }
+];
+
+var VILLAGER_TOPICS = {
+    rrlglug:    { craft: "Cove Chieftaincy", workplace: "the Great Mrgl Hut" },
+    brrglfin:   { craft: "Shell-Gong Heralding", workplace: "the Great Mrgl Plaza" },
+    grrlgl:     { craft: "Tadpole Caretaking", workplace: "the Spawning Pools" },
+    pipscale:   { craft: "Egg-Warmth Keeping", workplace: "the Nursery" },
+    slurrp:     { craft: "Lotus & Reed Foraging", workplace: "the Bog" },
+    wartgl:     { craft: "Cauldron Alchemy", workplace: "the Shaman Hut" },
+    krrkl:      { craft: "Boardwalk Carpentry", workplace: "the West Boardwalk" },
+    muckfin:    { craft: "Peat Cutting", workplace: "the Marsh Bank" },
+    glubba:     { craft: "Chowder Cooking", workplace: "the Plaza Kettle" },
+    snagfin:    { craft: "Eel Trapping", workplace: "the Eel-Weir" },
+    croakgl:    { craft: "Fish-Pen Tending", workplace: "the Estuary Pen" },
+    boghop:     { craft: "Bridge Lashing", workplace: "the Estuary Bridges" },
+    sporegl:    { craft: "Glow-Fungus Farming", workplace: "the Spore Grove" },
+    glowgill:   { craft: "Spore-Oil Distilling", workplace: "the Lantern Bench" },
+    gulgurgl:   { craft: "Tide Divination", workplace: "the Oracle Conch" },
+    lumamrgl:   { craft: "Dusk Lamplighting", workplace: "the Cove Lanterns" },
+    abyssla:    { craft: "Bonfire Storytelling", workplace: "the Beach Amphitheater" },
+    murkscroll: { craft: "Tide-Scroll Archiving", workplace: "the Archive Hut" },
+    blurrk:     { craft: "Net Weaving", workplace: "the Net-Loft Pavilion" },
+    skrrk:      { craft: "Mackerel Smoking", workplace: "the Smokehouse Kiln" },
+    mmrrsh:     { craft: "Clam Bazaar Trading", workplace: "the Clam Bazaar" },
+    prrla:      { craft: "Pearl Grading", workplace: "the Clam Bazaar" },
+    kraggmrgl:  { craft: "Reef Harpooning", workplace: "the Twin Canoe Dock" },
+    riptide:    { craft: "Outrigger Carving", workplace: "the Beach Slipway" },
+    clackjaw:   { craft: "Spear Armoring", workplace: "the Reefclaw Lodge" },
+    fizzfin:    { craft: "Drift-Bottle Scouting", workplace: "the North Beach" },
+    saltyfin:   { craft: "Sea-Stack Watching", workplace: "the Sea-Stack Tower" },
+    barnacla:   { craft: "Wreck Salvage", workplace: "the Caravel Shipwreck" },
+    wreckmrgl:  { craft: "Kelp-Cider Brewing", workplace: "the Shipwreck Galley" }
+};
+
+var MINDFULNESS_PROMPTS = [
+    "Breathe in with the rising swell, breathe out with the retreating foam.",
+    "Unclench your fins — no tax collectors live in Mrglmire Cove.",
+    "Take a quick sip of cool water before the next tide turns.",
+    "Listen to the quiet click of shells against the cedar pilings.",
+    "Let your eyes rest on the distant teal horizon for twenty seconds.",
+    "Slow down like a basking bog-turtle on a sunlit cypress root.",
+    "Warm bonfire, calm estuary, steady breath. You're doing great.",
+    "Even the Shell-Gong waits for the right moment to ring."
+];
+
+var GOSSIP_DIALOGUES = [
+    { a: "mmrrsh", b: "fizzfin", line1: "Heard Widgetwick merchants call this place 'charmingly damp.'", line2: "Dry-landers don't know luxury until they've walked barefoot in low tide!" },
+    { a: "sporegl", b: "gulgurgl", line1: "My cousins back in Under-Canopy sent glowing moss caps for three lagoon pearls.", line2: "Fair trade, Pipcap — your moss never smells like bog-eels." }
 ];
 
 function _findVillager(vOrId) {
@@ -1305,12 +1474,12 @@ function getDialogue(vAOrId, vBOrId, ctx) {
             { speakerId: idB, text: "Made my stomach rumble all the way over on the Plankwright Deck!" }
         ],
         [
-            { speakerId: idA, text: "Grrlgl's tadpole parade marched right past the Fish-Pen in an almost-straight line!" },
-            { speakerId: idB, text: "Mrrgl! Fastest growing hatchlings on this side of the mangrove channel!" }
+            { speakerId: idA, text: "Auntie Croak's tadpole parade marched right past the Fish-Pen in an almost-straight line!" },
+            { speakerId: idB, text: "Fastest growing hatchlings on this side of the mangrove channel!" }
         ],
         [
             { speakerId: idA, text: "Save me a bench at the Shipwreck Galley Bar before tonight's Bonfire stories start!" },
-            { speakerId: idB, text: "Deal—Wreckmrgl just tapped a fresh barrel of fizzy kelp-cider!" }
+            { speakerId: idB, text: "Deal — Cap'n Brine just tapped a fresh barrel of fizzy kelp-cider!" }
         ]
     ];
     return pool[Math.floor(Math.random() * pool.length)];

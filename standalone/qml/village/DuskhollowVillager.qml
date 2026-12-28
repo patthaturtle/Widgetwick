@@ -35,12 +35,12 @@ BaseVillager {
     }
     isNightWatch: (jobType === "watch") && (currentHour >= 18 || currentHour < 6)
 
-    // Unified 1.25x scale across BOTH human (16x20 -> 20x25) and werewolf (24x24 -> 30x30) forms!
-    frameW: isWerewolf ? 24 : 16
-    frameH: isWerewolf ? 24 : 20
+    // Unified 1.25x scale across BOTH human (16x20 -> 20x25) and werewolf/golem/corvid (24x24 -> 30x30) forms!
+    frameW: (villagerData && villagerData.frameW) ? villagerData.frameW : (isWerewolf ? 24 : 16)
+    frameH: (villagerData && villagerData.frameH) ? villagerData.frameH : (isWerewolf ? 24 : 20)
     spriteSource: !villagerData ? "" : (isWerewolf ? villagerData.werewolfSprite : villagerData.humanSprite)
-    actionSpriteSource: (villagerData && villagerData.wolfActionSprite) ? villagerData.wolfActionSprite : ""
-    isActionSpot: isWerewolf && isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
+    actionSpriteSource: !villagerData ? "" : (isWerewolf ? (villagerData.wolfActionSprite || "") : (villagerData.humanActionSprite || ""))
+    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
     moveSpeed: (isWerewolf ? 46 : 36) * (isRaining && !isSleeping ? 1.22 : 1.0)
 
     blanketColor: "#3e3a4c"
@@ -78,7 +78,7 @@ BaseVillager {
             } else if (h === 12) {
                 currentX = villagerData.home.x; currentY = villagerData.home.y; facingDirection = 0; isWorking = false;
             } else if (h === 0 && jobType !== "watch" && (villagerIndex % 2 === 0)) {
-                var ang = (villagerIndex / 36.0) * Math.PI * 2;
+                var ang = (villagerIndex / Math.max(1, DuskData.VILLAGERS.length)) * Math.PI * 2;
                 currentX = 1304 + Math.cos(ang) * (20 + (villagerIndex % 3) * 10);
                 currentY = 718 + Math.sin(ang) * (14 + (villagerIndex % 3) * 7);
                 facingDirection = (currentY < 718) ? 0 : 3; isWorking = false;
@@ -145,7 +145,7 @@ BaseVillager {
                     return;
                 }
                 if (r < 0.48) {
-                    var ang = (villagerIndex / 32.0) * Math.PI * 2;
+                    var ang = (villagerIndex / Math.max(1, DuskData.VILLAGERS.length)) * Math.PI * 2;
                     goToSpot(1304 + Math.cos(ang) * (20 + (villagerIndex % 3) * 10),
                              718 + Math.sin(ang) * (14 + (villagerIndex % 3) * 7), 0, false);
                     return;

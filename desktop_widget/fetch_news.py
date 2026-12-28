@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import html
 import urllib.request
 import xml.etree.ElementTree as ET
 import json
@@ -10,7 +11,7 @@ def clean_text(s):
     if not s:
         return ""
     s = s.replace("<![CDATA[", "").replace("]]>", "").strip()
-    s = s.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">")
+    s = html.unescape(s)
     return s.strip()
 
 def fetch_rss():
@@ -30,6 +31,7 @@ def fetch_rss():
                 if len(items) >= 20:
                     break
     except Exception as e:
+        print(f"fetch_news: RSS fetch failed ({e})", file=sys.stderr)
         # Fallback offline items if network is unavailable
         items = [
             {"title": "Global merchant ships report calm seas on international trade routes", "desc": "Trade caravans and merchant fleets continue regular voyages across the eastern sea."},

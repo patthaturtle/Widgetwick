@@ -35,6 +35,18 @@ BaseVillageScene {
             var cow = duskCattleRepeater.itemAt(i);
             if (cow) out.push({ key: "cow_" + i, x: cow.currentX, y: cow.currentY, r: 5.5, step: 3.6 });
         }
+        var extra = [
+            { key: "ram_0", item: ramBramble, r: 4.5, step: 3.2 },
+            { key: "ram_1", item: ramHeather, r: 4.5, step: 3.2 },
+            { key: "rooster_0", item: roosterEmber, r: 2.8, step: 2.6 },
+            { key: "turkey_0", item: turkeyRustle, r: 3.2, step: 2.8 },
+            { key: "fox_0", item: foxSilverpaw, r: 3.6, step: 3.2 },
+            { key: "fox_1", item: foxCopper, r: 3.6, step: 3.2 }
+        ];
+        for (var k = 0; k < extra.length; k++) {
+            var e = extra[k];
+            if (e.item && e.item.visible) out.push({ key: e.key, x: e.item.currentX, y: e.item.currentY, r: e.r, step: e.step });
+        }
         for (var j = 0; j < duskVisitorRepeater.count; j++) {
             var vis = duskVisitorRepeater.itemAt(j);
             if (vis && vis.visible) out.push({ key: "dv_" + j, x: vis.currentX, y: vis.currentY, r: 4.5, step: 3.6 });
@@ -55,6 +67,15 @@ BaseVillageScene {
                 1304, 706);
             return true;
         }
+        if (Math.hypot(v.currentX - 274, v.currentY - 260) < 72) {
+            root.bubble.show("Night-Market Bonfire", "Duskhollow Plaza", "Tossed a fresh pine log onto the fire — sparks curl into the gorge!", 274, 248);
+            return true;
+        }
+        if (Math.hypot(v.currentX - 1349, v.currentY - 324) < 88) {
+            var cel = root.weatherService ? root.weatherService.celestialSummary : "Waxing Gibbous";
+            root.bubble.show("Lunar Observatory", "Starlight Dome", cel + "\nBrass telescope hums quietly beneath the glass dome.", 1349, 320);
+            return true;
+        }
         return false;
     }
 
@@ -66,6 +87,7 @@ BaseVillageScene {
         dataModule: DuskData
         weatherService: root.weatherService
         newsService: root.newsService
+        ambientHub: root.ambientHub
         newsProbability: root.newsChance
         realmName: "Duskhollow"
         bubbleItem: root.bubble
@@ -85,10 +107,10 @@ BaseVillageScene {
         showBubbles: root.showBubbles
         lamplighterId: "pip"
         lamplightRoute: [
-            { x: 174, y: 204, dir: 2 }, { x: 382, y: 204, dir: 2 }, { x: 548, y: 204, dir: 2 },
-            { x: 724, y: 204, dir: 2 }, { x: 880, y: 204, dir: 2 }, { x: 1092, y: 204, dir: 0 },
-            { x: 1064, y: 412, dir: 1 }, { x: 724, y: 412, dir: 1 }, { x: 450, y: 412, dir: 0 },
-            { x: 450, y: 652, dir: 2 }, { x: 724, y: 652, dir: 2 }, { x: 1064, y: 652, dir: 0 }
+            { x: 174, y: 228, dir: 2 }, { x: 382, y: 228, dir: 2 }, { x: 492, y: 228, dir: 2 },
+            { x: 724, y: 228, dir: 2 }, { x: 880, y: 228, dir: 2 }, { x: 1092, y: 228, dir: 0 },
+            { x: 1064, y: 436, dir: 1 }, { x: 724, y: 436, dir: 1 }, { x: 492, y: 436, dir: 0 },
+            { x: 492, y: 676, dir: 2 }, { x: 724, y: 676, dir: 2 }, { x: 1064, y: 676, dir: 0 }
         ]
         deliveryErrands: [
             { carrierId: "talia",   recipientId: "sylvi",   itemIcon: 4, lineCarrier: "Left the silver-leaf and moonroot bundles by the cauldron, Sylvi." },
@@ -98,10 +120,22 @@ BaseVillageScene {
             { carrierId: "bastian", recipientId: "alder",   itemIcon: 1, lineCarrier: "Spiced cider's ready for the evening music, Alder." }
         ]
         homeLightMap: ({
-            torin: "dh_cot_1", doran: "dh_cot_2", kael: "dh_cot_3", corvus: "dh_cot_4",
-            mirek: "dh_cot_5", cedric: "dh_cot_6", sylvi: "dh_cot_7", talia: "dh_cot_8",
-            pip: "dh_cot_9", alder: "dh_cot_10", astrid_d: "dh_cot_11", kestrel: "dh_cot_12",
-            rurik: "dh_cot_13", torvi: "dh_cot_14", sable: "dh_cot_15", bastian: "dh_cot_16"
+            torin: "dh_cot_1",   doran: "dh_cot_1",
+            kael: "dh_cot_2",    corvus: "dh_cot_2",
+            mirek: "dh_cot_3",   cedric: "dh_cot_3",   bram: "dh_cot_3",
+            orin: "dh_cot_4",    finn: "dh_cot_4",
+            sylvi: "dh_cot_5",   talia: "dh_cot_5",   lumi: "dh_cot_5",
+            pip: "dh_cot_6",     freya_w: "dh_cot_6",
+            alder: "dh_cot_7",   astrid_d: "dh_cot_7",
+            kestrel: "dh_cot_8", rurik: "dh_cot_8",    torvi: "dh_cot_8",
+            sable: "dh_cot_9",   bastian: "dh_cot_9",
+            freydis: "dh_cot_10", tamsin: "dh_cot_10",
+            garrick: "dh_cot_11", ulric: "dh_cot_11",
+            vesper: "dh_cot_12",  mira: "dh_cot_12",  bjorn_w: "dh_cot_12",
+            linnea: "dh_cot_13",  yrsa: "dh_cot_13",
+            fenris: "dh_cot_14",  wren: "dh_cot_14",
+            nyx: "dh_cot_15",     selene: "dh_cot_15",
+            orrin: "dh_cot_16",   halvar: "dh_cot_16"
         })
         bellConfig: ({
             title: "Moon-Bell Watchtower",
@@ -151,7 +185,37 @@ BaseVillageScene {
         },
         MouseArea {
             x: 242; y: 232; width: 64; height: 56; z: 270; cursorShape: Qt.PointingHandCursor
-            onClicked: root.bubble.show("Night-Market Bonfire", "Duskhollow Plaza", "A warm fire in the middle of the market square.", 274, 260)
+            onClicked: {
+                for (var bi = 0; bi < duskRepeater.count; bi++) {
+                    var bv = duskRepeater.itemAt(bi);
+                    if (bv && !bv.isSleeping && Math.hypot(bv.currentX - 274, bv.currentY - 260) < 120) bv.showEmote("heart", 1800);
+                }
+                root.bubble.show("Night-Market Bonfire", "Duskhollow Plaza", "Stoked the pine fire — warm embers crackle over the cobblestones!", 274, 260);
+            }
+        },
+        MouseArea {
+            x: 184; y: 540; width: 196; height: 108; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("The Silver Pail Tavern", "Cider & Hearth", "Warm spiced cider on tap and Alder's fiddle tuned for dusk.", 284, 595)
+        },
+        MouseArea {
+            x: 294; y: 336; width: 132; height: 84; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Torin's Night-Smithy", "Moon-Silver Forge", "Glowing coals and fresh iron ingots awaiting moonrise.", 352, 378)
+        },
+        MouseArea {
+            x: 620; y: 24; width: 120; height: 64; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Moon-Lake Pier", "North Timber Dock", "Calm silver water — trout rise as soon as the stars reflect.", 664, 52)
+        },
+        MouseArea {
+            x: 544; y: 296; width: 92; height: 74; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Waterwheel Gristmill", "Gorge Creek", "Cold creek water turns the rye millstones steady through the night.", 590, 336)
+        },
+        MouseArea {
+            x: 736; y: 128; width: 118; height: 76; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Duskhollow Bakery", "Honey-Loaf Oven", "Warm honey-loaves and rye crust cooling by the brick oven.", 792, 164)
+        },
+        MouseArea {
+            x: 922; y: 278; width: 122; height: 92; z: 85; cursorShape: Qt.PointingHandCursor
+            onClicked: root.bubble.show("Sylvi's Apothecary", "Botanical Cauldron", "Silver-sage tea and luminous moonroot salve simmering softly.", 982, 326)
         },
         MouseArea {
             x: 1226; y: 664; width: 156; height: 108; z: 90; cursorShape: Qt.PointingHandCursor
@@ -187,11 +251,32 @@ BaseVillageScene {
                 hasShelter: true
                 sleepX: 1272 + (index % 2) * 38; sleepY: 152 + Math.floor(index / 2) * 16; sleepDir: 0
                 shelterLabel: "Warm Byre"
-                sleepEntryPath: [{ x: 1298, y: 184 }]; wakeExitPath: [{ x: 1298, y: 184 }]
+                sleepEntryPath: [{ x: 1348, y: 188 }, { x: 1298, y: 188 }]; wakeExitPath: [{ x: 1298, y: 188 }, { x: 1348, y: 188 }]
                 simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
             }
         },
+        DuskhollowRam {
+            id: ramBramble
+            ramName: "Bramble"; ramIndex: 0
+            minX: 1352; maxX: 1394; minY: 158; maxY: 194
+            currentX: 1362; currentY: 174; facingDirection: 2
+            shelterX: 1280; shelterY: 152
+            sleepEntryPath: [{ x: 1348, y: 188 }, { x: 1298, y: 188 }]; wakeExitPath: [{ x: 1298, y: 188 }, { x: 1348, y: 188 }]
+            simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            onRamClicked: function(name, sx, sy) { root.bubble.show(name, "Highland Ram", "Gives a gentle headbutt and sniffs for alpine clover.", sx, sy); }
+        },
+        DuskhollowRam {
+            id: ramHeather
+            ramName: "Heather"; ramIndex: 1
+            minX: 1352; maxX: 1394; minY: 158; maxY: 194
+            currentX: 1386; currentY: 168; facingDirection: 1
+            shelterX: 1314; shelterY: 152
+            sleepEntryPath: [{ x: 1348, y: 188 }, { x: 1298, y: 188 }]; wakeExitPath: [{ x: 1298, y: 188 }, { x: 1348, y: 188 }]
+            simRunning: root.simRunning; currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            onRamClicked: function(name, sx, sy) { root.bubble.show(name, "Highland Ram", "Thick silver wool keeps the gorge frost away.", sx, sy); }
+        },
         VillageFarmAnimal {
+            id: roosterEmber
             species: "rooster"; animalName: "Ember"; animalIndex: 11
             minX: 808; maxX: 884; minY: 594; maxY: 634; currentX: 822; currentY: 612; facingDirection: 2
             hasShelter: true; sleepX: 766; sleepY: 610; sleepDir: 0; shelterLabel: "Warm Coop"
@@ -199,6 +284,7 @@ BaseVillageScene {
             currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing; simRunning: root.simRunning
         },
         VillageFarmAnimal {
+            id: turkeyRustle
             species: "turkey"; animalName: "Rustle"; animalIndex: 12
             minX: 808; maxX: 884; minY: 594; maxY: 634; currentX: 856; currentY: 616; facingDirection: 1
             hasShelter: true; sleepX: 786; sleepY: 610; sleepDir: 1; shelterLabel: "Warm Coop"
@@ -240,7 +326,7 @@ BaseVillageScene {
                         root.bubble.show(data.name, data.role + " · Night Owl", latePack[Math.floor(Math.random() * latePack.length)], sx, sy);
                     } else if (isWerewolf) {
                         var wt = data.wolfThoughts || ["Out under the silver moon."];
-                        root.bubble.show(data.name, data.role + " · Werewolf", wt[Math.floor(Math.random() * wt.length)], sx, sy);
+                        root.bubble.show(data.name, data.role + " · " + (data.nightSpeciesLabel || "Werewolf"), wt[Math.floor(Math.random() * wt.length)], sx, sy);
                     } else if (root.currentHour >= 9 && root.currentHour < 12 && (data.id === "talia" || data.id === "garrick" || data.id === "pip" || data.id === "nyx")) {
                         var mornLines = (data.id === "talia")
                             ? ["Someone has to weed the wolfsbane while the pack snores.", "Quiet morning sun. Good for tending the alpine roots."]
@@ -250,7 +336,7 @@ BaseVillageScene {
                         root.bubble.show(data.name, data.role + " · Morning Watch", mornLines[Math.floor(Math.random() * mornLines.length)], sx, sy);
                     } else {
                         var ht = data.thoughts || ["Slow afternoon in Duskhollow..."];
-                        root.bubble.show(data.name, data.role ? (data.role + " · Human") : "", ht[Math.floor(Math.random() * ht.length)], sx, sy);
+                        root.bubble.show(data.name, data.role ? (data.role + " · " + (data.speciesLabel || "Human")) : "", ht[Math.floor(Math.random() * ht.length)], sx, sy);
                     }
                 }
                 onHoveredChanged: function(v, hov) {
@@ -430,6 +516,7 @@ BaseVillageScene {
 
         // 5c. Nocturnal Lunar Fox (Observatory <-> Howling Ring) & Morning Plaza Fox (owns empty streets 06:00-12:00)
         VillageNightCritter {
+            id: foxSilverpaw
             critterName: "Silverpaw"
             critterRole: "Lunar Mountain Fox"
             spriteAsset: "animal_fox.png"
@@ -451,6 +538,7 @@ BaseVillageScene {
             onCritterClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
         },
         VillageNightCritter {
+            id: foxCopper
             critterName: "Copper"
             critterRole: "Morning Plaza Fox"
             spriteAsset: "animal_fox.png"
@@ -469,6 +557,37 @@ BaseVillageScene {
                 "Darts across the sun-warmed cobblestones."
             ]
             onCritterClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
+        },
+        GenericFauna {
+            faunaName: "Onyx"
+            faunaRole: "Watchtower Raven"
+            spriteAsset: "animal_owl.png"
+            minX: 125; maxX: 285; minY: 185; maxY: 272
+            currentX: 204; currentY: 228
+            moveSpeed: 26.0; bobAmp: 2.0; shelterOnRain: false
+            simRunning: root.simRunning; ecoActive: root.ecoActive
+            currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: [
+                "Watches every lantern blink awake down the gorge.",
+                "Gives a low, knowing croak from the plaza eaves."
+            ]
+            onFaunaClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
+        },
+        GenericFauna {
+            faunaName: "Moon-Moth"
+            faunaRole: "Moon-Lake Lantern Moth"
+            spriteAsset: "mycelin_moth.png"
+            frameW: 16; frameH: 16; glowColor: "#44b8dcff"
+            minX: 615; maxX: 735; minY: 68; maxY: 126
+            currentX: 676; currentY: 96
+            moveSpeed: 18.0; bobAmp: 2.0; activeStartHour: 20; activeEndHour: 6; shelterOnRain: true
+            simRunning: root.simRunning; ecoActive: root.ecoActive
+            currentHour: root.currentHour; isRaining: root.isRaining || root.isSnowing
+            clickLines: [
+                "Dances in the silver reflection above Moon-Lake Pier.",
+                "Pale wings flicker past the dock lanterns."
+            ]
+            onFaunaClicked: function(n, r, l, sx, sy) { root.bubble.show(n, r, l, sx, sy); }
         },
 
         // 6. Unified Duskhollow Lighting Overlay (powered by BaseLightingOverlay!)

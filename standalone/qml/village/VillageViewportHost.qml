@@ -43,6 +43,7 @@ Item {
     property var newsService: null
     property var travelService: null
     property var pcHealthService: null
+    property var ambientHub: null
 
     signal toggleWindowedRequested()
     signal toggleRoofsRequested()
@@ -120,6 +121,8 @@ Item {
         gamesModal.open = false;
         worldMapModal.open = false;
         helpModal.open = false;
+        ambientModal.open = false;
+        marketModal.open = false;
         host.weatherPopupOpen = false;
         host.updatePopupOpen = false;
         host.settingsPopupOpen = false;
@@ -146,9 +149,9 @@ Item {
 
     // Arrow-Key Camera Panning (active when zoomed in and not in Walk/Possession mode)
     readonly property bool _arrowPanEnabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
-        && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+        && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open && !ambientModal.open && !marketModal.open
     readonly property bool _wheelZoomEnabled: host.activeHost && !host.settingsPopupOpen && !host.weatherPopupOpen
-        && !host.updatePopupOpen && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+        && !host.updatePopupOpen && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open && !ambientModal.open && !marketModal.open
     Shortcut {
         sequence: "Left"
         enabled: host._arrowPanEnabled
@@ -406,6 +409,7 @@ Item {
             newsService: host.newsService
             travelService: host.travelService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -420,6 +424,7 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
             onCartographerMapClicked: worldMapModal.open = true
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
             onTravelToUnderCanopy: host.switchVillageRequested("undercanopy", host.isWindowHost)
@@ -436,6 +441,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -450,6 +456,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToUnderCanopy: host.switchVillageRequested("undercanopy", host.isWindowHost)
         }
@@ -465,6 +473,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -479,6 +488,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -494,6 +505,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -508,6 +520,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -523,6 +537,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -538,6 +553,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onToggleMineInteriorRequested: host.toggleMineInteriorRequested()
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
@@ -554,6 +571,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -568,6 +586,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -583,6 +603,7 @@ Item {
             travelService: host.travelService
             newsService: host.newsService
             pcHealthService: host.pcHealthService
+            ambientHub: host.ambientHub
             simRunning: !!(host.powerService && host.powerService.running) && host.activeHost
             showRoofs: host.showRoofs
             smiteMode: host.smiteMode
@@ -597,6 +618,8 @@ Item {
             possessingVagrant: host.possessVagrant
             onReleasePossessionRequested: if (host.possessVagrant) host.togglePossessRequested()
             onScoutClicked: gamesModal.open = true
+            onMarketBoardClicked: marketModal.open = true
+            onCartographerMapClicked: worldMapModal.open = true
             onTravelToMainVillage: host.switchVillageRequested("main", host.isWindowHost)
             onTravelToElvenVillage: host.switchVillageRequested("elven", host.isWindowHost)
         }
@@ -2482,6 +2505,46 @@ Item {
                         }
                     }
 
+                    // Live Feeds Modal (6 optional ambient integrations)
+                    Item {
+                        visible: !!host.ambientHub
+                        width: liveBtnLbl.implicitWidth + 14
+                        height: host.height < 310 ? 21 : 23
+
+                        BorderImage {
+                            anchors.fill: parent
+                            border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
+                            source: (host.ambientHub && host.ambientHub.activeCount > 0)
+                                ? Config.assetUrl("ui/btn_tile_active.png")
+                                : (liveBtnHov.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                        }
+
+                        Text {
+                            id: liveBtnLbl
+                            anchors.centerIn: parent
+                            text: (host.ambientHub && host.ambientHub.activeCount > 0)
+                                ? ("Live (" + host.ambientHub.activeCount + ")")
+                                : "Live Feeds"
+                            color: (host.ambientHub && host.ambientHub.activeCount > 0) ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
+                            font.family: CraftTheme.serifFont
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: liveBtnHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                host.settingsPopupOpen = false;
+                                host.weatherPopupOpen = false;
+                                host.updatePopupOpen = false;
+                                ambientModal.open = true;
+                            }
+                        }
+                    }
+
                     // Update Check / Installer (Standalone Only)
                     Item {
                         visible: !!host._host
@@ -2596,10 +2659,23 @@ Item {
     VillageWorldMapModal {
         id: worldMapModal
         currentRealm: host.currentVillage
+        travelService: host.travelService
         s: Math.max(0.75, Math.min(2.4, (host.isWindowHost ? 1.4 : host.uiScale) * host.totalHudScale))
         onTravelRequested: function(realmId) {
             host.switchVillageRequested(realmId, host.isWindowHost);
         }
+    }
+
+    VillageAmbientModal {
+        id: ambientModal
+        ambientHub: host.ambientHub
+        s: Math.max(0.78, Math.min(2.0, host.popupScale))
+    }
+
+    VillageMarketModal {
+        id: marketModal
+        marketService: host.ambientHub ? host.ambientHub.market : null
+        s: Math.max(0.78, Math.min(2.0, host.popupScale))
     }
 
     VillageHelpModal {

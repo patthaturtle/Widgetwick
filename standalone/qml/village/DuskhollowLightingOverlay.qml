@@ -25,13 +25,15 @@ BaseLightingOverlay {
 
     fireflySpots: [
         { x: 452, y: 310 }, { x: 448, y: 514 }, { x: 532, y: 516 },
-        { x: 448, y: 742 }, { x: 1236, y: 650 }, { x: 1368, y: 672 }
+        { x: 448, y: 742 }, { x: 1236, y: 650 }, { x: 1368, y: 672 },
+        { x: 775, y: 292 }, { x: 855, y: 336 }, { x: 436, y: 630 }, { x: 640, y: 76 }
     ]
 
     festivalStrings: [
         { x0: 174, y0: 204, x1: 382, y1: 204, sag: 8, count: 5 },
         { x0: 204, y0: 320, x1: 356, y1: 320, sag: 7, count: 4 },
-        { x0: 724, y0: 412, x1: 914, y1: 412, sag: 8, count: 5 }
+        { x0: 724, y0: 412, x1: 914, y1: 412, sag: 8, count: 5 },
+        { x0: 184, y0: 652, x1: 388, y1: 652, sag: 8, count: 5 }
     ]
 
     festivalStyles: [
@@ -69,9 +71,25 @@ BaseLightingOverlay {
         { id: "dl_22",     x: 722,  y: 782, r: 20, type: "lamp",   tint: "gold" },
         { id: "dl_23",     x: 1140, y: 782, r: 20, type: "lamp",   tint: "gold" },
 
-        // Outdoor Landmarks
+        // Outdoor Landmarks, Market Stalls, Gorge Bridges & Timber Yard
         { id: "bonfire_plaza", x: 274,  y: 260, r: 44, type: "hearth", tint: "forge" },
         { id: "howling_ring",  x: 1304, y: 718, r: 54, type: "moon",   tint: "star"  },
+        { id: "hr_rune_w",     x: 1246, y: 718, r: 18, type: "moon",   tint: "star", alwaysLit: true },
+        { id: "hr_rune_e",     x: 1362, y: 718, r: 18, type: "moon",   tint: "star", alwaysLit: true },
+        { id: "stall_nw",      x: 204,  y: 224, r: 18, type: "lantern",tint: "gold" },
+        { id: "stall_ne",      x: 344,  y: 224, r: 18, type: "lantern",tint: "gold" },
+        { id: "stall_sw",      x: 204,  y: 300, r: 18, type: "lantern",tint: "gold" },
+        { id: "stall_se",      x: 344,  y: 300, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_n_w",        x: 462,  y: 228, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_n_e",        x: 526,  y: 228, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_m_w",        x: 460,  y: 436, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_m_e",        x: 524,  y: 436, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_s_w",        x: 460,  y: 676, r: 18, type: "lantern",tint: "gold" },
+        { id: "br_s_e",        x: 524,  y: 676, r: 18, type: "lantern",tint: "gold" },
+        { id: "timber_w",      x: 1252, y: 480, r: 20, type: "lantern",tint: "gold" },
+        { id: "timber_e",      x: 1356, y: 520, r: 20, type: "lantern",tint: "gold" },
+        { id: "shore_l",       x: 540,  y: 64,  r: 22, type: "moon",   tint: "star", alwaysLit: true },
+        { id: "shore_r",       x: 786,  y: 64,  r: 22, type: "moon",   tint: "star", alwaysLit: true },
 
         // Indoor Workplaces & Shelters
         { id: "byre_hearth",   x: 1298, y: 150, r: 30, type: "hearth", tint: "gold",  indoor: true },

@@ -994,7 +994,7 @@ Item {
             x: modelData.cx + Math.cos(ang) * modelData.rx
             y: modelData.cy + Math.sin(ang * 1.6) * modelData.ry
             width: 20; height: 20; z: 180; clip: true
-            Timer { interval: 120; running: featureRoot.simRunning; repeat: true; onTriggered: { bookNode.ang += 0.09; bookNode.flap = (bookNode.flap + 1) % 4; } }
+            Timer { interval: (featureRoot.scene && featureRoot.scene.ecoActive) ? 280 : 120; running: featureRoot.simRunning; repeat: true; onTriggered: { bookNode.ang += 0.09; bookNode.flap = (bookNode.flap + 1) % 4; } }
             Image { source: Config.assetUrl("vile_flapping_book.png"); x: -bookNode.flap * 20; y: 0; smooth: false }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: featureRoot.showBubble("Runaway Grimoire", "Forbidden Archives", "Flaps just out of reach. Refuses to return to Shelf B.", bookNode.x + 10, bookNode.y) }
         }
@@ -1342,7 +1342,7 @@ Item {
         ]
         property int pauseTicks: 0
         Timer {
-            interval: 120; running: featureRoot.simRunning; repeat: true
+            interval: (featureRoot.scene && featureRoot.scene.ecoActive) ? 300 : 120; running: featureRoot.simRunning; repeat: true
             onTriggered: {
                 skelPuppy.trotFrame = (skelPuppy.trotFrame + 1) % 4;
                 if (skelPuppy.pauseTicks > 0) {
@@ -1735,6 +1735,63 @@ Item {
         }
     }
 
+    // Lair GenericFauna (Doom-Kitten, Archives Owl & Vault Spider)
+    GenericFauna {
+        parent: featureRoot.worldLayer
+        faunaName: "Hex"
+        faunaRole: "Overlord's Doom-Kitten"
+        spriteAsset: "animal_cat_gray.png"
+        minX: 670; maxX: 835; minY: 295; maxY: 385
+        currentX: 748; currentY: 342
+        moveSpeed: 20.0; shelterOnRain: false
+        simRunning: featureRoot.simRunning
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.curHour
+        clickLines: [
+            "Purrs sinisterly and refuses to leave Malkor's cloak.",
+            "Knocked a scroll of dark prophecy off the table. On purpose.",
+            "Stares into the void — mostly waiting for tuna."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) { featureRoot.showBubble(n, r, l, sx, sy); }
+    }
+    GenericFauna {
+        parent: featureRoot.worldLayer
+        faunaName: "Quill"
+        faunaRole: "Forbidden Archives Owl"
+        spriteAsset: "animal_owl.png"
+        minX: 395; maxX: 585; minY: 148; maxY: 190
+        currentX: 492; currentY: 170
+        moveSpeed: 22.0; bobAmp: 1.5; shelterOnRain: false
+        simRunning: featureRoot.simRunning
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.curHour
+        clickLines: [
+            "Hoots softly whenever someone skips a footnote.",
+            "Guards the dusty shelves with stern golden eyes.",
+            "Definitely did NOT shred the HR policy binder."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) { featureRoot.showBubble(n, r, l, sx, sy); }
+    }
+    GenericFauna {
+        parent: featureRoot.worldLayer
+        faunaName: "Scuttle"
+        faunaRole: "Vault Spider"
+        spriteAsset: "vile_spider.png"
+        frameW: 16; frameH: 16; frameCount: 2; hasDirRows: false; spriteScale: 1.0
+        minX: 905; maxX: 1035; minY: 445; maxY: 510
+        currentX: 970; currentY: 478
+        moveSpeed: 15.0; shelterOnRain: false
+        simRunning: featureRoot.simRunning
+        ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
+        currentHour: featureRoot.curHour
+        clickLines: [
+            "Maintains the Ossuary's load-bearing cobwebs.",
+            "Has eight legs and still files paperwork faster than Gribble.",
+            "*Tip-tap-tip-tap* across the flagstones."
+        ]
+        onFaunaClicked: function(n, r, l, sx, sy) { featureRoot.showBubble(n, r, l, sx, sy); }
+    }
+
     Item {
         id: megaSlimeItem
         parent: featureRoot.worldLayer
@@ -1817,7 +1874,7 @@ Item {
             x: modelData.cx + Math.cos(ang) * modelData.rx
             y: modelData.cy + Math.sin(ang * 2.0) * modelData.ry
             width: 16; height: 20; z: 1120
-            Timer { interval: 95; running: featureRoot.simRunning; repeat: true; onTriggered: { var px = batItem.x; batItem.ang += batItem.modelData.speed; batItem.flapCol = (batItem.flapCol + 1) % 3; batItem.dirRow = (batItem.x >= px) ? 2 : 1; } }
+            Timer { interval: (featureRoot.scene && featureRoot.scene.ecoActive) ? 240 : 95; running: featureRoot.simRunning; repeat: true; onTriggered: { var px = batItem.x; batItem.ang += batItem.modelData.speed; batItem.flapCol = (batItem.flapCol + 1) % 3; batItem.dirRow = (batItem.x >= px) ? 2 : 1; } }
             Item { width: 16; height: 20; clip: true; Image { source: Config.assetUrl("goblin_bat.png"); x: -batItem.flapCol * 16; y: -batItem.dirRow * 20; smooth: false } }
         }
     }

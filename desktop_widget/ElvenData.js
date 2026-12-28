@@ -114,13 +114,13 @@ var VILLAGERS = [
         actionSprite: Config.assetUrl("elven_lindirion_harp.png"),
         home: { x: 1320, y: 574 },
         bed: { x: 1290, y: 560 },
-        work: { x: 1160, y: 556 },
+        work: { x: 1066, y: 514 },
         hall: { x: 942, y: 344 },
         workSpots: [
-            { x: 1160, y: 556, dir: 0 }, // Performing golden harp ballads in the Song-Shell Arbor!
+            { x: 1066, y: 514, dir: 0 }, // Performing golden harp ballads in the Song-Shell Arbor!
             { x: 1324, y: 574, dir: 3 }, // Tuning swan-neck harps inside the House of Song
             { x: 938, y: 348, dir: 1 },  // Playing evening melodies in the Grand Hall
-            { x: 845, y: 505, dir: 0 }   // Strumming beneath the golden beeches at Council Ring
+            { x: 845, y: 528, dir: 3 }   // Strumming beneath the golden beeches at Council Ring
         ],
         thoughts: [
             "The birch arbor carries a harp note clear across the creek.",
@@ -385,7 +385,7 @@ var VILLAGERS = [
             { x: 572, y: 224, dir: 0 },  // Checking North Mossy Arch Bridge lanterns
             { x: 654, y: 418, dir: 0 },  // Polishing Heartwood Bridge star-globes
             { x: 625, y: 582, dir: 0 },  // Tending South Willow Bridge lanterns
-            { x: 845, y: 505, dir: 0 }   // Checking Council Ring lanterns at dusk
+            { x: 845, y: 528, dir: 3 }   // Checking Council Ring lanterns at dusk
         ],
         thoughts: [
             "I trim every lantern wick along the three bridges before sundown.",
@@ -434,7 +434,7 @@ var VILLAGERS = [
         hall: { x: 912, y: 360 },
         workSpots: [
             { x: 845, y: 520, dir: 0 },  // Singing & weaving flower crowns at the Council Ring
-            { x: 1160, y: 582, dir: 3 }, // Listening to Master Lindirion play harp at Song-Shell Arbor
+            { x: 1066, y: 546, dir: 3 }, // Listening to Master Lindirion play harp at Song-Shell Arbor
             { x: 754, y: 496, dir: 2 },  // Playing on the silver-birch swing
             { x: 625, y: 582, dir: 0 },  // Counting white swans from South Willow Bridge
             { x: 1222, y: 252, dir: 3 }  // Lore lessons in the Hall of Lore
@@ -487,7 +487,7 @@ var VILLAGERS = [
             { x: 975, y: 716, dir: 3 },  // Helping Mama Aredhel water flowers in the Conservatory
             { x: 754, y: 496, dir: 2 },  // Swinging with Lirien & Faelar
             { x: 1095, y: 214, dir: 3 }, // Watching sparkles dance on the Mirror Pool waterfall
-            { x: 1160, y: 582, dir: 3 }  // Clapping along to Lindirion's melodies at Song-Shell Arbor
+            { x: 1066, y: 546, dir: 3 }  // Clapping along to Lindirion's melodies at Song-Shell Arbor
         ],
         thoughts: [
             "I found an elanor flower shaped like a little star.",
@@ -516,14 +516,14 @@ var VILLAGERS = [
         thoughts: [
             "My mint cap does well in the mist off the Mirror Pool.",
             "Elanor showed me how to blend athelas with spring dew.",
-            "Everything here is so tall compared to home. Takes getting used to.",
+            "The open stone halls here feel airy compared to our cozy timber roofs back home.",
             "When Glimmer visits from the south road, we trade spore vials."
         ]
     },
     {
         id: "mycelin_biscuit",
         name: "Biscuit",
-        role: "Mycelin Bakery Assistant",
+        role: "Bakery Assistant",
         gender: "mycelin",
         sprite: Config.assetUrl("mycelin_biscuit.png"),
         home: { x: 320, y: 728 },
@@ -534,7 +534,7 @@ var VILLAGERS = [
             { x: 440, y: 710, dir: 3 },  // Helping Idril wrap warm honey-lembas in the Bakery!
             { x: 440, y: 754, dir: 0 },  // Cooling golden mushroom-nut tarts by the bakery porch
             { x: 895, y: 356, dir: 3 },  // Delivering warm pastry baskets to the Grand Hall
-            { x: 845, y: 505, dir: 0 }   // Sharing sweet crumbs near the Council Ring
+            { x: 845, y: 528, dir: 3 }   // Sharing sweet crumbs near the Council Ring
         ],
         thoughts: [
             "Helping Idril wrap warm lembas wafers is my favorite shift.",
@@ -546,7 +546,7 @@ var VILLAGERS = [
     {
         id: "mycelin_clover",
         name: "Clover",
-        role: "Mycelin Weaver Assistant",
+        role: "Weaver Assistant",
         gender: "mycelin",
         sprite: Config.assetUrl("mycelin_clover.png"),
         home: { x: 1272, y: 400 },
@@ -557,7 +557,7 @@ var VILLAGERS = [
             { x: 1155, y: 396, dir: 3 }, // Winding silver-thread bobbins for Miriel at Weaver's Atelier
             { x: 1068, y: 422, dir: 3 }, // Checking dyed star-silk banners on the Silk Trellis
             { x: 975,  y: 704, dir: 3 }, // Gathering soft moss-dyes in the Glass Conservatory
-            { x: 1160, y: 582, dir: 3 }  // Listening to Master Lindirion's harp by Song-Shell Arbor
+            { x: 1066, y: 546, dir: 3 }  // Listening to Master Lindirion's harp by Song-Shell Arbor
         ],
         thoughts: [
             "Mycelin silk mixed with elven thread makes the softest cloaks around.",
@@ -569,7 +569,7 @@ var VILLAGERS = [
     {
         id: "vagrant",
         name: "Vagrant",
-        role: "",
+        role: "Wandering Traveler",
         neverSleeps: true,
         gender: "male",
         sprite: Config.assetUrl("villager_vagrant.png"),
@@ -581,7 +581,7 @@ var VILLAGERS = [
         workSpots: [
             { x: 760, y: 492, dir: 0 }, // Star-Pond Central Island
             { x: 895, y: 364, dir: 0 }, // Council Ring & Grand Hall
-            { x: 1160, y: 582, dir: 3 }, // Song-Shell Arbor
+            { x: 1066, y: 546, dir: 3 }, // Song-Shell Arbor
             { x: 520, y: 520, dir: 0 }  // West Glade Footpath
         ],
         thoughts: [
@@ -631,6 +631,8 @@ var NODES = {
     "steed_door":      { x: 185, y: 424 },
     "paddock_gate":    { x: 330, y: 424 },
     "paddock_in":      { x: 330, y: 396 },
+    "healing_sw_bend": { x: 222, y: 274 },
+    "forge_spring_s":  { x: 374, y: 468 },
     "forge_spring":    { x: 416, y: 462 },
     "forge_door":      { x: 485, y: 470 },
     "bridge2_w":       { x: 622, y: 418 },
@@ -669,7 +671,9 @@ var NODES = {
     "obs_door":        { x: 1385, y: 422 },
     "silk_trellis":    { x: 1068, y: 422 },
     "weaver_door":     { x: 1155, y: 444 },
-    "song_shell":      { x: 1160, y: 582 },
+    "east_crossroad":  { x: 1160, y: 582 },
+    "song_trail_junc": { x: 1066, y: 568 },
+    "song_shell":      { x: 1066, y: 546 },
     "song_door":       { x: 1320, y: 620 },
     "se_lagoon_shore": { x: 868, y: 666 },
     "cons_sw_bend":    { x: 882, y: 746 },
@@ -690,13 +694,15 @@ var EDGES = [
     ["north_junc", "bridge1_w"],
     ["bridge1_w", "nw_villa_door"],
     ["nw_villa_door", "healing_door"],
-    ["healing_door", "herb_garden"],
+    ["healing_door", "healing_sw_bend"],
+    ["healing_sw_bend", "herb_garden"],
     // West Bank & Bridge 2
     ["healing_door", "west_mid_junc"],
     ["steed_door", "west_mid_junc"],
     ["west_mid_junc", "paddock_gate"],
     ["paddock_gate", "paddock_in"],
-    ["paddock_gate", "forge_spring"],
+    ["paddock_gate", "forge_spring_s"],
+    ["forge_spring_s", "forge_spring"],
     ["forge_spring", "forge_door"],
     ["forge_door", "bridge2_w"],
     ["bridge2_w", "bridge2_e"],
@@ -737,9 +743,11 @@ var EDGES = [
     ["east_loop_mid", "weaver_door"],
     ["hall_door", "silk_trellis"],
     ["silk_trellis", "weaver_door"],
-    ["weaver_door", "song_shell"],
-    ["council_e", "song_shell"],
-    ["song_shell", "song_door"],
+    ["weaver_door", "east_crossroad"],
+    ["council_e", "song_trail_junc"],
+    ["song_trail_junc", "east_crossroad"],
+    ["song_trail_junc", "song_shell"],
+    ["east_crossroad", "song_door"],
     ["song_door", "willow_east_bend"],
     ["willow_east_bend", "se_corner"],
     ["se_corner", "willow_door"],
@@ -776,7 +784,8 @@ var ADJ = {};
 var SOLID_PROPS = [
     { x1: 836, y1: 497, x2: 854, y2: 513 }, // Council Ring central pedestal
     { x1: 1060, y1: 146, x2: 1130, y2: 202 }, // Mirror Pool Grotto water
-    { x1: 378, y1: 428, x2: 412, y2: 456 }  // Silver-Forge quenching spring
+    { x1: 378, y1: 428, x2: 412, y2: 456 },  // Silver-Forge quenching spring
+    { x1: 1034, y1: 480, x2: 1098, y2: 506 }  // Song-Shell Arbor timber back arch
 ];
 
 function getBuilding(x, y) {
@@ -795,6 +804,12 @@ function isInsideSolidProp(x, y) {
         if (x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2) return true;
     }
     return false;
+}
+
+function isWalkableManual(x, y) {
+    if (x < 24 || x > 1512 || y < 24 || y > 844) return false;
+    if (isInsideSolidProp(x, y)) return false;
+    return true;
 }
 
 function pushOutsideSolidProps(x, y) {
@@ -910,10 +925,10 @@ var COUNCIL_SEATS = [
 ];
 
 var SONG_BENCHES = [
-    { x: 1138, y: 576, dir: 3 },
-    { x: 1152, y: 582, dir: 3 },
-    { x: 1168, y: 582, dir: 3 },
-    { x: 1184, y: 576, dir: 3 }
+    { x: 1044, y: 534, dir: 3 },
+    { x: 1058, y: 540, dir: 3 },
+    { x: 1074, y: 540, dir: 3 },
+    { x: 1090, y: 534, dir: 3 }
 ];
 
 var LORE_SEATS = [
@@ -926,9 +941,9 @@ var LORE_SEATS = [
 var LANTERN_ROUTE = [
     { x: 572, y: 224, dir: 0 },  // Bridge 1 (North Mossy Arch)
     { x: 654, y: 418, dir: 0 },  // Bridge 2 (Heartwood Sanctuary)
-    { x: 845, y: 505, dir: 0 },  // Council Ring Glade
+    { x: 845, y: 528, dir: 3 },  // Council Ring Glade
     { x: 1095, y: 214, dir: 3 }, // Mirror Pool Grotto
-    { x: 1160, y: 582, dir: 3 }, // Song-Shell Arbor
+    { x: 1066, y: 546, dir: 3 }, // Song-Shell Arbor
     { x: 625, y: 582, dir: 0 },  // Bridge 3 (South Willow Arch)
     { x: 440, y: 754, dir: 3 }   // Lembas Bakery Trail
 ];
@@ -942,7 +957,73 @@ var SILMARIEL_REFLECTIONS = [
     "Take a quiet pause before starting the next task."
 ];
 
+var COMMUNITY_SPOTS = [
+    { x: 845, y: 528, dir: 3 },  // Council Ring Rim
+    { x: 754, y: 496, dir: 0 },  // Birch Swing
+    { x: 1095, y: 242, dir: 3 }, // Mirror Pool Overlook
+    { x: 1066, y: 546, dir: 3 }, // Song-Shell Arbor
+    { x: 440, y: 754, dir: 0 },  // Lembas Bakery Steps
+    { x: 186, y: 228, dir: 2 }   // Herb Garden
+];
+
+var DELIVERY_ERRANDS = [
+    { carrierId: "idril",           recipientId: "aelindor",  itemIcon: 1, lineCarrier: "Fresh warm lembas loaves wrapped for the Grand Hall." },
+    { carrierId: "elanor",          recipientId: "caelumir",  itemIcon: 4, lineCarrier: "Athelas salve for the border patrol, Caelumir." },
+    { carrierId: "thalorien",       recipientId: "belegorn",  itemIcon: 2, lineCarrier: "Forged new silver shoes for Asfaloth and Rochallor." },
+    { carrierId: "miriel",          recipientId: "lindirion", itemIcon: 3, lineCarrier: "Teal star-silk ribbon for the harp frame tonight." },
+    { carrierId: "mycelin_biscuit", recipientId: "faelar",    itemIcon: 1, lineCarrier: "Acorn-biscuits straight off Idril's cooling rack!" },
+    { carrierId: "mycelin_dewdrop", recipientId: "elanor",    itemIcon: 4, lineCarrier: "Fresh moonmint sprigs from the glade bank." },
+    { carrierId: "calenon",         recipientId: "idril",     itemIcon: 1, lineCarrier: "Ripe orchard pears for tomorrow's morning tarts." },
+    { carrierId: "vanya",           recipientId: "orophin",   itemIcon: 2, lineCarrier: "Trimmed lantern oil for the observatory balcony." }
+];
+
+var MINDFULNESS_PROMPTS = [
+    "Listen to the Bruinen falls for a moment. Let hurried thoughts drift past.",
+    "Drop your shoulders and take one slow, silver-forest breath.",
+    "No need to rush every hour — even the Ents take their time.",
+    "Rest your eyes on the distant autumn canopy for twenty seconds.",
+    "Pause for a warm cup of athelas tea or cool water.",
+    "Notice the calm cadence of your breathing beside the Mirror Pool.",
+    "Quiet craft and unhurried rest belong side by side.",
+    "You are welcome to sit beneath the beeches and simply pause."
+];
+
+var GOSSIP_DIALOGUES = [
+    { a: "orophin", b: "aelindor", line1: "Duskhollow's astronomers asked why we turn in before midnight.", line2: "Tell them the sun has its songs too, Orophin." },
+    { a: "thalorien", b: "belegorn", line1: "Kragdûr's smiths sent a tiny sample of star-iron on the last caravan.", line2: "Ha — and asked for our orchard pear cider in return, no doubt." }
+];
+
 var PAIRED_DIALOGUES = [
+    {
+        a: "idril", b: "mycelin_biscuit", context: "any",
+        line1: "Biscuit, those acorn-biscuits turned out golden today.",
+        line2: "Only because you saved me the warm corner rack, Idril!"
+    },
+    {
+        a: "elanor", b: "mycelin_dewdrop", context: "any",
+        line1: "Your moonmint sprigs dried crisp and fragrant, Dewdrop.",
+        line2: "Left an extra bundle by the kettle for evening tea, Elanor."
+    },
+    {
+        a: "orophin", b: "aelindor", context: "any",
+        line1: "Mirror Pool is clear enough to chart the winter star-crown tonight.",
+        line2: "Wake me before the frost settles — I'd love a look, Orophin."
+    },
+    {
+        a: "vanya", b: "lindirion", context: "any",
+        line1: "Lit the Song-Shell lanterns early so your harp chords shimmer on the water.",
+        line2: "You always stage the finest twilight, Vanya."
+    },
+    {
+        a: "belegorn", b: "tinnu", context: "any",
+        line1: "Brought an orchard pear if you want to help feed Asfaloth, Tinnu.",
+        line2: "He always nudges my sleeve for the sweetest slice!"
+    },
+    {
+        a: "mycelin_clover", b: "mycelin_dewdrop", context: "any",
+        line1: "Miriel taught me to twist silver-thread without tangling my cap!",
+        line2: "Show me later — I'll trade you fresh honey-dew for a scarf."
+    },
     {
         a: "aelindor", b: "silmariel", context: "any",
         line1: "Leaves are dropping early around the Council Ring.",
@@ -960,7 +1041,7 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "fingolwen", b: "nimloth", context: "any",
-        line1: "Have you seen the border Nimloth painted on the new chronicle?",
+        line1: "I still can't get over the border you painted on the new chronicle, Nimloth.",
         line2: "Only because your hand left me decent margins, Fingolwen."
     },
     {
@@ -1015,8 +1096,8 @@ var PAIRED_DIALOGUES = [
     },
     {
         a: "mycelin_dewdrop", b: "mycelin_biscuit", context: "any",
-        line1: "Dewdrop, did you see the swan-skiff pass the lotuses today?",
-        line2: "I did, Biscuit. Almost dropped my herb basket watching the trout jump."
+        line1: "Biscuit, did you see the swan-skiff pass the lotuses today?",
+        line2: "I did, Dewdrop. Almost dropped my herb basket watching the trout jump."
     },
     {
         a: "aelindor", b: "silmariel", context: "any",

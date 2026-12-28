@@ -118,21 +118,35 @@ HEAD_OFFSETS_WATER = {
 }
 
 
+def _is_srw_skin_px(r, g, b):
+    return (r > 185 and 115 < g < 225 and 80 < b < 195 and (r - b) > 35 and (r - g) < 80)
+
+
+def _recolor_skin_px(r, g, b, target_rgb):
+    import colorsys
+    _, _, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    th, ts, tv = colorsys.rgb_to_hsv(target_rgb[0] / 255.0, target_rgb[1] / 255.0, target_rgb[2] / 255.0)
+    new_v = max(0.22, min(0.98, tv * (0.54 + 0.70 * v)))
+    new_s = max(0.0, min(1.0, ts * (1.06 - 0.16 * v)))
+    nr, ng, nb = colorsys.hsv_to_rgb(th, new_s, new_v)
+    return int(round(nr * 255)), int(round(ng * 255)), int(round(nb * 255)), 255
+
+
 def make_transplanted_action_sheet(
     base_farm_png, char_img, offsets_map,
     tunic_base=(164, 118, 78), tunic_dark=(96, 72, 58),
-    tool_modifier=None
+    tool_modifier=None, skin_rgb=None
 ):
     """Builds a 96x128 (3x4 of 32x32) action sheet from an authentic SRW
     32x32 farm tool animation, transplanting the villager's actual head from
-    char_img (48x80) and recoloring the torso while keeping tool blades,
-    handles, water/smoke, hands, and outlines crisp."""
+    char_img (48x80) and recoloring the torso (and optional skin_rgb on hands/arms)
+    while keeping tool blades, handles, water/smoke, hands, and outlines crisp."""
     base_sheet = Image.open(os.path.join(FARM_DIR, base_farm_png)).convert('RGBA')
     walk01 = Image.open(os.path.join(FARM_DIR, 'farm_walk_01_16x20.png')).convert('RGBA')
     arr = np.asarray(base_sheet).copy()
     w01_arr = np.asarray(walk01)
 
-    # 1. Recolor shirt/overalls in torso area across all frames
+    # 1. Recolor shirt/overalls (and hands/arms skin if skin_rgb is given) across all frames
     for y in range(arr.shape[0]):
         for x in range(arr.shape[1]):
             r, g, b, a = int(arr[y, x, 0]), int(arr[y, x, 1]), int(arr[y, x, 2]), int(arr[y, x, 3])
@@ -143,6 +157,8 @@ def make_transplanted_action_sheet(
                 arr[y, x] = (*tunic_base, 255)
             elif rgb in ((54, 120, 169), (57, 120, 168)):
                 arr[y, x] = (*tunic_dark, 255)
+            elif skin_rgb is not None and _is_srw_skin_px(r, g, b):
+                arr[y, x] = _recolor_skin_px(r, g, b, skin_rgb)
 
     out_im = Image.new('RGBA', (96, 128), (0, 0, 0, 0))
 
