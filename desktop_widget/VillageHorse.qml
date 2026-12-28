@@ -20,8 +20,9 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool simRunning: true
-    property real moveSpeed: 18.0
+    property real moveSpeed: isPanicking ? 42.0 : 18.0
     property bool stabled: false
     property real stallX: 1418
     property real stallY: 330
@@ -176,10 +177,67 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Stay inside stall when stabled — never bolt through stable walls!
+        if (root.stabled) {
+            var sdx = (root.currentX >= fx) ? 1 : -1;
+            var sdy = (root.currentY >= fy) ? 1 : -1;
+            root.pathQueue = [];
+            root.targetX = Math.max(root.stallX - 8, Math.min(root.stallX + 8, root.currentX + sdx * 6));
+            root.targetY = Math.max(root.stallY - 6, Math.min(root.stallY + 6, root.currentY + sdy * 4));
+            root.isMoving = true;
+            return;
+        }
+        var tx = Math.max(root.minX, Math.min(root.maxX, (fx < (root.minX + root.maxX) * 0.5) ? (root.maxX - 4) : (root.minX + 4)));
+        var ty = Math.max(root.minY, Math.min(root.maxY, (fy < (root.minY + root.maxY) * 0.5) ? (root.maxY - 4) : (root.minY + 4)));
+        if (root.obstacles && root.obstacles.length > 0) {
+            if (root.isBlocked(tx, ty)) {
+                ty = (root.detourY > 0) ? root.detourY : root.maxY;
+            }
+            if (root.detourY > 0 && root.segmentHitsObstacle(root.currentX, root.currentY, tx, ty)) {
+                root.pathQueue = [
+                    { x: root.currentX, y: root.detourY },
+                    { x: tx, y: root.detourY },
+                    { x: tx, y: ty }
+                ];
+                root.targetX = root.pathQueue[0].x;
+                root.targetY = root.pathQueue[0].y;
+                root.isMoving = true;
+                return;
+            }
+        }
+        root.pathQueue = [];
+        root.targetX = tx;
+        root.targetY = ty;
+        root.isMoving = true;
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 4200
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     Timer {
         id: roamTimer
         interval: 5200 + Math.floor(Math.random() * 4800)
-        running: root.simRunning && !root.stabled && (root.maxX > root.minX + 4 || root.maxY > root.minY + 4)
+        running: root.simRunning && !root.stabled && !root.isPanicking && (root.maxX > root.minX + 4 || root.maxY > root.minY + 4)
         repeat: true
         onTriggered: {
             if (root.isMoving || root.stabled) return;

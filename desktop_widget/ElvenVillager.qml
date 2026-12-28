@@ -31,7 +31,7 @@ BaseVillager {
     blanketColor: isMycelin ? "#5c4d38" : "#2e5b4e"
     blanketBorderColor: isMycelin ? "#947852" : "#78b498"
 
-    isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (worksLate
+    isSleeping: (isPossessed || inSmiteTask || hasTaskOverride || (villagerData && villagerData.neverSleeps)) ? false : (worksLate
         ? (currentHour >= (villagerData.sleepStartHour || 3) && currentHour < (villagerData.sleepEndHour || 9))
         : (isChild
             ? (currentHour > 20 || (currentHour === 20 && currentMinute >= 30) || currentHour < 7 || (currentHour === 7 && currentMinute < 30))
@@ -59,7 +59,7 @@ BaseVillager {
 
     isActionSpot: {
         if (!villagerData || actionSpriteSource.length === 0) return false;
-        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed) return false;
+        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed || inSmiteTask || isRepairing || bucketState.length > 0) return false;
         var vid = villagerData.id;
         if (vid === "lindirion") {
             return (((currentHour >= 7 && currentHour < 23) || isStarlightReverie) && (
@@ -103,7 +103,7 @@ BaseVillager {
         repeat: true
         onTriggered: {
             roamTimer.interval = (root.isLanternWatch ? 9500 : 8500) + Math.floor(Math.random() * (root.isLanternWatch ? 5500 : 8500));
-            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent) return;
+            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent || root.inSmiteTask || root.hasTaskOverride) return;
 
             var h = root.currentHour;
             var data = root.villagerData;

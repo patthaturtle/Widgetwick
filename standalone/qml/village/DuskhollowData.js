@@ -511,8 +511,9 @@ function _snapWalkable(g, gx, gy) {
     return { x: gx, y: gy };
 }
 
-function findPath(x0, y0, x1, y1) {
+function findPath(x0, y0, x1, y1, fireZones, excludeFireId) {
     var g = _buildNavGrid();
+    var hasFires = !!(fireZones && fireZones.length > 0);
     var s = _snapWalkable(g, Math.floor(x0 / GRID), Math.floor(y0 / GRID));
     var t = _snapWalkable(g, Math.floor(x1 / GRID), Math.floor(y1 / GRID));
     var startIdx = s.y * GW + s.x;
@@ -561,6 +562,18 @@ function findPath(x0, y0, x1, y1) {
             var nIdx = ny * GW + nx;
             if (closed[nIdx] || g[nIdx] === 0) continue;
             if (dx !== 0 && dy !== 0 && (g[cy * GW + nx] === 0 || g[ny * GW + cx] === 0)) continue;
+            if (hasFires) {
+                var fwx = nx * GRID + GRID * 0.5;
+                var fwy = ny * GRID + GRID * 0.5;
+                var fBlocked = false;
+                for (var fi = 0; fi < fireZones.length; fi++) {
+                    var fz = fireZones[fi];
+                    if (!fz) continue;
+                    var fRad = (excludeFireId !== undefined && excludeFireId !== null && fz.id === excludeFireId) ? 18 : Math.max(24, (fz.r || 24) + 2);
+                    if (Math.hypot(fwx - fz.x, fwy - fz.y) < fRad) { fBlocked = true; break; }
+                }
+                if (fBlocked) continue;
+            }
             var cellType = g[nIdx];
             var terrain = (cellType === 1) ? 1.0 : ((cellType === 3) ? 1.5 : 8.5);
             var ng = gScore[cur] + dirs[d][2] * terrain;

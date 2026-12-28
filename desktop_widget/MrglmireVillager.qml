@@ -25,7 +25,7 @@ GenericVillager {
     )
 
     isActionSpot: !isSwimming && isWorking && !isMoving && !isSleeping && !inDialogue
-        && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
+        && !isPossessed && !inSmiteTask && !isRepairing && bucketState.length === 0 && carriedItemIndex < 0 && actionSpriteSource.length > 0
 
     moveSpeed: isSwimming
         ? 54.0
@@ -119,7 +119,7 @@ GenericVillager {
     }
 
     function chooseNextDestination() {
-        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || inSmiteTask || hasTaskOverride || carriedItemIndex >= 0) return;
 
         if (isSleeping) {
             var bed = villagerData.bed || villagerData.home;

@@ -32,7 +32,7 @@ BaseVillager {
     }
 
     isNightWatch: !!(villagerData && villagerData.id === "lina" && (currentHour >= 19 || currentHour < 6))
-    isSleeping: (neverSleeps || isPossessed || hasTaskOverride || isEarlyBaker || isClosingTavern || isLateTavernStraggler || isStargazing)
+    isSleeping: (neverSleeps || isPossessed || inSmiteTask || hasTaskOverride || isEarlyBaker || isClosingTavern || isLateTavernStraggler || isStargazing)
         ? false
         : (worksLate
             ? (currentHour >= (villagerData.sleepStartHour || 2) && currentHour < (villagerData.sleepEndHour || 6))
@@ -53,7 +53,7 @@ BaseVillager {
 
     isActionSpot: {
         if (!villagerData || actionSpriteSource.length === 0) return false;
-        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || isMounted || inBoat || isPossessed) return false;
+        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || isMounted || inBoat || isPossessed || inSmiteTask || isRepairing || bucketState.length > 0) return false;
         var vid = villagerData.id;
         if (vid === "soren") {
             return (currentHour >= 7 && currentHour < 23 && currentHour !== 12) && (
@@ -102,7 +102,7 @@ BaseVillager {
             var nextBase = root.isNightWatch ? 15000 : ((root.villagerData && (root.villagerData.id === "einar" || root.villagerData.id === "thorfinn" || root.villagerData.id === "thorold")) ? 26000 : 20000);
             roamTimer.interval = nextBase + Math.floor(Math.random() * (root.isNightWatch ? 7000 : 18000));
 
-            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.isMounted || root.inBoat || root.busyWithEvent || root.hasTaskOverride) return;
+            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.isMounted || root.inBoat || root.busyWithEvent || root.inSmiteTask || root.hasTaskOverride) return;
 
             var h = root.currentHour;
             var data = root.villagerData;
@@ -249,7 +249,7 @@ BaseVillager {
     Timer {
         id: insomniacTimer
         interval: 42000
-        running: root.simRunning && root.isNightInsomniac && root.inInsomniacWindow && !root.isPossessed && !root.isDragging && !root.hasTaskOverride
+        running: root.simRunning && root.isNightInsomniac && root.inInsomniacWindow && !root.isPossessed && !root.isDragging && !root.inSmiteTask && !root.hasTaskOverride
         repeat: true
         onTriggered: {
             if (!root.villagerData || root.inDialogue || root.busyWithEvent || root.isMounted || root.inBoat) return;
@@ -272,7 +272,7 @@ BaseVillager {
         repeat: false
         onTriggered: {
             root.isStargazing = false;
-            if (!root.villagerData || root.isPossessed || root.isDragging || root.hasTaskOverride) return;
+            if (!root.villagerData || root.isPossessed || root.isDragging || root.inSmiteTask || root.hasTaskOverride) return;
             var targetBed = root.villagerData.bed || root.villagerData.home;
             if (targetBed && Math.hypot(targetBed.x - root.currentX, targetBed.y - root.currentY) > 4) {
                 root.targetFacingDir = 0;

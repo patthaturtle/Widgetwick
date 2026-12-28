@@ -14,6 +14,7 @@ Item {
     property real targetX: 0
     property real targetY: 0
     property bool active: false
+    property bool activeIsEmergency: false
     property bool bubblesEnabled: true
     property int emoteFrame: 3
 
@@ -239,17 +240,41 @@ Item {
         id: dismissTimer
         interval: 6500
         running: root.active
-        onTriggered: root.active = false
+        onTriggered: {
+            root.active = false;
+            root.activeIsEmergency = false;
+        }
     }
 
     MouseArea {
         anchors.fill: parent
         z: -1
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.active = false
+        onClicked: {
+            root.active = false;
+            root.activeIsEmergency = false;
+        }
     }
 
     function show(name, role, text, tx, ty, durationMs) {
+        if (!root.bubblesEnabled) return;
+        if (root.active && root.activeIsEmergency) return;
+        root.speakerName = name;
+        root.speakerRole = role;
+        root.bubbleText = text;
+        root.actionLabel = "";
+        root.actionCallback = null;
+        root.targetX = tx;
+        root.targetY = ty;
+        root.activeIsEmergency = false;
+        root.active = true;
+
+        var d = (durationMs !== undefined && durationMs > 0) ? durationMs : calculateReadingDuration(text);
+        dismissTimer.interval = d;
+        dismissTimer.restart();
+    }
+
+    function showEmergency(name, role, text, tx, ty, durationMs) {
         if (!root.bubblesEnabled) return;
         root.speakerName = name;
         root.speakerRole = role;
@@ -258,15 +283,17 @@ Item {
         root.actionCallback = null;
         root.targetX = tx;
         root.targetY = ty;
+        root.activeIsEmergency = true;
         root.active = true;
 
-        var d = (durationMs !== undefined && durationMs > 0) ? durationMs : calculateReadingDuration(text);
+        var d = (durationMs !== undefined && durationMs > 0) ? durationMs : Math.min(4800, Math.max(3000, calculateReadingDuration(text) - 1000));
         dismissTimer.interval = d;
         dismissTimer.restart();
     }
 
     function showWithAction(name, role, text, tx, ty, btnLabel, callback, durationMs) {
         if (!root.bubblesEnabled) return;
+        if (root.active && root.activeIsEmergency) return;
         root.speakerName = name;
         root.speakerRole = role;
         root.bubbleText = text;
@@ -274,6 +301,7 @@ Item {
         root.actionCallback = callback || null;
         root.targetX = tx;
         root.targetY = ty;
+        root.activeIsEmergency = false;
         root.active = true;
 
         var d = (durationMs !== undefined && durationMs > 0) ? durationMs : Math.max(8500, calculateReadingDuration(text) + 2000);
@@ -284,6 +312,7 @@ Item {
     function hide() {
         dismissTimer.stop();
         root.active = false;
+        root.activeIsEmergency = false;
         root.actionLabel = "";
         root.actionCallback = null;
     }

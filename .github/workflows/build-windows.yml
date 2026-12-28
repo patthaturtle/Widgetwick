@@ -104,5 +104,5 @@ jobs:
         with:
           name: Widgetwick-Windows-x64
           path: Widgetwick-Windows-x64.zip
-          retention-days: 3
+          retention-days: 1
           compression-level: 0

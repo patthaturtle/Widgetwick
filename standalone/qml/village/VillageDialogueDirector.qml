@@ -19,6 +19,8 @@ Item {
     property bool showBubbles: true
     property int socialIntervalMs: 14000
     property int emoteIntervalMs: 5500
+    property bool fireEmergency: false
+    property var smiteOverlay: null
 
     property var activeConv: null // { a, b, lines: [{speaker, text}], idx }
     property var pendingMeetup: null // { a, b, mx, my, expiresMs }
@@ -97,6 +99,9 @@ Item {
 
     function startImmediateDialogue(vA, vB) {
         if (!vA || !vB || !vA.villagerData || !vB.villagerData) return;
+        // Never allow trivial conversations during an active fire emergency or while busy with smite tasks
+        if (root.fireEmergency) return;
+        if (vA.inSmiteTask || vB.inSmiteTask || vA.hasTaskOverride || vB.hasTaskOverride || vA.isZapped || vB.isZapped) return;
         // Never allow conversations between Vagrant and other characters
         if (_isVagrant(vA) || _isVagrant(vB)) return;
         endDialogue();
@@ -204,20 +209,38 @@ Item {
         onTriggered: root._playCurrentTurn()
     }
 
+    onFireEmergencyChanged: {
+        if (fireEmergency) {
+            cancelMeetup();
+            endDialogue();
+        }
+    }
+
     // Periodic proximity conversation scheduler
     Timer {
         interval: root.socialIntervalMs
         running: root.simRunning && root.villagerRepeater !== null
         repeat: true
         onTriggered: {
-            if (root.activeConv || (root.bubbleItem && root.bubbleItem.active)) return;
             var rep = root.villagerRepeater;
             if (!rep || rep.count < 2) return;
+
+            // During active fire emergencies, suppress ALL trivial chatter & occasionally shout a fire remark!
+            if (root.fireEmergency) {
+                if (root.activeConv) root.endDialogue();
+                if (!root.showBubbles || !root.bubbleItem || root.bubbleItem.active) return;
+                if (root.smiteOverlay && typeof root.smiteOverlay.emitAmbientFireShout === "function") {
+                    root.smiteOverlay.emitAmbientFireShout();
+                }
+                return;
+            }
+
+            if (root.activeConv || (root.bubbleItem && root.bubbleItem.active)) return;
 
             var candidates = [];
             for (var i = 0; i < rep.count; i++) {
                 var vi = rep.itemAt(i);
-                if (!vi || !vi.villagerData || !vi.visible || root._isVagrant(vi) || vi.isSleeping || vi.isDragging || vi.isPossessed || vi.inDialogue || vi.busyWithEvent) continue;
+                if (!vi || !vi.villagerData || !vi.visible || root._isVagrant(vi) || vi.isSleeping || vi.isDragging || vi.isPossessed || vi.inDialogue || vi.busyWithEvent || vi.inSmiteTask || vi.hasTaskOverride || vi.isZapped) continue;
                 candidates.push(vi);
             }
             if (candidates.length < 2) return;
@@ -245,7 +268,7 @@ Item {
         }
     }
 
-    // Passing neighbor micro-emote reactions (waves & warm greetings)
+    // Passing neighbor micro-emote reactions (waves & warm greetings; alarm during fires!)
     Timer {
         interval: root.emoteIntervalMs
         running: root.simRunning && root.villagerRepeater !== null
@@ -256,8 +279,24 @@ Item {
             var idx = Math.floor(Math.random() * rep.count);
             var v = rep.itemAt(idx);
             if (!v || !v.visible || root._isVagrant(v) || v.isSleeping || v.inDialogue || v.activeEmote.length > 0) return;
+
+            if (root.fireEmergency) {
+                var zones = (root.smiteOverlay && root.smiteOverlay.activeFireZones) ? root.smiteOverlay.activeFireZones : [];
+                var nearest = null;
+                var bestD = 320;
+                for (var fi = 0; fi < zones.length; fi++) {
+                    var d = Math.hypot(zones[fi].x - v.currentX, zones[fi].y - v.currentY);
+                    if (d < bestD) { bestD = d; nearest = zones[fi]; }
+                }
+                if (nearest) {
+                    if (!v.isMoving) v.faceTowards(nearest.x, nearest.y);
+                    v.showEmote((Math.random() < 0.65) ? "alert" : "drop", 2000);
+                }
+                return;
+            }
+
             var near = SimEngine.pickNearestVillager(rep, v.currentX, v.currentY, v.villagerData ? v.villagerData.id : "", 46.0);
-            if (near && !root._isVagrant(near) && !near.isSleeping && !near.inDialogue) {
+            if (near && !root._isVagrant(near) && !near.isSleeping && !near.inDialogue && !near.inSmiteTask) {
                 v.showEmote("wave", 1700);
                 if (Math.random() < 0.5 && near.activeEmote.length === 0) near.showEmote("heart", 1700);
             }

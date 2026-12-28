@@ -19,8 +19,9 @@ Item {
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool simRunning: true
-    property real moveSpeed: 22.0
+    property real moveSpeed: isPanicking ? 48.0 : 22.0
 
     signal critterClicked(string name, string kind, real sceneX, real sceneY)
 
@@ -104,9 +105,40 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * (62 + Math.random() * 36)));
+        root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * (46 + Math.random() * 28)));
+        root.isPanicking = true;
+        root.isMoving = true;
+        panicTimer.restart();
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 3600
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     Timer {
         interval: 3200 + Math.floor(Math.random() * 4000)
-        running: root.simRunning
+        running: root.simRunning && !root.isPanicking
         repeat: true
         onTriggered: {
             if (root.isMoving) return;

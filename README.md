@@ -26,6 +26,8 @@
 ### Download (Free)
 - **Windows 10/11 (x64, Portable):** `Widgetwick-v*-Windows-x64.zip` from [Latest Release](https://github.com/patthaturtle/Widgetwick/releases/latest) → unzip → run `Widgetwick.exe`.
 - **Linux (x64, requires system Qt 6):** `Widgetwick-v*-Linux-x64.tar.gz` from [Latest Release](https://github.com/patthaturtle/Widgetwick/releases/latest) → extract → run `./Widgetwick`.
+- **itch.io:** Also available on [patthaturtle.itch.io/widgetwick](https://patthaturtle.itch.io/widgetwick).
+- **macOS:** Source build only — no prebuilt macOS package yet *(native AppKit `NSWindow` desktop pinning is included in the source tree)*.
 
 ---
 
@@ -63,6 +65,7 @@ Switch between **7 living biomes** from the World Map:
 - **Live weather & +8h forecast:** Syncs rain, storms, clouds, and snow to your city via Open-Meteo.
 - **Interactive villagers:** Hover/click to chat, drag around town, feed ducks at Widgetwick Lake, explore on foot in **Walk Mode (`🎮`)**, or strike lightning with **Smite (`⚡`)**.
 - **Ambient effects:** Butterflies, birds, campfires, **night critters** (20:00–06:00), **sand footsteps** in Mrglmire Cove, and `pixelfx` overlays (wisps, fish, jellyfish, frogs, bats, ghosts, runes, sparks, crystal shards).
+- **Live Feeds (6 optional integrations, off by default):** Zero timers and zero network requests until you opt in via **Live Feeds**: **NOAA Aurora Forecast**, **Wikipedia "On This Day"**, **Sky Traffic** (ISS & nearby airships), **Merchant Guild Market Ticker** (FX & crypto), **Twitch & YouTube Live Alerts** (local secret storage), and **Occasional Dad Jokes**.
 - **Handcrafted Timber UI & Settings (`⚙`):** Warm timber-styled HUD and menus, UI & chat-bubble size/transparency, **News Talk (`0%–100%`)** blending BBC World headlines with village banter, minimizable corner bars, and a built-in **`? Guide`**.
 - **Eco Mode (`Auto` / `On` / `Off`):** Battery-friendly throttling — set to `Auto` to automatically ease off simulation when running on battery power, or pause instantly into a static **Stopped Diorama** postcard frame with zero idle animation cost.
 - **Desktop extras:** Live PC health (CPU / RAM / Temps), Free PC Games board (GamerPower), pin-to-desktop mode, autostart, and in-app self-updater.
@@ -125,6 +128,7 @@ No accounts, analytics, or telemetry. Settings stay local via `QSettings`. Outbo
 - **BBC World News RSS** — optional villager headlines (set to `0%` to disable)
 - **GamerPower API** — free PC game giveaways
 - **GitHub Releases API** — update checks
+- **Optional Live Feeds (off by default)** — only contacted when individually enabled: NOAA SWPC, Wikipedia, WhereTheISS.at / OpenSky Network, Frankfurter / CoinGecko, Twitch / YouTube, and `icanhazdadjoke.com`
 
 ---
 

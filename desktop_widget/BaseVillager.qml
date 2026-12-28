@@ -91,9 +91,16 @@ Item {
     }
     property string hoverLabel: villagerData
         ? (villagerData.name + (villagerData.role ? (" (" + villagerData.role + ")") : "")
-            + (root.isPossessed ? " · Controlled"
-                : (root.isSleeping ? " · Asleep"
-                    : (root.inDialogue ? " · Chatting" : ""))))
+            + (root.isZapped ? " · Zapped"
+                : (root.isTrappedByFire ? " · Trapped!"
+                    : (root.smiteRole === "alarm_runner" ? " · Sounding Alarm!"
+                        : (root.smiteRole === "firefighter" ? " · Fighting Fire"
+                            : (root.smiteRole === "repairer" ? " · Repairing"
+                                : (root.smiteRole === "fleeing" ? " · Fleeing Fire"
+                                    : (root.smiteRole === "evacuating" ? " · Evacuating"
+                                        : (root.isPossessed ? " · Controlled"
+                                            : (root.isSleeping ? " · Asleep"
+                                                : (root.inDialogue ? " · Chatting" : "")))))))))))
         : ""
     property bool enableInlineTooltip: false
 
@@ -131,6 +138,10 @@ Item {
     property var pathQueue: []
 
     // Smite / Fire / Bucket-brigade / Repair state
+    property string smiteRole: ""       // "" | "firefighter" | "fleeing" | "repairer" | "evacuating"
+    property int smiteTargetFireId: -1
+    property bool isTrappedByFire: false
+    property bool isSinged: false
     property bool isZapped: false
     property bool isCharred: false
     property bool zapFlashOn: false
@@ -139,6 +150,7 @@ Item {
     property bool isRepairing: false
     property real repairBobY: 0
     property int repairSwingPhase: 0    // 0: idle, 1: raise, 2: strike, 3: recoil
+    readonly property bool inSmiteTask: smiteRole.length > 0 || isZapped || isTrappedByFire
 
     function triggerZap(durationMs) {
         var dur = durationMs || 2600;
@@ -149,11 +161,41 @@ Item {
         root.isMoving = false;
         root.bucketState = "";
         root.isRepairing = false;
+        root.smiteRole = "";
+        root.smiteTargetFireId = -1;
+        root.isTrappedByFire = false;
         root.taskOverrideUntilMs = Date.now() + dur + 600;
         root.showEmote("alert", dur);
         zapJitterTimer.remainingMs = dur;
         zapJitterTimer.restart();
         charFadeTimer.restart();
+    }
+
+    function triggerSinge(fx, fy) {
+        if (root.isSleeping || root.isDragging) return;
+        root.isSinged = true;
+        root.isCharred = true;
+        root.showEmote("alert", 2000);
+        singeResetTimer.restart();
+        charFadeTimer.restart();
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.hypot(dx, dy);
+        if (len < 0.5) {
+            var ang = Math.random() * Math.PI * 2;
+            dx = Math.cos(ang);
+            dy = Math.sin(ang);
+            len = 1.0;
+        }
+        var dist = 16 + Math.random() * 6;
+        var rx = SimEngine.clamp(root.currentX + (dx / len) * dist, 20, Config.WORLD_W - 20);
+        var ry = SimEngine.clamp(root.currentY + (dy / len) * dist, 24, Config.WORLD_H - 20);
+        // Strictly respect walls and objects — never push a villager through solid geometry
+        if (SimEngine.segmentIsWalkable(root.dataModule, root.currentX, root.currentY, rx, ry)) {
+            root.currentX = rx;
+            root.currentY = ry;
+        }
+        root.faceTowards(fx, fy);
     }
 
     // Unified signals (preserving both V1-V3 and V4-V5 signal names for full compatibility)
@@ -163,6 +205,7 @@ Item {
     signal hoveredChanged(var villager, bool hovered)
     signal reachedDestination()
     signal actionFrameAdvanced(int frame, int swingCount)
+    signal trappedByFire(var villager, real fx, real fy)
 
     visible: !root.isAway && !root.inBoat && opacity > 0.01
     opacity: (root.isUnderMountain && !root.showMineInterior) ? 0.0 : 1.0
@@ -200,7 +243,7 @@ Item {
     }
 
     property real taskOverrideUntilMs: 0
-    readonly property bool hasTaskOverride: taskOverrideUntilMs > Date.now()
+    readonly property bool hasTaskOverride: inSmiteTask || (taskOverrideUntilMs > 0 && taskOverrideUntilMs > Date.now())
 
     function setLocation(nx, ny, dir) {
         root.currentX = SimEngine.clamp(nx, 16, Config.WORLD_W - 16);
@@ -215,26 +258,72 @@ Item {
     }
 
     function navigateTo(targetOrWaypoints, ty, endDir, speedOverride) {
-        if (root.isDragging || root.isPossessed) return;
+        if (root.isDragging || root.isPossessed) return false;
+        var fireZones = (root.parent && root.parent.activeFireZones) ? root.parent.activeFireZones : [];
+        var hasFires = !!(fireZones && fireZones.length > 0);
+        var pts = null;
+        var goalX = 0;
+        var goalY = 0;
+        var lastDir = (endDir !== undefined && endDir !== null) ? endDir : root.targetFacingDir;
+
         if (Array.isArray(targetOrWaypoints)) {
-            if (targetOrWaypoints.length === 0) return;
+            if (targetOrWaypoints.length === 0) return false;
             var q = [];
             for (var i = 0; i < targetOrWaypoints.length; i++) q.push(targetOrWaypoints[i]);
-            root.pathQueue = q;
             var last = q[q.length - 1];
-            if (last && last.dir !== undefined) root.targetFacingDir = last.dir;
-            root.isMoving = true;
-            return;
+            goalX = last.x;
+            goalY = last.y;
+            if (last && last.dir !== undefined) lastDir = last.dir;
+            if (hasFires && SimEngine.pathHitsFire(root.currentX, root.currentY, q, fireZones, root.smiteTargetFireId)) {
+                pts = SimEngine.computeFireSafePath(root.dataModule, root.currentX, root.currentY, goalX, goalY, fireZones, root.smiteTargetFireId);
+            } else {
+                pts = q;
+            }
+        } else {
+            goalX = targetOrWaypoints;
+            goalY = ty;
+            if (hasFires) {
+                pts = SimEngine.computeFireSafePath(root.dataModule, root.currentX, root.currentY, goalX, goalY, fireZones, root.smiteTargetFireId);
+            } else {
+                pts = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, goalX, goalY);
+            }
         }
-        var pts = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, targetOrWaypoints, ty);
-        root.pathQueue = pts;
-        if (endDir !== undefined && endDir !== null) {
-            root.targetFacingDir = endDir;
+
+        if (hasFires && (!pts || pts.length === 0) && Math.hypot(goalX - root.currentX, goalY - root.currentY) > 16) {
+            root.pathQueue = [];
+            root.isMoving = false;
+            root.currentFrame = root.idleCol;
+            // Verify this empty path was genuinely caused by a burning fire before flagging trapped!
+            var nearF = fireZones[0];
+            var nearD = 1e9;
+            for (var fi = 0; fi < fireZones.length; fi++) {
+                var fd = Math.hypot(fireZones[fi].x - root.currentX, fireZones[fi].y - root.currentY);
+                if (fd < nearD) { nearD = fd; nearF = fireZones[fi]; }
+            }
+            var causedByFire = (nearD <= 240);
+            if (!causedByFire) {
+                var unblocked = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, goalX, goalY);
+                causedByFire = !!(unblocked && unblocked.length > 0 && SimEngine.pathHitsFire(root.currentX, root.currentY, unblocked, fireZones, root.smiteTargetFireId));
+            }
+            if (causedByFire) {
+                root.isTrappedByFire = true;
+                if (nearF) root.faceTowards(nearF.x, nearF.y);
+                root.showEmote("alert", 2600);
+                if (nearF) root.trappedByFire(root, nearF.x, nearF.y);
+            } else {
+                root.isTrappedByFire = false;
+            }
+            return false;
         }
+
+        root.isTrappedByFire = false;
+        root.targetFacingDir = lastDir;
+        root.pathQueue = pts || [];
         if (speedOverride !== undefined && speedOverride > 0) {
             root.moveSpeed = speedOverride;
         }
-        root.isMoving = pts.length > 0;
+        root.isMoving = root.pathQueue.length > 0;
+        return root.isMoving;
     }
 
     function isAtAnySpot(spots, tol) {
@@ -657,6 +746,13 @@ Item {
     }
 
     Timer {
+        id: singeResetTimer
+        interval: 1800
+        repeat: false
+        onTriggered: root.isSinged = false
+    }
+
+    Timer {
         id: charFadeTimer
         interval: 12000
         repeat: false
@@ -950,13 +1046,73 @@ Item {
             root.isMoving = true;
             var step = root.moveSpeed * (moveTimer.interval / 1000.0);
             if (step > dist) step = dist;
-            root.currentX += (dx / dist) * step;
-            root.currentY += (dy / dist) * step;
+            var moveDx = (dx / dist) * step;
+            var moveDy = (dy / dist) * step;
+            var nx = root.currentX + moveDx;
+            var ny = root.currentY + moveDy;
 
-            if (Math.abs(dx) >= Math.abs(dy)) {
-                root.facingDirection = (dx > 0) ? 2 : 1;
+            // Real-time fire steering: strictly respect walls/objects; re-route or stop & call for help!
+            var fireZones = (root.parent && root.parent.activeFireZones) ? root.parent.activeFireZones : [];
+            if (fireZones && fireZones.length > 0) {
+                for (var fi = 0; fi < fireZones.length; fi++) {
+                    var fz = fireZones[fi];
+                    if (!fz) continue;
+                    var curD = Math.hypot(root.currentX - fz.x, root.currentY - fz.y);
+                    var newD = Math.hypot(nx - fz.x, ny - fz.y);
+                    // Fire spawned literally on top of villager: step out ONLY along walkable ground
+                    if (curD < 18) {
+                        var ox = root.currentX - fz.x;
+                        var oy = root.currentY - fz.y;
+                        var oLen = Math.max(0.5, curD);
+                        var px = SimEngine.clamp(root.currentX + (ox / oLen) * step, 16, Config.WORLD_W - 16);
+                        var py = SimEngine.clamp(root.currentY + (oy / oLen) * step, 16, Config.WORLD_H - 16);
+                        if (SimEngine.segmentIsWalkable(root.dataModule, root.currentX, root.currentY, px, py)) {
+                            nx = px;
+                            ny = py;
+                        } else {
+                            root.pathQueue = [];
+                            root.isMoving = false;
+                            root.currentFrame = root.idleCol;
+                            root.isTrappedByFire = true;
+                            root.faceTowards(fz.x, fz.y);
+                            root.showEmote("alert", 2600);
+                            root.trappedByFire(root, fz.x, fz.y);
+                            return;
+                        }
+                        break;
+                    }
+                    var isOwnTarget = (root.smiteTargetFireId >= 0 && fz.id === root.smiteTargetFireId);
+                    var avoidR = isOwnTarget ? 22 : 26;
+                    if (newD < avoidR && newD < curD) {
+                        var goal = root.pathQueue[root.pathQueue.length - 1];
+                        var alt = goal ? SimEngine.computeFireSafePath(root.dataModule, root.currentX, root.currentY, goal.x, goal.y, fireZones, root.smiteTargetFireId) : [];
+                        if (alt && alt.length > 0) {
+                            root.pathQueue = alt;
+                            root.isTrappedByFire = false;
+                            return;
+                        }
+                        // No legal wall-safe path around the fire — stop safely and call for help!
+                        root.pathQueue = [];
+                        root.isMoving = false;
+                        root.currentFrame = root.idleCol;
+                        root.isTrappedByFire = true;
+                        root.faceTowards(fz.x, fz.y);
+                        root.showEmote("alert", 2600);
+                        root.trappedByFire(root, fz.x, fz.y);
+                        return;
+                    }
+                }
+            }
+
+            moveDx = nx - root.currentX;
+            moveDy = ny - root.currentY;
+            root.currentX = nx;
+            root.currentY = ny;
+
+            if (Math.abs(moveDx) >= Math.abs(moveDy)) {
+                root.facingDirection = (moveDx > 0) ? 2 : 1;
             } else {
-                root.facingDirection = (dy > 0) ? 0 : 3;
+                root.facingDirection = (moveDy > 0) ? 0 : 3;
             }
         }
     }

@@ -93,6 +93,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     // Unified Supply-Chain Deliveries, Progressive Dusk Lamplighting (Pip!), Sleeping Dimming & Moon-Bell
@@ -310,6 +312,11 @@ BaseVillageScene {
                 spreadDestinationFn: root.spreadDestination
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("duskhollow", modelData.id))
                 onClicked: function(data, sx, sy) {
+                    var fc = root.fireClickLineFor(this);
+                    if (fc) {
+                        root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                        return;
+                    }
                     if (data.id === "corvus") {
                         root.bubble.show(data.name, data.role + " · Watch Dispatch", "Moon-Bell Scout Report: Checking tonight's free PC game drops across the range...", sx, sy);
                         root.scoutClicked(data);

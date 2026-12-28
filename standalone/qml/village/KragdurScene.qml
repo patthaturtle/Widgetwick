@@ -96,6 +96,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     // Unified Supply-Chain Deliveries, Progressive Dusk Lamplighting, Sleeping Dimming & Landmark Horn
@@ -685,6 +687,11 @@ BaseVillageScene {
                 spreadDestinationFn: root.spreadDestination
                 isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("kragdur", modelData.id))
                 onClicked: function(data, sx, sy) {
+                    var fc = root.fireClickLineFor(this);
+                    if (fc) {
+                        root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                        return;
+                    }
                     var lateNightIds = ["thorv", "hvedra", "brevik", "undin", "sigrun", "hrothgar", "vermund", "gob_wick"];
                     var isLateNightCompanion = (root.currentHour >= 23 || root.currentHour < 5) && !isSleeping && lateNightIds.indexOf(data.id) >= 0;
                     if (data.id === "vermund") {

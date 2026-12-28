@@ -109,7 +109,7 @@ Item {
                 }
             }
         }
-        if (scene.bubble) {
+        if (scene.bubble && !scene.hasActiveFire) {
             var nm = (vItem.villagerData && vItem.villagerData.name) ? vItem.villagerData.name : "Chieftain Rrlglug";
             scene.bubble.show(nm, "Tribal Rally",
                 rallied > 0

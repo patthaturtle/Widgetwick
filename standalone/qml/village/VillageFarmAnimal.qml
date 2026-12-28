@@ -19,6 +19,7 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool simRunning: true
     property int currentHour: 12
     property bool isRaining: false
@@ -40,7 +41,7 @@ Item {
     readonly property bool isSettledAsleep: isSleeping && !isWalkingToShelter
     readonly property int fw: species === "bull" ? 48 : (species === "calf" ? 40 : (species === "chick" ? 16 : 32))
     readonly property int fh: species === "bull" ? 40 : (species === "calf" ? 32 : (species === "chick" ? 16 : 32))
-    readonly property real moveSpeed: (isWalkingToShelter ? 1.45 : 1.0) * (species === "bull" ? 9.5 : (species === "calf" ? 12.0 : (species === "chick" ? 15.0 : 13.0)))
+    readonly property real moveSpeed: (isPanicking ? 2.2 : (isWalkingToShelter ? 1.45 : 1.0)) * (species === "bull" ? 9.5 : (species === "calf" ? 12.0 : (species === "chick" ? 15.0 : 13.0)))
     readonly property string spriteSrc: Config.assetUrl("craftpix_" + species + ".png")
 
     x: Math.round(currentX - fw / 2)
@@ -106,10 +107,52 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        root.pathQueue = [];
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Stay inside the barn/coop if sheltering — never clip through barn walls!
+        if (root.shouldShelter && root.hasShelter) {
+            var sdx = (root.currentX >= fx) ? 1 : -1;
+            var sdy = (root.currentY >= fy) ? 1 : -1;
+            root.targetX = Math.max(root.sleepX - 10, Math.min(root.sleepX + 10, root.currentX + sdx * 8));
+            root.targetY = Math.max(root.sleepY - 6, Math.min(root.sleepY + 6, root.currentY + sdy * 5));
+            root.isMoving = true;
+            return;
+        }
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        var dist = 56 + Math.random() * 40;
+        root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * dist));
+        root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * dist));
+        root.isMoving = true;
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 3800
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     Timer {
         id: wanderTimer
         interval: 2200 + ((root.animalIndex * 730) % 2800)
-        running: root.simRunning && !root.shouldShelter && !root.isWalkingToShelter
+        running: root.simRunning && !root.shouldShelter && !root.isWalkingToShelter && !root.isPanicking
         repeat: true
         onTriggered: {
             if (Math.random() < 0.32) {
@@ -126,7 +169,7 @@ Item {
     Timer {
         id: moveTimer
         interval: 45
-        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter)
+        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking)
         repeat: true
         onTriggered: {
             var dx = root.targetX - root.currentX;
@@ -165,7 +208,7 @@ Item {
     Timer {
         id: walkAnimTimer
         interval: 130
-        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter)
+        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking)
         repeat: true
         onTriggered: root.currentFrame = (root.currentFrame + 1) % 6
     }

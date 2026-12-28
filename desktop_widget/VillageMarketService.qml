@@ -249,7 +249,9 @@ AmbientPollBase {
                     root._fxEntries = list;
                     root._rebuildEntries();
                     root.lastUpdated = Qt.formatTime(new Date(), "hh:mm");
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("VillageMarketService: failed to parse FX response:", e);
+                }
             } else if (requestId === "ambient_market_crypto") {
                 if (!ok || !body) {
                     root.markFailure(statusCode, retryAfterSec, statusCode === 429 ? "CoinGecko throttled · cached" : "Market offline · cached");

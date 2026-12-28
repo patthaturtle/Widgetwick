@@ -33,6 +33,7 @@ Item {
     property bool isMoving: false
 
     property real moveSpeed: 20.0
+    property bool isPanicking: false
     property real bobAmp: 0.0
     property real _bobPhase: 0.0
     property real hopY: 0.0
@@ -94,10 +95,34 @@ Item {
     }
 
     function fleeFrom(fx, fy) {
+        root.isPanicking = true;
+        hopAnim.restart();
+        panicTimer.restart();
+        // Stay inside shelter instead of bolting through shelter walls
+        if (root.shouldShelter && root.shelterX >= 0 && root.shelterY >= 0) {
+            root.targetX = root.shelterX;
+            root.targetY = root.shelterY;
+            root.isMoving = false;
+            return;
+        }
+        // Waypoint-bound fauna pick the farthest valid waypoint instead of clamping to default box
+        if (root.waypoints && root.waypoints.length > 0) {
+            var best = root.waypoints[0];
+            var bestD = -1;
+            for (var i = 0; i < root.waypoints.length; i++) {
+                var wp = root.waypoints[i];
+                var d = Math.hypot(wp.x - fx, wp.y - fy);
+                if (d > bestD) { bestD = d; best = wp; }
+            }
+            root.targetX = best.x;
+            root.targetY = best.y;
+            root.isMoving = true;
+            return;
+        }
         var dx = root.currentX - fx;
         var dy = root.currentY - fy;
         var len = Math.max(1.0, Math.hypot(dx, dy));
-        var dist = 56 + Math.random() * 44;
+        var dist = 72 + Math.random() * 48;
         root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * dist));
         root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * dist));
         root.isMoving = true;
@@ -175,7 +200,7 @@ Item {
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = root.moveSpeed * dt;
+            var step = root.moveSpeed * (root.isPanicking ? 2.2 : 1.0) * dt;
             if (dist <= step + 1.0) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
@@ -198,12 +223,33 @@ Item {
     }
 
     Timer {
+        id: panicTimer
+        interval: 3800
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Timer {
         interval: 3000 + Math.floor(Math.random() * 4200)
-        running: root.simRunning && root.isTimeActive && !root.shouldShelter
+        running: root.simRunning && root.isTimeActive && !root.shouldShelter && !root.isPanicking
         repeat: true
         onTriggered: {
             if (!root.isMoving) root._pickNextTarget();
         }
+    }
+
+    // Crisp pixel '!' panic badge above startled fauna
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
     }
 
     // Hover name tooltip

@@ -27,8 +27,30 @@ Item {
     property int currentFrame: 1
     property int animStep: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property real targetX: currentX
     property real targetY: currentY
+
+    function fleeFrom(fx, fy) {
+        root._waypointQueue = [];
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Stay inside shelter when sheltering — never cut through shelter walls!
+        if (root.shouldShelter) {
+            var sdx = (root.currentX >= fx) ? 1 : -1;
+            var sdy = (root.currentY >= fy) ? 1 : -1;
+            root.targetX = Math.max(root.shelterX - 10, Math.min(root.shelterX + 10, root.currentX + sdx * 8));
+            root.targetY = Math.max(root.shelterY - 6, Math.min(root.shelterY + 6, root.currentY + sdy * 5));
+            root.isMoving = true;
+            return;
+        }
+        var tx = (fx < (root.minX + root.maxX) * 0.5) ? (root.maxX - 4) : (root.minX + 4);
+        var dy = root.currentY - fy;
+        var ty = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy >= 0 ? 18 : -18)));
+        root.targetX = tx;
+        root.targetY = ty;
+        root.isMoving = true;
+    }
 
     readonly property bool isResting: (currentHour >= 23 || currentHour < 5)
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
@@ -105,7 +127,7 @@ Item {
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = 14.0 * 0.05;
+            var step = (root.isPanicking ? 32.0 : 14.0) * 0.05;
             if (Math.abs(dx) > Math.abs(dy)) {
                 root.facingDirection = dx < 0 ? 1 : 2;
             } else {
@@ -149,9 +171,29 @@ Item {
     }
 
     Timer {
+        id: panicTimer
+        interval: 4000
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
+    Timer {
         id: wanderTimer
         interval: 4200
-        running: root.simRunning && !root.shouldShelter
+        running: root.simRunning && !root.shouldShelter && !root.isPanicking
         repeat: true
         onTriggered: {
             if (root.shouldShelter) {

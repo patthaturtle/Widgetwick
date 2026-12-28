@@ -73,6 +73,7 @@ Item {
 
     function dispatchDeliveryErrand() {
         if (!root.deliveryErrands || root.deliveryErrands.length === 0 || !root.sceneRoot) return false;
+        if (root.sceneRoot.hasActiveFire) return false;
         if (root.activeDeliveries.length >= root.maxConcurrentDeliveries) return false;
 
         var startIdx = Math.floor(Math.random() * root.deliveryErrands.length);
@@ -85,7 +86,7 @@ Item {
             var carrier = root.sceneRoot.getVillagerItem(cId);
             var recipient = root.sceneRoot.getVillagerItem(rId);
             if (!carrier || !recipient || !carrier.visible || !recipient.visible) continue;
-            if (carrier.isSleeping || recipient.isSleeping || carrier.isPossessed || carrier.inDialogue || carrier.isDragging || carrier.busyWithEvent) continue;
+            if (carrier.isSleeping || recipient.isSleeping || carrier.isPossessed || carrier.inDialogue || carrier.isDragging || carrier.busyWithEvent || carrier.inSmiteTask || recipient.inSmiteTask) continue;
             if (root._isVillagerHauling(carrier) || carrier.carriedItemIndex >= 0) continue;
 
             var iconIdx = (err.itemIcon !== undefined) ? err.itemIcon
@@ -154,18 +155,21 @@ Item {
                     var r = d.recipient;
                     var elapsed = nowMs - d.startedMs;
                     var timedOut = elapsed > 42000;
-                    if (!c || !r || c.isSleeping || c.isPossessed || timedOut) {
-                        if (c) { c.carriedItemIndex = -1; c.busyWithEvent = false; }
+                    if (!c || !r || c.isSleeping || c.isPossessed || c.inSmiteTask || timedOut) {
+                        if (c) { c.carriedItemIndex = -1; if (!c.inSmiteTask) c.busyWithEvent = false; }
                     } else if (Math.hypot(c.currentX - r.currentX, c.currentY - r.currentY) < 28 || (!c.isMoving && elapsed > 2200)) {
                         c.carriedItemIndex = -1;
                         c.busyWithEvent = false;
                         c.faceTowards(r.currentX, r.currentY);
                         r.faceTowards(c.currentX, c.currentY);
-                        c.showEmote("heart", 1900);
-                        r.showEmote("heart", 2100);
-                        var lineText = d.errand.lineCarrier || d.errand.giveText || ("Delivered fresh supplies to " + r.villagerData.name + "!");
-                        if (root.showBubbles && root.bubbleItem && !root.bubbleItem.active && c.villagerData && Math.random() < 0.65) {
-                            root.bubbleItem.show(c.villagerData.name, "Supply Delivery", lineText, c.currentX, c.currentY);
+                        var fireOn = !!(root.sceneRoot && root.sceneRoot.hasActiveFire);
+                        if (!fireOn) {
+                            c.showEmote("heart", 1900);
+                            r.showEmote("heart", 2100);
+                            var lineText = d.errand.lineCarrier || d.errand.giveText || ("Delivered fresh supplies to " + r.villagerData.name + "!");
+                            if (root.showBubbles && root.bubbleItem && !root.bubbleItem.active && c.villagerData && Math.random() < 0.65) {
+                                root.bubbleItem.show(c.villagerData.name, "Supply Delivery", lineText, c.currentX, c.currentY);
+                            }
                         }
                     } else {
                         survivors.push(d);

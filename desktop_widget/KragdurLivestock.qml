@@ -32,9 +32,30 @@ Item {
     property int facingDirection: shouldShelter ? 0 : 2
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property real targetX: currentX
     property real targetY: currentY
     property int animStep: 0
+
+    function fleeFrom(fx, fy) {
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Stay inside stable when sheltering — never clip through stable walls!
+        if (root.shouldShelter) {
+            var sdx = (root.currentX >= fx) ? 1 : -1;
+            var sdy = (root.currentY >= fy) ? 1 : -1;
+            root.targetX = Math.max(root.stallX - 10, Math.min(root.stallX + 10, root.currentX + sdx * 8));
+            root.targetY = Math.max(root.stallY - 6, Math.min(root.stallY + 6, root.currentY + sdy * 5));
+            root.isMoving = true;
+            return;
+        }
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * (58 + Math.random() * 34)));
+        root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * (40 + Math.random() * 24)));
+        root.isMoving = true;
+    }
 
     readonly property int fw: kind === "mule" ? 24 : 16
     readonly property int fh: kind === "mule" ? 24 : 20
@@ -78,8 +99,28 @@ Item {
     }
 
     Timer {
+        id: panicTimer
+        interval: 4000
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
+    Timer {
         interval: 3400 + ((root.animalIndex * 970) % 4200)
-        running: root.simRunning && !root.shouldShelter
+        running: root.simRunning && !root.shouldShelter && !root.isPanicking
         repeat: true
         onTriggered: {
             if (Math.random() < 0.45) {
@@ -101,7 +142,7 @@ Item {
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var spd = (root.shouldShelter ? 1.35 : 1.0) * (root.kind === "mule" ? 0.95 : 1.2);
+            var spd = (root.isPanicking ? 2.2 : (root.shouldShelter ? 1.35 : 1.0)) * (root.kind === "mule" ? 0.95 : 1.2);
             if (dist <= spd) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QtGlobal>
+
 class QWindow;
 
 #ifdef Q_OS_MACOS

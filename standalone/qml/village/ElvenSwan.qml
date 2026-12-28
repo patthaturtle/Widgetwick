@@ -14,7 +14,7 @@ Item {
     property real maxX: 778
     property real minY: 670
     property real maxY: 738
-    property real moveSpeed: 13.0
+    property real moveSpeed: isPanicking ? 32.0 : 13.0
     property int facingDirection: 2
     property int currentFrame: 0
     property bool simRunning: true
@@ -25,8 +25,22 @@ Item {
 
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
     property bool isSettledSheltered: false
+    property bool isPanicking: false
     property bool chasingBread: false
     property int nibbleTicks: 0
+
+    function fleeFrom(fx, fy) {
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        root.chasingBread = false;
+        root.nibbleTicks = 0;
+        root.isSettledSheltered = false;
+        root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * 90));
+        root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * 44));
+        root.isPanicking = true;
+        panicTimer.restart();
+    }
 
     onShouldShelterChanged: {
         root.chasingBread = false;
@@ -155,6 +169,26 @@ Item {
                 root.facingDirection = (dy >= 0) ? 0 : 3;
             }
         }
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 3800
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
     }
 
     Rectangle {

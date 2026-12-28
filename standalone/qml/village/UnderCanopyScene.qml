@@ -146,6 +146,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     worldContent: [
@@ -238,6 +240,11 @@ BaseVillageScene {
                     else if (root.hoveredVillager === ucItem) root.hoveredVillager = null;
                 }
                 onVillagerClicked: function(data, sx, sy) {
+                    var fc = root.fireClickLineFor(ucItem);
+                    if (fc) {
+                        root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                        return;
+                    }
                     if (data.id === "miso") {
                         root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game drops from across the northern valleys.", sx, sy);
                         root.scoutClicked(data);
@@ -620,7 +627,7 @@ BaseVillageScene {
     property var activeDeliveries: []
 
     function dispatchCanopyDelivery() {
-        if (root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 21) return;
+        if (root.hasActiveFire || root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 21) return;
         var routes = [
             { who: "pipmew",   item: 3, dest: { x: 768, y: 404, dir: 0 } },
             { who: "bento",    item: 5, dest: { x: 768, y: 404, dir: 0 } },

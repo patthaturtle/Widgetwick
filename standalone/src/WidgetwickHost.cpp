@@ -31,10 +31,15 @@
 #endif
 #include <windows.h>
 #include <wincrypt.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #ifndef WIDGETWICK_VERSION
-#define WIDGETWICK_VERSION "1.2.1"
+#define WIDGETWICK_VERSION "1.3.0"
 #endif
 
 static const char *kGitHubLatestReleaseApi =
@@ -709,16 +714,52 @@ bool WidgetwickHost::writeSecretsObject(const QJsonObject &obj) const
 {
     const QString path = secretsFilePath();
     QDir().mkpath(QFileInfo(path).absolutePath());
+    const QByteArray payload = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+#ifndef Q_OS_WIN
+    const QString tmpPath = path + QStringLiteral(".tmp");
+    const QByteArray tmpNative = QFile::encodeName(tmpPath);
+    const QByteArray dstNative = QFile::encodeName(path);
+    const int fd = ::open(tmpNative.constData(), O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);
+    if (fd < 0) {
+        return false;
+    }
+    if (::fchmod(fd, S_IRUSR | S_IWUSR) != 0) {
+        ::close(fd);
+        ::unlink(tmpNative.constData());
+        return false;
+    }
+    const char *ptr = payload.constData();
+    qint64 remaining = payload.size();
+    while (remaining > 0) {
+        const ssize_t n = ::write(fd, ptr, static_cast<size_t>(remaining));
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            ::close(fd);
+            ::unlink(tmpNative.constData());
+            return false;
+        }
+        ptr += n;
+        remaining -= n;
+    }
+    if (::close(fd) != 0) {
+        ::unlink(tmpNative.constData());
+        return false;
+    }
+    if (::rename(tmpNative.constData(), dstNative.constData()) != 0) {
+        ::unlink(tmpNative.constData());
+        return false;
+    }
+    return true;
+#else
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return false;
     }
-    f.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+    const qint64 written = f.write(payload);
+    const bool flushed = f.flush();
     f.close();
-#ifndef Q_OS_WIN
-    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return written == payload.size() && flushed;
 #endif
-    return true;
 }
 
 bool WidgetwickHost::saveSecret(const QString &key, const QString &value)

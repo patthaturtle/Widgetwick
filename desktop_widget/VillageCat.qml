@@ -3,6 +3,7 @@ import "VillageConfig.js" as Config
 import "../Singletons"
 import Ryoku.Ui.Singletons
 import "VillageData.js" as VillageData
+import "VillageSimEngine.js" as SimEngine
 
 Item {
     id: root
@@ -19,7 +20,6 @@ Item {
     property int currentMinute: (new Date()).getMinutes()
     property bool isRaining: false
 
-    readonly property bool isSleeping: (currentHour >= 21 || currentHour < 7)
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 7
     property var indoorWarmSpots: [
         { x: 156, y: 56 },  // Beside the roaring Tavern hearth
@@ -45,7 +45,10 @@ Item {
     }
 
     property var pathQueue: []
-    property real moveSpeed: 28 // gentle cat stroll
+    property bool isPanicking: false
+    property real moveSpeed: isPanicking ? 56 : 28 // gentle cat stroll, bolts from fire!
+
+    readonly property bool isSleeping: !isPanicking && (currentHour >= 21 || currentHour < 7)
 
     signal catClicked(real sceneX, real sceneY)
 
@@ -197,11 +200,58 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        var safeSpots = [
+            { x: 258, y: 204 }, { x: 96, y: 280 }, { x: 566, y: 224 },
+            { x: 430, y: 224 }, { x: 156, y: 56 }, { x: 542, y: 174 }, { x: 700, y: 222 }
+        ];
+        safeSpots.sort(function(a, b) {
+            return Math.hypot(b.x - fx, b.y - fy) - Math.hypot(a.x - fx, a.y - fy);
+        });
+        root.isPanicking = true;
+        panicTimer.restart();
+        var fireZones = (root.parent && root.parent.activeFireZones) ? root.parent.activeFireZones : [];
+        for (var i = 0; i < safeSpots.length; i++) {
+            var p = (fireZones && fireZones.length > 0)
+                ? SimEngine.computeFireSafePath(VillageData, root.currentX, root.currentY, safeSpots[i].x, safeSpots[i].y, fireZones, -1)
+                : VillageData.getPath({ x: root.currentX, y: root.currentY }, safeSpots[i]);
+            if (p && p.length > 0) {
+                root.navigateTo(p);
+                root.isMoving = true;
+                return;
+            }
+        }
+        // All routes blocked by fire — stop safely and stay alerted instead of crossing flames/walls!
+        root.pathQueue = [];
+        root.isMoving = false;
+        root.currentFrame = 0;
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 4500
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     // Autonomous wandering between warm sunspots and porches
     Timer {
         id: catRoamTimer
         interval: 12000 + Math.floor(Math.random() * 8000)
-        running: root.simRunning
+        running: root.simRunning && !root.isPanicking
         repeat: true
         onTriggered: {
             if (!root.simRunning || root.isMoving) return;

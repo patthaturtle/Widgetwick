@@ -95,9 +95,300 @@ function computeLightingState(h, m, biomeId) {
     };
 }
 
+// Fire-avoidance geometry helpers
+function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var lenSq = dx * dx + dy * dy;
+    if (lenSq <= 0.0001) return Math.hypot(px - x1, py - y1);
+    var t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0.0, 1.0);
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function isPointInFire(x, y, fireZones, margin, excludeFireId) {
+    if (!fireZones || fireZones.length === 0) return null;
+    var m = (margin !== undefined && margin !== null) ? margin : 0;
+    var best = null;
+    var bestD = 1e9;
+    for (var i = 0; i < fireZones.length; i++) {
+        var f = fireZones[i];
+        if (!f) continue;
+        if (excludeFireId !== undefined && excludeFireId !== null && f.id === excludeFireId) continue;
+        var d = Math.hypot(x - f.x, y - f.y);
+        if (d < (f.r + m) && d < bestD) {
+            bestD = d;
+            best = f;
+        }
+    }
+    return best;
+}
+
+function segmentHitsFire(x1, y1, x2, y2, fireZones, margin, excludeFireId) {
+    if (!fireZones || fireZones.length === 0) return null;
+    var m = (margin !== undefined && margin !== null) ? margin : 0;
+    for (var i = 0; i < fireZones.length; i++) {
+        var f = fireZones[i];
+        if (!f) continue;
+        if (excludeFireId !== undefined && excludeFireId !== null && f.id === excludeFireId) continue;
+        if (pointToSegmentDist(f.x, f.y, x1, y1, x2, y2) < (f.r + m)) {
+            return f;
+        }
+    }
+    return null;
+}
+
+function isWalkablePoint(dataMod, x, y) {
+    if (!dataMod) return true;
+    if (typeof dataMod.isWalkableManual === "function") return !!dataMod.isWalkableManual(x, y);
+    if (typeof dataMod.isWalkable === "function") return !!dataMod.isWalkable(x, y);
+    if (typeof dataMod.isInsideSolidProp === "function" && dataMod.isInsideSolidProp(x, y)) return false;
+    if (dataMod.BUILDINGS) {
+        if (x < 24 || x > Config.WORLD_W - 24 || y < 24 || y > Config.WORLD_H - 24) return false;
+        for (var i = 0; i < dataMod.BUILDINGS.length; i++) {
+            var b = dataMod.BUILDINGS[i];
+            if (!b || !b.bounds) continue;
+            var r = b.bounds;
+            if (x >= r.x1 - 3 && x <= r.x2 + 3 && y >= r.y1 - 2 && y <= r.y2 + 2) {
+                if (x > r.x1 + 7 && x < r.x2 - 7 && y > r.y1 + 15 && y < r.y2 - 9) return true;
+                if (b.door && Math.abs(x - b.door.x) <= 13 && y >= r.y2 - 14 && y <= r.y2 + 6) return true;
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+function segmentIsWalkable(dataMod, x1, y1, x2, y2) {
+    if (!dataMod) return true;
+    var dist = Math.hypot(x2 - x1, y2 - y1);
+    var steps = clamp(Math.ceil(dist / 6.0), 2, 24);
+    for (var i = 1; i <= steps; i++) {
+        var t = i / steps;
+        if (!isWalkablePoint(dataMod, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+    }
+    return true;
+}
+
+function pathHitsFire(sx, sy, pts, fireZones, excludeFireId) {
+    if (!pts || pts.length === 0 || !fireZones || fireZones.length === 0) return false;
+    var cx = sx;
+    var cy = sy;
+    for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        if (!p || typeof p.x !== "number" || typeof p.y !== "number") continue;
+        if (segmentHitsFire(cx, cy, p.x, p.y, fireZones, 6, excludeFireId)) return true;
+        cx = p.x;
+        cy = p.y;
+    }
+    return false;
+}
+
+function _strictDijkstraNoFire(dataMod, startKey, endKey, fireZones, excludeFireId) {
+    if (startKey === endKey) return [dataMod.NODES[startKey]];
+    var nodes = dataMod.NODES;
+    var adj = dataMod.ADJ;
+    var keys = Object.keys(nodes);
+    var dist = {};
+    var prev = {};
+    var visited = {};
+    for (var i = 0; i < keys.length; i++) dist[keys[i]] = 1e9;
+    dist[startKey] = 0;
+
+    while (true) {
+        var u = null;
+        var minDist = 1e9;
+        for (var j = 0; j < keys.length; j++) {
+            var k = keys[j];
+            if (!visited[k] && dist[k] < minDist) {
+                minDist = dist[k];
+                u = k;
+            }
+        }
+        if (u === null || u === endKey) break;
+        visited[u] = true;
+        var neighbors = adj[u];
+        if (!neighbors) continue;
+        var pu = nodes[u];
+        for (var n = 0; n < neighbors.length; n++) {
+            var edge = neighbors[n];
+            var pv = nodes[edge.node];
+            if (!pv) continue;
+            // Hard-block any street edge crossing a burning fire!
+            if (segmentHitsFire(pu.x, pu.y, pv.x, pv.y, fireZones, 6, excludeFireId)) {
+                continue;
+            }
+            var alt = dist[u] + edge.weight;
+            if (alt < dist[edge.node]) {
+                dist[edge.node] = alt;
+                prev[edge.node] = u;
+            }
+        }
+    }
+    if (prev[endKey] === undefined) return null;
+    var path = [];
+    var cur = endKey;
+    while (cur !== undefined) {
+        path.push(nodes[cur]);
+        if (cur === startKey) break;
+        cur = prev[cur];
+    }
+    path.reverse();
+    return path;
+}
+
+function _closestClearStreetNode(dataMod, px, py, fireZones, excludeFireId) {
+    var nodes = dataMod.NODES;
+    var keys = Object.keys(nodes);
+    var bestClearKey = null;
+    var bestClearDist = 1e9;
+    var bestNoFireKey = null;
+    var bestNoFireDist = 1e9;
+    var hasLOS = (typeof dataMod.hasLineOfSight === "function");
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var p = nodes[k];
+        if (!p || typeof p.x !== "number" || typeof p.y !== "number") continue;
+        if (segmentHitsFire(px, py, p.x, p.y, fireZones, 6, excludeFireId)) continue;
+        var d = Math.hypot(p.x - px, p.y - py);
+        if (d < bestNoFireDist) {
+            bestNoFireDist = d;
+            bestNoFireKey = k;
+        }
+        var clearLOS = hasLOS ? dataMod.hasLineOfSight(px, py, p.x, p.y) : segmentIsWalkable(dataMod, px, py, p.x, p.y);
+        if (clearLOS && d < bestClearDist) {
+            bestClearDist = d;
+            bestClearKey = k;
+        }
+    }
+    return bestClearKey || bestNoFireKey;
+}
+
+function computeFireSafePath(dataMod, sx, sy, ex, ey, fireZones, excludeFireId) {
+    if (!dataMod) return [];
+    if (!fireZones || fireZones.length === 0) return computePath(dataMod, sx, sy, ex, ey);
+
+    // 1. Grid-based A* realms (Duskhollow, Kragdur, Mrglmire)
+    if (typeof dataMod.findPath === "function") {
+        var gPts = dataMod.findPath(sx, sy, ex, ey, fireZones, excludeFireId);
+        if (!gPts || gPts.length === 0) return [];
+        var cleanG = [];
+        for (var gi = 0; gi < gPts.length; gi++) {
+            var gp = gPts[gi];
+            if (gp && typeof gp.x === "number" && typeof gp.y === "number" && !isNaN(gp.x) && !isNaN(gp.y)) {
+                cleanG.push(gp);
+            }
+        }
+        return cleanG;
+    }
+
+    // 2. Corridor-graph realm (Vilewick: NAV_NODES)
+    if (dataMod.NAV_NODES && typeof dataMod.getPath === "function") {
+        var vPts = dataMod.getPath({ x: sx, y: sy }, { x: ex, y: ey }, fireZones, excludeFireId);
+        if (!vPts || vPts.length === 0) return [];
+        return vPts;
+    }
+
+    // 3. Street-graph + Building-doorway realms (Widgetwick, Imladris, Under-Canopy)
+    if (dataMod.NODES && dataMod.ADJ && typeof dataMod.getBuilding === "function") {
+        var safeEnd = (typeof dataMod.pushOutsideSolidProps === "function")
+            ? dataMod.pushOutsideSolidProps(ex, ey)
+            : { x: ex, y: ey };
+        var tx = safeEnd.x;
+        var ty = safeEnd.y;
+        var bStart = dataMod.getBuilding(sx, sy);
+        var bEnd = dataMod.getBuilding(tx, ty);
+
+        // Same building: direct interior walk only if clear of fire
+        if (bStart && bEnd && bStart.id === bEnd.id) {
+            if (segmentHitsFire(sx, sy, tx, ty, fireZones, 4, excludeFireId)) return [];
+            return [{ x: tx, y: ty }];
+        }
+
+        var raw = [];
+        var startKey = null;
+        var endKey = null;
+
+        if (bStart) {
+            var curX = sx, curY = sy;
+            if (bStart.aisle && Math.hypot(bStart.aisle.x - curX, bStart.aisle.y - curY) > 18) {
+                if (segmentHitsFire(curX, curY, bStart.aisle.x, bStart.aisle.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bStart.aisle.x, y: bStart.aisle.y });
+                curX = bStart.aisle.x; curY = bStart.aisle.y;
+            }
+            if (bStart.door) {
+                if (segmentHitsFire(curX, curY, bStart.door.x, bStart.door.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bStart.door.x, y: bStart.door.y });
+                curX = bStart.door.x; curY = bStart.door.y;
+            }
+            if (bStart.doorstep) {
+                if (segmentHitsFire(curX, curY, bStart.doorstep.x, bStart.doorstep.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bStart.doorstep.x, y: bStart.doorstep.y });
+            }
+            startKey = bStart.node;
+        } else {
+            startKey = _closestClearStreetNode(dataMod, sx, sy, fireZones, excludeFireId);
+            if (!startKey || !dataMod.NODES[startKey]) return [];
+            raw.push({ x: dataMod.NODES[startKey].x, y: dataMod.NODES[startKey].y });
+        }
+
+        if (bEnd) {
+            endKey = bEnd.node;
+        } else {
+            endKey = _closestClearStreetNode(dataMod, tx, ty, fireZones, excludeFireId);
+            if (!endKey || !dataMod.NODES[endKey]) return [];
+        }
+
+        var streetPts = _strictDijkstraNoFire(dataMod, startKey, endKey, fireZones, excludeFireId);
+        if (!streetPts || streetPts.length === 0) return [];
+        for (var s = 0; s < streetPts.length; s++) {
+            raw.push({ x: streetPts[s].x, y: streetPts[s].y });
+        }
+
+        if (bEnd) {
+            var eCurX = dataMod.NODES[endKey].x, eCurY = dataMod.NODES[endKey].y;
+            if (bEnd.doorstep) {
+                if (segmentHitsFire(eCurX, eCurY, bEnd.doorstep.x, bEnd.doorstep.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bEnd.doorstep.x, y: bEnd.doorstep.y });
+                eCurX = bEnd.doorstep.x; eCurY = bEnd.doorstep.y;
+            }
+            if (bEnd.door) {
+                if (segmentHitsFire(eCurX, eCurY, bEnd.door.x, bEnd.door.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bEnd.door.x, y: bEnd.door.y });
+                eCurX = bEnd.door.x; eCurY = bEnd.door.y;
+            }
+            if (bEnd.aisle && Math.hypot(bEnd.door.x - tx, bEnd.door.y - ty) > 24) {
+                if (segmentHitsFire(eCurX, eCurY, bEnd.aisle.x, bEnd.aisle.y, fireZones, 4, excludeFireId)) return [];
+                raw.push({ x: bEnd.aisle.x, y: bEnd.aisle.y });
+                eCurX = bEnd.aisle.x; eCurY = bEnd.aisle.y;
+            }
+            if (segmentHitsFire(eCurX, eCurY, tx, ty, fireZones, 4, excludeFireId)) return [];
+            raw.push({ x: tx, y: ty });
+        } else {
+            raw.push({ x: tx, y: ty });
+        }
+
+        var filtered = [];
+        for (var p = 0; p < raw.length; p++) {
+            var pt = raw[p];
+            if (filtered.length === 0 || Math.hypot(filtered[filtered.length - 1].x - pt.x, filtered[filtered.length - 1].y - pt.y) > 2.5) {
+                filtered.push(pt);
+            }
+        }
+        return filtered;
+    }
+
+    // Fallback: normal path, reject if it crosses fire
+    var fb = computePath(dataMod, sx, sy, ex, ey);
+    if (pathHitsFire(sx, sy, fb, fireZones, excludeFireId)) return [];
+    return fb;
+}
+
 // Unified pathfinding adapter supporting both graph-based (getPath) and grid-based (findPath) biome data modules
-function computePath(dataMod, sx, sy, ex, ey) {
+function computePath(dataMod, sx, sy, ex, ey, fireZones, excludeFireId) {
     if (!dataMod) return [{ x: ex, y: ey }];
+    if (fireZones && fireZones.length > 0) {
+        return computeFireSafePath(dataMod, sx, sy, ex, ey, fireZones, excludeFireId);
+    }
     var pts = null;
     if (typeof dataMod.getPath === "function") {
         pts = dataMod.getPath({ x: sx, y: sy }, { x: ex, y: ey });
@@ -113,14 +404,6 @@ function computePath(dataMod, sx, sy, ex, ey) {
         }
     }
     return clean.length > 0 ? clean : [{ x: ex, y: ey }];
-}
-
-function isWalkablePoint(dataMod, x, y) {
-    if (!dataMod) return true;
-    if (typeof dataMod.isWalkableManual === "function") return !!dataMod.isWalkableManual(x, y);
-    if (typeof dataMod.isWalkable === "function") return !!dataMod.isWalkable(x, y);
-    if (typeof dataMod.isInsideSolidProp === "function") return !dataMod.isInsideSolidProp(x, y);
-    return true;
 }
 
 function isCrowded(repeater, excludeId, tx, ty, minDist) {
@@ -180,7 +463,14 @@ function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, trave
         return { status: "In " + realm.label, district: realm.label, location: realm.label, activity: "Wandering", x: 768, y: 432 };
     }
     var status = "At leisure";
-    if (item.isPossessed) status = "Player Controlled (WASD)";
+    if (item.isZapped) status = "Dazed by lightning";
+    else if (item.isTrappedByFire) status = "Trapped by fire — calling for help!";
+    else if (item.smiteRole === "alarm_runner") status = "Running to sound the alarm!";
+    else if (item.smiteRole === "firefighter") status = "Fighting fire!";
+    else if (item.smiteRole === "repairer") status = "Repairing fire damage";
+    else if (item.smiteRole === "fleeing") status = "Fleeing fire!";
+    else if (item.smiteRole === "evacuating") status = "Evacuating fire!";
+    else if (item.isPossessed) status = "Player Controlled (WASD)";
     else if (item.carriedItemIndex >= 0) status = "Delivering supplies";
     else if (item.isNightWatch) status = "Night Watch Patrol";
     else if (item.inDialogue) status = "Chatting";

@@ -29,13 +29,13 @@ BaseVillager {
     property bool saluting: false
 
     isNightWatch: !!(villagerData && villagerData.isNightWatch && (currentHour >= 19 || currentHour < 6))
-    isSleeping: (isPossessed || isNightWatch || hasTaskOverride || isSleepwalking || isStargazing)
+    isSleeping: (isPossessed || isNightWatch || inSmiteTask || hasTaskOverride || isSleepwalking || isStargazing)
         ? false
         : (sleepStartHour > sleepEndHour
             ? (currentHour >= sleepStartHour || currentHour < sleepEndHour)
             : (currentHour >= sleepStartHour && currentHour < sleepEndHour))
 
-    isActionSpot: (isWorking || keepWorkingEvening) && !isMoving && !isSleeping && !isSleepwalking && !saluting && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
+    isActionSpot: (isWorking || keepWorkingEvening) && !isMoving && !isSleeping && !isSleepwalking && !saluting && !inDialogue && !isPossessed && !inSmiteTask && !isRepairing && bucketState.length === 0 && carriedItemIndex < 0 && actionSpriteSource.length > 0
     moveSpeed: isSleepwalking ? 18 : (isNightWatch ? 42 : 50)
     extraBobY: (!isSleeping && !isDragging && !isActionSpot)
         ? (saluting ? -3
@@ -214,7 +214,7 @@ BaseVillager {
     }
 
     function chooseNextDestination() {
-        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || isSleepwalking || carriedItemIndex >= 0) return;
+        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || inSmiteTask || hasTaskOverride || isSleepwalking || carriedItemIndex >= 0) return;
 
         // Midnight Skeleton Card Game in the empty Minion Canteen (23:00 - 05:00)!
         if (isSkeleton && (currentHour >= 23 || currentHour < 5) && villagerData.midnightCardSpot) {

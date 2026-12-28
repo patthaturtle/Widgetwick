@@ -18,11 +18,12 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool simRunning: true
     property int currentHour: 12
     property bool isRaining: false
     property int flockIndex: 0
-    property real moveSpeed: isMigrating ? 22.0 : 12.0
+    property real moveSpeed: isPanicking ? 32.0 : (isMigrating ? 22.0 : 12.0)
     property var pathQueue: []
 
     readonly property bool isMeadowHours: (currentHour >= 9 && currentHour < 17)
@@ -268,10 +269,73 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Stay inside Warm Livestock Barn when sheltering
+        if (root.shouldShelter) {
+            var bdx = root.currentX - fx;
+            var bdy = root.currentY - fy;
+            var bLen = Math.max(1.0, Math.hypot(bdx, bdy));
+            root.pathQueue = [];
+            root.targetX = Math.max(120, Math.min(192, root.currentX + (bdx / bLen) * 32));
+            root.targetY = Math.max(714, Math.min(740, root.currentY + (bdy / bLen) * 18));
+            root.isMoving = true;
+            return;
+        }
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        var tx = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * (58 + Math.random() * 34)));
+        var ty = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * (44 + Math.random() * 24)));
+        if (root.minY >= 700) {
+            if (root.isBlockedInPen(tx, ty)) {
+                tx = (fx < (root.minX + root.maxX) * 0.5) ? root.maxX - 8 : root.minX + 8;
+                ty = Math.min(root.maxY, 748);
+            }
+            // Route around trough, shelter & hay bales via the clear south lane (y=748)!
+            if (root.segmentHitsObstacle(root.currentX, root.currentY, tx, ty)) {
+                root.pathQueue = [
+                    { x: root.currentX, y: 748 },
+                    { x: tx, y: 748 },
+                    { x: tx, y: ty }
+                ];
+                root.targetX = root.pathQueue[0].x;
+                root.targetY = root.pathQueue[0].y;
+                root.isMoving = true;
+                return;
+            }
+        }
+        root.pathQueue = [];
+        root.targetX = tx;
+        root.targetY = ty;
+        root.isMoving = true;
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 4000
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     Timer {
         id: roamTimer
         interval: 4500 + Math.floor(Math.random() * 4500)
-        running: root.simRunning && !root.shouldShelter
+        running: root.simRunning && !root.shouldShelter && !root.isPanicking
         repeat: true
         onTriggered: {
             if (root.isMoving || root.shouldShelter) return;

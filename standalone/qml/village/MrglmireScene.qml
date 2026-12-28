@@ -137,6 +137,11 @@ GenericVillageScene {
             }
 
             onClicked: function(data, sx, sy) {
+                var fc = root.fireClickLineFor(this);
+                if (fc) {
+                    root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                    return;
+                }
                 if (data.id === "fizzfin") {
                     root.bubble.show(data.name, data.role + " · Drift-Bottle Dispatch",
                         "Pulled a corked bottle from the surf. Fresh free PC game drops inside.", sx, sy);

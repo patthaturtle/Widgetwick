@@ -212,6 +212,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     worldContent: [
@@ -629,6 +631,11 @@ BaseVillageScene {
                 }
 
                 onVillagerClicked: function(data, sx, sy) {
+                    var fc = root.fireClickLineFor(villagerItem);
+                    if (fc) {
+                        bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                        return;
+                    }
                     if (villagerItem.isSleeping) {
                         var sleepThoughts = [
                             "z Z z... Fast asleep under the warm woolen blanket.",
@@ -1539,6 +1546,24 @@ BaseVillageScene {
         }
     ]
 
+    onHasActiveFireChanged: {
+        if (root.hasActiveFire) {
+            if (root.tagKidA) { root.tagKidA.busyWithEvent = false; root.tagKidA = null; }
+            if (root.tagKidB) { root.tagKidB.busyWithEvent = false; root.tagKidB = null; }
+            kidsTagStepTimer.stop();
+            if (root.concertActive) {
+                root.concertActive = false;
+                concertEndTimer.stop();
+                for (var ci = 0; ci < villagerRepeater.count; ci++) {
+                    var cv = villagerRepeater.itemAt(ci);
+                    if (cv && cv.busyWithEvent && !cv.isMounted && !cv.inSmiteTask && cv.villagerData && cv.villagerData.id !== "lina") {
+                        cv.busyWithEvent = false;
+                    }
+                }
+            }
+        }
+    }
+
     // Lightweight Micro-Emote Reactions (passing greetings, music near Soren, fondness near Milo the cat)
     Timer {
         id: passingGreetingTimer
@@ -1546,6 +1571,7 @@ BaseVillageScene {
         running: root.simRunning
         repeat: true
         onTriggered: {
+            if (root.hasActiveFire) return;
             var soren = root.getVillagerItem("soren");
             var sorenPlaying = !!(soren && soren.isActionSpot);
             var n = villagerRepeater.count;
@@ -1649,6 +1675,7 @@ BaseVillageScene {
     }
 
     function dispatchDeliveryErrand() {
+        if (root.hasActiveFire) return;
         if (!VillageData.DELIVERY_ERRANDS || VillageData.DELIVERY_ERRANDS.length === 0) return;
         // Allow up to 2 villagers hauling cargo simultaneously
         var activeHaulers = 0;
@@ -1739,7 +1766,7 @@ BaseVillageScene {
         running: root.simRunning && (root.currentHour >= 8 && root.currentHour < 20)
         repeat: true
         onTriggered: {
-            if (bubble.active) return;
+            if (root.hasActiveFire || bubble.active) return;
             for (var i = 0; i < villagerRepeater.count; i++) {
                 var v = villagerRepeater.itemAt(i);
                 if (v && v.villagerData && v.villagerData.id === "arnheid" && !v.isSleeping && !v.inDialogue && !v.isMoving) {
@@ -1858,6 +1885,7 @@ BaseVillageScene {
 
     // 5. Bard Soren's Amphitheater Lute Concert & Seated Audience
     function startBardConcert(showBubble) {
+        if (root.hasActiveFire) return;
         var soren = root.getVillagerItem("soren");
         if (!soren || soren.isSleeping) return;
         root.concertActive = true;
@@ -2009,7 +2037,7 @@ BaseVillageScene {
         running: root.simRunning && root.currentHour >= 8 && root.currentHour < 20
         repeat: true
         onTriggered: {
-            if (root.tagKidA || root.tagKidB || (root.weatherService && root.weatherService.isRaining)) return;
+            if (root.hasActiveFire || root.tagKidA || root.tagKidB || (root.weatherService && root.weatherService.isRaining)) return;
             var kidIds = ["toby", "pippa", "milo", "nora", "kip", "kit"];
             var freeKids = [];
             for (var i = 0; i < kidIds.length; i++) {

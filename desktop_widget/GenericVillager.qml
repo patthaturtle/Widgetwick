@@ -25,13 +25,13 @@ BaseVillager {
     readonly property bool isLateStragglerActive: !!(villagerData && villagerData.lateStragglerHour !== undefined && (currentHour >= 23 || currentHour < villagerData.lateStragglerHour))
 
     isNightWatch: !!(villagerData && villagerData.isNightWatch && (currentHour >= 19 || currentHour < 6))
-    isSleeping: (isPossessed || isNightWatch || hasTaskOverride || isStargazing)
+    isSleeping: (isPossessed || isNightWatch || inSmiteTask || hasTaskOverride || isStargazing)
         ? false
         : (sleepStartHour > sleepEndHour
             ? (currentHour >= sleepStartHour || currentHour < sleepEndHour)
             : (currentHour >= sleepStartHour && currentHour < sleepEndHour))
 
-    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
+    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && !inSmiteTask && !isRepairing && bucketState.length === 0 && carriedItemIndex < 0 && actionSpriteSource.length > 0
     moveSpeed: (isNightWatch ? 36 : 46) * (isRaining && !isSleeping ? 1.25 : 1.0)
 
     onReachedDestination: {
@@ -94,7 +94,7 @@ BaseVillager {
     }
 
     function chooseNextDestination() {
-        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || inSmiteTask || hasTaskOverride || carriedItemIndex >= 0) return;
 
         if (isSleeping) {
             var bed = villagerData.bed || villagerData.home;

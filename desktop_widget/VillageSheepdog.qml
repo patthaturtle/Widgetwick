@@ -23,11 +23,12 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool simRunning: true
     property int currentHour: 12
     property bool isRaining: false
     property int dogIndex: 0
-    property real moveSpeed: (pathQueue.length > 0) ? 34.0 : 28.0
+    property real moveSpeed: isPanicking ? 58.0 : ((pathQueue.length > 0) ? 34.0 : 28.0)
     property var sheepTargets: []
     property var pathQueue: []
 
@@ -256,11 +257,61 @@ Item {
         }
     }
 
+    function fleeFrom(fx, fy) {
+        root.isPanicking = true;
+        panicTimer.restart();
+        root.pathQueue = [];
+        // Stay inside cottage hearth area when resting indoors — never cut through walls!
+        if (root.isNightRest) {
+            var hdx = (root.currentX >= fx) ? 1 : -1;
+            var hdy = (root.currentY >= fy) ? 1 : -1;
+            root.targetX = Math.max(root.hearthX - 10, Math.min(root.hearthX + 10, root.currentX + hdx * 8));
+            root.targetY = Math.max(root.hearthY - 6, Math.min(root.hearthY + 6, root.currentY + hdy * 5));
+            root.isMoving = true;
+        } else {
+            var dx = root.currentX - fx;
+            var dy = root.currentY - fy;
+            var len = Math.max(1.0, Math.hypot(dx, dy));
+            root.targetX = Math.max(root.minX, Math.min(root.maxX, root.currentX + (dx / len) * (64 + Math.random() * 34)));
+            root.targetY = Math.max(root.minY, Math.min(root.maxY, root.currentY + (dy / len) * (44 + Math.random() * 24)));
+            root.isMoving = true;
+        }
+        // Also alert & herd nearby sheep away from the fire!
+        if (root.sheepTargets && root.sheepTargets.length > 0) {
+            for (var i = 0; i < root.sheepTargets.length; i++) {
+                var sh = root.sheepTargets[i];
+                if (sh && typeof sh.fleeFrom === "function") {
+                    sh.fleeFrom(fx, fy);
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: panicTimer
+        interval: 4200
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     // Active Herding & Nighttime Hearth Rest Schedule
     Timer {
         id: herdTimer
         interval: 5200 + Math.floor(Math.random() * 3400)
-        running: root.simRunning
+        running: root.simRunning && !root.isPanicking
         repeat: true
         onTriggered: {
             if (root.isMoving) return;

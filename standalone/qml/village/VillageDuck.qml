@@ -15,6 +15,7 @@ Item {
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0    // 0: float, 1: paddle A, 2: paddle B
     property bool isSwimming: false
+    property bool isPanicking: false
     property bool isChasingCrumbs: false
     property bool showHappyHeart: false
     property var eatCrumbsFn: null
@@ -25,8 +26,21 @@ Item {
     property real shelterX: 432
     property real shelterY: 38
 
-    readonly property bool isSleeping: (currentHour >= 22 || currentHour < 6)
+    readonly property bool isSleeping: !isPanicking && (currentHour >= 22 || currentHour < 6)
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 6
+
+    function fleeFrom(fx, fy) {
+        var dx = root.currentX - fx;
+        var dy = root.currentY - fy;
+        var len = Math.max(1.0, Math.hypot(dx, dy));
+        root.isChasingCrumbs = false;
+        root.targetX = Math.max(385, Math.min(760, root.currentX + (dx / len) * 110));
+        root.targetY = Math.max(22, Math.min(102, root.currentY + (dy / len) * 38));
+        root.isPanicking = true;
+        root.isSwimming = true;
+        root.currentFrame = 1;
+        panicTimer.restart();
+    }
 
     function swimToBreadcrumbs(tx, ty) {
         if (root.isSleeping) return;
@@ -208,7 +222,7 @@ Item {
                 return;
             }
 
-            var activeSpeed = root.isChasingCrumbs ? Math.max(28.0, root.swimSpeed * 2.0) : root.swimSpeed;
+            var activeSpeed = root.isPanicking ? 32.0 : (root.isChasingCrumbs ? Math.max(28.0, root.swimSpeed * 2.0) : root.swimSpeed);
             var step = activeSpeed * 0.033;
             if (step > dist) step = dist;
 
@@ -223,11 +237,31 @@ Item {
         }
     }
 
+    Timer {
+        id: panicTimer
+        interval: 3800
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     // Lake paddling roaming timer
     Timer {
         id: lakeRoamTimer
         interval: 7000 + Math.floor(Math.random() * 8000)
-        running: root.simRunning
+        running: root.simRunning && !root.isPanicking
         repeat: true
         onTriggered: {
             if (!root.simRunning || root.isSwimming) return;

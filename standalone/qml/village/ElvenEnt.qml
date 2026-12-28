@@ -16,9 +16,10 @@ Item {
     property int currentFrame: 0    // 0: idle, 1: stepA, 2: stepB
     property int stridePhase: 0
     property bool isMoving: false
+    property bool isPanicking: false
     property bool inEvent: false
     property bool simRunning: true
-    property real moveSpeed: isJuvenile ? 15.0 : 10.2
+    property real moveSpeed: isPanicking ? 24.0 : (isJuvenile ? 15.0 : 10.2)
     property var patrolNodes: []
     property var meadowPoints: []   // Open-grassland roam points (off roads!)
     property var quotes: ["Hoom, hom... The forest sings softly today."]
@@ -88,6 +89,42 @@ Item {
         root.edgeOpacity = 1.0;
         root.waypoints = [{ x: nook.peek.x, y: nook.peek.y }];
         root.isMoving = true;
+    }
+
+    function fleeFrom(fx, fy) {
+        if (root.isEdgeVisitor && root.edgePhase === "hidden") return;
+        root.faceTowards(fx, fy);
+        root.isPanicking = true;
+        panicTimer.restart();
+        // Only move to verified meadowPoints or road-routed patrolNodes — never invent off-grid coordinates!
+        if (root.meadowPoints && root.meadowPoints.length > 0) {
+            var best = null;
+            var bestD = -1;
+            for (var i = 0; i < root.meadowPoints.length; i++) {
+                var pt = root.meadowPoints[i];
+                var d = Math.hypot(pt.x - fx, pt.y - fy);
+                if (d > bestD) { bestD = d; best = pt; }
+            }
+            if (best) {
+                root.waypoints = [{ x: best.x, y: best.y }];
+                root.isMoving = true;
+                return;
+            }
+        }
+        if (root.patrolNodes && root.patrolNodes.length > 0) {
+            var bestKey = "";
+            var bestNodeD = -1;
+            for (var j = 0; j < root.patrolNodes.length; j++) {
+                var k = root.patrolNodes[j];
+                var nd = ElvenData.NODES[k];
+                if (!nd) continue;
+                var ndD = Math.hypot(nd.x - fx, nd.y - fy);
+                if (ndD > bestNodeD) { bestNodeD = ndD; bestKey = k; }
+            }
+            if (bestKey.length > 0) {
+                root.goToNode(bestKey);
+            }
+        }
     }
 
     function pickNextDestination() {
@@ -248,13 +285,33 @@ Item {
         }
     }
 
+    Timer {
+        id: panicTimer
+        interval: 4600
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: root.isJuvenile ? -4 : 1
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     // Unhurried ancient woodland roam cadence (peaceful pauses in the grass between slow strides)
     Timer {
         id: roamTimer
         interval: root.isJuvenile
             ? (7500 + Math.floor(Math.random() * 6500))
             : (13500 + Math.floor(Math.random() * 12500))
-        running: root.simRunning && !root.isMoving && !root.inEvent && !root.isEdgeVisitor
+        running: root.simRunning && !root.isMoving && !root.inEvent && !root.isEdgeVisitor && !root.isPanicking
         repeat: true
         onTriggered: {
             roamTimer.interval = root.isJuvenile

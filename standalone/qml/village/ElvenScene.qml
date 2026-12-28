@@ -156,6 +156,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     worldContent: [
@@ -318,6 +320,11 @@ BaseVillageScene {
                 }
 
                 onVillagerClicked: function(data, sx, sy) {
+                    var fc = root.fireClickLineFor(elfItem);
+                    if (fc) {
+                        root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                        return;
+                    }
                     if (data.id === "caelumir") {
                         root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game dispatches from beyond the valley.", sx, sy);
                         root.scoutClicked(data);
@@ -647,7 +654,7 @@ BaseVillageScene {
 
     Timer {
         interval: 145000; running: root.simRunning && root.currentHour >= 8 && root.currentHour < 22; repeat: true
-        onTriggered: if (!root.entmootActive && Math.random() < 0.72) root.startEntmoot()
+        onTriggered: if (!root.hasActiveFire && !root.entmootActive && Math.random() < 0.72) root.startEntmoot()
     }
     Timer {
         id: entmootTimer; interval: 7500; repeat: true; running: false
@@ -731,7 +738,7 @@ BaseVillageScene {
     }
 
     function dispatchElvenDelivery() {
-        if (root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 20) return;
+        if (root.hasActiveFire || root.activeDeliveries.length >= 2 || root.currentHour < 7 || root.currentHour >= 20) return;
         var routes = [
             { who: "idril",     item: 0, dest: { x: 895, y: 398, dir: 3 }, kind: "lembas"  },
             { who: "elanor",    item: 3, dest: { x: 845, y: 486, dir: 0 }, kind: "herbs"   },

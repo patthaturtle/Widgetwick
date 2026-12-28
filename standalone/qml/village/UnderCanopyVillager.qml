@@ -35,7 +35,7 @@ BaseVillager {
     readonly property bool isEarlyRiser: !!(villagerData && villagerData.id === "pipmew")
 
     isSleeping: {
-        if (isPossessed || isLanternWatch || (villagerData && villagerData.neverSleeps)) return false;
+        if (isPossessed || isLanternWatch || inSmiteTask || hasTaskOverride || (villagerData && villagerData.neverSleeps)) return false;
         if (isNocturnalHarvester) return (currentHour >= 3 && currentHour < 9);
         if (isKettleStraggler) return (currentHour >= 1 && (currentHour < 6 || (currentHour === 6 && currentMinute < 30)));
         if (isEarlyRiser) return (currentHour >= 23 || currentHour < 4);
@@ -59,7 +59,7 @@ BaseVillager {
 
     isActionSpot: {
         if (!villagerData || actionSpriteSource.length === 0) return false;
-        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed) return false;
+        if (isMoving || inDialogue || isSleeping || carriedItemIndex >= 0 || inBoat || isPossessed || inSmiteTask || isRepairing || bucketState.length > 0) return false;
         var vid = villagerData.id;
         if (vid === "clover_f") {
             return (currentHour >= 7 && currentHour < 23 && (
@@ -111,7 +111,7 @@ BaseVillager {
         repeat: true
         onTriggered: {
             roamTimer.interval = (root.isLanternWatch ? 9500 : 8000) + Math.floor(Math.random() * (root.isLanternWatch ? 5500 : 8000));
-            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent) return;
+            if (!root.simRunning || root.isPossessed || root.isDragging || root.isMoving || !root.villagerData || root.inDialogue || root.waitingForMeetup || root.carriedItemIndex >= 0 || root.inBoat || root.busyWithEvent || root.inSmiteTask || root.hasTaskOverride) return;
 
             var h = root.currentHour;
             var data = root.villagerData;

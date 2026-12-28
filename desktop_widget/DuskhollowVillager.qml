@@ -28,7 +28,7 @@ BaseVillager {
     readonly property bool isPreNoonStirrer: !!(villagerData && (villagerData.id === "pip" || villagerData.id === "nyx"))
 
     isSleeping: {
-        if (isPossessed || (villagerData && villagerData.neverSleeps)) return false;
+        if (isPossessed || inSmiteTask || hasTaskOverride || (villagerData && villagerData.neverSleeps)) return false;
         if (isMorningCaretaker) return (currentHour >= 5 && currentHour < 9);
         if (isPreNoonStirrer) return (currentHour >= 5 && (currentHour < 10 || (currentHour === 10 && currentMinute < 30)));
         return (currentHour >= 5 && currentHour < 12);
@@ -40,7 +40,7 @@ BaseVillager {
     frameH: (villagerData && villagerData.frameH) ? villagerData.frameH : (isWerewolf ? 24 : 20)
     spriteSource: !villagerData ? "" : (isWerewolf ? villagerData.werewolfSprite : villagerData.humanSprite)
     actionSpriteSource: !villagerData ? "" : (isWerewolf ? (villagerData.wolfActionSprite || "") : (villagerData.humanActionSprite || ""))
-    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0
+    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && !inSmiteTask && !isRepairing && bucketState.length === 0 && carriedItemIndex < 0 && actionSpriteSource.length > 0
     moveSpeed: (isWerewolf ? 46 : 36) * (isRaining && !isSleeping ? 1.22 : 1.0)
 
     blanketColor: "#3e3a4c"
@@ -123,7 +123,7 @@ BaseVillager {
     }
 
     function chooseNextDestination() {
-        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || inSmiteTask || hasTaskOverride || carriedItemIndex >= 0) return;
 
         if (vagrantNeedsShelter) {
             var vSh = villagerData.shelter;

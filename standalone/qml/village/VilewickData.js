@@ -1127,26 +1127,53 @@ function _nearestNode(px, py) {
     return best;
 }
 
-// Supports BOTH getPath(sx, sy, ex, ey) AND getPath(ptA, ptB) — NEVER cuts through fences, plant beds, or tables!
-function getPath(a, b, ex, ey) {
-    var sx, sy, gx, gy;
+function _segHitsFire(x1, y1, x2, y2, fireZones, excludeFireId) {
+    if (!fireZones || fireZones.length === 0) return false;
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var lenSq = dx * dx + dy * dy;
+    for (var i = 0; i < fireZones.length; i++) {
+        var f = fireZones[i];
+        if (!f) continue;
+        var rad = (excludeFireId !== undefined && excludeFireId !== null && f.id === excludeFireId) ? 18 : ((f.r || 24) + 4);
+        var dist;
+        if (lenSq <= 0.0001) {
+            dist = Math.hypot(f.x - x1, f.y - y1);
+        } else {
+            var t = Math.max(0.0, Math.min(1.0, ((f.x - x1) * dx + (f.y - y1) * dy) / lenSq));
+            dist = Math.hypot(f.x - (x1 + t * dx), f.y - (y1 + t * dy));
+        }
+        if (dist < rad) return true;
+    }
+    return false;
+}
+
+// Supports BOTH getPath(sx, sy, ex, ey[, fireZones, excludeFireId]) AND getPath(ptA, ptB[, fireZones, excludeFireId]) — NEVER cuts through fences, plant beds, tables, or fires!
+function getPath(a, b, ex, ey, fireZonesOpt, excludeFireIdOpt) {
+    var sx, sy, gx, gy, fireZones, excludeFireId;
     if (typeof a === "object" && a !== null && typeof b === "object" && b !== null) {
         sx = a.x; sy = a.y; gx = b.x; gy = b.y;
+        fireZones = ex;
+        excludeFireId = ey;
     } else {
         sx = a; sy = b; gx = ex; gy = ey;
+        fireZones = fireZonesOpt;
+        excludeFireId = excludeFireIdOpt;
     }
     if (isNaN(sx) || isNaN(sy) || isNaN(gx) || isNaN(gy)) {
         return [];
     }
+    var hasFires = !!(fireZones && fireZones.length > 0);
     var sameSlimeSide = (_isInsideSlimePen(sx, sy) === _isInsideSlimePen(gx, gy));
     var midX = (sx + gx) * 0.5, midY = (sy + gy) * 0.5;
-    if (Math.hypot(sx - gx, sy - gy) < 46 && sameSlimeSide && !_isInsidePlantBed(midX, midY) && !_firstHitTable(sx, sy, gx, gy)) {
+    if (Math.hypot(sx - gx, sy - gy) < 46 && sameSlimeSide && !_isInsidePlantBed(midX, midY) && !_firstHitTable(sx, sy, gx, gy) && (!hasFires || !_segHitsFire(sx, sy, gx, gy, fireZones, excludeFireId))) {
         return [{ x: gx, y: gy }];
     }
     var start = _nearestNode(sx, sy);
     var goal = _nearestNode(gx, gy);
     var raw = [];
     if (start === goal && sameSlimeSide) {
+        if (hasFires && _segHitsFire(sx, sy, gx, gy, fireZones, excludeFireId)) return [];
         raw = [{ x: gx, y: gy }];
     } else {
         var queue = [start];
@@ -1155,15 +1182,18 @@ function getPath(a, b, ex, ey) {
         while (queue.length > 0) {
             var cur = queue.shift();
             if (cur === goal) break;
-            var nbrs = NAV_NODES[cur].n;
+            var curNd = NAV_NODES[cur];
+            var nbrs = curNd.n;
             for (var i = 0; i < nbrs.length; i++) {
                 var nx = nbrs[i];
-                if (prev[nx] === undefined) {
-                    prev[nx] = cur;
-                    queue.push(nx);
-                }
+                if (prev[nx] !== undefined) continue;
+                var nxtNd = NAV_NODES[nx];
+                if (hasFires && nxtNd && _segHitsFire(curNd.x, curNd.y, nxtNd.x, nxtNd.y, fireZones, excludeFireId)) continue;
+                prev[nx] = cur;
+                queue.push(nx);
             }
         }
+        if (start !== goal && prev[goal] === undefined) return [];
         var step = goal;
         while (step !== null && step !== undefined) {
             raw.unshift({ x: NAV_NODES[step].x, y: NAV_NODES[step].y });
@@ -1178,6 +1208,13 @@ function getPath(a, b, ex, ey) {
         var seg = _detourSegment(cx, cy, raw[j].x, raw[j].y, 0);
         for (var s = 0; s < seg.length; s++) out.push(seg[s]);
         cx = raw[j].x; cy = raw[j].y;
+    }
+    if (hasFires) {
+        var vx = sx, vy = sy;
+        for (var k = 0; k < out.length; k++) {
+            if (_segHitsFire(vx, vy, out[k].x, out[k].y, fireZones, excludeFireId)) return [];
+            vx = out[k].x; vy = out[k].y;
+        }
     }
     return out;
 }

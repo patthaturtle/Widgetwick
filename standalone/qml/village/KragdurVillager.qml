@@ -36,7 +36,7 @@ BaseVillager {
 
     isUnderMountain: KragData.isInsideMountain(currentX, currentY) || isInsideMine
     isNightWatch: (vid === "vermund" && (currentHour >= 21 || currentHour < 5)) || isLamplighter
-    isSleeping: (isPossessed || (villagerData && villagerData.neverSleeps)) ? false : (vid === "vermund"
+    isSleeping: (isPossessed || inSmiteTask || hasTaskOverride || (villagerData && villagerData.neverSleeps)) ? false : (vid === "vermund"
         ? (currentHour >= 6 && currentHour < 13)
         : (vid === "gob_wick" ? (currentHour >= 3 && currentHour < 10)
         : (isNightMiner ? (currentHour >= 2 && currentHour < 9)
@@ -51,7 +51,7 @@ BaseVillager {
     readonly property string routinePhase: isSleeping ? "sleep"
         : (isNightWatch ? "watch" : (isNightShiftActive ? "nightshift" : (isDawnForgeActive ? "dawnforge" : (isMorningPrep ? "morning" : (isMiddayBreak ? "midday" : (isEveningSocial ? "feast" : "work"))))))
 
-    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && carriedItemIndex < 0 && actionSpriteSource.length > 0 && jobType !== "guard" && jobType !== "watch"
+    isActionSpot: isWorking && !isMoving && !isSleeping && !inDialogue && !isPossessed && !inSmiteTask && !isRepairing && bucketState.length === 0 && carriedItemIndex < 0 && actionSpriteSource.length > 0 && jobType !== "guard" && jobType !== "watch"
     moveSpeed: (isNightWatch ? 34 : 42) * (isRaining && !isSleeping ? 1.25 : 1.0)
 
     // Great Mead Hall evening feast animation state
@@ -180,7 +180,7 @@ BaseVillager {
     }
 
     function chooseNextDestination() {
-        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || carriedItemIndex >= 0) return;
+        if (!villagerData || isAway || inDialogue || waitingForMeetup || isPossessed || isDragging || busyWithEvent || inSmiteTask || hasTaskOverride || carriedItemIndex >= 0) return;
 
         if (vagrantNeedsShelter) {
             var vSh = villagerData.shelter;

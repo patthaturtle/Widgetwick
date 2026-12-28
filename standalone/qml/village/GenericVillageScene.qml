@@ -44,6 +44,8 @@ BaseVillageScene {
         bubbleItem: root.bubble
         currentHour: root.currentHour
         showBubbles: root.showBubbles
+        fireEmergency: root.hasActiveFire
+        smiteOverlay: root.smiteOverlay
     }
 
     VillageActivityDirector {
@@ -79,6 +81,11 @@ BaseVillageScene {
             spreadDestinationFn: root.spreadDestination
             isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
             onClicked: function(data, sx, sy) {
+                var fc = root.fireClickLineFor(this);
+                if (fc) {
+                    root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
+                    return;
+                }
                 if (isSleeping) {
                     root.bubble.show(data.name, data.role + " · Resting", "z Z z... Fast asleep indoors.", sx, sy);
                 } else if ((root.currentHour >= 23 || root.currentHour < 5) && (data.nightOwlBuddy || isStargazing || data.nightThoughts)) {

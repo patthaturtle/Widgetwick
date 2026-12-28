@@ -15,8 +15,13 @@ Item {
     property string _activeReqId: ""
     property var _secretsCache: ({})
     property bool _secretsLoaded: false
+    property bool _secretsReady: false
+    property var _pendingSecretOps: []
+    property bool _persistQueued: false
+    property string _pendingPersistJson: ""
+    property string _pendingTwitchBody: ""
 
-    readonly property string _userAgent: "Widgetwick/1.2.1 (https://github.com/patthaturtle/Widgetwick)"
+    readonly property string _userAgent: "Widgetwick/1.3.0 (https://github.com/patthaturtle/Widgetwick)"
 
     function _parseHttpResponse(rawText) {
         if (!rawText || rawText.length === 0) {
@@ -120,6 +125,24 @@ Item {
         secretReadProc.running = true;
     }
 
+    function _finishSecretsLoad() {
+        if (root._secretsReady) return;
+        root._secretsReady = true;
+        var ops = root._pendingSecretOps || [];
+        root._pendingSecretOps = [];
+        if (ops.length > 0) {
+            var next = ({});
+            for (var k in root._secretsCache) next[k] = root._secretsCache[k];
+            for (var i = 0; i < ops.length; i++) {
+                var op = ops[i];
+                if (op.value.length === 0) delete next[op.key];
+                else next[op.key] = op.value;
+            }
+            root._secretsCache = next;
+            root._persistSecrets();
+        }
+    }
+
     Process {
         id: secretReadProc
         command: ["sh", "-c", "f=\"${XDG_CONFIG_HOME:-$HOME/.config}/Widgetwick/secrets.json\"; [ -f \"$f\" ] && cat \"$f\" || printf '{}'"]
@@ -128,18 +151,46 @@ Item {
                 try {
                     var parsed = JSON.parse(text || "{}");
                     if (parsed && typeof parsed === "object") root._secretsCache = parsed;
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("VillageHttpClient: failed to parse secrets.json:", e);
+                }
+                root._finishSecretsLoad();
+            }
+        }
+        onExited: function() {
+            root._finishSecretsLoad();
+        }
+    }
+
+    Process {
+        id: secretWriteProc
+        stdinEnabled: true
+        command: [
+            "sh", "-c",
+            "umask 077; d=\"${XDG_CONFIG_HOME:-$HOME/.config}/Widgetwick\"; mkdir -p \"$d\"; f=\"$d/secrets.json\"; IFS= read -r payload && printf '%s' \"$payload\" > \"$f.tmp\" && chmod 600 \"$f.tmp\" && mv \"$f.tmp\" \"$f\""
+        ]
+        onRunningChanged: {
+            if (running && root._pendingPersistJson.length > 0) {
+                var data = root._pendingPersistJson;
+                root._pendingPersistJson = "";
+                secretWriteProc.write(data + "\n");
+            }
+        }
+        onExited: function() {
+            if (root._persistQueued) {
+                root._persistQueued = false;
+                root._persistSecrets();
             }
         }
     }
 
     function _persistSecrets() {
-        var json = JSON.stringify(root._secretsCache || ({}));
-        Quickshell.execDetached([
-            "sh", "-c",
-            "d=\"${XDG_CONFIG_HOME:-$HOME/.config}/Widgetwick\"; mkdir -p \"$d\"; f=\"$d/secrets.json\"; umask 077; printf '%s' \"$1\" > \"$f.tmp\" && chmod 600 \"$f.tmp\" && mv \"$f.tmp\" \"$f\"",
-            "_", json
-        ]);
+        if (secretWriteProc.running) {
+            root._persistQueued = true;
+            return;
+        }
+        root._pendingPersistJson = JSON.stringify(root._secretsCache || ({}));
+        secretWriteProc.running = true;
     }
 
     function _allowedSecret(key) {
@@ -149,12 +200,18 @@ Item {
     function saveSecret(key, value) {
         if (!_allowedSecret(key)) return false;
         _loadSecretsNow();
+        var v = String(value || "").trim();
         var next = ({});
         for (var k in root._secretsCache) next[k] = root._secretsCache[k];
-        var v = String(value || "").trim();
         if (v.length === 0) delete next[key];
         else next[key] = v;
         root._secretsCache = next;
+        if (!root._secretsReady) {
+            var ops = root._pendingSecretOps.slice();
+            ops.push({ key: key, value: v });
+            root._pendingSecretOps = ops;
+            return true;
+        }
         _persistSecrets();
         return true;
     }
@@ -179,6 +236,14 @@ Item {
     property string _activeTwitchReqId: ""
     Process {
         id: twitchTokenProc
+        stdinEnabled: true
+        onRunningChanged: {
+            if (running && root._pendingTwitchBody.length > 0) {
+                var body = root._pendingTwitchBody;
+                root._pendingTwitchBody = "";
+                twitchTokenProc.write(body + "\n");
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 var reqId = root._activeTwitchReqId;
@@ -189,7 +254,9 @@ Item {
                         root.twitchTokenReady(reqId, true, String(obj.access_token), Number(obj.expires_in) || 3600, "");
                         return;
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("VillageHttpClient: failed to parse Twitch token response:", e);
+                }
                 root.twitchTokenReady(reqId, false, "", 0, "Twitch auth failed.");
             }
         }
@@ -212,13 +279,14 @@ Item {
             return;
         }
         root._activeTwitchReqId = requestId;
+        root._pendingTwitchBody =
+            "client_id=" + encodeURIComponent(cid)
+            + "&client_secret=" + encodeURIComponent(sec)
+            + "&grant_type=client_credentials";
         twitchTokenProc.command = [
-            "curl", "-sS", "--proto", "=https", "--max-time", "8",
-            "-A", root._userAgent,
-            "-X", "POST", "https://id.twitch.tv/oauth2/token",
-            "--data-urlencode", "client_id=" + cid,
-            "--data-urlencode", "client_secret=" + sec,
-            "--data-urlencode", "grant_type=client_credentials"
+            "sh", "-c",
+            "IFS= read -r body && printf '%s' \"$body\" | curl -sS --proto =https --max-time 8 -A \"$1\" -X POST -H 'Content-Type: application/x-www-form-urlencoded' --data-binary @- https://id.twitch.tv/oauth2/token",
+            "_", root._userAgent
         ];
         twitchTokenProc.running = true;
     }

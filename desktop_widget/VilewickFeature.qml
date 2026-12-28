@@ -166,7 +166,7 @@ Item {
         running: featureRoot.simRunning
         repeat: true
         onTriggered: {
-            if (!featureRoot.scene) return;
+            if (!featureRoot.scene || featureRoot.scene.hasActiveFire) return;
             var h = featureRoot.scene.currentHour;
             if ((h === 12 || h === 18 || h === 22) && h !== featureRoot.lastRitualHour && !featureRoot.ritualActive) {
                 featureRoot.lastRitualHour = h;
@@ -194,6 +194,7 @@ Item {
     }
 
     function showBubble(title, role, text, x, y) {
+        if (scene && scene.hasActiveFire) return;
         if (scene && scene.bubble && scene.showBubbles) {
             scene.bubble.show(title, role, text, x, y);
         }

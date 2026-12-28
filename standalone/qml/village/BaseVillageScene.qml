@@ -107,6 +107,53 @@ Item {
     property alias bubble: speechBubble
     property alias possessionController: possessCtrl
     property alias snowTrails: snowTrailsLayer
+    property alias smiteOverlay: smiteOverlay
+    readonly property bool hasActiveFire: smiteOverlay.hasActiveFire
+    readonly property int activeFireCount: smiteOverlay.activeFireCount
+    readonly property bool hasDamagedBuildings: smiteOverlay.hasDamagedBuildings
+
+    function fireClickLineFor(v) {
+        if (!v) return null;
+        var baseRole = (v.villagerData && v.villagerData.role) ? v.villagerData.role : "Villager";
+        if (v.isZapped) {
+            return { role: baseRole + " · Zapped", line: "Bzzzt! My hair is still smoking from that lightning bolt!" };
+        }
+        if (v.isTrappedByFire) {
+            return { role: baseRole + " · Trapped!", line: "Help! The flames are blocking my way out—someone bring water!" };
+        }
+        if (v.smiteRole === "alarm_runner") {
+            return { role: baseRole + " · Fire Alarm", line: "Out of the way—I'm ringing the fire alarm!" };
+        }
+        if (v.smiteRole === "firefighter") {
+            var n = root.activeFireCount;
+            var linesF = n > 1
+                ? ["No time to chat—" + n + " fires are burning! Grab a bucket!", "Still fighting the blaze! Keep water coming!"]
+                : ["Hauling water as fast as I can! Stay clear of the flames!", "Stand back—we're putting this fire out!"];
+            return { role: baseRole + " · Firefighting", line: linesF[Math.floor(Math.random() * linesF.length)] };
+        }
+        if (v.smiteRole === "repairer") {
+            return { role: baseRole + " · Repairing", line: "Patching up the scorched timber while it's still fresh!" };
+        }
+        if (v.smiteRole === "fleeing") {
+            return { role: baseRole + " · Fleeing Fire", line: "There's a fire! I'm getting somewhere safe!" };
+        }
+        if (v.smiteRole === "evacuating") {
+            return { role: baseRole + " · Evacuating", line: "Had to clear out before the smoke caught us! Hope the brigade holds it." };
+        }
+        if (root.hasActiveFire) {
+            var zones = smiteOverlay.activeFireZones || [];
+            for (var i = 0; i < zones.length; i++) {
+                if (Math.hypot(v.currentX - zones[i].x, v.currentY - zones[i].y) <= 280) {
+                    var cnt = root.activeFireCount;
+                    var nearLines = cnt > 1
+                        ? ["The fire's spreading—there are " + cnt + " blazes going!", "Everyone stay back from the flames!"]
+                        : ["Watch out! There's a fire burning right over there!", "Can't stop to talk—the village is on fire!"];
+                    return { role: baseRole + " · Fire Alert", line: nearLines[Math.floor(Math.random() * nearLines.length)] };
+                }
+            }
+        }
+        return null;
+    }
 
     // Unified inter-realm & widget signals
     signal releasePossessionRequested()
@@ -258,6 +305,7 @@ Item {
     }
 
     function _reactVillagersToSky(kind, info) {
+        if (root.hasActiveFire) return;
         var rep = root.villagerRepeater;
         if (!rep || rep.count <= 0) return;
         var picked = [];
@@ -285,7 +333,7 @@ Item {
     Connections {
         target: (root.ambientHub && root.ambientHub.market) ? root.ambientHub.market : null
         function onNotableMove(entry) {
-            if (!root.showBubbles || speechBubble.active || !entry) return;
+            if (root.hasActiveFire || !root.showBubbles || speechBubble.active || !entry) return;
             var merchant = root._pickAwakeVillager(/merchant|trader|jewelsmith|bazaar|banker|peddler|clockmaker|clam|assay/i);
             if (!merchant) return;
             var verb = entry.isUp ? "jumped" : "dipped";
@@ -305,7 +353,7 @@ Item {
     Connections {
         target: (root.ambientHub && root.ambientHub.dadJokes) ? root.ambientHub.dadJokes : null
         function onJokeReady(jokeText) {
-            if (!root.showBubbles || !jokeText) return;
+            if (root.hasActiveFire || !root.showBubbles || !jokeText) return;
             if (speechBubble.active) return;
             if (root.dialogueDirector && root.dialogueDirector.activeConv) return;
             var teller = root._pickAwakeVillager(/bartender|innkeeper|tavern|bard|harpist|cook|storyteller|mead|alchemist/i);
@@ -411,6 +459,7 @@ Item {
         id: worldContainer
         width: Config.WORLD_W
         height: Config.WORLD_H + Config.SOUTH_EXT_H
+        property var activeFireZones: smiteOverlay.activeFireZones
         scale: root.sceneScale
         transformOrigin: Item.TopLeft
         x: (root.overviewMode
@@ -563,51 +612,55 @@ Item {
         }
 
         // 4. Unified Ambient Atmosphere (butterflies, songbirds, animated campfires)
-        // 4a. Ground-layer scattered pixel scorch/soot decals from lightning strikes (below villagers)
-        Repeater {
-            model: smiteOverlay.scorchDecals
-            Canvas {
-                required property var modelData
-                x: Math.round(modelData.x - modelData.w * 0.5)
-                y: Math.round(modelData.y - modelData.h * 0.5)
-                width: modelData.w
-                height: modelData.h
-                z: 5
-                opacity: modelData.alpha
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
-                    var seed = (modelData.id || 1) * 97 + 13;
-                    function rand() {
-                        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
-                        return seed / 0x7fffffff;
-                    }
-                    var cx = width * 0.5;
-                    var cy = height * 0.55;
-                    var px = 2; // crisp 2px world pixels
-                    var colors = ["#0c0908", "#171210", "#221b17", "#2e2520", "#110d0b"];
-                    // Scatter irregular soot flecks & jagged char clusters (never an oval!)
-                    var cols = Math.floor(width / px);
-                    var rows = Math.floor(height / px);
-                    for (var gy = 0; gy < rows; gy++) {
-                        for (var gx = 0; gx < cols; gx++) {
-                            var dx = (gx * px - cx) / Math.max(6, width * 0.42);
-                            var dy = (gy * px - cy) / Math.max(6, height * 0.42);
-                            // Angular warp so shape is jagged/irregular, not circular
+        // 4a. Single half-res static Canvas for ALL pixel scorch/soot decals (zero Repeater churn!)
+        Canvas {
+            id: scorchCanvas
+            x: 0; y: 0
+            width: Math.round(Config.WORLD_W * 0.5)
+            height: Math.round(Config.WORLD_H * 0.5)
+            scale: 2.0
+            transformOrigin: Item.TopLeft
+            z: 5
+            visible: smiteOverlay.scorchDecals.length > 0
+            property int ver: smiteOverlay.scorchVersion
+            onVerChanged: if (visible) requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                var decals = smiteOverlay.scorchDecals;
+                if (!decals || decals.length === 0) return;
+                var colors = ["#0c0908", "#171210", "#221b17", "#2e2520", "#110d0b"];
+                for (var di = 0; di < decals.length; di++) {
+                    var d = decals[di];
+                    if (!d || d.alpha <= 0.02) continue;
+                    var seed = (d.id || 1) * 97 + 13;
+                    var dw = Math.max(12, Math.round(d.w * 0.5));
+                    var dh = Math.max(8, Math.round(d.h * 0.5));
+                    var ox = Math.round((d.x - d.w * 0.5) * 0.5);
+                    var oy = Math.round((d.y - d.h * 0.5) * 0.5);
+                    var cx = dw * 0.5;
+                    var cy = dh * 0.55;
+                    ctx.globalAlpha = d.alpha;
+                    for (var gy = 0; gy < dh; gy++) {
+                        for (var gx = 0; gx < dw; gx++) {
+                            seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                            var r = seed / 0x7fffffff;
+                            var dx = (gx - cx) / Math.max(3, dw * 0.42);
+                            var dy = (gy - cy) / Math.max(3, dh * 0.42);
                             var ang = Math.atan2(dy, dx);
-                            var warp = 0.55 + 0.35 * Math.sin(ang * 3 + (modelData.id || 1)) + 0.25 * Math.cos(ang * 5 - (modelData.id || 1) * 1.7);
+                            var warp = 0.55 + 0.35 * Math.sin(ang * 3 + (d.id || 1)) + 0.25 * Math.cos(ang * 5 - (d.id || 1) * 1.7);
                             var dist = Math.hypot(dx, dy) / Math.max(0.25, warp);
-                            var r = rand();
-                            // Dense near strike center, sparse scattered soot specks further out
                             var chance = dist < 0.35 ? 0.85 : (dist < 0.65 ? 0.48 : (dist < 1.05 ? 0.20 : (dist < 1.3 ? 0.06 : 0.0)));
                             if (r < chance) {
-                                ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
-                                ctx.fillRect(gx * px, gy * px, px, px);
+                                seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                                ctx.fillStyle = colors[Math.floor((seed / 0x7fffffff) * colors.length)];
+                                ctx.fillRect(ox + gx, oy + gy, 1, 1);
                             }
                         }
                     }
                 }
-                Component.onCompleted: requestPaint()
+                ctx.globalAlpha = 1.0;
             }
         }
 

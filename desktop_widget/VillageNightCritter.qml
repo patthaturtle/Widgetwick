@@ -37,7 +37,24 @@ Item {
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0    // 0: idle, 1: stepA, 2: stepB
     property bool isMoving: false
+    property bool isPanicking: false
     property real hopY: 0
+
+    function fleeFrom(fx, fy) {
+        if (!root.waypoints || root.waypoints.length === 0) return;
+        var bestIdx = root.wpIndex;
+        var bestD = -1;
+        for (var i = 0; i < root.waypoints.length; i++) {
+            var wp = root.waypoints[i];
+            var d = Math.hypot(wp.x - fx, wp.y - fy);
+            if (d > bestD) { bestD = d; bestIdx = i; }
+        }
+        root.wpIndex = bestIdx;
+        root.isPanicking = true;
+        root.isMoving = true;
+        hopAnim.restart();
+        panicTimer.restart();
+    }
 
     x: Math.round(currentX - width / 2)
     y: Math.round(currentY - height + 4 + hopY)
@@ -133,7 +150,7 @@ Item {
             var dx = target.x - root.currentX;
             var dy = target.y - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = root.moveSpeed * (root.isRaining ? 1.2 : 1.0) * 0.05;
+            var step = root.moveSpeed * (root.isPanicking ? 2.1 : 1.0) * (root.isRaining ? 1.2 : 1.0) * 0.05;
             if (dist <= step + 1.5) {
                 root.currentX = target.x;
                 root.currentY = target.y;
@@ -156,11 +173,31 @@ Item {
         }
     }
 
+    Timer {
+        id: panicTimer
+        interval: 3800
+        repeat: false
+        onTriggered: root.isPanicking = false
+    }
+
+    Item {
+        visible: root.isPanicking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 2
+        width: 7
+        height: 9
+        z: 55
+        Rectangle { x: 0; y: 0; width: 7; height: 9; color: "#e82b1e"; border.width: 1; border.color: "#fff4d8"; antialiasing: false }
+        Rectangle { x: 3; y: 2; width: 1; height: 3; color: "#ffffff"; antialiasing: false }
+        Rectangle { x: 3; y: 6; width: 1; height: 1; color: "#ffffff"; antialiasing: false }
+    }
+
     // Pause between prowling hops
     Timer {
         id: pauseTimer
         interval: 4000
-        running: root.simRunning && root.isNightActive && !root.isMoving && root.waypoints.length > 1
+        running: root.simRunning && root.isNightActive && !root.isMoving && !root.isPanicking && root.waypoints.length > 1
         repeat: false
         onTriggered: {
             root.wpIndex = (root.wpIndex + 1) % root.waypoints.length;
