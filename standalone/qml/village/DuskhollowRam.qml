@@ -119,15 +119,14 @@ Item {
         }
     }
 
-    Timer {
-        interval: 50
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!(root.simRunning && root.isMoving)) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = (root.isPanicking ? 32.0 : 14.0) * 0.05;
+            var step = (root.isPanicking ? 32.0 : 14.0) * dt;
             if (Math.abs(dx) > Math.abs(dy)) {
                 root.facingDirection = dx < 0 ? 1 : 2;
             } else {

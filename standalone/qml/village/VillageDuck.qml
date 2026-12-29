@@ -140,19 +140,12 @@ Item {
             font.family: Theme.font
             font.pixelSize: 8
             font.bold: true
-        }
-
-        SequentialAnimation on y {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -4; duration: 1700; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: -4; to: 0; duration: 1700; easing.type: Easing.InOutQuad }
-        }
-        SequentialAnimation on opacity {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.3; to: 0.85; duration: 1700; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 0.85; to: 0.3; duration: 1700; easing.type: Easing.InOutQuad }
+            y: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined)
+                ? (-2.0 + 2.0 * Math.cos(root.parent.simTime * 1.848))
+                : 0
+            opacity: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined)
+                ? (0.575 - 0.275 * Math.cos(root.parent.simTime * 1.848))
+                : 0.3
         }
     }
 
@@ -187,13 +180,11 @@ Item {
         onTriggered: root.showHappyHeart = false
     }
 
-    // Smooth swim position update timer (30 FPS)
-    Timer {
-        id: swimTimer
-        interval: 33
-        running: root.simRunning && root.isSwimming
-        repeat: true
-        onTriggered: {
+    // Smooth swim position update (shared world clock)
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning || !root.isSwimming) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -223,7 +214,7 @@ Item {
             }
 
             var activeSpeed = root.isPanicking ? 32.0 : (root.isChasingCrumbs ? Math.max(28.0, root.swimSpeed * 2.0) : root.swimSpeed);
-            var step = activeSpeed * 0.033;
+            var step = activeSpeed * dt;
             if (step > dist) step = dist;
 
             root.currentX += (dx / dist) * step;

@@ -117,24 +117,31 @@ Item {
         onTriggered: root.currentFrame = (root.currentFrame + 1) % 3
     }
 
-    Timer {
-        interval: 55
-        running: root.simRunning
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        property real _nibbleAccum: 0.0
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
             if (root.nibbleTicks > 0) {
-                root.nibbleTicks -= 1;
-                if (root.nibbleTicks === 0) {
-                    if (root.shouldShelter) {
-                        root.targetX = root.shelterX;
-                        root.targetY = root.shelterY;
-                    } else {
-                        root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
-                        root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
+                _nibbleAccum += dt;
+                var dec = Math.floor(_nibbleAccum / 0.055);
+                if (dec > 0) {
+                    _nibbleAccum -= dec * 0.055;
+                    root.nibbleTicks = Math.max(0, root.nibbleTicks - dec);
+                    if (root.nibbleTicks === 0) {
+                        _nibbleAccum = 0.0;
+                        if (root.shouldShelter) {
+                            root.targetX = root.shelterX;
+                            root.targetY = root.shelterY;
+                        } else {
+                            root.targetX = root.minX + Math.random() * (root.maxX - root.minX);
+                            root.targetY = root.minY + Math.random() * (root.maxY - root.minY);
+                        }
                     }
                 }
                 return;
             }
+            _nibbleAccum = 0.0;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -161,7 +168,7 @@ Item {
                 root.nibbleTicks = 20 + Math.floor(Math.random() * 24);
                 return;
             }
-            var step = Math.min(dist, root.moveSpeed * 0.055);
+            var step = Math.min(dist, root.moveSpeed * dt);
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;
             if (Math.abs(dx) >= Math.abs(dy)) {

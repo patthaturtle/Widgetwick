@@ -79,11 +79,10 @@ Item {
         onTriggered: root.currentFrame = (root.currentFrame === 0) ? 1 : 0
     }
 
-    Timer {
-        interval: 40
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning || !root.isMoving) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -94,7 +93,7 @@ Item {
                 root.currentFrame = 0;
                 return;
             }
-            var step = root.moveSpeed * 0.040;
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

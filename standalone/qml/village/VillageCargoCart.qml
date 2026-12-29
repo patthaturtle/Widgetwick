@@ -186,12 +186,10 @@ Item {
     }
 
     // Road waypoint movement
-    Timer {
-        id: moveTimer
-        interval: 35
-        running: root.simRunning && root.isHauling && root.pathQueue.length > 0
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!(root.simRunning && root.isHauling && root.pathQueue.length > 0)) return;
             if (root.pathQueue.length === 0) {
                 root.isMoving = false;
                 root.currentFrame = 0;
@@ -216,7 +214,7 @@ Item {
                 return;
             }
             root.isMoving = true;
-            var step = root.moveSpeed * 0.035;
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

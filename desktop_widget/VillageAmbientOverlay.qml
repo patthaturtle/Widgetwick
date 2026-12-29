@@ -57,23 +57,31 @@ Item {
     property real animTime: 0.0
     property int fireFrame: 0
     property int wingFrame: 0
+    property real _ambAccum: 0.0
+    property real _fireAccum: 0.0
 
-    Timer {
-        id: ambientTimer
-        interval: root.ecoActive ? 160 : 80
-        running: root.simRunning && (root.butterflies.length > 0 || root.songbirds.length > 0)
-        repeat: true
-        onTriggered: {
-            root.animTime += (ambientTimer.interval / 1000.0);
-            root.wingFrame = Math.floor(root.animTime * 7.5) % 3;
+    Connections {
+        target: (root.worldTarget && root.worldTarget.simTick !== undefined) ? root.worldTarget : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (root.butterflies.length > 0 || root.songbirds.length > 0) {
+                root._ambAccum += dt;
+                var ambStep = root.ecoActive ? 0.16 : 0.08;
+                if (root._ambAccum >= ambStep) {
+                    root.animTime += root._ambAccum;
+                    root._ambAccum = 0.0;
+                    root.wingFrame = Math.floor(root.animTime * 7.5) % 3;
+                }
+            }
+            if (root.campfires.length > 0) {
+                root._fireAccum += dt;
+                var fireStep = root.ecoActive ? 0.25 : 0.165;
+                if (root._fireAccum >= fireStep) {
+                    root._fireAccum = 0.0;
+                    root.fireFrame = (root.fireFrame + 1) % 4;
+                }
+            }
         }
-    }
-
-    Timer {
-        interval: 165
-        running: root.simRunning && root.campfires.length > 0
-        repeat: true
-        onTriggered: root.fireFrame = (root.fireFrame + 1) % 4
     }
 
     // 1. Animated 16x16 Campfires (CC0 OGA_Campfire) — direct children of worldTarget for Y-sorting
@@ -296,6 +304,8 @@ Item {
                 isNight: root.isNight
                 isRaining: root.isRaining
                 simRunning: root.simRunning
+                simClock: root.worldTarget
+                ecoActive: root.ecoActive
 
                 Behavior on spriteScale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
 

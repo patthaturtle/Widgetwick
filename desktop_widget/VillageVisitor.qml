@@ -135,21 +135,24 @@ Item {
     }
 
     property int stepToggle: 0
-    Timer {
-        interval: 180
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
-            root.stepToggle = (root.stepToggle + 1) % 4;
-            root.currentFrame = (root.stepToggle === 0) ? 0 : ((root.stepToggle === 2) ? 2 : 1);
-        }
-    }
+    property real _animAccum: 0
 
-    Timer {
-        interval: 33
-        running: root.simRunning && root.pathQueue.length > 0
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (root.isMoving) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.18) {
+                    root._animAccum -= 0.18;
+                    if (root._animAccum >= 0.18) root._animAccum = 0;
+                    root.stepToggle = (root.stepToggle + 1) % 4;
+                    root.currentFrame = (root.stepToggle === 0) ? 0 : ((root.stepToggle === 2) ? 2 : 1);
+                }
+            } else {
+                root._animAccum = 0;
+            }
+            if (root.pathQueue.length === 0) return;
             if (root.pathQueue.length === 0) {
                 root.isMoving = false;
                 root.currentFrame = 1;
@@ -174,7 +177,7 @@ Item {
                 }
                 return;
             }
-            var step = Math.min(dist, root.moveSpeed * 0.033);
+            var step = Math.min(dist, root.moveSpeed * dt);
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;
             if (Math.abs(dx) > Math.abs(dy)) root.facingDirection = (dx > 0) ? 2 : 1;

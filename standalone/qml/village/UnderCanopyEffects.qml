@@ -198,13 +198,13 @@ Item {
         canvas.requestPaint();
     }
 
-    // ~12 FPS ambient animation timer (zero-drain when scene is unloaded!)
+    // ~12 FPS ambient animation timer (~4.5 FPS in Eco Mode; zero-drain when scene is unloaded!)
     Timer {
-        interval: 85
+        interval: (root.parent && root.parent.ecoActive) ? 220 : 85
         running: root.simRunning
         repeat: true
         onTriggered: {
-            var dt = 0.085;
+            var dt = interval / 1000.0;
             root.animTime += dt;
 
             for (var i = 0; i < root.forestPollen.length; i++) {

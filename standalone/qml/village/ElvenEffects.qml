@@ -153,13 +153,13 @@ Item {
         triggerMirrorRipple(next[next.length - 1].x, next[next.length - 1].y);
     }
 
-    // Efficient ~12 FPS ambient animation timer (only active while ElvenScene is loaded & running!)
+    // Efficient ~12 FPS ambient animation timer (~4.5 FPS in Eco Mode; only active while ElvenScene is loaded & running!)
     Timer {
-        interval: 85
+        interval: (root.parent && root.parent.ecoActive) ? 220 : 85
         running: root.simRunning
         repeat: true
         onTriggered: {
-            var dt = 0.085;
+            var dt = interval / 1000.0;
             root.animTime += dt;
 
             // Update drifting golden leaves

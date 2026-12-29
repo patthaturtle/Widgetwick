@@ -73,10 +73,10 @@ Item {
         }
     }
 
-    // Smooth ~28 FPS particle stepper (~12 FPS in Eco Mode) — ONLY active when raining or snowing!
+    // Smooth ~28 FPS particle stepper (~9 FPS in Eco Mode) — ONLY active when raining or snowing!
     Timer {
         id: precipTimer
-        interval: root.ecoActive ? 85 : 36
+        interval: root.ecoActive ? 110 : 36
         running: root.visible && root.simRunning && (root.isRaining || root.isSnowing)
         repeat: true
         onTriggered: {

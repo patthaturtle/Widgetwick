@@ -85,10 +85,27 @@ QString WidgetwickHost::appVersion() const
     return v.isEmpty() ? QStringLiteral(WIDGETWICK_VERSION) : v;
 }
 
+static double regionArea(const QRegion &reg)
+{
+    double area = 0.0;
+    for (const QRect &r : reg) {
+        area += double(r.width()) * double(r.height());
+    }
+    return area;
+}
+
+static constexpr double kFullOcclusionUncoveredTolerance = 0.02; // >= 98% covered = fully occluded
+
 void WidgetwickHost::registerMainWindow(QWindow *window)
 {
     m_mainWindow = window;
     applyWindowFlagsNow();
+#ifdef Q_OS_MACOS
+    installMacOcclusionObserver(m_mainWindow, [this](bool macOccluded) {
+        setDesktopOccluded(m_pinnedToDesktop && !m_expandedOpen && macOccluded);
+    });
+    updateMacOcclusion();
+#endif
 }
 
 void WidgetwickHost::setPinnedToDesktop(bool pinned)
@@ -102,6 +119,7 @@ void WidgetwickHost::setPinnedToDesktop(bool pinned)
         updateHyprlandOcclusion();
     } else {
         updateWindowsOcclusion();
+        updateMacOcclusion();
     }
 }
 
@@ -1109,7 +1127,19 @@ void WidgetwickHost::setExpandedOpen(bool open)
         updateHyprlandOcclusion();
     } else {
         updateWindowsOcclusion();
+        updateMacOcclusion();
     }
+}
+
+void WidgetwickHost::updateMacOcclusion()
+{
+#ifdef Q_OS_MACOS
+    if (!m_pinnedToDesktop || m_expandedOpen || !m_mainWindow || !m_mainWindow->isVisible()) {
+        setDesktopOccluded(false);
+        return;
+    }
+    setDesktopOccluded(isMacWindowOccluded(m_mainWindow));
+#endif
 }
 
 void WidgetwickHost::updateWindowsOcclusion()
@@ -1123,26 +1153,8 @@ void WidgetwickHost::updateWindowsOcclusion()
     HWND myHwnd = reinterpret_cast<HWND>(m_mainWindow->winId());
     if (!myHwnd) return;
 
-    HWND fg = GetForegroundWindow();
-    if (!fg || fg == myHwnd || !IsWindowVisible(fg) || IsIconic(fg)) {
-        setDesktopOccluded(false);
-        return;
-    }
-
-    // Never sleep when the user is interacting with the Windows Desktop or Taskbar
-    wchar_t cls[64] = {};
-    if (GetClassNameW(fg, cls, 64) > 0) {
-        if (wcscmp(cls, L"Progman") == 0 ||
-            wcscmp(cls, L"WorkerW") == 0 ||
-            wcscmp(cls, L"Shell_TrayWnd") == 0 ||
-            wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0) {
-            setDesktopOccluded(false);
-            return;
-        }
-    }
-
-    RECT myRect{}, fgRect{};
-    if (!GetWindowRect(myHwnd, &myRect) || !GetWindowRect(fg, &fgRect)) {
+    RECT myRect{};
+    if (!GetWindowRect(myHwnd, &myRect)) {
         setDesktopOccluded(false);
         return;
     }
@@ -1154,19 +1166,66 @@ void WidgetwickHost::updateWindowsOcclusion()
         return;
     }
 
-    const long ix0 = (myRect.left > fgRect.left) ? myRect.left : fgRect.left;
-    const long iy0 = (myRect.top > fgRect.top) ? myRect.top : fgRect.top;
-    const long ix1 = (myRect.right < fgRect.right) ? myRect.right : fgRect.right;
-    const long iy1 = (myRect.bottom < fgRect.bottom) ? myRect.bottom : fgRect.bottom;
+    // Dynamically resolve DwmGetWindowAttribute to skip cloaked UWP / other-virtual-desktop windows
+    using DwmGetAttrFn = HRESULT(WINAPI *)(HWND, DWORD, PVOID, DWORD);
+    static DwmGetAttrFn s_dwmGetAttr = []() -> DwmGetAttrFn {
+        HMODULE mod = LoadLibraryW(L"dwmapi.dll");
+        return mod ? reinterpret_cast<DwmGetAttrFn>(GetProcAddress(mod, "DwmGetWindowAttribute")) : nullptr;
+    }();
 
-    bool occluded = false;
-    if (ix1 > ix0 && iy1 > iy0) {
-        const double overlap = double(ix1 - ix0) * double(iy1 - iy0);
-        const double myArea = double(myW) * double(myH);
-        if (overlap >= myArea * 0.65) {
-            occluded = true;
+    struct EnumCtx {
+        HWND myHwnd;
+        QRegion visible;
+        DwmGetAttrFn dwmGetAttr;
+    };
+    EnumCtx ctx{myHwnd, QRegion(myRect.left, myRect.top, myW, myH), s_dwmGetAttr};
+
+    // EnumWindows walks top-to-bottom in exact Z-order; stop as soon as we reach our own HWND.
+    EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
+        auto *c = reinterpret_cast<EnumCtx *>(lParam);
+        if (hwnd == c->myHwnd) return FALSE;
+        if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return TRUE;
+
+        const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        if (exStyle & WS_EX_TRANSPARENT) return TRUE;
+        if (exStyle & WS_EX_LAYERED) {
+            BYTE alpha = 255;
+            DWORD flags = 0;
+            if (GetLayeredWindowAttributes(hwnd, nullptr, &alpha, &flags) && (flags & LWA_ALPHA) && alpha < 200) {
+                return TRUE;
+            }
         }
-    }
+
+        if (c->dwmGetAttr) {
+            DWORD cloaked = 0;
+            constexpr DWORD kDwmwaCloaked = 14;
+            if (SUCCEEDED(c->dwmGetAttr(hwnd, kDwmwaCloaked, &cloaked, sizeof(cloaked))) && cloaked != 0) {
+                return TRUE;
+            }
+        }
+
+        wchar_t cls[64] = {};
+        if (GetClassNameW(hwnd, cls, 64) > 0) {
+            if (wcscmp(cls, L"Progman") == 0 ||
+                wcscmp(cls, L"WorkerW") == 0 ||
+                wcscmp(cls, L"Shell_TrayWnd") == 0 ||
+                wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0) {
+                return TRUE;
+            }
+        }
+
+        RECT r{};
+        if (!GetWindowRect(hwnd, &r)) return TRUE;
+        const int rw = r.right - r.left;
+        const int rh = r.bottom - r.top;
+        if (rw <= 0 || rh <= 0) return TRUE;
+
+        c->visible -= QRegion(r.left, r.top, rw, rh);
+        return c->visible.isEmpty() ? FALSE : TRUE;
+    }, reinterpret_cast<LPARAM>(&ctx));
+
+    const double myArea = double(myW) * double(myH);
+    const bool occluded = ctx.visible.isEmpty() || (regionArea(ctx.visible) <= myArea * kFullOcclusionUncoveredTolerance);
     setDesktopOccluded(occluded);
 #endif
 }
@@ -1262,7 +1321,8 @@ void WidgetwickHost::updateHyprlandOcclusion()
         return;
     }
 
-    // Check whether any visible window on the active workspace covers >= 65% of the widget card
+    // Subtract every visible window on the active workspace from the widget rect;
+    // only pause when >= 98% covered (fully buried, even across multiple tiled windows).
     const QByteArray clRaw = queryHyprlandSocket("j/clients");
     if (clRaw.isEmpty()) return;
 
@@ -1271,9 +1331,9 @@ void WidgetwickHost::updateHyprlandOcclusion()
     const int ww = qMax(384, m_settings.value("window/width", 640).toInt());
     const int wh = qMax(216, m_settings.value("window/height", 360).toInt());
     const double widgetArea = double(ww) * double(wh);
+    QRegion visible(wx, wy, ww, wh);
 
     const QJsonArray clients = QJsonDocument::fromJson(clRaw).array();
-    bool occluded = false;
     for (const QJsonValue &val : clients) {
         const QJsonObject c = val.toObject();
         if (!c.value(QStringLiteral("mapped")).toBool() || c.value(QStringLiteral("hidden")).toBool()) continue;
@@ -1287,19 +1347,13 @@ void WidgetwickHost::updateHyprlandOcclusion()
         const int cy = at[1].toInt();
         const int cw = sz[0].toInt();
         const int ch = sz[1].toInt();
+        if (cw <= 0 || ch <= 0) continue;
 
-        const int ix0 = qMax(wx, cx);
-        const int iy0 = qMax(wy, cy);
-        const int ix1 = qMin(wx + ww, cx + cw);
-        const int iy1 = qMin(wy + wh, cy + ch);
-        if (ix1 > ix0 && iy1 > iy0) {
-            const double overlap = double(ix1 - ix0) * double(iy1 - iy0);
-            if (overlap >= widgetArea * 0.65) {
-                occluded = true;
-                break;
-            }
-        }
+        visible -= QRegion(cx, cy, cw, ch);
+        if (visible.isEmpty()) break;
     }
+
+    const bool occluded = visible.isEmpty() || (regionArea(visible) <= widgetArea * kFullOcclusionUncoveredTolerance);
     setDesktopOccluded(occluded);
 #endif
 }

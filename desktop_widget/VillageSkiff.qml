@@ -117,13 +117,11 @@ Item {
         }
     }
 
-    // Rowing movement across the lake
-    Timer {
-        id: moveTimer
-        interval: 40
-        running: root.simRunning && root.onExcursion && root.isRowing
-        repeat: true
-        onTriggered: {
+    // Rowing movement across the lake (shared world clock)
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning || !root.onExcursion || !root.isRowing) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -149,7 +147,7 @@ Item {
                 }
                 return;
             }
-            var step = root.moveSpeed * 0.040;
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

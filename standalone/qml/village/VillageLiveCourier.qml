@@ -25,6 +25,7 @@ Item {
     property real currentY: entryPoint ? entryPoint.y : 868
     property int facingDirection: 3
     property int stepFrame: 1
+    property real _animAccum: 0
     property var pendingStream: null
 
     width: Math.round(root.frameW * Config.VILLAGER_SCALE)
@@ -133,18 +134,21 @@ Item {
         }
     }
 
-    Timer {
-        interval: 160
-        running: root.simRunning && root.active && !root.waitingAtPost
-        repeat: true
-        onTriggered: root.stepFrame = (root.stepFrame + 1) % 3
-    }
-
-    Timer {
-        interval: 33
-        running: root.simRunning && root.active && !root.waitingAtPost && root.pathQueue.length > 0
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (root.active && !root.waitingAtPost) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.16) {
+                    root._animAccum -= 0.16;
+                    if (root._animAccum >= 0.16) root._animAccum = 0;
+                    root.stepFrame = (root.stepFrame + 1) % 3;
+                }
+            } else {
+                root._animAccum = 0;
+            }
+            if (!(root.active && !root.waitingAtPost && root.pathQueue.length > 0)) return;
             var wp = root.pathQueue[0];
             var dx = wp.x - root.currentX;
             var dy = wp.y - root.currentY;
@@ -168,7 +172,7 @@ Item {
                 }
                 return;
             }
-            var step = Math.min(dist, 58.0 * 0.033);
+            var step = Math.min(dist, 58.0 * dt);
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;
             if (Math.abs(dx) > Math.abs(dy)) root.facingDirection = dx > 0 ? 2 : 1;

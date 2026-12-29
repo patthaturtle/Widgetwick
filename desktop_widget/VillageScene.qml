@@ -1258,7 +1258,7 @@ BaseVillageScene {
             id: roofSmokeLayer
             anchors.fill: parent
             z: 1450
-            visible: root.simRunning && root.showRoofs
+            visible: root.simRunning && root.showRoofs && !root.ecoActive
 
             Repeater {
                 model: [
@@ -1273,6 +1273,7 @@ BaseVillageScene {
                     { x: 238,  y: 360 }  // Village Schoolhouse
                 ]
                 delegate: Item {
+                    id: chimneyNode
                     required property var modelData
                     required property int index
                     x: Math.round(modelData.x)
@@ -1283,14 +1284,20 @@ BaseVillageScene {
                         delegate: Item {
                             id: puff
                             required property int index
-                            property real phaseOffset: (index * 1100) + (parent.index * 370)
-                            property real driftX: -2
-                            property real driftY: 0
+                            readonly property bool active: root.simRunning && roofSmokeLayer.visible && !root.ecoActive
+                            readonly property real phaseSec: (index * 1.1) + (chimneyNode.index * 0.37)
+                            readonly property real cycleU: active ? (((root.worldLayer.simTime + phaseSec) % 2.8) / 2.8) : 0.0
+                            readonly property real driftX: active ? (-2.0 + 5.0 * (1.0 - Math.cos(cycleU * Math.PI))) : -2.0
+                            readonly property real driftY: active ? (-26.0 * Math.sin(cycleU * Math.PI * 0.5)) : 0.0
                             width: 6
                             height: 5
                             x: Math.round(driftX)
                             y: Math.round(driftY)
-                            opacity: 0
+                            scale: active ? (0.7 + 1.2 * cycleU) : 0.7
+                            opacity: !active ? 0.0
+                                : (cycleU < 0.18
+                                    ? (0.58 * (cycleU / 0.18))
+                                    : (0.58 * (1.0 - (cycleU - 0.18) / 0.82)))
 
                             // Crisp pixel-clustered smoke puff (no smooth rounded pill)
                             Rectangle {
@@ -1307,21 +1314,6 @@ BaseVillageScene {
                                 x: 1; y: 1; width: 2; height: 2
                                 color: "#cceef2f7"
                                 antialiasing: false
-                            }
-
-                            SequentialAnimation {
-                                running: root.simRunning && roofSmokeLayer.visible
-                                loops: Animation.Infinite
-                                PauseAnimation { duration: puff.phaseOffset % 2400 }
-                                ParallelAnimation {
-                                    NumberAnimation { target: puff; property: "driftY"; from: 0; to: -26; duration: 2800; easing.type: Easing.OutSine }
-                                    NumberAnimation { target: puff; property: "driftX"; from: -2; to: 8; duration: 2800; easing.type: Easing.InOutSine }
-                                    NumberAnimation { target: puff; property: "scale"; from: 0.7; to: 1.9; duration: 2800 }
-                                    SequentialAnimation {
-                                        NumberAnimation { target: puff; property: "opacity"; from: 0.0; to: 0.58; duration: 500 }
-                                        NumberAnimation { target: puff; property: "opacity"; from: 0.58; to: 0.0; duration: 2300 }
-                                    }
-                                }
                             }
                         }
                     }

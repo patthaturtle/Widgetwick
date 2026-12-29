@@ -134,15 +134,15 @@ Item {
         }
     }
 
-    Timer {
-        interval: 70
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        property real _animAccum: 0.0
+        function onSimTick(dt) {
+            if (!(root.simRunning && root.isMoving)) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var spd = (root.isPanicking ? 2.2 : (root.shouldShelter ? 1.35 : 1.0)) * (root.kind === "mule" ? 0.95 : 1.2);
+            var spd = (root.isPanicking ? 2.2 : (root.shouldShelter ? 1.35 : 1.0)) * (root.kind === "mule" ? 0.95 : 1.2) * (dt / 0.070);
             if (dist <= spd) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
@@ -154,11 +154,16 @@ Item {
                 root.currentY += (dy / dist) * spd;
                 if (Math.abs(dx) >= Math.abs(dy)) root.facingDirection = dx > 0 ? 2 : 1;
                 else root.facingDirection = dy > 0 ? 0 : 3;
-                root.animStep = (root.animStep + 1) % 12;
-                if (root.kind === "mule") {
-                    root.currentFrame = [0, 1, 2, 1][Math.floor(root.animStep / 3)];
-                } else {
-                    root.currentFrame = (Math.floor(root.animStep / 3) % 2 === 0) ? 1 : 2;
+                _animAccum += dt;
+                var steps = Math.floor(_animAccum / 0.070);
+                if (steps > 0) {
+                    _animAccum -= steps * 0.070;
+                    root.animStep = (root.animStep + steps) % 12;
+                    if (root.kind === "mule") {
+                        root.currentFrame = [0, 1, 2, 1][Math.floor(root.animStep / 3)];
+                    } else {
+                        root.currentFrame = (Math.floor(root.animStep / 3) % 2 === 0) ? 1 : 2;
+                    }
                 }
             }
         }

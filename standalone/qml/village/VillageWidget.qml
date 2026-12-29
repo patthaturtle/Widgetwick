@@ -25,7 +25,7 @@ Item {
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
-    property string ecoMode: "off" // "auto" (battery) | "on" | "off"
+    property string ecoMode: "auto" // "auto" (battery) | "on" | "off"
     readonly property bool ecoActive: (root.ecoMode === "on") || (root.ecoMode === "auto" && powerSvc && !powerSvc.isPlugged)
     property bool cameraBarCollapsed: false
     property bool realmBarCollapsed: false
@@ -88,7 +88,7 @@ Item {
         root.bubbleScale = 1.0;
         root.bubbleTransparency = 0.10;
         root.newsChance = 0.35;
-        root.ecoMode = "off";
+        root.ecoMode = "auto";
         if (typeof Host !== "undefined" && Host && typeof Host.resetWindowSize === "function") {
             Host.resetWindowSize();
         }

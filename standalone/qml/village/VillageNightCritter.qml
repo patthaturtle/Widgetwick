@@ -134,14 +134,12 @@ Item {
         }
     }
 
-    // Movement & walk animation timer (~20 FPS when moving)
-    Timer {
-        id: moveTimer
-        interval: 50
-        running: root.simRunning && root.isNightActive && root.isMoving
-        repeat: true
-        property int frameTick: 0
-        onTriggered: {
+    // Movement & walk animation driven by shared world clock
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        property real animAccum: 0.0
+        function onSimTick(dt) {
+            if (!(root.simRunning && root.isNightActive && root.isMoving)) return;
             if (!root.waypoints || root.waypoints.length === 0) {
                 root.isMoving = false;
                 return;
@@ -150,7 +148,7 @@ Item {
             var dx = target.x - root.currentX;
             var dy = target.y - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = root.moveSpeed * (root.isPanicking ? 2.1 : 1.0) * (root.isRaining ? 1.2 : 1.0) * 0.05;
+            var step = root.moveSpeed * (root.isPanicking ? 2.1 : 1.0) * (root.isRaining ? 1.2 : 1.0) * dt;
             if (dist <= step + 1.5) {
                 root.currentX = target.x;
                 root.currentY = target.y;
@@ -167,9 +165,11 @@ Item {
             } else {
                 root.facingDirection = (dy < 0) ? 3 : 0;
             }
-            frameTick = (frameTick + 1) % 6;
-            if (frameTick === 0) root.currentFrame = 1;
-            else if (frameTick === 3) root.currentFrame = 2;
+            animAccum += dt;
+            if (animAccum >= 0.15) {
+                animAccum %= 0.15;
+                root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            }
         }
     }
 

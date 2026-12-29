@@ -32,6 +32,7 @@ Item {
     property var ambientHub: null
     property bool simRunning: true
     property bool ecoActive: false
+    signal simTick(real dtSec)
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
@@ -460,6 +461,24 @@ Item {
         width: Config.WORLD_W
         height: Config.WORLD_H + Config.SOUTH_EXT_H
         property var activeFireZones: smiteOverlay.activeFireZones
+        readonly property bool ecoActive: root.ecoActive
+        property int simTickCount: 0
+        property real simTime: 0.0
+        signal simTick(real dtSec)
+
+        Timer {
+            id: worldSimTimer
+            interval: root.ecoActive ? 85 : 33 // ~30 FPS normal, ~11.8 FPS eco (coalesced world clock)
+            running: root.simRunning
+            repeat: true
+            onTriggered: {
+                var dt = interval / 1000.0;
+                worldContainer.simTime += dt;
+                worldContainer.simTickCount = (worldContainer.simTickCount + 1) % 1000000;
+                worldContainer.simTick(dt);
+                root.simTick(dt);
+            }
+        }
         scale: root.sceneScale
         transformOrigin: Item.TopLeft
         x: (root.overviewMode

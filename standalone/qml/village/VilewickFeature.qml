@@ -76,6 +76,7 @@ Item {
 
     readonly property bool simRunning: scene ? scene.simRunning : true
     readonly property var worldLayer: scene ? scene.worldLayer : featureRoot
+    readonly property bool ecoActive: !!(featureRoot.scene && featureRoot.scene.ecoActive)
     readonly property int curHour: scene ? scene.currentHour : 12
     readonly property bool plantsSleepTime: (curHour >= 22 || curHour < 6)
     readonly property bool slimesSleepTime: (curHour >= 23 || curHour < 6)
@@ -136,9 +137,9 @@ Item {
         { name: "Cluck-Wraith",     role: "Spectral Fowl",          line: "Another successful summoning. Same time next Tuesday?" }
     ]
 
-    // Fast fire & animation ticker (speeds up subtly when PC is under heavy load!)
+    // Fast fire & animation ticker (speeds up subtly when PC is under heavy load, throttled in Eco Mode)
     Timer {
-        interval: featureRoot.pcIsHot ? 95 : (featureRoot.pcIsWarm ? 120 : 150)
+        interval: featureRoot.ecoActive ? 280 : (featureRoot.pcIsHot ? 95 : (featureRoot.pcIsWarm ? 120 : 150))
         running: featureRoot.simRunning
         repeat: true
         onTriggered: {
@@ -238,7 +239,7 @@ Item {
 
     Timer {
         id: saluteTimer
-        interval: 65
+        interval: featureRoot.ecoActive ? 180 : 65
         repeat: true
         onTriggered: {
             if (featureRoot.salutePulseTick > 0) featureRoot.salutePulseTick -= 1;
@@ -1886,7 +1887,7 @@ Item {
         x: 726; y: 288; width: 68; height: 64; z: 360
         property int tick: 0
         readonly property bool backfiring: featureRoot.activeMishap === "cauldron"
-        Timer { interval: featureRoot.pcIsHot ? 115 : (featureRoot.pcIsWarm ? 160 : 220); running: featureRoot.simRunning; repeat: true; onTriggered: cauldronFx.tick = (cauldronFx.tick + 1) % 24 }
+        Timer { interval: featureRoot.ecoActive ? 420 : (featureRoot.pcIsHot ? 115 : (featureRoot.pcIsWarm ? 160 : 220)); running: featureRoot.simRunning; repeat: true; onTriggered: cauldronFx.tick = (cauldronFx.tick + 1) % 24 }
         Canvas {
             anchors.fill: parent
             smooth: false

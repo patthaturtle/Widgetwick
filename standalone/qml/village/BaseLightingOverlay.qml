@@ -46,6 +46,7 @@ Item {
     visible: root.isUnderground || root.isCloudy || root.lightIntensity > 0.005 || (root.lightingState && root.lightingState.ambientAlpha > 0.005)
 
     property real animTime: 0.0
+    readonly property bool ecoActive: !!(root.parent && root.parent.ecoActive)
     property var litLampIds: ({})
     property bool progressiveDuskActive: false
     property var sleepingHouseIds: ({})
@@ -150,11 +151,11 @@ Item {
 
     Timer {
         id: animTimer
-        interval: 260 // ~3.8 FPS smooth lantern flicker & cloud drift (low battery drain)
+        interval: root.ecoActive ? 520 : 260 // ~3.8 FPS normal, ~1.9 FPS eco (low battery drain)
         running: root.simRunning && (root.lightIntensity > 0.02 || root.isCloudy || (root.lightingState && root.lightingState.ambientAlpha > 0.005))
         repeat: true
         onTriggered: {
-            root.animTime += 0.26;
+            root.animTime += animTimer.interval / 1000.0;
             canvas.requestPaint();
         }
     }
@@ -186,7 +187,11 @@ Item {
 
     Canvas {
         id: canvas
-        anchors.fill: parent
+        x: 0; y: 0
+        width: Math.max(1, Math.round(root.width * 0.5))
+        height: Math.max(1, Math.round(root.height * 0.5))
+        scale: 2.0
+        transformOrigin: Item.TopLeft
         renderTarget: Canvas.FramebufferObject
         renderStrategy: Canvas.Cooperative
 
@@ -194,6 +199,7 @@ Item {
             var ctx = getContext("2d");
             ctx.reset();
             ctx.clearRect(0, 0, width, height);
+            ctx.scale(0.5, 0.5);
 
             var state = root.lightingState;
             var t = root.animTime;
@@ -235,7 +241,7 @@ Item {
             // 1. Atmospheric twilight / evening / night wash
             ctx.globalCompositeOperation = "source-over";
             ctx.fillStyle = state.ambientRgba;
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillRect(0, 0, root.width, root.height);
 
             // 1b. Golden Hour Long Directional 3/4 Building Shadows (16:30 - 18:15, outdoor only)
             var totalM = root.currentHour * 60 + root.currentMinute;

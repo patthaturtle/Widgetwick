@@ -17,6 +17,7 @@ Item {
     property real targetY: 742
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
+    property real _animAccum: 0
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
@@ -225,20 +226,20 @@ Item {
         }
     }
 
-    Timer {
-        id: walkAnimTimer
-        interval: 220
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: root.currentFrame = (root.currentFrame === 1) ? 2 : 1
-    }
-
-    Timer {
-        id: moveTimer
-        interval: 40
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (!root.isMoving) {
+                root._animAccum = 0;
+                return;
+            }
+            root._animAccum += dt;
+            if (root._animAccum >= 0.22) {
+                root._animAccum -= 0.22;
+                if (root._animAccum >= 0.22) root._animAccum = 0;
+                root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            }
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -257,7 +258,7 @@ Item {
                 root.currentFrame = 0;
                 return;
             }
-            var step = root.moveSpeed * 0.040;
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

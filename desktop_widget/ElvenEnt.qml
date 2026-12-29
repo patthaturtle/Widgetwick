@@ -16,6 +16,7 @@ Item {
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0    // 0: idle, 1: stepA, 2: stepB
     property int stridePhase: 0
+    property real _animAccum: 0
     property bool isMoving: false
     property bool isPanicking: false
     property bool inEvent: false
@@ -195,26 +196,24 @@ Item {
         }
     }
 
-    // 4-beat stately root-stride cycle (1 -> 0 -> 2 -> 0)
-    Timer {
-        id: walkAnimTimer
-        interval: root.isJuvenile ? 185 : 260
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
-            var seq = [1, 0, 2, 0];
-            root.stridePhase = (root.stridePhase + 1) % 4;
-            root.currentFrame = seq[root.stridePhase];
-        }
-    }
-
     // Smooth path-following along verified mossy forest trails & bridges
-    Timer {
-        id: moveTimer
-        interval: 40
-        running: root.simRunning && root.isMoving
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (!root.isMoving) {
+                root._animAccum = 0;
+                return;
+            }
+            var stepInterval = root.isJuvenile ? 0.185 : 0.26;
+            root._animAccum += dt;
+            if (root._animAccum >= stepInterval) {
+                root._animAccum -= stepInterval;
+                if (root._animAccum >= stepInterval) root._animAccum = 0;
+                var seq = [1, 0, 2, 0];
+                root.stridePhase = (root.stridePhase + 1) % 4;
+                root.currentFrame = seq[root.stridePhase];
+            }
             if (!root.waypoints || root.waypoints.length === 0) {
                 root.isMoving = false;
                 root.currentFrame = 0;
@@ -255,7 +254,7 @@ Item {
                 }
                 return;
             }
-            var step = root.moveSpeed * 0.040;
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             root.currentX += (dx / dist) * step;
             root.currentY += (dy / dist) * step;

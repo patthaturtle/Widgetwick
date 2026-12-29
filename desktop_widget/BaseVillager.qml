@@ -81,14 +81,7 @@ Item {
     property int sleepClipRows: 12
     property int sleepTopCropRows: 0
     property int sleepCuffW: 14
-    property real sleepBreathY: 0
-
-    SequentialAnimation on sleepBreathY {
-        running: root.simRunning && root.isTuckedIn
-        loops: Animation.Infinite
-        NumberAnimation { from: 0; to: 0.8; duration: 1350; easing.type: Easing.InOutSine }
-        NumberAnimation { from: 0.8; to: 0; duration: 1350; easing.type: Easing.InOutSine }
-    }
+    readonly property real sleepBreathY: (root.simRunning && root.isTuckedIn && !root.ecoActive && root.parent && root.parent.simTime !== undefined) ? (0.4 - 0.4 * Math.cos(root.parent.simTime * 2.327)) : 0
     property string hoverLabel: villagerData
         ? (villagerData.name + (villagerData.role ? (" (" + villagerData.role + ")") : "")
             + (root.isZapped ? " · Zapped"
@@ -797,14 +790,7 @@ Item {
         height: 12
         z: 10
 
-        property real floatPhase: 0
-        NumberAnimation on floatPhase {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            from: 0
-            to: 1
-            duration: 2600
-        }
+        readonly property real floatPhase: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined) ? ((root.parent.simTime / 2.6) % 1.0) : 0
 
         function glyphOpacity(p) {
             if (p < 0.25) return 0.35 + (p / 0.25) * 0.6;
@@ -885,14 +871,7 @@ Item {
             smooth: false
             fillMode: Image.Pad
             x: -(root.carriedItemIndex >= 0 ? root.carriedItemIndex : 0) * 16
-            y: 0
-        }
-
-        SequentialAnimation on y {
-            running: root.simRunning && root.isMoving && root.carriedItemIndex >= 0
-            loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -2; duration: 160 }
-            NumberAnimation { from: -2; to: 0; duration: 160 }
+            y: (root.simRunning && root.isMoving && root.carriedItemIndex >= 0 && root.parent && root.parent.simTime !== undefined) ? Math.round(-1.0 + Math.cos(root.parent.simTime * 19.63)) : 0
         }
     }
 
@@ -921,53 +900,9 @@ Item {
         }
     }
 
-    // Step Animation Timer while moving
-    Timer {
-        interval: 160
-        running: root.simRunning && root.isMoving && !root.isSleeping
-        repeat: true
-        onTriggered: {
-            var cols = root._stepCols();
-            root.currentFrame = (root.currentFrame === cols[0]) ? cols[1] : cols[0];
-        }
-    }
-
-    // Randomized Organic Action Sprite Animation Timer (desynchronized tempo, jitter & breathers!)
-    Timer {
-        interval: {
-            if (root.actionInBreather) return root.actionBreatherMs;
-            var baseMs = (root.actionFrame === 0) ? 290 : ((root.actionFrame === 1) ? 225 : 370);
-            return Math.max(120, Math.round(baseMs * root.actionTempoScale) + root.actionJitterMs);
-        }
-        running: root.simRunning && root.isActionSpot && root.actionSpriteSource.length > 0 && !root.isMounted
-        repeat: true
-        onTriggered: {
-            root.actionJitterMs = Math.floor(Math.random() * 115);
-            if (root.actionInBreather) {
-                root.actionInBreather = false;
-                root.actionFrame = 0;
-                root.actionSwingCount = 0;
-                root.actionTempoScale = 0.72 + Math.random() * 0.68;
-                root.actionMaxSwings = 2 + Math.floor(Math.random() * 4);
-                return;
-            }
-            if (root.actionFrame === 0) {
-                root.actionFrame = 1;
-            } else if (root.actionFrame === 1) {
-                root.actionFrame = 2;
-                root.actionSwingCount++;
-                root.actionFrameAdvanced(2, root.actionSwingCount);
-            } else {
-                if (root.actionSwingCount >= root.actionMaxSwings) {
-                    root.actionInBreather = true;
-                    root.actionBreatherMs = 1100 + Math.floor(Math.random() * 2900);
-                    root.actionFrame = 0;
-                } else {
-                    root.actionFrame = 0;
-                }
-            }
-        }
-    }
+    property real _stepAccum: 0
+    property real _actionAccum: 0
+    property real _actionNextSec: 0.29
 
     // Idle Micro-Work Animation Timer
     Timer {
@@ -1012,19 +947,61 @@ Item {
         }
     }
 
-    // Path Movement Update Timer (30 FPS normal, ~12.5 FPS eco; delta-time scaled)
-    Timer {
-        id: moveTimer
-        interval: root.ecoActive ? 80 : 33
-        running: root.simRunning && !root.isPossessed && !root.isDragging && root.pathQueue.length > 0
-        repeat: true
-        onTriggered: {
-            if (root.pathQueue.length === 0) {
-                root.isMoving = false;
-                root.currentFrame = root.idleCol;
-                root.facingDirection = root.targetFacingDir;
-                return;
+    // Path Movement + Step/Action Frame Update (driven by shared world clock; 30 FPS normal, ~11.8 FPS eco)
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+
+            // Coalesced walk-step frame toggle (~160 ms cadence)
+            if (root.isMoving && !root.isSleeping) {
+                root._stepAccum += dt;
+                if (root._stepAccum >= 0.16) {
+                    root._stepAccum = 0;
+                    var cols = root._stepCols();
+                    root.currentFrame = (root.currentFrame === cols[0]) ? cols[1] : cols[0];
+                }
+            } else {
+                root._stepAccum = 0;
             }
+
+            // Coalesced organic action-sprite animation (same tempo, jitter & breathers)
+            if (root.isActionSpot && root.actionSpriteSource.length > 0 && !root.isMounted) {
+                root._actionAccum += dt;
+                if (root._actionAccum >= root._actionNextSec) {
+                    root._actionAccum = 0;
+                    root.actionJitterMs = Math.floor(Math.random() * 115);
+                    if (root.actionInBreather) {
+                        root.actionInBreather = false;
+                        root.actionFrame = 0;
+                        root.actionSwingCount = 0;
+                        root.actionTempoScale = 0.72 + Math.random() * 0.68;
+                        root.actionMaxSwings = 2 + Math.floor(Math.random() * 4);
+                    } else if (root.actionFrame === 0) {
+                        root.actionFrame = 1;
+                    } else if (root.actionFrame === 1) {
+                        root.actionFrame = 2;
+                        root.actionSwingCount++;
+                        root.actionFrameAdvanced(2, root.actionSwingCount);
+                    } else {
+                        if (root.actionSwingCount >= root.actionMaxSwings) {
+                            root.actionInBreather = true;
+                            root.actionBreatherMs = 1100 + Math.floor(Math.random() * 2900);
+                            root.actionFrame = 0;
+                        } else {
+                            root.actionFrame = 0;
+                        }
+                    }
+                    if (root.actionInBreather) {
+                        root._actionNextSec = root.actionBreatherMs / 1000.0;
+                    } else {
+                        var baseMs = (root.actionFrame === 0) ? 290 : ((root.actionFrame === 1) ? 225 : 370);
+                        root._actionNextSec = Math.max(0.12, (Math.round(baseMs * root.actionTempoScale) + root.actionJitterMs) / 1000.0);
+                    }
+                }
+            }
+
+            if (root.isPossessed || root.isDragging || root.pathQueue.length === 0) return;
             var target = root.pathQueue[0];
             var dx = target.x - root.currentX;
             var dy = target.y - root.currentY;
@@ -1044,7 +1021,7 @@ Item {
             }
 
             root.isMoving = true;
-            var step = root.moveSpeed * (moveTimer.interval / 1000.0);
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
             var moveDx = (dx / dist) * step;
             var moveDy = (dy / dist) * step;

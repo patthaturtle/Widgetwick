@@ -159,6 +159,7 @@ private:
     void initHyprlandEventWatcher();
     void updateHyprlandOcclusion();
     void updateWindowsOcclusion();
+    void updateMacOcclusion();
     void setDesktopOccluded(bool occluded);
     QByteArray queryHyprlandSocket(const QByteArray &command) const;
     bool readStartupEnabled() const;

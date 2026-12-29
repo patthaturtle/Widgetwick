@@ -18,6 +18,7 @@ Item {
     property real targetY: currentY
     property int facingDirection: 2 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
+    property real _animAccum: 0
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
@@ -166,16 +167,24 @@ Item {
         }
     }
 
-    Timer {
-        id: moveTimer
-        interval: 45
-        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking)
-        repeat: true
-        onTriggered: {
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (!(root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking))) {
+                root._animAccum = 0;
+                return;
+            }
+            root._animAccum += dt;
+            if (root._animAccum >= 0.13) {
+                root._animAccum -= 0.13;
+                if (root._animAccum >= 0.13) root._animAccum = 0;
+                root.currentFrame = (root.currentFrame + 1) % 6;
+            }
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
-            var step = root.moveSpeed * 0.045;
+            var step = root.moveSpeed * dt;
             if (dist <= step) {
                 root.currentX = root.targetX;
                 root.currentY = root.targetY;
@@ -203,14 +212,6 @@ Item {
                 root.facingDirection = (dy > 0) ? 0 : 3;
             }
         }
-    }
-
-    Timer {
-        id: walkAnimTimer
-        interval: 130
-        running: root.simRunning && root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking)
-        repeat: true
-        onTriggered: root.currentFrame = (root.currentFrame + 1) % 6
     }
 
     Timer {

@@ -29,6 +29,7 @@ Item {
     property real targetY: 450
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int currentFrame: 0
+    property real _animAccum: 0
     property int _wpIdx: 0
     property bool isMoving: false
 
@@ -190,12 +191,21 @@ Item {
         NumberAnimation { target: root; property: "hopY"; to: 0;  duration: 150; easing.type: Easing.InQuad }
     }
 
-    Timer {
-        interval: root.ecoActive ? 100 : 50
-        running: root.simRunning && root.isTimeActive && root.isMoving
-        repeat: true
-        onTriggered: {
-            var dt = root.ecoActive ? 0.1 : 0.05;
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (!(root.isTimeActive && root.isMoving)) {
+                root._animAccum = 0;
+                return;
+            }
+            var frameInterval = root.ecoActive ? 0.26 : 0.145;
+            root._animAccum += dt;
+            if (root._animAccum >= frameInterval) {
+                root._animAccum -= frameInterval;
+                if (root._animAccum >= frameInterval) root._animAccum = 0;
+                root.currentFrame = (root.currentFrame + 1) % Math.max(1, root.frameCount);
+            }
             root._bobPhase += dt * 7.5;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
@@ -213,13 +223,6 @@ Item {
             if (Math.abs(dx) >= Math.abs(dy)) root.facingDirection = (dx > 0) ? 2 : 1;
             else root.facingDirection = (dy > 0) ? 0 : 3;
         }
-    }
-
-    Timer {
-        interval: root.ecoActive ? 260 : 145
-        running: root.simRunning && root.isTimeActive && root.isMoving
-        repeat: true
-        onTriggered: root.currentFrame = (root.currentFrame + 1) % Math.max(1, root.frameCount)
     }
 
     Timer {

@@ -14,6 +14,7 @@ Item {
     property int facingDirection: 0 // 0: down, 1: left, 2: right, 3: up
     property int targetFacingDir: 0
     property int currentFrame: 0   // 0: idle/sit, 1: stepA, 2: stepB
+    property real _animAccum: 0
     property bool isMoving: false
     property bool simRunning: true
     property int currentHour: (new Date()).getHours()
@@ -105,30 +106,12 @@ Item {
             font.family: Theme.font
             font.pixelSize: 8
             font.bold: true
-        }
-
-        SequentialAnimation on y {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -5; duration: 1800; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: -5; to: 0; duration: 1800; easing.type: Easing.InOutQuad }
-        }
-        SequentialAnimation on opacity {
-            running: root.simRunning && root.isSleeping
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.3; to: 0.9; duration: 1800; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 0.9; to: 0.3; duration: 1800; easing.type: Easing.InOutQuad }
-        }
-    }
-
-    // Walking animation timer
-    Timer {
-        id: stepTimer
-        interval: 180
-        running: root.simRunning && root.isMoving && !root.isSleeping
-        repeat: true
-        onTriggered: {
-            root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            y: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined)
+                ? (-2.5 + 2.5 * Math.cos(root.parent.simTime * 1.7453))
+                : 0
+            opacity: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined)
+                ? (0.6 - 0.3 * Math.cos(root.parent.simTime * 1.7453))
+                : 0.3
         }
     }
 
@@ -154,19 +137,22 @@ Item {
         }
     }
 
-    // Movement timer (30 FPS)
-    Timer {
-        id: moveTimer
-        interval: 33
-        running: root.simRunning && root.pathQueue.length > 0
-        repeat: true
-        onTriggered: {
-            if (root.pathQueue.length === 0) {
-                root.isMoving = false;
-                root.currentFrame = 0;
-                root.facingDirection = root.targetFacingDir;
-                return;
+    // Movement (shared world clock)
+    Connections {
+        target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
+        function onSimTick(dt) {
+            if (!root.simRunning) return;
+            if (root.isMoving && !root.isSleeping) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.18) {
+                    root._animAccum -= 0.18;
+                    if (root._animAccum >= 0.18) root._animAccum = 0;
+                    root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+                }
+            } else {
+                root._animAccum = 0;
             }
+            if (root.pathQueue.length === 0) return;
 
             var target = root.pathQueue[0];
             var dx = target.x - root.currentX;
@@ -186,7 +172,7 @@ Item {
             }
 
             root.isMoving = true;
-            var step = (root.moveSpeed * 0.033);
+            var step = root.moveSpeed * dt;
             if (step > dist) step = dist;
 
             root.currentX += (dx / dist) * step;

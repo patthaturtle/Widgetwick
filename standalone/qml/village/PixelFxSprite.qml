@@ -23,9 +23,16 @@ Item {
     property bool dayOnly: false
     property bool rainHidden: false
     property bool isRaining: false
+    property Item simClock: null
+    property bool ecoActive: false
 
-    // Internal animation state
-    property int currentFrame: 0
+    // Internal animation state (coalesced onto shared world simClock when attached)
+    property int _timerFrame: 0
+    readonly property int currentFrame: (root.simClock && root.simClock.simTime !== undefined)
+        ? ((root.simRunning && root.shouldShow && root.frameCount > 1)
+            ? ((Math.floor(root.simClock.simTime * (root.ecoActive ? Math.max(3, Math.round(root.fps * 0.5)) : Math.max(1, root.fps))) + root.frameOffset) % root.frameCount + root.frameCount) % root.frameCount
+            : ((root.frameOffset % Math.max(1, root.frameCount)) + Math.max(1, root.frameCount)) % Math.max(1, root.frameCount))
+        : root._timerFrame
 
     readonly property bool shouldShow: root.fxName !== ""
         && (!root.nightOnly || root.isNight)
@@ -40,16 +47,16 @@ Item {
 
     Component.onCompleted: {
         if (frameCount > 0) {
-            currentFrame = ((frameOffset % frameCount) + frameCount) % frameCount;
+            _timerFrame = ((frameOffset % frameCount) + frameCount) % frameCount;
         }
     }
 
     Timer {
         interval: Math.max(40, Math.round(1000 / Math.max(1, root.fps)))
-        running: root.simRunning && root.shouldShow && root.frameCount > 1
+        running: !root.simClock && root.simRunning && root.shouldShow && root.frameCount > 1
         repeat: true
         onTriggered: {
-            root.currentFrame = (root.currentFrame + 1) % root.frameCount;
+            root._timerFrame = (root._timerFrame + 1) % root.frameCount;
         }
     }
 
