@@ -22,6 +22,12 @@ Item {
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: 12
     property bool isRaining: false
     property int animalIndex: 0
@@ -153,7 +159,7 @@ Item {
     Timer {
         id: wanderTimer
         interval: 2200 + ((root.animalIndex * 730) % 2800)
-        running: root.simRunning && !root.shouldShelter && !root.isWalkingToShelter && !root.isPanicking
+        running: root.simRunning && !root.shouldShelter && !root.isWalkingToShelter && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (Math.random() < 0.32) {
@@ -171,15 +177,19 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking && !root.isWalkingToShelter) return;
             if (!(root.isMoving && (!root.shouldShelter || root.isWalkingToShelter || root.isPanicking))) {
                 root._animAccum = 0;
                 return;
             }
-            root._animAccum += dt;
-            if (root._animAccum >= 0.13) {
-                root._animAccum -= 0.13;
-                if (root._animAccum >= 0.13) root._animAccum = 0;
-                root.currentFrame = (root.currentFrame + 1) % 6;
+            if (vis) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.13) {
+                    root._animAccum -= 0.13;
+                    if (root._animAccum >= 0.13) root._animAccum = 0;
+                    root.currentFrame = (root.currentFrame + 1) % 6;
+                }
             }
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
@@ -217,7 +227,7 @@ Item {
     Timer {
         id: idleAnimTimer
         interval: 240
-        running: root.simRunning && !root.isMoving && !root.isSettledAsleep
+        running: root.simRunning && root.inViewport && !root._parentEco && !root.isMoving && !root.isSettledAsleep
         repeat: true
         onTriggered: root.currentFrame = (root.currentFrame + 1) % 4
     }

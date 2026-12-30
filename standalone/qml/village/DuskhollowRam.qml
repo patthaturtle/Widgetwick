@@ -15,6 +15,12 @@ Item {
     property real maxY: 192
     property int ramIndex: 0
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: (new Date()).getHours()
     property bool isRaining: false
     property real shelterX: 1298
@@ -123,6 +129,7 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!(root.simRunning && root.isMoving)) return;
+            if (root._parentEco && !root.inViewport && !root.isPanicking) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -153,7 +160,7 @@ Item {
 
     Timer {
         interval: 145
-        running: root.simRunning && root.isMoving
+        running: root.simRunning && root.inViewport && root.isMoving
         repeat: true
         onTriggered: {
             root.currentFrame = (root.currentFrame + 1) % 6;
@@ -162,7 +169,7 @@ Item {
 
     Timer {
         interval: 360
-        running: root.simRunning && !root.isMoving && !root.isResting
+        running: root.simRunning && root.inViewport && !root._parentEco && !root.isMoving && !root.isResting
         repeat: true
         onTriggered: {
             root.currentFrame = (root.currentFrame + 1) % 4;
@@ -192,7 +199,7 @@ Item {
     Timer {
         id: wanderTimer
         interval: 4200
-        running: root.simRunning && !root.shouldShelter && !root.isPanicking
+        running: root.simRunning && !root.shouldShelter && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (root.shouldShelter) {

@@ -440,7 +440,7 @@ Item {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: "Tip: Click villagers to chat · Drag & drop them onto neighbors · Click Scouts (Ragnar, Caelumir, Miso, Corvus, Vermund, Pips) for Free Games · Click Klara's Map Table in Widgetwick for the World Map!"
+                    text: "Tip: Click villagers to chat · Drag & drop them onto neighbors · Click Scouts (Ragnar, Caelumir, Miso, Corvus, Vermund, Pips, Chief Grrgl) for Free Games · Click Klara's Map Table in Widgetwick for the World Map!"
                     color: CraftTheme.inkMuted
                     font.family: CraftTheme.serifFont
                     font.italic: true

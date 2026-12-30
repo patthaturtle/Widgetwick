@@ -24,13 +24,24 @@ Item {
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property var hiddenVillagersByRealm: ({})
     property real hudScale: 1.0
     property real hudTransparency: 0.0
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
-    property string ecoMode: "auto" // "auto" (battery) | "on" | "off"
-    readonly property bool ecoActive: (root.ecoMode === "on") || (root.ecoMode === "auto" && powerSvc && !powerSvc.isPlugged)
+    property string graphicsMode: "auto" // "auto" | "eco" | "normal" | "ultra"
+    readonly property bool isPluggedIn: !powerSvc || powerSvc.isPlugged
+    readonly property string graphicsTier: {
+        if (root.graphicsMode === "eco") return "eco";
+        if (root.graphicsMode === "normal") return "normal";
+        if (root.graphicsMode === "ultra") return root.isPluggedIn ? "ultra" : "normal";
+        // "auto": plugged in -> normal, on battery -> eco (never auto-enable ultra on battery)
+        return root.isPluggedIn ? "normal" : "eco";
+    }
+    readonly property bool ecoActive: root.graphicsTier === "eco"
+    readonly property bool ultraActive: root.graphicsTier === "ultra"
+    readonly property bool ultraBatteryFallback: root.graphicsMode === "ultra" && !root.isPluggedIn
     property bool cameraBarCollapsed: false
     property bool realmBarCollapsed: false
     property bool possessVagrant: false
@@ -90,12 +101,65 @@ Item {
     onBubbleScaleChanged: root.scheduleSaveState()
     onBubbleTransparencyChanged: root.scheduleSaveState()
     onNewsChanceChanged: root.scheduleSaveState()
-    onEcoModeChanged: root.scheduleSaveState()
+    onGraphicsModeChanged: root.scheduleSaveState()
     onCameraBarCollapsedChanged: root.scheduleSaveState()
     onRealmBarCollapsedChanged: root.scheduleSaveState()
     onArtPaletteChanged: root.scheduleSaveState()
     onCurrentVillageChanged: root.scheduleSaveState()
     onOpenRealmInAllViewChanged: root.scheduleSaveState()
+
+    function toggleVillagerHidden(realmId, villagerId) {
+        if (!realmId || !villagerId) return;
+        var next = {};
+        var cur = root.hiddenVillagersByRealm || {};
+        var rKeys = Object.keys(cur);
+        for (var i = 0; i < rKeys.length; i++) {
+            var rk = rKeys[i];
+            next[rk] = Object.assign({}, cur[rk]);
+        }
+        var realmMap = next[realmId] ? Object.assign({}, next[realmId]) : {};
+        if (realmMap[villagerId]) {
+            delete realmMap[villagerId];
+        } else {
+            realmMap[villagerId] = true;
+        }
+        if (Object.keys(realmMap).length === 0) {
+            delete next[realmId];
+        } else {
+            next[realmId] = realmMap;
+        }
+        root.hiddenVillagersByRealm = next;
+        root.scheduleSaveState();
+    }
+
+    function setAllVillagersHidden(realmId, hideAll, villagersList) {
+        if (!realmId) return;
+        var next = {};
+        var cur = root.hiddenVillagersByRealm || {};
+        var rKeys = Object.keys(cur);
+        for (var i = 0; i < rKeys.length; i++) {
+            var rk = rKeys[i];
+            next[rk] = Object.assign({}, cur[rk]);
+        }
+        if (!hideAll) {
+            delete next[realmId];
+        } else {
+            var realmMap = {};
+            var list = villagersList || [];
+            for (var j = 0; j < list.length; j++) {
+                if (list[j] && list[j].id) {
+                    realmMap[list[j].id] = true;
+                }
+            }
+            if (Object.keys(realmMap).length > 0) {
+                next[realmId] = realmMap;
+            } else {
+                delete next[realmId];
+            }
+        }
+        root.hiddenVillagersByRealm = next;
+        root.scheduleSaveState();
+    }
 
     function resetDisplaySettings() {
         root.hudScale = 1.0;
@@ -103,7 +167,7 @@ Item {
         root.bubbleScale = 1.0;
         root.bubbleTransparency = 0.10;
         root.newsChance = 0.35;
-        root.ecoMode = "auto";
+        root.graphicsMode = "auto";
         if (typeof Host !== "undefined" && Host && typeof Host.resetWindowSize === "function") {
             Host.resetWindowSize();
         }
@@ -174,12 +238,14 @@ Item {
             showRoofs: root.showRoofs,
             showMineInterior: root.showMineInterior,
             showBubbles: root.showBubbles,
+            hiddenVillagers: root.hiddenVillagersByRealm,
             hudScale: root.hudScale,
             hudTransparency: root.hudTransparency,
             bubbleScale: root.bubbleScale,
             bubbleTransparency: root.bubbleTransparency,
             newsChance: root.newsChance,
-            ecoMode: root.ecoMode,
+            graphicsMode: root.graphicsMode,
+            ecoMode: root.graphicsMode === "eco" ? "on" : (root.graphicsMode === "auto" ? "auto" : "off"),
             cameraBarCollapsed: root.cameraBarCollapsed,
             realmBarCollapsed: root.realmBarCollapsed,
             weatherOffsetHours: weatherSvc ? weatherSvc.forecastOffsetHours : 0,
@@ -200,6 +266,28 @@ Item {
         if (st.showRoofs !== undefined) root.showRoofs = !!st.showRoofs;
         if (st.showMineInterior !== undefined) root.showMineInterior = !!st.showMineInterior;
         if (st.showBubbles !== undefined) root.showBubbles = !!st.showBubbles;
+        if (st.hiddenVillagers && typeof st.hiddenVillagers === "object" && !Array.isArray(st.hiddenVillagers)) {
+            var cleanHidden = {};
+            var realmKeys = Object.keys(st.hiddenVillagers);
+            for (var rki = 0; rki < realmKeys.length; rki++) {
+                var rk = realmKeys[rki];
+                if (!Config.isValidRealm(rk)) continue;
+                var rmObj = st.hiddenVillagers[rk];
+                if (!rmObj || typeof rmObj !== "object" || Array.isArray(rmObj)) continue;
+                var cleanRealm = {};
+                var vids = Object.keys(rmObj);
+                var count = 0;
+                for (var vi = 0; vi < vids.length; vi++) {
+                    var vid = vids[vi];
+                    if (vid && rmObj[vid]) {
+                        cleanRealm[vid] = true;
+                        count++;
+                    }
+                }
+                if (count > 0) cleanHidden[rk] = cleanRealm;
+            }
+            root.hiddenVillagersByRealm = cleanHidden;
+        }
         if (st.hudScale !== undefined && isFinite(Number(st.hudScale))) {
             root.hudScale = Math.max(0.75, Math.min(2.0, Number(st.hudScale)));
         }
@@ -215,8 +303,10 @@ Item {
         if (st.newsChance !== undefined && isFinite(Number(st.newsChance))) {
             root.newsChance = Math.max(0.0, Math.min(1.0, Number(st.newsChance)));
         }
-        if (st.ecoMode === "auto" || st.ecoMode === "on" || st.ecoMode === "off") {
-            root.ecoMode = st.ecoMode;
+        if (st.graphicsMode === "auto" || st.graphicsMode === "eco" || st.graphicsMode === "normal" || st.graphicsMode === "ultra") {
+            root.graphicsMode = st.graphicsMode;
+        } else if (st.ecoMode === "auto" || st.ecoMode === "on" || st.ecoMode === "off") {
+            root.graphicsMode = (st.ecoMode === "on") ? "eco" : ((st.ecoMode === "off") ? "normal" : "auto");
         }
         if (st.cameraBarCollapsed !== undefined) root.cameraBarCollapsed = !!st.cameraBarCollapsed;
         if (st.realmBarCollapsed !== undefined) root.realmBarCollapsed = !!st.realmBarCollapsed;
@@ -425,14 +515,18 @@ Item {
             bubbleScale: root.bubbleScale
             bubbleTransparency: root.bubbleTransparency
             newsChance: root.newsChance
-            ecoMode: root.ecoMode
+            graphicsMode: root.graphicsMode
+            graphicsTier: root.graphicsTier
             ecoActive: root.ecoActive
+            ultraActive: root.ultraActive
+            ultraBatteryFallback: root.ultraBatteryFallback
             cameraBarCollapsed: root.cameraBarCollapsed
             realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
             showRoofs: root.showRoofs
             showMineInterior: root.showMineInterior
             showBubbles: root.showBubbles
+            hiddenVillagersByRealm: root.hiddenVillagersByRealm
             possessVagrant: root.possessVagrant
             artPalette: root.artPalette
             openRealmInAllView: root.openRealmInAllView
@@ -447,6 +541,8 @@ Item {
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior
             onToggleBubblesRequested: root.showBubbles = !root.showBubbles
+            onToggleVillagerHiddenRequested: function(realmId, vid) { root.toggleVillagerHidden(realmId, vid); }
+            onSetAllVillagersHiddenRequested: function(realmId, hideAll, list) { root.setAllVillagersHidden(realmId, hideAll, list); }
             onToggleArtPaletteRequested: root.toggleArtPalette()
             onTogglePossessRequested: root.setPossessVagrant(!root.possessVagrant)
             onReloadWidgetRequested: root.reloadVillage()
@@ -457,7 +553,7 @@ Item {
             onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
             onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
             onSetNewsChanceRequested: function(v) { root.newsChance = v; }
-            onSetEcoModeRequested: function(m) { root.ecoMode = m; }
+            onSetGraphicsModeRequested: function(m) { root.graphicsMode = m; }
             onResetDisplaySettingsRequested: root.resetDisplaySettings()
             onSnapAspect16by9Requested: root.snapAspect16by9()
             onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed
@@ -499,14 +595,18 @@ Item {
             bubbleScale: root.bubbleScale
             bubbleTransparency: root.bubbleTransparency
             newsChance: root.newsChance
-            ecoMode: root.ecoMode
+            graphicsMode: root.graphicsMode
+            graphicsTier: root.graphicsTier
             ecoActive: root.ecoActive
+            ultraActive: root.ultraActive
+            ultraBatteryFallback: root.ultraBatteryFallback
             cameraBarCollapsed: root.cameraBarCollapsed
             realmBarCollapsed: root.realmBarCollapsed
             currentVillage: root.currentVillage
             showRoofs: root.showRoofs
             showMineInterior: root.showMineInterior
             showBubbles: root.showBubbles
+            hiddenVillagersByRealm: root.hiddenVillagersByRealm
             possessVagrant: root.possessVagrant
             artPalette: root.artPalette
             openRealmInAllView: root.openRealmInAllView
@@ -521,6 +621,8 @@ Item {
             onToggleRoofsRequested: root.showRoofs = !root.showRoofs
             onToggleMineInteriorRequested: root.showMineInterior = !root.showMineInterior
             onToggleBubblesRequested: root.showBubbles = !root.showBubbles
+            onToggleVillagerHiddenRequested: function(realmId, vid) { root.toggleVillagerHidden(realmId, vid); }
+            onSetAllVillagersHiddenRequested: function(realmId, hideAll, list) { root.setAllVillagersHidden(realmId, hideAll, list); }
             onToggleArtPaletteRequested: root.toggleArtPalette()
             onTogglePossessRequested: root.setPossessVagrant(!root.possessVagrant)
             onReloadWidgetRequested: root.reloadVillage()
@@ -531,7 +633,7 @@ Item {
             onSetBubbleScaleRequested: function(v) { root.bubbleScale = v; }
             onSetBubbleTransparencyRequested: function(v) { root.bubbleTransparency = v; }
             onSetNewsChanceRequested: function(v) { root.newsChance = v; }
-            onSetEcoModeRequested: function(m) { root.ecoMode = m; }
+            onSetGraphicsModeRequested: function(m) { root.graphicsMode = m; }
             onResetDisplaySettingsRequested: root.resetDisplaySettings()
             onSnapAspect16by9Requested: root.snapAspect16by9()
             onToggleCameraBarCollapsedRequested: root.cameraBarCollapsed = !root.cameraBarCollapsed

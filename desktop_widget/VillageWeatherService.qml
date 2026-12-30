@@ -150,6 +150,10 @@ Item {
             root.isRaining = false;
             root.liveSnowing = false;
             root.isCloudy = true;
+        } else {
+            root.isRaining = false;
+            root.liveSnowing = false;
+            root.isCloudy = false;
         }
     }
 
@@ -159,7 +163,7 @@ Item {
         id: openMeteoProcess
         command: [
             "curl", "-s", "--max-time", "6",
-            "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&hourly=temperature_2m,precipitation_probability,weather_code&daily=sunrise,sunset&timezone=auto&forecast_hours=10"
+            "https://api.open-meteo.com/v1/forecast?latitude=" + root.latitude + "&longitude=" + root.longitude + "&hourly=temperature_2m,precipitation_probability,weather_code&daily=sunrise,sunset&timezone=auto&forecast_hours=10"
         ]
         stdout: StdioCollector {
             onStreamFinished: {

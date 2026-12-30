@@ -5,6 +5,7 @@ Item {
 
     property bool simRunning: true
     property bool ecoActive: false
+    readonly property bool ultraActive: !ecoActive && !!(root.parent && root.parent.ultraActive)
     property int currentHour: (new Date()).getHours()
     property bool isNight: false
     property bool isRaining: false
@@ -206,7 +207,7 @@ Item {
 
     Timer {
         id: animTimer
-        interval: root.ecoActive ? 220 : 125 // ~8 FPS normal, ~4.5 FPS eco (light on CPU)
+        interval: root.ecoActive ? 220 : (root.ultraActive ? 66 : 125) // ~15 FPS ultra, ~8 FPS normal, ~4.5 FPS eco
         running: root.simRunning
         repeat: true
         onTriggered: {
@@ -557,6 +558,60 @@ Item {
                 ctx.fillRect(rbi.x + rShift, rbi.y, rbi.len, 1);
             }
 
+            // ── 1c. Ultra-only Rippling Flipped Water Reflections (16–24% opacity) ──
+            if (root.ultraActive) {
+                // Mid-lake flipped sky & cloud shimmer bands
+                ctx.fillStyle = root.isNight ? "rgba(148, 178, 224, 0.16)" : "rgba(210, 236, 248, 0.16)";
+                for (var syR = 16; syR < 56; syR += 3) {
+                    var sw = 44 + ((syR * 13) % 48);
+                    var sxR = Math.round(456 + ((syR * 37) % 120) + Math.sin(t * 1.5 + syR * 0.45) * 4.0);
+                    ctx.fillRect(sxR, syR, sw, 1);
+                }
+
+                // Pier pilings vertically flipped rippling reflections
+                for (var pp = 0; pp < root.pierPosts.length; pp++) {
+                    var postX = root.pierPosts[pp];
+                    for (var ry = 0; ry < 22; ry += 2) {
+                        var shear = Math.round(Math.sin(t * 2.4 + ry * 0.55 + pp * 1.1) * 1.5);
+                        ctx.fillStyle = "rgba(42, 28, 18, " + (0.22 - ry * 0.006).toFixed(3) + ")";
+                        ctx.fillRect(postX - 2 + shear, 97 + ry, 5, 1);
+                    }
+                }
+                // Warm golden pier lantern column reflection at night
+                if (root.isNight) {
+                    for (var ly = 0; ly < 36; ly += 2) {
+                        var lShear = Math.round(Math.sin(t * 2.6 + ly * 0.42) * 2.0);
+                        var lWidth = Math.max(2, 6 - Math.floor(ly / 8));
+                        ctx.fillStyle = "rgba(255, 214, 120, " + (0.24 - ly * 0.005).toFixed(3) + ")";
+                        ctx.fillRect(661 - Math.floor(lWidth * 0.5) + lShear, 38 + ly, lWidth, 1);
+                    }
+                }
+
+                // West & East shoreline inverted foliage / cottage silhouettes
+                var bankZones = [
+                    { x: 378, w: 46, seed: 0.4 },
+                    { x: 752, w: 38, seed: 2.3 }
+                ];
+                for (var bz = 0; bz < bankZones.length; bz++) {
+                    var bn = bankZones[bz];
+                    for (var by = 0; by < 24; by += 2) {
+                        var bShear = Math.round(Math.sin(t * 2.2 + by * 0.5 + bn.seed) * 1.6);
+                        var bLen = Math.max(8, bn.w - by);
+                        ctx.fillStyle = root.isNight
+                            ? ("rgba(18, 28, 48, " + (0.22 - by * 0.005).toFixed(3) + ")")
+                            : ("rgba(72, 108, 62, " + (0.20 - by * 0.005).toFixed(3) + ")");
+                        ctx.fillRect(bn.x + Math.floor((bn.w - bLen) * 0.5) + bShear, 78 + by, bLen, 1);
+                    }
+                }
+
+                // South Pond edge inverted bank reflection
+                for (var py = 0; py < 16; py += 2) {
+                    var pSh = Math.round(Math.sin(t * 2.1 + py * 0.55) * 1.4);
+                    ctx.fillStyle = root.isNight ? "rgba(20, 32, 52, 0.18)" : "rgba(74, 112, 68, 0.18)";
+                    ctx.fillRect(548 + pSh, 800 + py, Math.max(10, 40 - py * 2), 1);
+                }
+            }
+
             // ── 2. Shoreline Lapping Pixel Dashes ───────────────────────────
             for (var s = 0; s < root.shoreGlints.length; s++) {
                 var sg = root.shoreGlints[s];
@@ -660,10 +715,10 @@ Item {
                 ctx.fillRect(Math.round(fs.x), Math.round(fs.y), 2, 1);
             }
 
-            // Bakery oven (538, 159), Tavern hearth (147, 40), Town Hall hearth (955, 356), Apiary (1059, 164), Farmhouse (899, 596), Potter kiln (1336, 544 & 1418, 558), Shepherd (159, 726)
+            // Bakery oven (358, 480), Tavern hearth (147, 40), Town Hall hearth (955, 356), Apiary (1059, 164), Farmhouse (899, 596), Potter kiln (1336, 544 & 1418, 558), Shepherd (159, 726)
             var ovGlow = 0.45 + 0.35 * (Math.sin(t * 4.4) + 1.0) * 0.5;
             ctx.fillStyle = "rgba(255, 148, 48, " + ovGlow.toFixed(2) + ")";
-            ctx.fillRect(537, 159, 2, 1);
+            ctx.fillRect(357, 480, 2, 1);
             ctx.fillRect(146, 40, 2, 1);
             ctx.fillRect(954, 356, 2, 1);
             ctx.fillRect(1058, 164, 2, 1);
@@ -701,11 +756,11 @@ Item {
                 ctx.fillStyle = "rgba(255, 188, 202, 0.50)";
                 ctx.fillRect(919, dyeSteamY, 1, 2);
 
-                // 3. Baker Astrid's Outdoor Bread Cooling Rack warm rising steam (624..633, 174..190)
-                var brSteamY = Math.round(173 - ((t * 4.5) % 6.0));
+                // 3. Baker Astrid's Outdoor Bread Cooling Rack warm rising steam (440..454, 524..538)
+                var brSteamY = Math.round(524 - ((t * 4.5) % 6.0));
                 ctx.fillStyle = "rgba(255, 248, 232, 0.55)";
-                ctx.fillRect(624 + Math.round(Math.sin(t * 3.0)), brSteamY, 1, 2);
-                ctx.fillRect(631 - Math.round(Math.cos(t * 3.0)), brSteamY + 6, 1, 2);
+                ctx.fillRect(441 + Math.round(Math.sin(t * 3.0)), brSteamY, 1, 2);
+                ctx.fillRect(448 - Math.round(Math.cos(t * 3.0)), brSteamY + 6, 1, 2);
 
                 // 4. Herbalist Arnheid's Simmering Cauldron emerald-gold bubbles & vapor (106, 170)
                 var caulY = Math.round(166 - ((t * 5.2) % 6.0));
@@ -1024,10 +1079,10 @@ Item {
                 ctx.fillRect(flx + 1, fly - 2, 2, 1);
             }
 
-            // 3) Astrid's Outdoor Bakery Cooling Rack Warm Sourdough Loaves (620..634, 176..189)
+            // 3) Astrid's Outdoor Bakery Cooling Rack Warm Sourdough Loaves (437..451, 526..539)
             for (var brIdx = 0; brIdx < Math.min(6, root.bakeryLoafCount); brIdx++) {
-                var brx = 621 + (brIdx % 3) * 5;
-                var bry = 176 + Math.floor(brIdx / 3) * 7;
+                var brx = 438 + (brIdx % 3) * 5;
+                var bry = 526 + Math.floor(brIdx / 3) * 7;
                 // Contact shadow under loaf
                 ctx.fillStyle = "rgba(30, 18, 12, 0.36)";
                 ctx.fillRect(brx, bry + 3, 4, 1);

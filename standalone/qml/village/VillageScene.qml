@@ -21,6 +21,7 @@ BaseVillageScene {
     property int ragnarPatrolIdx: 0
     property bool linaLamplighting: false
     property int linaLampIdx: 0
+    property var _linaOnReach: null
     property bool concertActive: false
     property int lastMarketBellHour: -1
     property int lastConcertHour: -1
@@ -181,7 +182,7 @@ BaseVillageScene {
 
     Component.onCompleted: {
         assignEveningGatherings();
-        Qt.callLater(function() { root.syncSleepingHouses(); });
+        Qt.callLater(function() { if (root && typeof root.syncSleepingHouses === "function") root.syncSleepingHouses(); });
     }
 
     onCurrentHourChanged: {
@@ -226,7 +227,7 @@ BaseVillageScene {
             currentHour: root.currentHour
             isNight: root.currentHour >= 18 || root.currentHour < 6
             isRaining: root.weatherService ? root.weatherService.isRaining : false
-            isSnowing: root.weatherService ? root.weatherService.isSnowing : false
+            isSnowing: root.isSnowing
         },
 
         // Interactive Lake Surface (Click to toss breadcrumbs for the ducks)
@@ -449,7 +450,7 @@ BaseVillageScene {
                 var invited = 0;
                 for (var ci = 0; ci < villagerRepeater.count && invited < seats.length; ci++) {
                     var vc = villagerRepeater.itemAt(ci);
-                    if (vc && !vc.isSleeping && !vc.inDialogue && !vc.isMoving && !vc.busyWithEvent && !vc.isMounted && !vc.inBoat) {
+                    if (vc && !vc.isAway && !vc.isSleeping && !vc.inDialogue && !vc.isMoving && !vc.busyWithEvent && !vc.isMounted && !vc.inBoat) {
                         if (Math.hypot(vc.currentX - 136, vc.currentY - 303) < 280) {
                             var sp = seats[invited];
                             var path = VillageData.getPath({ x: vc.currentX, y: vc.currentY }, sp);
@@ -554,14 +555,15 @@ BaseVillageScene {
                 id: villagerItem
                 villagerData: modelData
                 villagerIndex: index
-                isPossessed: root.possessingVagrant && modelData.id === "vagrant"
-                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("main", modelData.id))
+                isPossessed: root.possessingVagrant && modelData.id === "vagrant" && !isUserHidden
+                isUserHidden: root.isVillagerHidden(modelData.id)
+                isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("main", modelData.id))
                 simRunning: root.simRunning && !isAway
                 ecoActive: root.ecoActive
                 currentHour: root.currentHour
                 currentMinute: root.currentMinute
                 isRaining: root.weatherService ? root.weatherService.isRaining : false
-            isSnowing: root.weatherService ? root.weatherService.isSnowing : false
+            isSnowing: root.isSnowing
                 eveningTarget: root.eveningAssignments[modelData.id] || null
                 spreadDestinationFn: root.spreadDestination
                 useExternalNameTag: true
@@ -613,6 +615,9 @@ BaseVillageScene {
                     if (sleepingNow) {
                         var b = modelData.bed ? modelData.bed : modelData.home;
                         setLocation(b.x, b.y, 0);
+                    } else if (modelData.isChild && (root.isRaining || root.isSnowing) && modelData.home) {
+                        var safeCh = VillageData.pushOutsideSolidProps ? VillageData.pushOutsideSolidProps(modelData.home.x, modelData.home.y) : modelData.home;
+                        setLocation(safeCh.x, safeCh.y, 0);
                     } else if (modelData.worksLate || (h >= 7 && h < 20)) {
                         var initialDir = (modelData.workSpots && modelData.workSpots.length > 0 && modelData.workSpots[0].dir !== undefined) ? modelData.workSpots[0].dir : 0;
                         var safeW = VillageData.pushOutsideSolidProps ? VillageData.pushOutsideSolidProps(modelData.work.x, modelData.work.y) : modelData.work;
@@ -1280,7 +1285,7 @@ BaseVillageScene {
                     y: Math.round(modelData.y)
 
                     Repeater {
-                        model: 3
+                        model: root.ultraActive ? 5 : 3
                         delegate: Item {
                             id: puff
                             required property int index
@@ -1528,7 +1533,7 @@ BaseVillageScene {
             simRunning: root.simRunning
             showRoofs: root.showRoofs
             isCloudy: root.isCloudy
-            isSnowing: root.weatherService ? root.weatherService.isSnowing : false
+            isSnowing: root.isSnowing
             property var watchmanItem: root.getVillagerItem("lina")
             watchActive: watchmanItem ? watchmanItem.isNightWatch : false
             watchX: watchmanItem ? watchmanItem.currentX : 230
@@ -1648,7 +1653,7 @@ BaseVillageScene {
 
         for (var i = 0; i < villagerRepeater.count; i++) {
             var item = villagerRepeater.itemAt(i);
-            if (item && item.villagerData && item.villagerData.id === "ragnar") {
+            if (item && !item.isAway && item.villagerData && item.villagerData.id === "ragnar") {
                 bubble.show("Ragnar", "Scout", "Free game spotted: '" + deal.title + "' is free on " + deal.platforms + " (" + (deal.worth ? deal.worth : "Free") + ").", item.currentX, item.currentY);
                 return;
             }
@@ -1693,7 +1698,7 @@ BaseVillageScene {
             for (var i = 0; i < villagerRepeater.count; i++) {
                 var v = villagerRepeater.itemAt(i);
                 if (v && v.villagerData && v.villagerData.id === cand.villagerId) {
-                    if (!v.isMoving && !v.inDialogue && !v.waitingForMeetup && !v.isSleeping && v.carriedItemIndex < 0) {
+                    if (!v.isAway && !v.isMoving && !v.inDialogue && !v.waitingForMeetup && !v.isSleeping && v.carriedItemIndex < 0) {
                         chosenErrand = cand;
                         targetVillager = v;
                     }
@@ -1717,6 +1722,10 @@ BaseVillageScene {
 
         var onArrive = function() {
             targetVillager.reachedDestination.disconnect(onArrive);
+            if (unloadTimer.running && unloadTimer.villager && unloadTimer.villager !== targetVillager) {
+                unloadTimer.villager.carriedItemIndex = -1;
+                unloadTimer.villager.busyWithEvent = false;
+            }
             unloadTimer.villager = targetVillager;
             unloadTimer.restart();
         };
@@ -1761,7 +1770,7 @@ BaseVillageScene {
             if (root.hasActiveFire || bubble.active) return;
             for (var i = 0; i < villagerRepeater.count; i++) {
                 var v = villagerRepeater.itemAt(i);
-                if (v && v.villagerData && v.villagerData.id === "arnheid" && !v.isSleeping && !v.inDialogue && !v.isMoving) {
+                if (v && !v.isAway && v.villagerData && v.villagerData.id === "arnheid" && !v.isSleeping && !v.inDialogue && !v.isMoving) {
                     var prompts = VillageData.MINDFULNESS_PROMPTS;
                     var p = prompts[Math.floor(Math.random() * prompts.length)];
                     bubble.show("Arnheid", "Herbalist · Gentle Pause", p, v.currentX, v.currentY);
@@ -1779,7 +1788,7 @@ BaseVillageScene {
         var count = 0;
         for (var i = 0; i < villagerRepeater.count; i++) {
             var v = villagerRepeater.itemAt(i);
-            if (!v || !v.villagerData || v.isSleeping || v.inDialogue || v.isMoving || v.isMounted || v.inBoat || v.busyWithEvent) continue;
+            if (!v || !v.villagerData || v.isAway || v.isSleeping || v.inDialogue || v.isMoving || v.isMounted || v.inBoat || v.busyWithEvent) continue;
             if (v.villagerData.id === "ingrid" || v.villagerData.id === "soren" || v.villagerData.id === "aldric" || v.villagerData.id === "lina" || v.villagerData.id === "vagrant") continue;
             var spot = VillageData.MORNING_MARKET_SPOTS[count % VillageData.MORNING_MARKET_SPOTS.length];
             v.targetFacingDir = spot.dir !== undefined ? spot.dir : 3;
@@ -1889,7 +1898,7 @@ BaseVillageScene {
         var seated = 0;
         for (var i = 0; i < villagerRepeater.count && seated < benches.length; i++) {
             var v = villagerRepeater.itemAt(i);
-            if (!v || !v.villagerData || v.isSleeping || v.inDialogue || v.isMounted || v.inBoat) continue;
+            if (!v || !v.villagerData || v.isAway || v.isSleeping || v.inDialogue || v.isMounted || v.inBoat) continue;
             var vid = v.villagerData.id;
             if (vid === "soren" || vid === "gunnar" || vid === "ragnar" || vid === "lina") continue;
             var seat = benches[seated];
@@ -1912,7 +1921,7 @@ BaseVillageScene {
             root.concertActive = false;
             for (var i = 0; i < villagerRepeater.count; i++) {
                 var v = villagerRepeater.itemAt(i);
-                if (v && v.busyWithEvent && !v.isMounted && v.villagerData.id !== "lina") {
+                if (v && v.villagerData && v.busyWithEvent && !v.isMounted && !v.inSmiteTask && v.carriedItemIndex < 0 && v.villagerData.id !== "lina") {
                     v.busyWithEvent = false;
                 }
             }
@@ -1921,6 +1930,7 @@ BaseVillageScene {
 
     // 6. Lina's Dusk Lamplighting Rounds (Progressive Street Lamp Ignition)
     function startLinaLamplighting(showBubble) {
+        if (root.linaLamplighting) return;
         var lina = root.getVillagerItem("lina");
         if (!lina || lina.isSleeping) return;
         root.linaLamplighting = true;
@@ -1955,15 +1965,30 @@ BaseVillageScene {
                 linaLampStepTimer.restart();
                 return;
             }
+            if (root._linaOnReach) {
+                try { lina.reachedDestination.disconnect(root._linaOnReach); } catch (e) {}
+                root._linaOnReach = null;
+            }
             var onReachLamp = function() {
-                lina.reachedDestination.disconnect(onReachLamp);
+                if (root._linaOnReach) {
+                    try { lina.reachedDestination.disconnect(root._linaOnReach); } catch (e) {}
+                    root._linaOnReach = null;
+                }
                 lightingOverlay.lightNearestLamp(lina.currentX, lina.currentY, 120);
                 root.linaLampIdx += 1;
                 linaLampStepTimer.interval = 1800;
                 linaLampStepTimer.restart();
             };
+            root._linaOnReach = onReachLamp;
             lina.reachedDestination.connect(onReachLamp);
-            lina.navigateTo(path);
+            if (!lina.navigateTo(path)) {
+                try { lina.reachedDestination.disconnect(onReachLamp); } catch (e) {}
+                root._linaOnReach = null;
+                lightingOverlay.lightNearestLamp(stop.x, stop.y, 120);
+                root.linaLampIdx += 1;
+                linaLampStepTimer.interval = 800;
+                linaLampStepTimer.restart();
+            }
         }
     }
 
@@ -2006,8 +2031,8 @@ BaseVillageScene {
                 root.lastConcertHour = h;
                 root.startBardConcert(!bubble.active);
             }
-            // 17:00 - 18:59 Lina's Dusk Lamplighting Rounds
-            if ((h === 17 || h === 18) && root.lastLamplightHour !== h && !root.linaLamplighting) {
+            // 17:00 Lina's Dusk Lamplighting Rounds
+            if (h === 17 && root.lastLamplightHour !== h && !root.linaLamplighting) {
                 root.lastLamplightHour = h;
                 root.startLinaLamplighting(!bubble.active);
             }
@@ -2029,7 +2054,7 @@ BaseVillageScene {
         running: root.simRunning && root.currentHour >= 8 && root.currentHour < 20
         repeat: true
         onTriggered: {
-            if (root.hasActiveFire || root.tagKidA || root.tagKidB || (root.weatherService && root.weatherService.isRaining)) return;
+            if (root.hasActiveFire || root.tagKidA || root.tagKidB || (root.weatherService && root.weatherService.isRaining) || root.isSnowing) return;
             var kidIds = ["toby", "pippa", "milo", "nora", "kip", "kit"];
             var freeKids = [];
             for (var i = 0; i < kidIds.length; i++) {

@@ -11,6 +11,8 @@ Item {
 
     property bool active: false
     property bool simRunning: true
+    property string graphicsTier: "normal"
+    readonly property bool ultraActive: graphicsTier === "ultra"
     property string targetVillagerId: "vagrant"
     property var sceneRoot: null          // parent scene providing getVillagerItem, cameraX/Y, maxCamX/Y, startImmediateDialogue, etc.
     property var villagerRepeater: null
@@ -38,7 +40,7 @@ Item {
 
     function _syncControlledItem() {
         var prev = root.controlledItem;
-        if (prev && (!root.active || !prev.villagerData || prev.villagerData.id !== root.targetVillagerId)) {
+        if (prev && (!root.active || prev.isAway || prev.isUserHidden || !prev.villagerData || prev.villagerData.id !== root.targetVillagerId)) {
             prev.isPossessed = false;
             prev.isMoving = false;
             prev.currentFrame = prev.idleCol;
@@ -46,8 +48,15 @@ Item {
         }
         if (root.active && root.sceneRoot) {
             var v = root.sceneRoot.getVillagerItem(root.targetVillagerId);
+            if (v && (v.isAway || v.isUserHidden)) v = null;
             if (!v && root.villagerRepeater && root.villagerRepeater.count > 0) {
-                v = root.villagerRepeater.itemAt(0);
+                for (var pi = 0; pi < root.villagerRepeater.count; pi++) {
+                    var cand = root.villagerRepeater.itemAt(pi);
+                    if (cand && !cand.isAway && !cand.isUserHidden) {
+                        v = cand;
+                        break;
+                    }
+                }
             }
             if (v) {
                 root.controlledItem = v;
@@ -58,6 +67,8 @@ Item {
                 v.isSpeaking = false;
                 v.waitingForMeetup = false;
                 root._centerCameraOn(v.currentX, v.currentY);
+            } else {
+                root.releaseRequested();
             }
         }
         if (!root.active) {
@@ -65,6 +76,7 @@ Item {
             root.keyDown = false;
             root.keyLeft = false;
             root.keyRight = false;
+            root.keyShift = false;
         }
     }
 
@@ -72,7 +84,7 @@ Item {
         if (!root.sceneRoot || root.sceneRoot.overviewMode) return;
         var sc = root.sceneRoot.sceneScale > 0 ? root.sceneRoot.sceneScale : 1.0;
         var viewW = root.sceneRoot.width / sc;
-        var viewH = root.sceneRoot.height / sc;
+        var viewH = (root.sceneRoot.effectiveHeight !== undefined ? root.sceneRoot.effectiveHeight : root.sceneRoot.height) / sc;
         root.sceneRoot.cameraX = SimEngine.clamp(wx - viewW * 0.5, 0.0, root.sceneRoot.maxCamX);
         root.sceneRoot.cameraY = SimEngine.clamp(wy - viewH * 0.5, 0.0, root.sceneRoot.maxCamY);
     }
@@ -115,14 +127,19 @@ Item {
             if (root.onCustomInteract(v)) return;
         }
 
-        // 2. Talk to nearest villager within 68px (never start conversations involving Vagrant)
-        if (v.villagerData.id === "vagrant") return;
+        // 2. Talk to nearest villager within 68px (never start paired villager dialogue with Vagrant)
         var near = SimEngine.pickNearestVillager(root.villagerRepeater, v.currentX, v.currentY, v.villagerData.id, 68.0);
         if (near && near.villagerData && near.villagerData.id !== "vagrant") {
             v.faceTowards(near.currentX, near.currentY);
             near.faceTowards(v.currentX, v.currentY);
             near.showEmote("wave", 1800);
-            if (root.sceneRoot && typeof root.sceneRoot.startImmediateDialogue === "function") {
+            if (v.villagerData.id === "vagrant") {
+                if (root.bubbleItem) {
+                    root.bubbleItem.show(near.villagerData.name, near.villagerData.role,
+                        "Hey " + v.villagerData.name + ", good to see you wandering through!",
+                        near.currentX, near.currentY);
+                }
+            } else if (root.sceneRoot && typeof root.sceneRoot.startImmediateDialogue === "function") {
                 root.sceneRoot.startImmediateDialogue(v, near);
             } else if (root.bubbleItem) {
                 root.bubbleItem.show(near.villagerData.name, near.villagerData.role,
@@ -147,10 +164,17 @@ Item {
     }
 
     Timer {
-        interval: 33
+        interval: root.ultraActive ? 16 : ((root.sceneRoot && root.sceneRoot.ecoActive) ? 55 : 33)
         running: root.simRunning && root.active
         repeat: true
+        property double _lastTickMs: 0
+        onRunningChanged: if (!running) _lastTickMs = 0
         onTriggered: {
+            var now = Date.now();
+            var dt = (_lastTickMs > 0) ? ((now - _lastTickMs) / 1000.0) : (interval / 1000.0);
+            _lastTickMs = now;
+            if (dt < 0.004) dt = 0.004;
+            else if (dt > 0.08) dt = 0.08;
             if (!root.controlledItem) {
                 root._syncControlledItem();
                 if (!root.controlledItem) return;
@@ -165,8 +189,10 @@ Item {
                 }
                 return;
             }
+            var prevX = v.currentX;
+            var prevY = v.currentY;
             var len = Math.hypot(dx, dy);
-            var step = root.moveSpeed * 0.033;
+            var step = root.moveSpeed * dt;
             var nx = SimEngine.clamp(v.currentX + (dx / len) * step, 18, Config.WORLD_W - 18);
             var ny = SimEngine.clamp(v.currentY + (dy / len) * step, 22, Config.WORLD_H - 18);
 
@@ -179,17 +205,21 @@ Item {
                 v.currentY = ny;
             }
 
-            v.isMoving = true;
+            var moved = (Math.abs(v.currentX - prevX) > 0.01 || Math.abs(v.currentY - prevY) > 0.01);
+            v.isMoving = moved;
+            if (!moved) v.currentFrame = v.idleCol;
             if (Math.abs(dx) >= Math.abs(dy)) {
                 v.facingDirection = (dx > 0) ? 2 : 1;
             } else {
                 v.facingDirection = (dy > 0) ? 0 : 3;
             }
             v.targetFacingDir = v.facingDirection;
-            if (root.sceneRoot && root.sceneRoot.snowTrails && root.sceneRoot.snowTrails.snowActive) {
-                root.sceneRoot.snowTrails.stampEntity("possess_" + root.targetVillagerId, v.currentX, v.currentY, 5.4, 3.6);
+            if (moved) {
+                if (root.sceneRoot && root.sceneRoot.snowTrails && root.sceneRoot.snowTrails.snowActive) {
+                    root.sceneRoot.snowTrails.stampEntity("possess_" + root.targetVillagerId, v.currentX, v.currentY, 5.4, 3.6);
+                }
+                root._centerCameraOn(v.currentX, v.currentY);
             }
-            root._centerCameraOn(v.currentX, v.currentY);
         }
     }
 

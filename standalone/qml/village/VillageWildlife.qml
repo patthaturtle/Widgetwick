@@ -21,6 +21,12 @@ Item {
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property real moveSpeed: isPanicking ? 48.0 : 22.0
 
     signal critterClicked(string name, string kind, real sceneX, real sceneY)
@@ -63,7 +69,7 @@ Item {
 
     Timer {
         interval: root.isBird ? 135 : 170
-        running: root.simRunning && root.isMoving
+        running: root.simRunning && root.inViewport && root.isMoving
         repeat: true
         onTriggered: {
             root.animStep = (root.animStep + 1) % 4;
@@ -73,7 +79,7 @@ Item {
 
     Timer {
         interval: 420
-        running: root.simRunning && !root.isMoving && root.isBird
+        running: root.simRunning && root.inViewport && !root._parentEco && !root.isMoving && root.isBird
         repeat: true
         onTriggered: root.currentFrame = (root.currentFrame === 0) ? 1 : 0
     }
@@ -82,6 +88,7 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning || !root.isMoving) return;
+            if (root._parentEco && !root.inViewport && !root.isPanicking) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -137,7 +144,7 @@ Item {
 
     Timer {
         interval: 3200 + Math.floor(Math.random() * 4000)
-        running: root.simRunning && !root.isPanicking
+        running: root.simRunning && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (root.isMoving) return;
@@ -177,7 +184,11 @@ Item {
         anchors.fill: parent
         anchors.margins: -4
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: function(mouse) {
+            mouse.accepted = true;
+            root.critterClicked(root.critterName, root.critterKind, root.currentX, root.currentY);
+        }
     }
 }

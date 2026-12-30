@@ -266,9 +266,8 @@ BaseVillager {
             if (Math.hypot(ws.x - currentX, ws.y - currentY) < 10 && villagerData.workSpots.length > 1) {
                 ws = villagerData.workSpots[(Math.floor(Math.random() * villagerData.workSpots.length) + 1) % villagerData.workSpots.length];
             }
-            var dst = spreadDestinationFn ? spreadDestinationFn(villagerData.id, ws.x, ws.y) : ws;
             pendingWorkOnArrival = true;
-            navigateTo(dst.x, dst.y, ws.dir !== undefined ? ws.dir : 0);
+            navigateTo(ws.x, ws.y, ws.dir !== undefined ? ws.dir : 0);
         } else if (villagerData.home) {
             pendingWorkOnArrival = false;
             navigateTo(villagerData.home.x, villagerData.home.y, 0);

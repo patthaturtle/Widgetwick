@@ -51,6 +51,12 @@ Item {
 
     property bool simRunning: true
     property bool ecoActive: false
+    readonly property bool _isEco: ecoActive || !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: (new Date()).getHours()
     property bool isRaining: false
 
@@ -195,18 +201,22 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            var vis = root.inViewport;
+            if (root._isEco && !vis && !root.isPanicking) return;
             if (!(root.isTimeActive && root.isMoving)) {
                 root._animAccum = 0;
                 return;
             }
-            var frameInterval = root.ecoActive ? 0.26 : 0.145;
-            root._animAccum += dt;
-            if (root._animAccum >= frameInterval) {
-                root._animAccum -= frameInterval;
-                if (root._animAccum >= frameInterval) root._animAccum = 0;
-                root.currentFrame = (root.currentFrame + 1) % Math.max(1, root.frameCount);
+            if (vis) {
+                var frameInterval = root._isEco ? 0.26 : 0.145;
+                root._animAccum += dt;
+                if (root._animAccum >= frameInterval) {
+                    root._animAccum -= frameInterval;
+                    if (root._animAccum >= frameInterval) root._animAccum = 0;
+                    root.currentFrame = (root.currentFrame + 1) % Math.max(1, root.frameCount);
+                }
+                root._bobPhase += dt * 7.5;
             }
-            root._bobPhase += dt * 7.5;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -234,7 +244,7 @@ Item {
 
     Timer {
         interval: 3000 + Math.floor(Math.random() * 4200)
-        running: root.simRunning && root.isTimeActive && !root.shouldShelter && !root.isPanicking
+        running: root.simRunning && root.isTimeActive && !root.shouldShelter && !root.isPanicking && (!root._isEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (!root.isMoving) root._pickNextTarget();

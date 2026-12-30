@@ -7,7 +7,7 @@ BaseLightingOverlay {
     watchY: 492
 
     mistConfig: ({ xMin: 610, xSpan: 185, yBase: 676, yStep: 22, color: "202, 232, 246" })
-    pierReflection: ({ x: 834, yStart: 694 })
+    pierReflection: ({ x: 752, yStart: 694 })
     owlConfig: ({ stroke: "rgba(218, 234, 248, 0.62)", fill: "rgba(232, 244, 255, 0.75)", period: 46.0, baseY: 140 })
     enableHearthEmbers: true
     enableLampMoths: true
@@ -26,7 +26,7 @@ BaseLightingOverlay {
         { x: 816,  y: 620 }, { x: 1084, y: 230 }, { x: 1188, y: 486 },
         { x: 1310, y: 638 }, { x: 268,  y: 654 }, { x: 186,  y: 228 },
         { x: 1126, y: 726 }, { x: 1060, y: 688 }, { x: 754,  y: 496 },
-        { x: 960,  y: 196 }, { x: 320,  y: 720 }
+        { x: 960, y: 248 }, { x: 320, y: 672 }
     ]
 
     festivalStrings: [

@@ -18,6 +18,12 @@ Item {
     property int facingDirection: 2
     property int currentFrame: 0
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: 12
     property bool isRaining: false
     property real shelterX: 648
@@ -111,7 +117,7 @@ Item {
 
     Timer {
         interval: 340
-        running: root.simRunning
+        running: root.simRunning && root.inViewport
         repeat: true
         onTriggered: root.currentFrame = (root.currentFrame + 1) % 3
     }
@@ -121,6 +127,7 @@ Item {
         property real _nibbleAccum: 0.0
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            if (root._parentEco && !root.inViewport && !root.isPanicking && !root.chasingBread) return;
             if (root.nibbleTicks > 0) {
                 _nibbleAccum += dt;
                 var dec = Math.floor(_nibbleAccum / 0.055);

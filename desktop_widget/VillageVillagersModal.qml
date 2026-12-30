@@ -7,6 +7,7 @@ Item {
 
     property var scene: null
     property var villagersList: VillageData.VILLAGERS
+    property var hiddenVillagers: ({})
     property string modalTitle: "Villagers"
     property real s: 1.0
     property bool open: false
@@ -14,7 +15,63 @@ Item {
     property var filteredVillagers: []
     property int statusTick: 0
 
+    readonly property int totalCount: root.villagersList ? root.villagersList.length : 0
+    readonly property int hiddenCount: {
+        var list = root.villagersList || [];
+        var h = root.hiddenVillagers || {};
+        var n = 0;
+        for (var i = 0; i < list.length; i++) {
+            var v = list[i];
+            if (v && v.id && h[v.id]) n++;
+        }
+        return n;
+    }
+    readonly property int visibleCount: Math.max(0, root.totalCount - root.hiddenCount)
+
     signal villagerSelected(string villagerId)
+    signal toggleVillagerVisibility(string villagerId)
+    signal setAllVillagersVisible(bool showAll)
+
+    function isVillagerHidden(vid) {
+        return !!(root.hiddenVillagers && vid && root.hiddenVillagers[vid]);
+    }
+
+    component TogglePill: Item {
+        id: tp
+        property bool checked: false
+        property string onText: "Shown"
+        property string offText: "Hidden"
+        signal toggled(bool nextVal)
+
+        width: Math.round(50 * root.s)
+        height: Math.round(20 * root.s)
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height * 0.5
+            color: tp.checked ? CraftTheme.forestGreen : "#d8ccb2"
+            border.width: 1
+            border.color: tp.checked ? CraftTheme.forestInk : CraftTheme.inkRule
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+        Text {
+            anchors.centerIn: parent
+            text: tp.checked ? tp.onText : tp.offText
+            color: tp.checked ? "#fff6e5" : CraftTheme.inkMuted
+            font.family: CraftTheme.bodyFont
+            font.pixelSize: Math.max(7, Math.round(8.5 * root.s))
+            font.bold: true
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tp.toggled(!tp.checked)
+        }
+    }
+
+    onHiddenVillagersChanged: {
+        if (open) statusTick += 1;
+    }
 
     onVillagersListChanged: {
         if (open) computeFiltered();
@@ -46,6 +103,7 @@ Item {
 
     function liveStatusLine(vid, tick) {
         if (tick < 0) return "";
+        if (root.isVillagerHidden(vid)) return "Hidden from village";
         var info = (root.scene && typeof root.scene.getVillagerStatus === "function")
             ? root.scene.getVillagerStatus(vid)
             : { status: "In the village", district: "Village" };
@@ -156,7 +214,9 @@ Item {
                                 Text {
                                     id: countText
                                     anchors.centerIn: parent
-                                    text: root.filteredVillagers.length + " / " + (root.villagersList ? root.villagersList.length : 0)
+                                    text: (root.searchQuery || "").trim().length > 0
+                                        ? (root.filteredVillagers.length + " match · " + root.visibleCount + "/" + root.totalCount + " shown")
+                                        : (root.visibleCount + " / " + root.totalCount + " shown")
                                     color: CraftTheme.waxRed
                                     font.family: CraftTheme.bodyFont
                                     font.pixelSize: Math.max(7, Math.round(9 * root.s))
@@ -183,87 +243,123 @@ Item {
                 color: CraftTheme.inkRule
             }
 
-            // 2. Search Filter Bar (Inset Parchment Card)
-            CraftParchmentCard {
-                id: searchBox
+            // 2. Search Filter Bar & Overall Show/Hide Toggle
+            Item {
+                id: filterRow
                 width: parent.width
                 height: Math.round(26 * root.s)
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Math.round(4 * root.s)
-                    color: "transparent"
-                    border.width: searchInput.activeFocus ? Math.max(1, Math.round(1.5 * root.s)) : 1
-                    border.color: searchInput.activeFocus ? CraftTheme.inkMuted : CraftTheme.inkRule
-                }
-
-                CraftIcon {
-                    id: searchIcon
-                    iconName: "spyglass"
+                CraftParchmentCard {
+                    id: searchBox
                     anchors.left: parent.left
-                    anchors.leftMargin: 8 * root.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.round(13 * root.s)
-                    height: Math.round(13 * root.s)
-                    opacity: 0.85
-                }
+                    anchors.right: allToggleBox.left
+                    anchors.rightMargin: 8 * root.s
+                    height: parent.height
 
-                TextInput {
-                    id: searchInput
-                    anchors.left: searchIcon.right
-                    anchors.leftMargin: 6 * root.s
-                    anchors.right: clearBtn.visible ? clearBtn.left : parent.right
-                    anchors.rightMargin: 6 * root.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: CraftTheme.inkDark
-                    selectionColor: "#55a8824c"
-                    selectedTextColor: CraftTheme.inkDark
-                    font.family: CraftTheme.bodyFont
-                    font.pixelSize: Math.max(8, Math.round(10 * root.s))
-                    clip: true
-                    text: root.searchQuery
-                    onTextChanged: root.searchQuery = text
-                    Keys.onEscapePressed: root.open = false
-
-                    Text {
+                    Rectangle {
                         anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
-                        text: "Filter by name or role..."
-                        color: CraftTheme.inkFaint
+                        radius: Math.round(4 * root.s)
+                        color: "transparent"
+                        border.width: searchInput.activeFocus ? Math.max(1, Math.round(1.5 * root.s)) : 1
+                        border.color: searchInput.activeFocus ? CraftTheme.inkMuted : CraftTheme.inkRule
+                    }
+
+                    CraftIcon {
+                        id: searchIcon
+                        iconName: "spyglass"
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8 * root.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(13 * root.s)
+                        height: Math.round(13 * root.s)
+                        opacity: 0.85
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        anchors.left: searchIcon.right
+                        anchors.leftMargin: 6 * root.s
+                        anchors.right: clearBtn.visible ? clearBtn.left : parent.right
+                        anchors.rightMargin: 6 * root.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: CraftTheme.inkDark
+                        selectionColor: "#55a8824c"
+                        selectedTextColor: CraftTheme.inkDark
                         font.family: CraftTheme.bodyFont
                         font.pixelSize: Math.max(8, Math.round(10 * root.s))
-                        visible: searchInput.text.length === 0
+                        clip: true
+                        text: root.searchQuery
+                        onTextChanged: root.searchQuery = text
+                        Keys.onEscapePressed: root.open = false
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: "Filter by name or role..."
+                            color: CraftTheme.inkFaint
+                            font.family: CraftTheme.bodyFont
+                            font.pixelSize: Math.max(8, Math.round(10 * root.s))
+                            visible: searchInput.text.length === 0
+                        }
+                    }
+
+                    Rectangle {
+                        id: clearBtn
+                        visible: root.searchQuery.length > 0
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4 * root.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 16 * root.s
+                        height: 16 * root.s
+                        radius: 8 * root.s
+                        color: clearHover.containsMouse ? CraftTheme.parchmentRowHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "×"
+                            color: CraftTheme.inkMuted
+                            font.family: CraftTheme.bodyFont
+                            font.pixelSize: Math.max(9, Math.round(12 * root.s))
+                            font.bold: true
+                        }
+
+                        MouseArea {
+                            id: clearHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.searchQuery = "";
+                                searchInput.text = "";
+                            }
+                        }
                     }
                 }
 
-                Rectangle {
-                    id: clearBtn
-                    visible: root.searchQuery.length > 0
+                Row {
+                    id: allToggleBox
                     anchors.right: parent.right
-                    anchors.rightMargin: 4 * root.s
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16 * root.s
-                    height: 16 * root.s
-                    radius: 8 * root.s
-                    color: clearHover.containsMouse ? CraftTheme.parchmentRowHover : "transparent"
+                    spacing: 5 * root.s
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "×"
+                        text: "All"
                         color: CraftTheme.inkMuted
                         font.family: CraftTheme.bodyFont
-                        font.pixelSize: Math.max(9, Math.round(12 * root.s))
+                        font.pixelSize: Math.max(8, Math.round(9.5 * root.s))
                         font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    MouseArea {
-                        id: clearHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.searchQuery = "";
-                            searchInput.text = "";
+                    TogglePill {
+                        width: Math.round(54 * root.s)
+                        height: Math.round(22 * root.s)
+                        checked: root.visibleCount > 0
+                        onText: "Shown"
+                        offText: "Hidden"
+                        anchors.verticalCenter: parent.verticalCenter
+                        onToggled: function(nextVal) {
+                            root.setAllVillagersVisible(nextVal);
                         }
                     }
                 }
@@ -272,7 +368,7 @@ Item {
             // 3. Villagers List
             Item {
                 width: parent.width
-                height: Math.max(40 * root.s, mainCol.height - (headerRow.height + headerDivider.height + searchBox.height + mainCol.spacing * 3))
+                height: Math.max(40 * root.s, mainCol.height - (headerRow.height + headerDivider.height + filterRow.height + mainCol.spacing * 3))
 
                 Text {
                     anchors.centerIn: parent
@@ -296,15 +392,17 @@ Item {
                     }
 
                     delegate: Item {
+                        id: rowDelegate
                         required property var modelData
                         required property int index
+                        readonly property bool isHidden: root.isVillagerHidden(modelData.id)
                         width: listView.width - 6 * root.s
                         height: 42 * root.s
 
                         // Translucent sepia row tint + bottom hand-inked divider
                         Rectangle {
                             anchors.fill: parent
-                            color: rowHover.containsMouse
+                            color: rowHover.containsMouse && !parent.isHidden
                                 ? CraftTheme.parchmentRowHover
                                 : (index % 2 === 1 ? CraftTheme.parchmentRowBg : "transparent")
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -323,10 +421,12 @@ Item {
                             id: rowHover
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            cursorShape: parent.isHidden ? Qt.ArrowCursor : Qt.PointingHandCursor
                             onClicked: {
-                                root.open = false;
-                                root.villagerSelected(modelData.id);
+                                if (!parent.isHidden) {
+                                    root.open = false;
+                                    root.villagerSelected(modelData.id);
+                                }
                             }
                         }
 
@@ -348,6 +448,7 @@ Item {
                                 color: "#efe2c6"
                                 border.width: 1
                                 border.color: CraftTheme.inkRule
+                                opacity: rowDelegate.isHidden ? 0.42 : 1.0
                                 clip: true
 
                                 Item {
@@ -371,17 +472,39 @@ Item {
                                 }
                             }
 
-                            // Locate Button (Right)
-                            CraftActionButton {
-                                id: findBtn
+                            // Show/Hide Toggle & Locate Button (Right)
+                            Row {
+                                id: actionRow
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Find"
-                                uiScale: root.s * 0.85
-                                minWidth: Math.round(52 * root.s)
-                                onClicked: {
-                                    root.open = false;
-                                    root.villagerSelected(modelData.id);
+                                spacing: 6 * root.s
+
+                                TogglePill {
+                                    width: Math.round(50 * root.s)
+                                    height: Math.round(20 * root.s)
+                                    checked: !rowDelegate.isHidden
+                                    onText: "Shown"
+                                    offText: "Hidden"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    onToggled: function() {
+                                        root.toggleVillagerVisibility(modelData.id);
+                                    }
+                                }
+
+                                CraftActionButton {
+                                    id: findBtn
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Find"
+                                    uiScale: root.s * 0.85
+                                    minWidth: Math.round(48 * root.s)
+                                    enabled: !rowDelegate.isHidden
+                                    opacity: rowDelegate.isHidden ? 0.45 : 1.0
+                                    onClicked: {
+                                        if (!rowDelegate.isHidden) {
+                                            root.open = false;
+                                            root.villagerSelected(modelData.id);
+                                        }
+                                    }
                                 }
                             }
 
@@ -389,7 +512,7 @@ Item {
                             Column {
                                 anchors.left: avatarFrame.right
                                 anchors.leftMargin: 8 * root.s
-                                anchors.right: findBtn.left
+                                anchors.right: actionRow.left
                                 anchors.rightMargin: 8 * root.s
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 1 * root.s
@@ -400,7 +523,7 @@ Item {
 
                                     Text {
                                         text: modelData.name || ""
-                                        color: CraftTheme.inkDark
+                                        color: rowDelegate.isHidden ? CraftTheme.inkMuted : CraftTheme.inkDark
                                         font.family: CraftTheme.serifFont
                                         font.pixelSize: Math.max(9, Math.round(11 * root.s))
                                         font.bold: true

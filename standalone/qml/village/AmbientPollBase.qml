@@ -88,7 +88,7 @@ Item {
                 Qt.callLater(root.triggerNow);
             }
             pollTimer.interval = root.currentIntervalMs;
-            pollTimer.restart();
+            if (root.simRunning) pollTimer.restart();
         } else {
             pollTimer.stop();
             root.resetBackoff();

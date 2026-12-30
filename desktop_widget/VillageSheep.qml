@@ -21,6 +21,12 @@ Item {
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: 12
     property bool isRaining: false
     property int flockIndex: 0
@@ -230,15 +236,19 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking && !root.isMigrating) return;
             if (!root.isMoving) {
                 root._animAccum = 0;
                 return;
             }
-            root._animAccum += dt;
-            if (root._animAccum >= 0.22) {
-                root._animAccum -= 0.22;
-                if (root._animAccum >= 0.22) root._animAccum = 0;
-                root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            if (vis) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.22) {
+                    root._animAccum -= 0.22;
+                    if (root._animAccum >= 0.22) root._animAccum = 0;
+                    root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+                }
             }
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
@@ -336,7 +346,7 @@ Item {
     Timer {
         id: roamTimer
         interval: 4500 + Math.floor(Math.random() * 4500)
-        running: root.simRunning && !root.shouldShelter && !root.isPanicking
+        running: root.simRunning && !root.shouldShelter && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (root.isMoving || root.shouldShelter) return;
@@ -402,7 +412,11 @@ Item {
         anchors.fill: parent
         anchors.margins: -4
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: function(mouse) {
+            mouse.accepted = true;
+            root.sheepClicked(root.sheepName, root.currentX, root.currentY);
+        }
     }
 }

@@ -199,8 +199,10 @@ AmbientPollBase {
 
     onEnabledChanged: {
         if (enabled) {
-            fxTimer.restart();
-            if (root.simRunning) Qt.callLater(root._pollFx);
+            if (root.simRunning) {
+                fxTimer.restart();
+                Qt.callLater(root._pollFx);
+            }
         } else {
             fxTimer.stop();
         }
@@ -218,7 +220,12 @@ AmbientPollBase {
         target: root.httpClient
         function onFinished(requestId, ok, statusCode, body, retryAfterSec) {
             if (requestId === "ambient_market_fx") {
-                if (!ok || !body) return;
+                if (!ok || !body) {
+                    if (!root.cryptoIds || root.cryptoIds.length === 0) {
+                        root.markFailure(statusCode, retryAfterSec, "FX offline · cached");
+                    }
+                    return;
+                }
                 try {
                     var obj = JSON.parse(body);
                     var rates = obj && obj.rates ? obj.rates : null;
@@ -249,6 +256,9 @@ AmbientPollBase {
                     root._fxEntries = list;
                     root._rebuildEntries();
                     root.lastUpdated = Qt.formatTime(new Date(), "hh:mm");
+                    if (!root.cryptoIds || root.cryptoIds.length === 0) {
+                        root.markSuccess(root.entries.length + " guild FX rates live", false);
+                    }
                 } catch (e) {
                     console.warn("VillageMarketService: failed to parse FX response:", e);
                 }
@@ -298,7 +308,7 @@ AmbientPollBase {
             name: "Bitcoin",
             kind: "crypto",
             price: 94250,
-            priceStr: "$94.3k",
+            priceStr: root._fmtPrice("crypto", 94250),
             changePct: 6.4,
             changeStr: "▲6.4%",
             isUp: true

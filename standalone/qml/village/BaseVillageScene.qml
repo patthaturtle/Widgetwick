@@ -32,11 +32,37 @@ Item {
     property var ambientHub: null
     property bool simRunning: true
     property bool ecoActive: false
+    property string graphicsTier: "normal"
+    readonly property bool ultraActive: graphicsTier === "ultra"
     signal simTick(real dtSec)
     property bool showRoofs: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property var hiddenVillagers: ({})
     property bool smiteMode: false
+
+    function isVillagerHidden(vid) {
+        return !!(root.hiddenVillagers && vid && root.hiddenVillagers[vid]);
+    }
+
+    onHiddenVillagersChanged: {
+        if (root.hoveredVillager && root.hoveredVillager.isUserHidden) {
+            root.hoveredVillager = null;
+        }
+        if (root.dialogueDirector) {
+            var ac = root.dialogueDirector.activeConv;
+            if (ac && ((ac.a && ac.a.isUserHidden) || (ac.b && ac.b.isUserHidden))) {
+                if (typeof root.dialogueDirector.endDialogue === "function") root.dialogueDirector.endDialogue();
+            }
+            var pm = root.dialogueDirector.pendingMeetup;
+            if (pm && ((pm.a && pm.a.isUserHidden) || (pm.b && pm.b.isUserHidden))) {
+                if (typeof root.dialogueDirector.cancelMeetup === "function") root.dialogueDirector.cancelMeetup();
+            }
+        }
+        if (root.possessingVagrant && possessCtrl && possessCtrl.controlledItem && possessCtrl.controlledItem.isUserHidden) {
+            possessCtrl._syncControlledItem();
+        }
+    }
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
@@ -50,9 +76,35 @@ Item {
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
     readonly property bool isRaining: isUnderground ? false : !!(weatherService && weatherService.isRaining)
+    readonly property bool isThunderstorm: isUnderground ? false : !!(weatherService && /storm|thunder/i.test(String(weatherService.currentCondition || "")))
     readonly property bool isSnowing: isUnderground ? false : !!(weatherService && (weatherService.isSnowing || weatherService.forceSnow))
     readonly property bool hasGroundSnow: isUnderground ? false : !!(weatherService && (weatherService.hasGroundSnow || weatherService.forceSnow))
     readonly property bool isCloudy: isUnderground ? false : !!(weatherService && weatherService.isCloudy)
+    // Persistent surface wetness for Ultra rain/post-rain sheen (saturates in rain, dries over ~90s)
+    property real wetSurfaceLevel: 0.0
+    Component.onCompleted: {
+        if (!root.isUnderground && root.isRaining && !root.hasGroundSnow) {
+            root.wetSurfaceLevel = 1.0;
+        }
+        Qt.callLater(function() { root._readyForBayer = true; });
+    }
+    onIsRainingChanged: {
+        if (root.isRaining && !root.isUnderground && !root.hasGroundSnow) {
+            root.wetSurfaceLevel = 1.0;
+        }
+    }
+    onHasGroundSnowChanged: {
+        if (root.hasGroundSnow) root.wetSurfaceLevel = 0.0;
+    }
+    Timer {
+        id: wetDryTimer
+        interval: 4500
+        running: root.simRunning && root.ultraActive && !root.isUnderground && !root.isRaining && root.wetSurfaceLevel > 0.0
+        repeat: true
+        onTriggered: {
+            root.wetSurfaceLevel = Math.max(0.0, Number((root.wetSurfaceLevel - 0.05).toFixed(2)));
+        }
+    }
 
     // Unified camera & continuous viewport zoom (pixel-consistent across all 6 villages)
     // "All" view (overviewMode, zoom 1.0x) is the maximum zoom-out: it cover-fits the
@@ -257,13 +309,21 @@ Item {
         return SimEngine.spreadDestination(root.villagerRepeater, root.dataModule, excludeId, tx, ty);
     }
 
+    function pickFreeSpot(excludeId, candidates, curX, curY, preferredIndex, minDist) {
+        return SimEngine.pickFreeSpot(root.villagerRepeater, root.dataModule, excludeId, candidates, curX, curY, minDist !== undefined ? minDist : 20.0, preferredIndex);
+    }
+
+    function pickClosestFreeSpot(excludeId, candidates, curX, curY, minDist) {
+        return SimEngine.pickClosestFreeSpot(root.villagerRepeater, root.dataModule, excludeId, candidates, curX, curY, minDist !== undefined ? minDist : 20.0);
+    }
+
     function focusVillager(vid) {
         var v = root.getVillagerItem(vid);
-        if (!v) return;
+        if (!v || v.isUserHidden || v.isAway) return;
         root.overviewMode = false;
         var sc = root.sceneScale > 0 ? root.sceneScale : 1.0;
         var viewW = root.width / sc;
-        var viewH = root.height / sc;
+        var viewH = root.effectiveHeight / sc;
         root.panTo(v.currentX - viewW * 0.5, v.currentY - viewH * 0.5);
         v.showEmote("wave", 2200);
         if (root.showBubbles && v.villagerData) {
@@ -455,38 +515,85 @@ Item {
         }
     }
 
-    // Scaled & Panned World Container
+    // Passive cursor tracker for Ultra parallax & night cursor lantern (never intercepts clicks/drags!)
+    HoverHandler {
+        id: cursorTracker
+        enabled: root.ultraActive
+        acceptedDevices: PointerDevice.Mouse
+    }
+    readonly property bool cursorActive: root.ultraActive && cursorTracker.hovered
+    readonly property real cursorNormX: cursorActive && root.width > 0 ? Math.max(-1.0, Math.min(1.0, (cursorTracker.point.position.x / root.width) * 2.0 - 1.0)) : 0.0
+    readonly property real cursorNormY: cursorActive && root.height > 0 ? Math.max(-1.0, Math.min(1.0, (cursorTracker.point.position.y / root.height) * 2.0 - 1.0)) : 0.0
+    readonly property real cursorWorldX: (cursorActive && root.sceneScale > 0) ? ((cursorTracker.point.position.x - worldContainer.x) / root.sceneScale) : -999
+    readonly property real cursorWorldY: (cursorActive && root.sceneScale > 0) ? ((cursorTracker.point.position.y - worldContainer.y) / root.sceneScale) : -999
+    readonly property int parallaxX: root.ultraActive ? Math.round(root.cursorNormX * 2.0) : 0
+    readonly property int parallaxY: root.ultraActive ? Math.round(root.cursorNormY * 1.5) : 0
+
+    // Scaled & Panned World Container (renders natively with smooth: false — zero bilinear blur!)
     Item {
         id: worldContainer
         width: Config.WORLD_W
         height: Config.WORLD_H + Config.SOUTH_EXT_H
         property var activeFireZones: smiteOverlay.activeFireZones
+        readonly property string graphicsTier: root.graphicsTier
         readonly property bool ecoActive: root.ecoActive
+        readonly property bool ultraActive: root.ultraActive
+        readonly property bool isUnderground: root.isUnderground
+        readonly property bool cursorActive: root.cursorActive
+        readonly property real cursorWorldX: root.cursorWorldX
+        readonly property real cursorWorldY: root.cursorWorldY
+        readonly property var villagerRepeaterRef: root.villagerRepeater
+        // Quantized visible world viewport rectangle (32 px grid avoids binding churn while panning)
+        readonly property real _rawViewW: (root.width > 0 && root.sceneScale > 0) ? (root.width / root.sceneScale) : Config.WORLD_W
+        readonly property real _rawViewH: (root.effectiveHeight > 0 && root.sceneScale > 0) ? (root.effectiveHeight / root.sceneScale) : (Config.WORLD_H + Config.SOUTH_EXT_H)
+        readonly property real _rawViewLeft: root.overviewMode ? 0 : Math.min(root.cameraX, root.maxCamX)
+        readonly property real _rawViewTop: root.overviewMode ? 0 : Math.min(root.cameraY, root.maxCamY)
+        readonly property int viewLeft: Math.floor(_rawViewLeft / 32) * 32
+        readonly property int viewTop: Math.floor(_rawViewTop / 32) * 32
+        readonly property int viewRight: Math.ceil((_rawViewLeft + _rawViewW) / 32) * 32
+        readonly property int viewBottom: Math.ceil((_rawViewTop + _rawViewH) / 32) * 32
+
+        function isInView(wx, wy, margin) {
+            var m = (margin !== undefined) ? margin : 72;
+            return wx >= (viewLeft - m) && wx <= (viewRight + m) && wy >= (viewTop - m) && wy <= (viewBottom + m);
+        }
+
         property int simTickCount: 0
         property real simTime: 0.0
+        property real foliageWindTime: 0.0
         signal simTick(real dtSec)
 
         Timer {
             id: worldSimTimer
-            interval: root.ecoActive ? 85 : 33 // ~30 FPS normal, ~11.8 FPS eco (coalesced world clock)
+            interval: root.ecoActive ? 85 : (root.ultraActive ? 16 : 33) // ~60 FPS ultra, ~30 FPS normal, ~11.8 FPS eco
             running: root.simRunning
             repeat: true
+            property double _lastTickMs: 0
+            onRunningChanged: if (!running) _lastTickMs = 0
             onTriggered: {
-                var dt = interval / 1000.0;
+                var now = Date.now();
+                var dt = (_lastTickMs > 0) ? ((now - _lastTickMs) / 1000.0) : (interval / 1000.0);
+                _lastTickMs = now;
+                // Clamp dt so suspend/occlusion wakeups never teleport villagers
+                if (dt < 0.004) dt = 0.004;
+                else if (dt > 0.12) dt = 0.12;
                 worldContainer.simTime += dt;
                 worldContainer.simTickCount = (worldContainer.simTickCount + 1) % 1000000;
+                if (root.ultraActive && (worldContainer.simTickCount % 2 === 0)) {
+                    worldContainer.foliageWindTime = worldContainer.simTime;
+                }
                 worldContainer.simTick(dt);
                 root.simTick(dt);
             }
         }
         scale: root.sceneScale
         transformOrigin: Item.TopLeft
-        x: (root.overviewMode
+        x: Math.round((root.overviewMode
             ? Math.round((root.width - Config.WORLD_W * root.sceneScale) * 0.5)
-            : Math.round(-Math.min(root.cameraX, root.maxCamX) * root.sceneScale)) + smiteOverlay.shakeX
-        y: (root.overviewMode
+            : Math.round(-Math.min(root.cameraX, root.maxCamX) * root.sceneScale)) + smiteOverlay.shakeX)
+        y: Math.round((root.overviewMode
             ? 0
-            : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)) + smiteOverlay.shakeY
+            : Math.round(-Math.min(root.cameraY, root.maxCamY) * root.sceneScale)) + smiteOverlay.shakeY)
         Behavior on scale { NumberAnimation { duration: root.isZooming ? 95 : 260; easing.type: Easing.OutCubic } }
 
         Behavior on x { enabled: !root.isPanning && !root.possessingVagrant; NumberAnimation { duration: root.isZooming ? 95 : 300; easing.type: Easing.OutCubic } }
@@ -540,12 +647,37 @@ Item {
         Repeater {
             model: (root.depthData && root.depthData.WORLD) ? root.depthData.WORLD : []
             delegate: Item {
+                id: depthSlice
                 required property var modelData
                 readonly property bool hiddenByMineCutaway: root.hasMineCutaway && root.showMineInterior
                     && root.mountainMaskFn
                     && root.mountainMaskFn(modelData.x + modelData.w * 0.5, Math.min(modelData.z - 4, modelData.y + modelData.h * 0.5))
+                // Ultra-only live bottom-anchored wind sway for interior standalone trees only
+                // (never shear wide border strips or bottom-edge forest tiles that seam into south_ext!)
+                readonly property bool isSwayFoliage: root.ultraActive
+                    && !root.isUnderground
+                    && !!modelData.snow
+                    && modelData.w <= 155
+                    && modelData.h >= 26
+                    && modelData.x > 4
+                    && (modelData.x + modelData.w) < (Config.WORLD_W - 4)
+                    && (modelData.y + modelData.h) < (Config.WORLD_H - 12)
+                readonly property real windAmp: (root.isRaining || root.isSnowing) ? 2.8 : 1.5
+                readonly property real windFreq: (root.isRaining || root.isSnowing) ? 2.4 : 1.35
+                readonly property real swayPx: isSwayFoliage
+                    ? (Math.sin(worldContainer.foliageWindTime * windFreq - modelData.x * 0.0055 - modelData.y * 0.0035) * windAmp)
+                    : 0.0
+                readonly property real shearK: (isSwayFoliage && depthSlice.height > 0) ? (depthSlice.swayPx / depthSlice.height) : 0.0
                 x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; z: modelData.z
                 visible: !hiddenByMineCutaway
+                transform: Matrix4x4 {
+                    matrix: Qt.matrix4x4(
+                        1, -depthSlice.shearK, 0, depthSlice.swayPx,
+                        0,  1,                 0, 0,
+                        0,  0,                 1, 0,
+                        0,  0,                 0, 1
+                    )
+                }
 
                 Image {
                     anchors.fill: parent
@@ -603,12 +735,196 @@ Item {
             z: 1210
         }
 
-        // 2. Unified Snow Footprints Layer (ALL 5 villages!)
+        // 1g. Ultra-only Grounded-Contact AO (walls, fences, posts, tree trunks) & Wet Ground Sheen (z: 5, under villagers!)
+        Canvas {
+            id: ultraGroundDetailsCanvas
+            x: 0; y: 0
+            width: Config.WORLD_W
+            height: Config.WORLD_H
+            z: 5
+            smooth: false
+            antialiasing: false
+            visible: root.ultraActive
+            property real wetKey: root.wetSurfaceLevel
+            property bool snowKey: root.hasGroundSnow
+            property bool mineKey: root.showMineInterior
+            property int hourKey: root.currentHour
+            property var depthKey: root.depthData
+            onVisibleChanged: if (visible) requestPaint()
+            onWetKeyChanged: if (visible) requestPaint()
+            onSnowKeyChanged: if (visible) requestPaint()
+            onMineKeyChanged: if (visible) requestPaint()
+            onHourKeyChanged: if (visible) requestPaint()
+            onDepthKeyChanged: if (visible) requestPaint()
+
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                if (!root.ultraActive) return;
+
+                var wet = root.wetSurfaceLevel;
+                var isNight = root.currentHour >= 19 || root.currentHour < 6;
+
+                // A. Wet ground darkening & walkable damp puddle glints (during & after rain)
+                if (!root.isUnderground && !root.hasGroundSnow && wet > 0.02) {
+                    ctx.fillStyle = "rgba(12, 22, 36, " + (0.14 * wet).toFixed(3) + ")";
+                    ctx.fillRect(0, 0, width, height);
+
+                    var seed = 4219;
+                    var puddleA = (0.22 * wet).toFixed(3);
+                    var glintA = ((isNight ? 0.22 : 0.30) * wet).toFixed(3);
+                    var glintRgb = isNight ? "170, 206, 248" : "202, 232, 255";
+                    for (var pi = 0; pi < 52; pi++) {
+                        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                        var px = 40 + (seed % 1456);
+                        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                        var py = 50 + (seed % 770);
+                        if (root.dataModule && !SimEngine.isWalkablePoint(root.dataModule, px, py)) continue;
+                        if (root.dataModule && root.dataModule.BUILDINGS) {
+                            var _inBldg = false;
+                            var _bList = root.dataModule.BUILDINGS;
+                            for (var _bi = 0; _bi < _bList.length; _bi++) {
+                                var _bb = _bList[_bi];
+                                if (!_bb || !_bb.bounds || _bb.open) continue;
+                                if (px >= _bb.bounds.x1 && px <= _bb.bounds.x2 && py >= _bb.bounds.y1 && py <= _bb.bounds.y2) {
+                                    _inBldg = true;
+                                    break;
+                                }
+                            }
+                            if (_inBldg) continue;
+                        }
+                        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+                        var pw = 6 + (seed % 7);
+                        var ph = 2 + (pi & 1);
+                        ctx.fillStyle = "rgba(14, 26, 44, " + puddleA + ")";
+                        ctx.fillRect(px, py, pw, ph);
+                        ctx.fillRect(px + 1, py - 1, Math.max(2, pw - 2), 1);
+                        ctx.fillStyle = "rgba(" + glintRgb + ", " + glintA + ")";
+                        ctx.fillRect(px + 1, py, Math.max(2, pw - 3), 1);
+                    }
+                }
+
+                // B. Wear & Grounded Contacts (1px darkened base creases under walls, fences, posts, tree trunks)
+                var world = (root.depthData && root.depthData.WORLD) ? root.depthData.WORLD : [];
+                for (var i = 0; i < world.length; i++) {
+                    var d = world[i];
+                    if (!d) continue;
+                    if (root.hasMineCutaway && root.showMineInterior && root.mountainMaskFn
+                        && root.mountainMaskFn(d.x + d.w * 0.5, Math.min(d.z - 4, d.y + d.h * 0.5))) continue;
+
+                    var dx = Math.round(d.x);
+                    var dy = Math.round(d.y);
+                    var dw = Math.round(d.w);
+                    var dh = Math.round(d.h);
+                    if (!d.snow && dw >= 10 && dh >= 6 && dh <= 36) {
+                        // Walls & fences: crisp 1px base crease + outer dirt lip + inner corner anchors
+                        ctx.fillStyle = "rgba(12, 9, 16, 0.34)";
+                        ctx.fillRect(dx + 1, dy + dh - 1, Math.max(2, dw - 2), 1);
+                        ctx.fillStyle = "rgba(16, 12, 18, 0.16)";
+                        ctx.fillRect(dx, dy + dh, dw, 1);
+                        ctx.fillStyle = "rgba(12, 9, 16, 0.22)";
+                        ctx.fillRect(dx, dy + dh - 2, 1, 2);
+                        ctx.fillRect(dx + dw - 1, dy + dh - 2, 1, 2);
+                    } else if (!d.snow && dw <= 12 && dh >= 16) {
+                        // Lampposts & thin posts
+                        var cxP = Math.round(dx + dw * 0.5);
+                        ctx.fillStyle = "rgba(12, 9, 16, 0.30)";
+                        ctx.fillRect(cxP - 2, dy + dh - 1, 4, 1);
+                        ctx.fillStyle = "rgba(12, 9, 16, 0.16)";
+                        ctx.fillRect(cxP - 3, dy + dh, 6, 1);
+                    } else if (d.snow && dh >= 22 && dw <= 180) {
+                        // Tree trunks & shrub root-soil contact cluster
+                        var tw = Math.max(6, Math.min(20, Math.round(dw * 0.34)));
+                        var cxT = Math.round(dx + dw * 0.5);
+                        var byT = dy + dh - 2;
+                        ctx.fillStyle = "rgba(12, 10, 16, 0.32)";
+                        ctx.fillRect(cxT - Math.floor((tw - 2) * 0.5), byT, Math.max(4, tw - 2), 1);
+                        ctx.fillStyle = "rgba(12, 10, 16, 0.16)";
+                        ctx.fillRect(cxT - Math.floor(tw * 0.5), byT + 1, tw, 1);
+                        ctx.fillRect(cxT - Math.floor(Math.max(2, tw - 4) * 0.5), byT - 1, Math.max(2, tw - 4), 1);
+                    }
+                }
+            }
+        }
+
+        // 1h. Ultra-only Wet Horizontal-Edge 1px Specular Sheen (walls, fences, roof eaves)
+        Canvas {
+            id: ultraWetEdgeSheenCanvas
+            x: 0; y: 0
+            width: Config.WORLD_W
+            height: Config.WORLD_H
+            z: 1185
+            smooth: false
+            antialiasing: false
+            visible: root.ultraActive && !root.isUnderground && !root.hasGroundSnow && root.wetSurfaceLevel > 0.02
+            property real wetKey: root.wetSurfaceLevel
+            property bool roofKey: root.showRoofs
+            property bool mineKey: root.showMineInterior
+            property int hourKey: root.currentHour
+            property var depthKey: root.depthData
+            onVisibleChanged: if (visible) requestPaint()
+            onWetKeyChanged: if (visible) requestPaint()
+            onRoofKeyChanged: if (visible) requestPaint()
+            onMineKeyChanged: if (visible) requestPaint()
+            onHourKeyChanged: if (visible) requestPaint()
+            onDepthKeyChanged: if (visible) requestPaint()
+
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                if (!visible) return;
+
+                var wet = root.wetSurfaceLevel;
+                var isNight = root.currentHour >= 19 || root.currentHour < 6;
+                var rgb = isNight ? "174, 210, 250" : "212, 238, 255";
+                ctx.fillStyle = "rgba(" + rgb + ", " + ((isNight ? 0.24 : 0.36) * wet).toFixed(3) + ")";
+
+                // Wall & fence top horizontal edge sheen dashes
+                var world = (root.depthData && root.depthData.WORLD) ? root.depthData.WORLD : [];
+                for (var i = 0; i < world.length; i++) {
+                    var d = world[i];
+                    if (!d || d.snow || d.w < 16 || d.h > 32) continue;
+                    if (root.hasMineCutaway && root.showMineInterior && root.mountainMaskFn
+                        && root.mountainMaskFn(d.x + d.w * 0.5, Math.min(d.z - 4, d.y + d.h * 0.5))) continue;
+                    var wx = Math.round(d.x) + 2;
+                    var wy = Math.round(d.y);
+                    var endX = Math.round(d.x + d.w) - 2;
+                    var step = 0;
+                    while (wx < endX) {
+                        var dashLen = Math.min(endX - wx, 6 + ((i * 7 + step * 5) % 11));
+                        if (((i + step) % 3) !== 1 && dashLen >= 4) {
+                            ctx.fillRect(wx, wy, dashLen, 1);
+                        }
+                        wx += dashLen + 5 + ((step * 3 + i) % 6);
+                        step++;
+                    }
+                }
+
+                // Wet roof eaves & ridge highlights when roofs are visible
+                if (root.showRoofs && root.depthData && root.depthData.ROOFS) {
+                    var roofs = root.depthData.ROOFS;
+                    for (var ri = 0; ri < roofs.length; ri++) {
+                        var r = roofs[ri];
+                        if (!r || r.w < 24 || r.h < 24) continue;
+                        var rx = Math.round(r.x);
+                        var ry = Math.round(r.y);
+                        var rw = Math.round(r.w);
+                        var rh = Math.round(r.h);
+                        var eaveLen = Math.max(8, Math.round(rw * 0.28));
+                        ctx.fillRect(rx + 6, ry + rh - 2, eaveLen, 1);
+                        ctx.fillRect(rx + rw - 6 - eaveLen, ry + rh - 2, eaveLen, 1);
+                        ctx.fillRect(rx + Math.round(rw * 0.28), ry + 6, Math.max(8, Math.round(rw * 0.44)), 1);
+                    }
+                }
+            }
+        }
+
+        // 2. Unified Snow Footprints Layer (ALL 5 villages; disabled in Eco Mode)
         VillageSnowTrails {
             id: snowTrailsLayer
             z: 6
-            simRunning: root.simRunning
-            snowActive: root.hasGroundSnow
+            simRunning: root.simRunning && !root.ecoActive
+            snowActive: root.hasGroundSnow && !root.ecoActive
             isSnowing: root.isSnowing
             snowMaskSource: Config.assetUrl(root.assetPrefix + "_snow_trail_mask.png")
             sampleEntitiesFn: function() {
@@ -702,6 +1018,7 @@ Item {
             worldTarget: worldContainer
             simRunning: root.simRunning
             ecoActive: root.ecoActive
+            graphicsTier: root.graphicsTier
             isNight: (root.currentHour >= 20 || root.currentHour < 6)
             isRaining: root.isRaining
             isSnowing: root.isSnowing
@@ -711,11 +1028,35 @@ Item {
             pixelFx: root.ambientPixelFx
         }
 
+        // 4c. Ultra-only 24/7 HD-2D biome motes, soaring flocks, dust/splashes/breath & smoke
+        UltraAtmosphereOverlay {
+            id: ultraAtmosphere
+            z: 1225
+            x: root.parallaxX
+            y: root.parallaxY
+            simRunning: root.simRunning
+            ultraActive: root.ultraActive
+            biomeId: root.biomeId
+            isUnderground: root.isUnderground
+            currentHour: root.currentHour
+            isRaining: root.isRaining
+            isSnowing: root.isSnowing
+            hasGroundSnow: root.hasGroundSnow
+            villagerRepeater: root.villagerRepeater
+            campfires: root.ambientCampfires
+            cursorActive: root.cursorActive
+            cursorWorldX: root.cursorWorldX
+            cursorWorldY: root.cursorWorldY
+        }
+
         // 5. Unified Rain & Snow Precipitation (disabled automatically for underground realms)
         VillagePrecipitation {
             z: 1240
+            x: root.parallaxX
+            y: root.parallaxY
             simRunning: root.simRunning && !root.isUnderground
             ecoActive: root.ecoActive
+            graphicsTier: root.graphicsTier
             isRaining: root.isRaining
             isSnowing: root.isSnowing
         }
@@ -724,8 +1065,11 @@ Item {
         VillageSkyOverlay {
             id: skyOverlay
             z: 1235
+            x: root.parallaxX
+            y: root.parallaxY
             simRunning: root.simRunning
             ecoActive: root.ecoActive
+            graphicsTier: root.graphicsTier
             isUnderground: root.isUnderground
             hasMineCutaway: root.hasMineCutaway
             showMineInterior: root.showMineInterior
@@ -805,6 +1149,8 @@ Item {
         z: 165
         visible: root.showBubbles && active
         bubblesEnabled: root.showBubbles
+        simRunning: root.simRunning
+        ecoActive: root.ecoActive
         bubbleScale: root.bubbleScale
         bubbleTransparency: root.bubbleTransparency
         worldOriginX: worldContainer.x
@@ -822,6 +1168,7 @@ Item {
         z: 160
         active: root.possessingVagrant
         simRunning: root.simRunning
+        graphicsTier: root.graphicsTier
         targetVillagerId: root.possessTargetId
         sceneRoot: root
         villagerRepeater: root.villagerRepeater
@@ -829,6 +1176,146 @@ Item {
         bubbleItem: speechBubble
         onCustomInteract: root.onCustomPossessInteract
         onReleaseRequested: root.releasePossessionRequested()
+    }
+
+    // 8b. Crisp Dark Diorama Corner Vignette (Ultra only — deepens contrast without washing out art!)
+    Canvas {
+        id: ultraDioramaVignette
+        anchors.fill: parent
+        z: 155
+        visible: root.ultraActive
+        enabled: false
+        property bool rainKey: root.isRaining
+        property bool snowKey: root.isSnowing
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onRainKeyChanged: if (visible) requestPaint()
+        onSnowKeyChanged: if (visible) requestPaint()
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.reset();
+            ctx.clearRect(0, 0, width, height);
+            if (!root.ultraActive || width <= 0 || height <= 0) return;
+
+            var cx = width * 0.5;
+            var cy = height * 0.5;
+            var rOuter = Math.hypot(cx, cy);
+            var vig = ctx.createRadialGradient(cx, cy, rOuter * 0.58, cx, cy, rOuter);
+            vig.addColorStop(0.0, "rgba(8, 6, 12, 0.0)");
+            vig.addColorStop(0.75, "rgba(8, 6, 12, 0.07)");
+            vig.addColorStop(1.0, "rgba(8, 6, 12, 0.22)");
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, width, height);
+
+            if (!root.isUnderground) {
+                if (root.isSnowing) {
+                    var frost = ctx.createRadialGradient(cx, cy, rOuter * 0.62, cx, cy, rOuter);
+                    frost.addColorStop(0.0, "rgba(204, 232, 255, 0.0)");
+                    frost.addColorStop(1.0, "rgba(204, 232, 255, 0.08)");
+                    ctx.fillStyle = frost;
+                    ctx.fillRect(0, 0, width, height);
+                } else if (root.isRaining) {
+                    var storm = ctx.createLinearGradient(0, 0, 0, height * 0.30);
+                    storm.addColorStop(0.0, "rgba(18, 28, 46, 0.08)");
+                    storm.addColorStop(1.0, "rgba(18, 28, 46, 0.0)");
+                    ctx.fillStyle = storm;
+                    ctx.fillRect(0, 0, width, height * 0.30);
+                }
+            }
+        }
+    }
+
+    // 8d. Ultra-only Natural Distant Storm Lightning Flash (only during real thunderstorms!)
+    Rectangle {
+        id: stormFlashOverlay
+        anchors.fill: parent
+        color: "#d8eeff"
+        opacity: 0.0
+        visible: opacity > 0.005
+        enabled: false
+        z: 174
+    }
+    SequentialAnimation {
+        id: stormFlashAnim
+        PropertyAction { target: stormFlashOverlay; property: "opacity"; value: 0.22 }
+        PauseAnimation { duration: 48 }
+        PropertyAction { target: stormFlashOverlay; property: "opacity"; value: 0.06 }
+        PauseAnimation { duration: 52 }
+        PropertyAction { target: stormFlashOverlay; property: "opacity"; value: 0.16 }
+        NumberAnimation { target: stormFlashOverlay; property: "opacity"; to: 0.0; duration: 160; easing.type: Easing.OutQuad }
+    }
+    Timer {
+        id: stormLightningTimer
+        interval: 13000 + Math.floor(Math.random() * 11000)
+        running: root.ultraActive && root.simRunning && root.isThunderstorm
+        repeat: true
+        onTriggered: {
+            interval = 13000 + Math.floor(Math.random() * 11000);
+            stormFlashAnim.restart();
+        }
+    }
+
+    // 8c. Crisp 4x4 Ordered Bayer-Dithered Transition (quarter-res Canvas scaled 4x for exact 4x4 pixel blocks)
+    property bool _readyForBayer: false
+    function triggerBayerTransition() {
+        if (!root._readyForBayer) return;
+        bayerTransition.progress = 0.01;
+        bayerTimer.restart();
+    }
+    onGraphicsTierChanged: root.triggerBayerTransition()
+    onArtPaletteChanged: if (root.ultraActive) root.triggerBayerTransition()
+    onShowRoofsChanged: if (root.ultraActive) root.triggerBayerTransition()
+
+    Timer {
+        id: bayerTimer
+        interval: 22
+        repeat: true
+        onTriggered: {
+            bayerTransition.progress += 0.085;
+            if (bayerTransition.progress >= 1.0) {
+                bayerTransition.progress = 0.0;
+                stop();
+            }
+            bayerTransition.requestPaint();
+        }
+    }
+
+    Canvas {
+        id: bayerTransition
+        x: 0; y: 0
+        width: Math.max(1, Math.ceil(root.width * 0.25))
+        height: Math.max(1, Math.ceil(root.height * 0.25))
+        scale: 4.0
+        transformOrigin: Item.TopLeft
+        z: 168
+        smooth: false
+        antialiasing: false
+        property real progress: 0.0
+        visible: progress > 0.001
+        enabled: false
+
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            if (progress <= 0.001) return;
+            var level = Math.sin(progress * Math.PI) * 0.92;
+            var bayer = [
+                [ 0,  8,  2, 10],
+                [12,  4, 14,  6],
+                [ 3, 11,  1,  9],
+                [15,  7, 13,  5]
+            ];
+            ctx.fillStyle = "rgba(22, 16, 14, 0.36)";
+            for (var y = 0; y < height; y++) {
+                var row = bayer[y & 3];
+                for (var x = 0; x < width; x++) {
+                    if ((row[x & 3] + 0.5) / 16.0 < level) {
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            }
+        }
     }
 
     // 9. Screen-Space Biome Overlay Slot

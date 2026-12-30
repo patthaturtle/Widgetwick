@@ -266,6 +266,7 @@ Item {
         var daytime = isDaytimeNow();
         var hour = (new Date()).getHours();
         var removedAny = false;
+        var anyDeparted = false;
         var kept = [];
 
         // 1. Transition completed visits to "departing" so the visitor walks out via the road
@@ -277,6 +278,7 @@ Item {
             if (!tr.departing && (expired || tooLate)) {
                 tr.departing = true;
                 tr.departStartedMs = nowMs;
+                anyDeparted = true;
                 root.tripDeparting(tr.origin, tr.id);
             }
             if (tr.departing && (nowMs - tr.departStartedMs) >= 75000) {
@@ -285,9 +287,9 @@ Item {
                 kept.push(tr);
             }
         }
-        if (removedAny) {
+        if (removedAny || anyDeparted) {
             activeTrips = kept;
-            nextLaunchMs = nowMs + (15 + Math.random() * 15) * 60 * 1000;
+            if (removedAny) nextLaunchMs = nowMs + (15 + Math.random() * 15) * 60 * 1000;
             version += 1;
         }
 

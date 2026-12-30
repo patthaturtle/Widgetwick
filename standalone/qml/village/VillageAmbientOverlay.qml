@@ -6,6 +6,8 @@ Item {
 
     property bool simRunning: true
     property bool ecoActive: false
+    property string graphicsTier: "normal"
+    readonly property bool ultraActive: !ecoActive && graphicsTier === "ultra"
     property bool isNight: false
     property bool isRaining: false
     property bool isSnowing: false
@@ -64,9 +66,9 @@ Item {
         target: (root.worldTarget && root.worldTarget.simTick !== undefined) ? root.worldTarget : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
-            if (root.butterflies.length > 0 || root.songbirds.length > 0) {
+            if (!root.ecoActive && (root.butterflies.length > 0 || root.songbirds.length > 0)) {
                 root._ambAccum += dt;
-                var ambStep = root.ecoActive ? 0.16 : 0.08;
+                var ambStep = root.ultraActive ? 0.05 : 0.08;
                 if (root._ambAccum >= ambStep) {
                     root.animTime += root._ambAccum;
                     root._ambAccum = 0.0;
@@ -75,7 +77,7 @@ Item {
             }
             if (root.campfires.length > 0) {
                 root._fireAccum += dt;
-                var fireStep = root.ecoActive ? 0.25 : 0.165;
+                var fireStep = root.ecoActive ? 0.25 : (root.ultraActive ? 0.11 : 0.165);
                 if (root._fireAccum >= fireStep) {
                     root._fireAccum = 0.0;
                     root.fireFrame = (root.fireFrame + 1) % 4;
@@ -92,6 +94,12 @@ Item {
         onObjectRemoved: function(index, object) { root.detachWorldItem(object); }
         delegate: Item {
             required property var modelData
+            readonly property bool inViewport: !(root.worldTarget && root.worldTarget.viewLeft !== undefined)
+                || (modelData.x >= (root.worldTarget.viewLeft - 64)
+                    && modelData.x <= (root.worldTarget.viewRight + 64)
+                    && modelData.y >= (root.worldTarget.viewTop - 64)
+                    && modelData.y <= (root.worldTarget.viewBottom + 64))
+            visible: inViewport
             property real sc: modelData.scale !== undefined ? modelData.scale : 1.0
             width: 16
             height: 16
@@ -122,9 +130,14 @@ Item {
         delegate: Item {
             id: songbirdItem
             required property var modelData
-            visible: !root.isNight && !root.isRaining
+            readonly property bool inViewport: !(root.worldTarget && root.worldTarget.viewLeft !== undefined)
+                || (modelData.x >= (root.worldTarget.viewLeft - 64)
+                    && modelData.x <= (root.worldTarget.viewRight + 64)
+                    && modelData.y >= (root.worldTarget.viewTop - 64)
+                    && modelData.y <= (root.worldTarget.viewBottom + 64))
+            visible: !root.ecoActive && !root.isNight && !root.isRaining && inViewport
 
-            property real cycle: (root.animTime * 0.45 + (modelData.phase || 0)) % 6.4
+            property real cycle: visible ? ((root.animTime * 0.45 + (modelData.phase || 0)) % 6.4) : 0.0
             // Pause/peck 0..2.2, two quick hops right 2.2..3.2, pause/peck 3.2..5.4, two quick hops left 5.4..6.4
             property bool movingRight: cycle >= 2.2 && cycle < 3.2
             property bool movingLeft: cycle >= 5.4
@@ -226,14 +239,19 @@ Item {
         }
     }
 
-    // 3. Fluttering Daytime Butterflies (CC-BY 3.0 / OGA-BY OGA_Butterfly)
+    // 3. Fluttering Daytime Butterflies (CC-BY 3.0 / OGA-BY OGA_Butterfly; hidden in Eco Mode & culled off-screen)
     Repeater {
         model: root.butterflies
         delegate: Item {
             required property var modelData
-            visible: !root.isNight && !root.isRaining && !root.isSnowing
+            readonly property bool inViewport: !(root.worldTarget && root.worldTarget.viewLeft !== undefined)
+                || (modelData.x >= (root.worldTarget.viewLeft - 72)
+                    && modelData.x <= (root.worldTarget.viewRight + 72)
+                    && modelData.y >= (root.worldTarget.viewTop - 72)
+                    && modelData.y <= (root.worldTarget.viewBottom + 72))
+            visible: !root.ecoActive && !root.isNight && !root.isRaining && !root.isSnowing && inViewport
 
-            property real t: root.animTime * (modelData.speed || 0.75) + (modelData.phase || 0)
+            property real t: visible ? (root.animTime * (modelData.speed || 0.75) + (modelData.phase || 0)) : 0.0
             property real rx: modelData.rx || 26
             property real ry: modelData.ry || 14
             property real px: modelData.x + Math.sin(t) * rx
@@ -241,6 +259,44 @@ Item {
             property real vx: Math.cos(t) * rx
             property real vy: Math.cos(t * 2.0) * ry * 1.1
             // butterfly.png rows: 0=up, 1=right, 2=down, 3=left (or standard 4-dir)
+            property int dirRow: {
+                if (Math.abs(vx) >= Math.abs(vy)) {
+                    return (vx >= 0) ? 1 : 3;
+                }
+                return (vy >= 0) ? 2 : 0;
+            }
+
+            width: 16
+            height: 24
+            x: Math.round(px - 8)
+            y: Math.round(py - 16)
+            z: Math.round(py) + 12
+            clip: true
+
+            Image {
+                source: Config.addonUrl("OGA_Butterfly/PNG/16x32/butterfly.png")
+                smooth: false
+                fillMode: Image.Pad
+                x: -root.wingFrame * 16
+                y: -parent.dirRow * 32 - 4
+            }
+        }
+    }
+
+    // 3b. Extra Ultra-only companion butterflies (doubles daytime meadow life!)
+    Repeater {
+        model: root.ultraActive ? root.butterflies : []
+        delegate: Item {
+            required property var modelData
+            visible: root.ultraActive && !root.isNight && !root.isRaining && !root.isSnowing
+
+            property real t: root.animTime * ((modelData.speed || 0.75) * 1.15) + ((modelData.phase || 0) + 2.6)
+            property real rx: (modelData.rx || 26) * 0.92
+            property real ry: (modelData.ry || 14) * 1.08
+            property real px: (modelData.x + 28) + Math.sin(t) * rx
+            property real py: (modelData.y - 14) + Math.sin(t * 2.0) * ry * 0.55
+            property real vx: Math.cos(t) * rx
+            property real vy: Math.cos(t * 2.0) * ry * 1.1
             property int dirRow: {
                 if (Math.abs(vx) >= Math.abs(vy)) {
                     return (vx >= 0) ? 1 : 3;

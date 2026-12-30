@@ -155,7 +155,7 @@ Item {
 
     // Efficient ~12 FPS ambient animation timer (~4.5 FPS in Eco Mode; only active while ElvenScene is loaded & running!)
     Timer {
-        interval: (root.parent && root.parent.ecoActive) ? 220 : 85
+        interval: (root.parent && root.parent.ecoActive) ? 220 : ((root.parent && root.parent.ultraActive) ? 50 : 85)
         running: root.simRunning
         repeat: true
         onTriggered: {

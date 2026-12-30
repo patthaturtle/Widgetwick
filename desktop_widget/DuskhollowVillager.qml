@@ -14,6 +14,7 @@ BaseVillager {
     property bool pendingWorkOnArrival: false
     property bool initialized: false
 
+    readonly property bool isChild: !!(villagerData && villagerData.isChild)
     readonly property bool isWerewolf: !(villagerData && villagerData.neverWerewolf) && (currentHour >= 20 || currentHour < 5)
     readonly property string jobType: (villagerData && villagerData.jobType) ? villagerData.jobType : "market"
     readonly property string jobLabel: (villagerData && villagerData.jobLabel) ? villagerData.jobLabel : "Working craft"
@@ -50,6 +51,9 @@ BaseVillager {
         id: transformAnim
         NumberAnimation { target: root; property: "transformGlow"; from: 0.95; to: 0.0; duration: 950; easing.type: Easing.OutCubic }
     }
+
+    onIsRainingChanged: { if (initialized && isChild && isRaining && !isSleeping) chooseNextDestination(); }
+    onIsSnowingChanged: { if (initialized && isChild && isSnowing && !isSleeping) chooseNextDestination(); }
 
     onIsWerewolfChanged: {
         if (!initialized) return;
@@ -112,10 +116,6 @@ BaseVillager {
     }
 
     function goToSpot(tx, ty, endDir, startWorkOnArrival) {
-        if (spreadDestinationFn && !isSleeping && !startWorkOnArrival) {
-            var sp = spreadDestinationFn(villagerData ? villagerData.id : "", tx, ty);
-            if (DuskData.isWalkable(sp.x, sp.y)) { tx = sp.x; ty = sp.y; }
-        }
         isWorking = false;
         pendingWorkOnArrival = !!startWorkOnArrival;
         navigateTo(tx, ty, endDir !== undefined ? endDir : 0);
@@ -135,6 +135,13 @@ BaseVillager {
             var bed = villagerData.bed || villagerData.home;
             if (Math.hypot(bed.x - currentX, bed.y - currentY) > 5) goToSpot(bed.x, bed.y, 0, false);
             else { setLocation(currentX, currentY, 0); isWorking = false; }
+            return;
+        }
+        if (isChild && (isRaining || isSnowing) && villagerData.home) {
+            var ch = villagerData.home;
+            if (Math.hypot(ch.x - currentX, ch.y - currentY) > 18 || isSpotCrowded(currentX, currentY, 18.0)) {
+                goToSpot(ch.x, ch.y, 0, false);
+            }
             return;
         }
         if (isWerewolf) {
@@ -164,8 +171,8 @@ BaseVillager {
                     { x: 268, y: 286, dir: 3 }, { x: 256, y: 612, dir: 3 },
                     { x: 820, y: 540, dir: 3 }, { x: 492, y: 436, dir: 0 }, { x: 286, y: 248, dir: 0 }
                 ];
-                var pick = spots[Math.floor(Math.random() * spots.length)];
-                goToSpot(pick.x, pick.y, pick.dir, false);
+                var pick = pickFreeSpot(spots, undefined, 22.0);
+                if (pick) goToSpot(pick.x, pick.y, pick.dir, false);
             }
             return;
         }
@@ -180,8 +187,8 @@ BaseVillager {
             var spot = pickLocalSpot(villagerData.workSpots);
             goToSpot(spot.x, spot.y, spot.dir, true);
         } else {
-            var cPick = commSpots[Math.floor(Math.random() * commSpots.length)];
-            goToSpot(cPick.x, cPick.y, cPick.dir !== undefined ? cPick.dir : 0, true);
+            var cPick = pickFreeSpot(commSpots, undefined, 22.0);
+            if (cPick) goToSpot(cPick.x, cPick.y, cPick.dir !== undefined ? cPick.dir : 0, true);
         }
     }
 

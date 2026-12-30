@@ -166,7 +166,8 @@ GenericVillageScene {
             isRaining: root.isRaining
             isSnowing: root.isSnowing
             spreadDestinationFn: root.spreadDestination
-            isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
+            isUserHidden: root.isVillagerHidden(modelData.id)
+            isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
             onClicked: function(data, sx, sy) {
                 if (data.id === "pips") {
                     root.bubble.show(data.name, data.role + " · Surface Intel", "Courier dispatch: picked up the latest free PC game drops from up top.", sx, sy);

@@ -13,6 +13,8 @@ Item {
 
     property bool simRunning: true
     property bool ecoActive: false
+    property string graphicsTier: "normal"
+    readonly property bool ultraActive: !ecoActive && graphicsTier === "ultra"
     property bool isUnderground: false
     property bool hasMineCutaway: false
     property bool showMineInterior: false
@@ -53,6 +55,16 @@ Item {
     property real airshipProgress: 0.0
     property int airshipDir: 1
     property string airshipLabel: ""
+    property string airshipCallsign: ""
+    property string airshipOriginCountry: ""
+    property int airshipAltM: 0
+    property bool airshipIsSimulated: false
+    property var airshipRoute: null
+    property bool airshipRouteLoading: false
+    property string airshipRouteError: ""
+    property bool airshipCardOpen: false
+    property real airshipCardX: 0
+    property real airshipCardY: 0
     property real airshipBaseY: 108
 
     function _pointInMineMask(px, py) {
@@ -75,22 +87,63 @@ Item {
         if (root.isUnderground) return;
         root.airshipDir = (info && info.direction === -1) ? -1 : 1;
         root.airshipLabel = (info && info.label) ? String(info.label) : "Airship";
+        root.airshipCallsign = (info && info.callsign) ? String(info.callsign).trim() : "";
+        root.airshipOriginCountry = (info && info.originCountry) ? String(info.originCountry).trim() : "";
+        root.airshipAltM = (info && info.altM) ? Math.round(Number(info.altM)) : 0;
+        root.airshipIsSimulated = !!(info && info.isSimulated);
+        root.airshipRoute = (info && info.route) ? info.route : null;
+        root.airshipRouteLoading = false;
+        root.airshipRouteError = "";
+        root.airshipCardOpen = false;
         root.airshipBaseY = 76 + Math.random() * 76;
         root.airshipProgress = 0.0;
         root.airshipActive = true;
         root.flyoverStarted("airship", info);
     }
 
+    function _toggleAirshipCard() {
+        if (root.airshipCardOpen) {
+            root.airshipCardOpen = false;
+            return;
+        }
+        // Snapshot the click-time position so the card stays stationary and readable at low FPS
+        root.airshipCardX = Math.round(Math.max(8, Math.min(Config.WORLD_W - 180, root.airX + 38 - 86)));
+        root.airshipCardY = Math.round((root.airY > Config.WORLD_H - 130)
+            ? Math.max(8, root.airY - 62)
+            : Math.min(Config.WORLD_H - 72, root.airY + 46));
+        root.airshipCardOpen = true;
+        if (root.airshipRoute || root.airshipRouteLoading || root.airshipIsSimulated) return;
+        if (root.skyTrafficService && root.airshipCallsign) {
+            root.airshipRouteLoading = true;
+            root.airshipRouteError = "";
+            root.skyTrafficService.lookupRoute(root.airshipCallsign);
+        } else {
+            root.airshipRouteError = "Route unavailable";
+        }
+    }
+
     Connections {
         target: root.skyTrafficService
         function onIssPassDetected(info) { root._startIss(info); }
         function onAircraftDetected(info) { root._startAirship(info); }
+        function onRouteResolved(callsign, routeInfo) {
+            var currentKey = String(root.airshipCallsign || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+            if (callsign && currentKey && callsign !== currentKey) return;
+            root.airshipRouteLoading = false;
+            if (routeInfo && routeInfo.found) {
+                root.airshipRoute = routeInfo;
+                root.airshipRouteError = "";
+            } else {
+                root.airshipRoute = null;
+                root.airshipRouteError = (routeInfo && routeInfo.error) ? String(routeInfo.error) : "Route unavailable";
+            }
+        }
     }
 
     // Zero timer cost when no aurora and no flyover are active
     Timer {
         id: skyTimer
-        interval: root.ecoActive ? 120 : 60
+        interval: root.ecoActive ? 120 : (root.ultraActive ? 33 : 60)
         running: root.simRunning && !root.isUnderground && (root.auroraVisible || root.issActive || root.airshipActive)
         repeat: true
         onTriggered: {
@@ -102,7 +155,10 @@ Item {
             }
             if (root.airshipActive) {
                 root.airshipProgress += dt / 20.0;
-                if (root.airshipProgress >= 1.0) root.airshipActive = false;
+                if (root.airshipProgress >= 1.0) {
+                    root.airshipActive = false;
+                    root.airshipCardOpen = false;
+                }
             }
             if (root.auroraVisible) {
                 auroraCanvas.requestPaint();
@@ -388,10 +444,10 @@ Item {
             Rectangle { x: 18; y: root.airPropPhase === 0 ? 35 : (root.airPropPhase === 1 ? 34 : 33); width: 2; height: 4; color: "#d8b268"; antialiasing: false }
         }
 
-        // Hover label for callsign & altitude
+        // Hover label for callsign & altitude (when route card is closed)
         Rectangle {
-            visible: airHover.containsMouse
-            x: -width * 0.5 + 38
+            visible: airHover.containsMouse && !root.airshipCardOpen
+            x: Math.max(-root.airX + 8, Math.min(Config.WORLD_W - root.airX - width - 8, -width * 0.5 + 38))
             y: 44
             width: airLbl.implicitWidth + 10
             height: airLbl.implicitHeight + 4
@@ -402,18 +458,106 @@ Item {
             Text {
                 id: airLbl
                 anchors.centerIn: parent
-                text: root.airshipLabel
+                text: root.airshipLabel + " · click for route"
                 color: "#fff2dc"
                 font.family: CraftTheme.bodyFont
                 font.pixelSize: 8
                 font.bold: true
             }
         }
+
         MouseArea {
             id: airHover
             anchors.fill: parent
-            anchors.margins: -4
+            anchors.margins: -6
             hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root._toggleAirshipCard()
+        }
+    }
+
+    // Stationary click-to-reveal Flight Route card (pinned where clicked so it stays readable at any FPS)
+    Rectangle {
+        id: airRouteCard
+        visible: root.airshipActive && root.airshipCardOpen
+        x: Math.max(8, Math.min(Config.WORLD_W - width - 8, root.airshipCardX))
+        y: Math.max(8, Math.min(Config.WORLD_H - height - 8, root.airshipCardY))
+        width: Math.max(132, routeCol.implicitWidth + 18)
+        height: routeCol.implicitHeight + 12
+        radius: 4
+        color: "#f01b140e"
+        border.width: 1
+        border.color: "#d4a85c"
+        z: 10
+
+        Column {
+            id: routeCol
+            anchors.centerIn: parent
+            spacing: 2
+
+            // Primary route header (e.g. LHR → JFK) or loading/fallback state
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.airshipRouteLoading
+                    ? "Checking flight route…"
+                    : (root.airshipRoute
+                        ? (root.airshipRoute.originCode + "  →  " + root.airshipRoute.destCode)
+                        : (root.airshipCallsign || "Airship"))
+                color: "#ffe9b8"
+                font.family: CraftTheme.bodyFont
+                font.pixelSize: 10
+                font.bold: true
+            }
+
+            // Origin city → Destination city
+            Text {
+                visible: !root.airshipRouteLoading && !!root.airshipRoute
+                    && (root.airshipRoute.originCity.length > 0 || root.airshipRoute.destCity.length > 0)
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.airshipRoute
+                    ? ((root.airshipRoute.originCity || root.airshipRoute.originCode)
+                        + " → "
+                        + (root.airshipRoute.destCity || root.airshipRoute.destCode))
+                    : ""
+                color: "#f2e4cc"
+                font.family: CraftTheme.bodyFont
+                font.pixelSize: 8
+            }
+
+            // Fallback message when no route is found
+            Text {
+                visible: !root.airshipRouteLoading && !root.airshipRoute
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.airshipRouteError || "Route unavailable"
+                color: "#d8c4a4"
+                font.family: CraftTheme.bodyFont
+                font.italic: true
+                font.pixelSize: 8
+            }
+
+            // Airline / origin country / callsign / altitude footer
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: {
+                    var parts = [];
+                    if (root.airshipRoute && root.airshipRoute.airline) parts.push(root.airshipRoute.airline);
+                    else if (root.airshipOriginCountry) parts.push(root.airshipOriginCountry);
+                    if (root.airshipCallsign && (!root.airshipRoute || root.airshipRoute.callsignIata !== root.airshipCallsign)) {
+                        parts.push(root.airshipCallsign);
+                    }
+                    if (root.airshipAltM > 0) parts.push(root.airshipAltM.toLocaleString() + " m");
+                    return parts.join(" · ");
+                }
+                color: "#b99e76"
+                font.family: CraftTheme.bodyFont
+                font.pixelSize: 7.5
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.airshipCardOpen = false
         }
     }
 }

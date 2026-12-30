@@ -278,7 +278,7 @@ def transform_village_widget(text: str) -> str:
         "            villageWindow.x = Screen.virtualX + Math.round((Screen.desktopAvailableWidth - w) * 0.5);\n"
         "            villageWindow.y = Screen.virtualY + Math.round((Screen.desktopAvailableHeight - h) * 0.5);\n"
         "        }\n"
-        "        Shortcut { sequence: \"Escape\"; enabled: villageWindow.visible && !root.possessVagrant; onActivated: root.isWindowed = false }\n"
+        "        Shortcut { sequence: \"Escape\"; enabled: villageWindow.visible && !root.possessVagrant; onActivated: { if (winHost.activeScene && winHost.activeScene.smiteOverlay && winHost.smiteMode) { winHost.smiteMode = false; } else if (winHost.hasOpenModalOrPopup) { winHost.closeAllModals(); } else { root.isWindowed = false; } } }\n"
         "        Shortcut { sequence: \"F11\"; enabled: villageWindow.visible; onActivated: villageWindow.visibility = (villageWindow.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen }\n"
         "        onActiveChanged: {\n"
         "            if (!active) {\n"

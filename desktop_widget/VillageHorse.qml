@@ -23,10 +23,18 @@ Item {
     property bool isMoving: false
     property bool isPanicking: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property real moveSpeed: isPanicking ? 42.0 : 18.0
     property bool stabled: false
     property real stallX: 1418
     property real stallY: 330
+    property real stallEntryX: -1
+    property real stallEntryY: -1
     property var obstacles: []
     property real detourY: 0
     property var pathQueue: []
@@ -51,12 +59,34 @@ Item {
 
     onStabledChanged: {
         if (root.stabled) {
-            root.targetX = root.stallX;
-            root.targetY = root.stallY;
+            if (root.stallEntryX >= 0 && root.stallEntryY >= 0) {
+                root.pathQueue = [
+                    { x: root.stallEntryX, y: root.stallEntryY },
+                    { x: root.stallX, y: root.stallY }
+                ];
+                root.targetX = root.pathQueue[0].x;
+                root.targetY = root.pathQueue[0].y;
+            } else {
+                root.pathQueue = [];
+                root.targetX = root.stallX;
+                root.targetY = root.stallY;
+            }
             root.isMoving = true;
         } else {
-            root.targetX = (root.minX + root.maxX) * 0.5;
-            root.targetY = (root.minY + root.maxY) * 0.5;
+            var cx = (root.minX + root.maxX) * 0.5;
+            var cy = (root.minY + root.maxY) * 0.5;
+            if (root.stallEntryX >= 0 && root.stallEntryY >= 0) {
+                root.pathQueue = [
+                    { x: root.stallEntryX, y: root.stallEntryY },
+                    { x: cx, y: cy }
+                ];
+                root.targetX = root.pathQueue[0].x;
+                root.targetY = root.pathQueue[0].y;
+            } else {
+                root.pathQueue = [];
+                root.targetX = cx;
+                root.targetY = cy;
+            }
             root.isMoving = true;
         }
     }
@@ -113,7 +143,7 @@ Item {
     Timer {
         id: idleSwishTimer
         interval: 3400 + Math.floor(Math.random() * 2200)
-        running: root.simRunning && !root.isMoving
+        running: root.simRunning && root.inViewport && !root._parentEco && !root.isMoving
         repeat: true
         onTriggered: {
             if (root.currentFrame === 0) {
@@ -136,15 +166,19 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking) return;
             if (!root.isMoving) {
                 root._animAccum = 0;
                 return;
             }
-            root._animAccum += dt;
-            if (root._animAccum >= 0.19) {
-                root._animAccum -= 0.19;
-                if (root._animAccum >= 0.19) root._animAccum = 0;
-                root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            if (vis) {
+                root._animAccum += dt;
+                if (root._animAccum >= 0.19) {
+                    root._animAccum -= 0.19;
+                    if (root._animAccum >= 0.19) root._animAccum = 0;
+                    root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+                }
             }
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
@@ -185,8 +219,8 @@ Item {
             var sdx = (root.currentX >= fx) ? 1 : -1;
             var sdy = (root.currentY >= fy) ? 1 : -1;
             root.pathQueue = [];
-            root.targetX = Math.max(root.stallX - 8, Math.min(root.stallX + 8, root.currentX + sdx * 6));
-            root.targetY = Math.max(root.stallY - 6, Math.min(root.stallY + 6, root.currentY + sdy * 4));
+            root.targetX = Math.max(root.stallX - 5, Math.min(root.stallX + 5, root.currentX + sdx * 4));
+            root.targetY = Math.max(root.stallY - 3, Math.min(root.stallY + 3, root.currentY + sdy * 3));
             root.isMoving = true;
             return;
         }
@@ -237,7 +271,7 @@ Item {
     Timer {
         id: roamTimer
         interval: 5200 + Math.floor(Math.random() * 4800)
-        running: root.simRunning && !root.stabled && !root.isPanicking && (root.maxX > root.minX + 4 || root.maxY > root.minY + 4)
+        running: root.simRunning && !root.stabled && !root.isPanicking && (!root._parentEco || root.inViewport) && (root.maxX > root.minX + 4 || root.maxY > root.minY + 4)
         repeat: true
         onTriggered: {
             if (root.isMoving || root.stabled) return;
@@ -301,7 +335,11 @@ Item {
         anchors.fill: parent
         anchors.margins: -4
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: function(mouse) {
+            mouse.accepted = true;
+            root.horseClicked(root.horseName, root.horseRole, root.currentX, root.currentY);
+        }
     }
 }

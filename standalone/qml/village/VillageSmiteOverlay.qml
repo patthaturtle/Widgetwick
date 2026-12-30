@@ -76,7 +76,7 @@ Item {
         if (b === "undercanopy") return { x: 768, y: 458, standX: 768, standY: 492, name: "Great Kettle Bell", sound: "CLANG! CLANG! CLANG!" };
         if (b === "duskhollow") return { x: 124, y: 146, standX: 124, standY: 228, name: "Moon-Bell Watchtower", sound: "TOLL! TOLL! TOLL!" };
         if (b === "kragdur") return { x: 352, y: 520, standX: 352, standY: 544, name: "Great Mead Hall Horn", sound: "HOOOORN! HOOOORN!" };
-        if (b === "vilewick") return { x: 674, y: 278, standX: 688, standY: 292, name: "Doomsday Gong", sound: "BONG! BONG! BONG!" };
+        if (b === "vilewick") return { x: 674, y: 278, standX: 674, standY: 314, name: "Doomsday Gong", sound: "BONG! BONG! BONG!" };
         if (b === "mrglmire") return { x: 678, y: 420, standX: 714, standY: 434, name: "Giant Pearl Shell-Gong", sound: "GONG! GONG! GONG!" };
         return { x: 768, y: 432, standX: 768, standY: 452, name: "Village Alarm Bell", sound: "CLANG! CLANG! CLANG!" };
     }
@@ -356,6 +356,7 @@ Item {
         for (var i = 0; i < list.length; i++) {
             var b = list[i];
             if (!b || !b.bounds) continue;
+            if (b.open || /plaza/i.test([b.id, b.name, b.label].join(" "))) continue;
             var r = b.bounds;
             if (wx >= r.x1 - 10 && wx <= r.x2 + 10 && wy >= r.y1 - 24 && wy <= r.y2 + 10) return b;
         }
@@ -469,10 +470,12 @@ Item {
         if (dm) {
             if (typeof dm.isWater === "function" && dm.isWater(wx, wy)) return true;
             if (typeof dm.isWaterPoint === "function" && dm.isWaterPoint(wx, wy)) return true;
-        }
-        var spots = getAllWaterSpots();
-        for (var i = 0; i < spots.length; i++) {
-            if (Math.hypot(spots[i].x - wx, spots[i].y - wy) <= 20) return true;
+            if (dm.VILLAGERS) {
+                for (var i = 0; i < dm.VILLAGERS.length; i++) {
+                    var fn = dm.VILLAGERS[i] && dm.VILLAGERS[i].fountain;
+                    if (fn && typeof fn.x === "number" && typeof fn.y === "number" && Math.hypot(fn.x - wx, fn.y - wy) <= 20) return true;
+                }
+            }
         }
         return false;
     }
@@ -506,6 +509,7 @@ Item {
             if (!it || it === root || it.villagerData !== undefined) continue;
             if (it.sourceComponent !== undefined || (it.item !== undefined && it.item !== null)) {
                 if (it.item) _collectAnimals(it.item, out, depth + 1);
+                continue;
             }
             var hasFlee = (typeof it.fleeFrom === "function");
             var hasCoords = (typeof it.currentX === "number" && typeof it.currentY === "number");
@@ -616,6 +620,7 @@ Item {
                 root._alarmState = "running";
                 root._alarmRunnerId = cand.vid;
                 root._alarmRunElapsed = 0;
+                root._alarmRetryCooldown = 0;
                 if (root._evacuees[cand.vid]) delete root._evacuees[cand.vid];
                 var bn = (fireObj.buildingName && fireObj.buildingName !== "the building") ? fireObj.buildingName : "";
                 var line = bn
@@ -1287,6 +1292,7 @@ Item {
         var zappedAny = false;
         for (var i = 0; i < items.length; i++) {
             var v = items[i];
+            if (v.isUnderMountain) continue;
             var vid = v.villagerData.id;
             var dist = Math.hypot(v.currentX - x, (v.currentY - 12) - y);
             if (dist <= 30) {
@@ -1313,6 +1319,7 @@ Item {
             _spawnSmoke(x, y - 8, 4, true);
             _scareNearbyAnimals(x, y, 210);
             _syncFlags();
+            smiteFxCanvas.requestPaint();
             return;
         }
 
@@ -1354,6 +1361,7 @@ Item {
                 _syncScorchDecals(true);
                 _scareNearbyAnimals(x, y, 260);
                 _syncFlags();
+                smiteFxCanvas.requestPaint();
                 return;
             }
             fireList.push(newFire);
@@ -1753,6 +1761,11 @@ Item {
                     } else if (!v.isMoving && root._simClockSec >= (job.nextRetrySec || 0)) {
                         job.nextRetrySec = root._simClockSec + 2.5;
                         job.retries = (job.retries || 0) + 1;
+                        if (job.retries > 5) {
+                            _releaseAfterAllClear(vid, v);
+                            delete root._firefighters[vid];
+                            continue;
+                        }
                         var okW = _routeToAnyWaterSpot(v, 66);
                         if (okW) { job.wx = okW.x; job.wy = okW.y; }
                     }
@@ -1914,6 +1927,8 @@ Item {
         height: Math.round(Config.WORLD_H * 0.5)
         scale: 2.0
         transformOrigin: Item.TopLeft
+        smooth: false
+        antialiasing: false
         z: -2
         visible: root.hasActiveFire
         opacity: 0.25
@@ -1950,6 +1965,8 @@ Item {
         height: Math.round(Config.WORLD_H * 0.5)
         scale: 2.0
         transformOrigin: Item.TopLeft
+        smooth: false
+        antialiasing: false
         z: 0
         visible: root.hasVisualFx
         onPaint: {

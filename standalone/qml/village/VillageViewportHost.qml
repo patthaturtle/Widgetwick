@@ -21,13 +21,18 @@ Item {
     property real bubbleScale: 1.0
     property real bubbleTransparency: 0.10
     property real newsChance: 0.35
-    property string ecoMode: "off"
+    property string graphicsMode: "auto"
+    property string graphicsTier: "normal"
     property bool ecoActive: false
+    property bool ultraActive: false
+    property bool ultraBatteryFallback: false
     property string currentVillage: "main"
     property bool showRoofs: false
     property bool smiteMode: false
     property bool showMineInterior: false
     property bool showBubbles: true
+    property var hiddenVillagersByRealm: ({})
+    readonly property var currentHiddenVillagers: (host.hiddenVillagersByRealm && host.hiddenVillagersByRealm[host.currentVillage]) ? host.hiddenVillagersByRealm[host.currentVillage] : ({})
     property bool possessVagrant: false
     property string artPalette: "glade"
     property bool openRealmInAllView: false
@@ -49,6 +54,8 @@ Item {
     signal toggleRoofsRequested()
     signal toggleMineInteriorRequested()
     signal toggleBubblesRequested()
+    signal toggleVillagerHiddenRequested(string realmId, string villagerId)
+    signal setAllVillagersHiddenRequested(string realmId, bool hideAll, var villagersList)
     signal toggleArtPaletteRequested()
     signal togglePossessRequested()
     signal reloadWidgetRequested()
@@ -59,7 +66,7 @@ Item {
     signal setBubbleScaleRequested(real value)
     signal setBubbleTransparencyRequested(real value)
     signal setNewsChanceRequested(real value)
-    signal setEcoModeRequested(string mode)
+    signal setGraphicsModeRequested(string mode)
     signal resetDisplaySettingsRequested()
     signal snapAspect16by9Requested()
     signal toggleCameraBarCollapsedRequested()
@@ -116,6 +123,16 @@ Item {
     readonly property string activeWeatherGlyph: host.weatherService ? host.weatherService.weatherGlyph : "⛅"
     readonly property real activeZoom: host.activeScene ? host.activeScene.effectiveZoom : 1.0
 
+    readonly property bool hasOpenModalOrPopup: villagersModal.open
+        || gamesModal.open
+        || worldMapModal.open
+        || helpModal.open
+        || ambientModal.open
+        || marketModal.open
+        || host.weatherPopupOpen
+        || host.updatePopupOpen
+        || host.settingsPopupOpen
+
     function closeAllModals() {
         villagersModal.open = false;
         gamesModal.open = false;
@@ -144,11 +161,13 @@ Item {
         enabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
             && !host.settingsPopupOpen && !host.updatePopupOpen
             && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open
+            && !ambientModal.open && !marketModal.open
         onActivated: host.smiteMode = !host.smiteMode
     }
 
     // Arrow-Key Camera Panning (active when zoomed in and not in Walk/Possession mode)
     readonly property bool _arrowPanEnabled: host.activeHost && !host.possessVagrant && !host.weatherPopupOpen
+        && !host.settingsPopupOpen && !host.updatePopupOpen
         && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open && !ambientModal.open && !marketModal.open
     readonly property bool _wheelZoomEnabled: host.activeHost && !host.settingsPopupOpen && !host.weatherPopupOpen
         && !host.updatePopupOpen && !helpModal.open && !villagersModal.open && !gamesModal.open && !worldMapModal.open && !ambientModal.open && !marketModal.open
@@ -415,9 +434,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -447,9 +468,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -479,9 +502,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -511,9 +536,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -544,9 +571,11 @@ Item {
             onExitSmiteRequested: host.smiteMode = false
             showMineInterior: host.showMineInterior
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -577,9 +606,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -609,9 +640,11 @@ Item {
             smiteMode: host.smiteMode
             onExitSmiteRequested: host.smiteMode = false
             showBubbles: host.showBubbles
+            hiddenVillagers: host.currentHiddenVillagers
             wheelZoomEnabled: host._wheelZoomEnabled
             bubbleScale: host.effectiveBubbleScale
             bubbleTransparency: host.bubbleTransparency
+            graphicsTier: host.graphicsTier
             ecoActive: host.ecoActive
             newsChance: host.newsChance
             artPalette: host.artPalette
@@ -1157,12 +1190,14 @@ Item {
                     required property var modelData
                     readonly property real targetCx: host.activeScene ? Math.min(modelData.cx, host.activeScene.maxCamX) : modelData.cx
                     readonly property real targetCy: host.activeScene ? Math.min(modelData.cy, host.activeScene.maxCamY) : modelData.cy
+                    readonly property real activeThresholdX: host.activeScene ? Math.min(90, Math.max(12, host.activeScene.maxCamX * 0.45)) : 90
+                    readonly property real activeThresholdY: host.activeScene ? Math.min(90, Math.max(12, host.activeScene.maxCamY * 0.45)) : 90
                     readonly property bool isActive: host.activeScene
                         ? (modelData.all
                             ? host.activeScene.overviewMode
                             : (!host.activeScene.overviewMode
-                                && Math.abs(host.activeScene.cameraX - targetCx) < 90
-                                && Math.abs(host.activeScene.cameraY - targetCy) < 90))
+                                && Math.abs(host.activeScene.cameraX - targetCx) < activeThresholdX
+                                && Math.abs(host.activeScene.cameraY - targetCy) < activeThresholdY))
                         : false
 
                     width: host.isWindowHost ? (dLbl.implicitWidth + Math.round(14 * host.dockFitScale)) : (dLbl.implicitWidth + Math.round(10 * host.cardFitScale))
@@ -2317,7 +2352,7 @@ Item {
                 }
             }
 
-            // 8. Eco Mode (throttles ambient & entity ticks to save battery)
+            // 8. Graphics Quality (Auto / Eco / Normal / Ultra)
             Item {
                 width: parent.width
                 height: settingsPopup.compact ? 22 : 24
@@ -2325,8 +2360,8 @@ Item {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Eco Mode"
-                    color: host.ecoActive ? CraftTheme.woodGoldBright : CraftTheme.woodInk
+                    text: "Graphics"
+                    color: (host.ecoActive || host.ultraActive) ? CraftTheme.woodGoldBright : CraftTheme.woodInk
                     font.family: CraftTheme.serifFont
                     font.pixelSize: 10
                     font.bold: true
@@ -2335,19 +2370,20 @@ Item {
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
+                    spacing: 3
 
                     Repeater {
                         model: [
-                            { id: "auto", label: "Auto" },
-                            { id: "on",   label: "On" },
-                            { id: "off",  label: "Off" }
+                            { id: "auto",   label: "Auto" },
+                            { id: "eco",    label: "Eco" },
+                            { id: "normal", label: "Normal" },
+                            { id: "ultra",  label: "Ultra" }
                         ]
 
                         Item {
                             required property var modelData
-                            readonly property bool selected: host.ecoMode === modelData.id
-                            width: ecoLbl.implicitWidth + 14
+                            readonly property bool selected: host.graphicsMode === modelData.id
+                            width: gfxLbl.implicitWidth + 10
                             height: host.height < 310 ? 19 : 21
 
                             BorderImage {
@@ -2355,11 +2391,11 @@ Item {
                                 border.left: 8; border.right: 8; border.top: 6; border.bottom: 6
                                 source: selected
                                     ? Config.assetUrl("ui/btn_tile_active.png")
-                                    : (ecoBtnArea.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
+                                    : (gfxBtnArea.containsMouse ? Config.assetUrl("ui/btn_tile_hover.png") : Config.assetUrl("ui/btn_tile_idle.png"))
                             }
 
                             Text {
-                                id: ecoLbl
+                                id: gfxLbl
                                 anchors.centerIn: parent
                                 text: modelData.label
                                 color: selected ? CraftTheme.woodGoldBright : CraftTheme.woodInkSoft
@@ -2369,15 +2405,31 @@ Item {
                             }
 
                             MouseArea {
-                                id: ecoBtnArea
+                                id: gfxBtnArea
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: host.setEcoModeRequested(modelData.id)
+                                onClicked: host.setGraphicsModeRequested(modelData.id)
                             }
                         }
                     }
                 }
+            }
+
+            // Compact status note for Auto resolution or Ultra battery fallback
+            Text {
+                visible: host.graphicsMode === "auto" || host.ultraBatteryFallback
+                width: parent.width
+                height: visible ? 13 : 0
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                text: host.ultraBatteryFallback
+                    ? "Plug in for Ultra · running Normal on battery"
+                    : (host.ecoActive ? "Auto · Eco (battery)" : "Auto · Normal (plugged in)")
+                color: host.ultraBatteryFallback ? "#e8b86a" : CraftTheme.woodInkSoft
+                font.family: CraftTheme.serifFont
+                font.pixelSize: 8
+                elide: Text.ElideRight
             }
 
             // Carved divider before System Telemetry & Quick Actions
@@ -2642,17 +2694,24 @@ Item {
         id: gamesModal
         deals: host.gamesService ? host.gamesService.deals : []
         gamesService: host.gamesService
-        s: Math.max(0.75, Math.min(2.6, (host.isWindowHost ? 1.5 : host.uiScale) * host.totalHudScale))
+        s: Math.max(0.75, Math.min(2.0, host.popupScale))
     }
 
     VillageVillagersModal {
         id: villagersModal
         scene: host.activeScene
         villagersList: host._villagersListFor(host.currentVillage)
+        hiddenVillagers: host.currentHiddenVillagers
         modalTitle: host.realmMeta.modalTitle
-        s: Math.max(0.75, Math.min(2.6, (host.isWindowHost ? 1.5 : host.uiScale) * host.totalHudScale))
+        s: Math.max(0.75, Math.min(2.0, host.popupScale))
         onVillagerSelected: function(vid) {
             if (host.activeScene) host.activeScene.focusVillager(vid);
+        }
+        onToggleVillagerVisibility: function(vid) {
+            host.toggleVillagerHiddenRequested(host.currentVillage, vid);
+        }
+        onSetAllVillagersVisible: function(showAll) {
+            host.setAllVillagersHiddenRequested(host.currentVillage, !showAll, host._villagersListFor(host.currentVillage));
         }
     }
 
@@ -2660,7 +2719,9 @@ Item {
         id: worldMapModal
         currentRealm: host.currentVillage
         travelService: host.travelService
-        s: Math.max(0.75, Math.min(2.4, (host.isWindowHost ? 1.4 : host.uiScale) * host.totalHudScale))
+        simRunning: host.simRunning
+        ecoActive: !!(host.activeScene && host.activeScene.ecoActive)
+        s: Math.max(0.75, Math.min(2.0, host.popupScale))
         onTravelRequested: function(realmId) {
             host.switchVillageRequested(realmId, host.isWindowHost);
         }

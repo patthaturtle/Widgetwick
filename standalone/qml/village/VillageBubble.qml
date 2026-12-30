@@ -15,6 +15,8 @@ Item {
     property bool active: false
     property bool activeIsEmergency: false
     property bool bubblesEnabled: true
+    property bool simRunning: true
+    property bool ecoActive: false
     property int emoteFrame: 3
 
     // Screen-space projection & user customization
@@ -53,8 +55,8 @@ Item {
     }
 
     Timer {
-        interval: 220
-        running: root.active && root.bubblesEnabled
+        interval: root.ecoActive ? 420 : 220
+        running: root.active && root.bubblesEnabled && root.simRunning
         repeat: true
         onTriggered: root.emoteFrame = 3 + ((root.emoteFrame - 3 + 1) % 4)
     }
@@ -239,20 +241,14 @@ Item {
         id: dismissTimer
         interval: 6500
         running: root.active
-        onTriggered: {
-            root.active = false;
-            root.activeIsEmergency = false;
-        }
+        onTriggered: root.hide()
     }
 
     MouseArea {
         anchors.fill: parent
         z: -1
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            root.active = false;
-            root.activeIsEmergency = false;
-        }
+        onClicked: root.hide()
     }
 
     function show(name, role, text, tx, ty, durationMs) {

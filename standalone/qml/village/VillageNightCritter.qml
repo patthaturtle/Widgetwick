@@ -17,6 +17,12 @@ Item {
     property int startHour: 20
     property int endHour: 6
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: (new Date()).getHours()
     property bool isRaining: false
     property var waypoints: []             // Array of { x, y }
@@ -140,6 +146,8 @@ Item {
         property real animAccum: 0.0
         function onSimTick(dt) {
             if (!(root.simRunning && root.isNightActive && root.isMoving)) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking) return;
             if (!root.waypoints || root.waypoints.length === 0) {
                 root.isMoving = false;
                 return;
@@ -165,10 +173,12 @@ Item {
             } else {
                 root.facingDirection = (dy < 0) ? 3 : 0;
             }
-            animAccum += dt;
-            if (animAccum >= 0.15) {
-                animAccum %= 0.15;
-                root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+            if (vis) {
+                animAccum += dt;
+                if (animAccum >= 0.15) {
+                    animAccum %= 0.15;
+                    root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
+                }
             }
         }
     }
@@ -197,7 +207,7 @@ Item {
     Timer {
         id: pauseTimer
         interval: 4000
-        running: root.simRunning && root.isNightActive && !root.isMoving && !root.isPanicking && root.waypoints.length > 1
+        running: root.simRunning && root.isNightActive && !root.isMoving && !root.isPanicking && (!root._parentEco || root.inViewport) && root.waypoints.length > 1
         repeat: false
         onTriggered: {
             root.wpIndex = (root.wpIndex + 1) % root.waypoints.length;

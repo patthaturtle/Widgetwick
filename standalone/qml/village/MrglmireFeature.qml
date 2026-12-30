@@ -130,12 +130,12 @@ Item {
         }
     }
 
-    // 0. Pixel-Art Sand Footsteps Layer (z: 6 — above beach sand, below Living Tide surf at z: 9 & all entities)
+    // 0. Pixel-Art Sand Footsteps Layer (z: 6 — above beach sand, below Living Tide surf at z: 9 & all entities; disabled in Eco Mode)
     VillageSandTrails {
         id: sandTrailsLayer
         z: 6
-        simRunning: featureRoot.simActive
-        sandActive: !(featureRoot.scene && featureRoot.scene.hasGroundSnow)
+        simRunning: featureRoot.simActive && !(featureRoot.scene && featureRoot.scene.ecoActive)
+        sandActive: !(featureRoot.scene && featureRoot.scene.hasGroundSnow) && !(featureRoot.scene && featureRoot.scene.ecoActive)
         isRaining: !!(featureRoot.scene && featureRoot.scene.isRaining)
         sandMaskSource: Config.assetUrl("mrglmire_sand_trail_mask.png")
         sampleEntitiesFn: function() {

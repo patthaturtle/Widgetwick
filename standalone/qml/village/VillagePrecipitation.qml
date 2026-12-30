@@ -5,6 +5,9 @@ Item {
 
     property bool simRunning: true
     property bool ecoActive: false
+    property string graphicsTier: "normal"
+    readonly property bool isEco: ecoActive || graphicsTier === "eco"
+    readonly property bool isUltra: !isEco && graphicsTier === "ultra"
     property bool isRaining: false
     property bool isSnowing: false
 
@@ -17,24 +20,40 @@ Item {
     property var rainSplashes: []
     property var snowFlakes: []
     property bool initialized: false
+    property string _particleTier: ""
+
+    function _syncParticleTier() {
+        var target = root.isEco ? "eco" : (root.isUltra ? "ultra" : "normal");
+        if (root.initialized && root._particleTier !== target) {
+            root.initParticles();
+            if (root.visible) canvas.requestPaint();
+        }
+    }
+    onIsEcoChanged: _syncParticleTier()
+    onIsUltraChanged: _syncParticleTier()
 
     function initParticles() {
+        var tier = root.isEco ? "eco" : (root.isUltra ? "ultra" : "normal");
+        var rainCount = (tier === "eco") ? 75 : ((tier === "ultra") ? 210 : 115);
+        var splashCount = (tier === "eco") ? 10 : ((tier === "ultra") ? 32 : 16);
+        var snowCount = (tier === "eco") ? 65 : ((tier === "ultra") ? 170 : 95);
+
         var rDrops = [];
-        for (var i = 0; i < 115; i++) {
-            var depth = 0.55 + Math.random() * 0.75; // parallax depth 0.55..1.30
+        for (var i = 0; i < rainCount; i++) {
+            var depth = (tier === "ultra") ? (0.40 + Math.random() * 1.05) : (0.55 + Math.random() * 0.75);
             rDrops.push({
                 x: Math.random() * 1560,
                 y: Math.random() * 880,
                 speed: 330 + depth * 220 + Math.random() * 65,
                 len: 7 + depth * 6,
                 windX: -(42 + depth * 26),
-                alpha: 0.30 + depth * 0.38
+                alpha: 0.28 + depth * 0.36
             });
         }
         root.rainDrops = rDrops;
 
         var splashes = [];
-        for (var sp = 0; sp < 16; sp++) {
+        for (var sp = 0; sp < splashCount; sp++) {
             splashes.push({
                 x: 40 + Math.random() * 1456,
                 y: 80 + Math.random() * 750,
@@ -45,8 +64,8 @@ Item {
         root.rainSplashes = splashes;
 
         var flakes = [];
-        for (var s = 0; s < 95; s++) {
-            var sd = 0.5 + Math.random() * 0.9;
+        for (var s = 0; s < snowCount; s++) {
+            var sd = (tier === "ultra") ? (0.40 + Math.random() * 1.10) : (0.5 + Math.random() * 0.9);
             var flakeKind = (sd < 0.78) ? 0 : ((s % 5 === 0 && sd >= 0.92) ? 2 : 1);
             flakes.push({
                 x: Math.random() * 1560,
@@ -57,10 +76,11 @@ Item {
                 swayFreq: 0.9 + Math.random() * 1.3,
                 phase: Math.random() * 6.283,
                 kind: flakeKind,
-                alpha: Math.min(0.95, 0.42 + sd * 0.38)
+                alpha: Math.min(0.95, 0.40 + sd * 0.38)
             });
         }
         root.snowFlakes = flakes;
+        root._particleTier = tier;
         root.initialized = true;
     }
 
@@ -73,23 +93,30 @@ Item {
         }
     }
 
-    // Smooth ~28 FPS particle stepper (~9 FPS in Eco Mode) — ONLY active when raining or snowing!
+    // ~60 FPS ultra, ~28 FPS normal, ~9 FPS eco — ONLY active when raining or snowing!
     Timer {
         id: precipTimer
-        interval: root.ecoActive ? 110 : 36
+        interval: root.isEco ? 110 : (root.isUltra ? 16 : 36)
         running: root.visible && root.simRunning && (root.isRaining || root.isSnowing)
         repeat: true
+        property double _lastTickMs: 0
+        onRunningChanged: if (!running) _lastTickMs = 0
         onTriggered: {
             if (!root.initialized) root.initParticles();
-            var dt = precipTimer.interval / 1000.0;
+            var now = Date.now();
+            var dt = (_lastTickMs > 0) ? ((now - _lastTickMs) / 1000.0) : (precipTimer.interval / 1000.0);
+            _lastTickMs = now;
+            if (dt < 0.004) dt = 0.004;
+            else if (dt > 0.12) dt = 0.12;
             root.animTime += dt;
 
             if (root.isSnowing) {
+                var gust = root.isUltra ? (Math.sin(root.animTime * 0.45) * 14.0) : 0.0;
                 var sf = root.snowFlakes;
                 for (var s = 0; s < sf.length; s++) {
                     var fl = sf[s];
                     fl.y += fl.vy * dt;
-                    fl.x += (fl.vxBase + Math.sin(root.animTime * fl.swayFreq + fl.phase) * fl.swayAmp) * dt;
+                    fl.x += (fl.vxBase + gust + Math.sin(root.animTime * fl.swayFreq + fl.phase) * fl.swayAmp) * dt;
                     if (fl.y > 872) {
                         fl.y = -8 - Math.random() * 24;
                         fl.x = Math.random() * 1536;
@@ -174,6 +201,16 @@ Item {
                         var segH = Math.max(1, nextY - segY);
                         ctx.fillRect(rx + j * stepDir, ry + segY, 1, segH);
                         segY = nextY;
+                    }
+                }
+
+                // Ultra-only subtle horizontal storm wind-mist wisps
+                if (root.isUltra) {
+                    ctx.fillStyle = "rgba(195, 226, 248, 0.14)";
+                    for (var wm = 0; wm < 12; wm++) {
+                        var wmx = Math.round(((wm * 173 - root.animTime * (42 + (wm % 3) * 16)) % 1620 + 1620) % 1620 - 60);
+                        var wmy = Math.round(80 + wm * 64 + Math.sin(root.animTime * 0.8 + wm) * 10);
+                        ctx.fillRect(wmx, wmy, 28 + (wm % 3) * 14, 1);
                     }
                 }
 

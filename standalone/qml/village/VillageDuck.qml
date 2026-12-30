@@ -20,6 +20,12 @@ Item {
     property bool showHappyHeart: false
     property var eatCrumbsFn: null
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: (new Date()).getHours()
     property bool isRaining: false
     property real swimSpeed: 14.0 // pixels/sec
@@ -153,7 +159,7 @@ Item {
     Timer {
         id: paddleTimer
         interval: 220
-        running: root.simRunning && root.isSwimming && !root.isSleeping
+        running: root.simRunning && root.inViewport && root.isSwimming && !root.isSleeping
         repeat: true
         onTriggered: {
             root.currentFrame = (root.currentFrame === 1) ? 2 : 1;
@@ -185,6 +191,7 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning || !root.isSwimming) return;
+            if (root._parentEco && !root.inViewport && !root.isPanicking && !root.isChasingCrumbs) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -252,7 +259,7 @@ Item {
     Timer {
         id: lakeRoamTimer
         interval: 7000 + Math.floor(Math.random() * 8000)
-        running: root.simRunning && !root.isPanicking
+        running: root.simRunning && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
             if (!root.simRunning || root.isSwimming) return;

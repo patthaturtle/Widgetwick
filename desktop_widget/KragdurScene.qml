@@ -161,11 +161,11 @@ BaseVillageScene {
             property real phase: 0.0
 
             Timer {
-                interval: root.ecoActive ? 260 : 85
+                interval: root.ecoActive ? 260 : (root.ultraActive ? 45 : 85)
                 running: root.simRunning
                 repeat: true
                 onTriggered: {
-                    waterfallAnim.phase += root.ecoActive ? 0.44 : 0.22;
+                    waterfallAnim.phase += root.ecoActive ? 0.44 : (root.ultraActive ? 0.116 : 0.22);
                     waterfallAnim.requestPaint();
                 }
             }
@@ -685,7 +685,8 @@ BaseVillageScene {
                 isRaining: root.isRaining
                 isSnowing: root.isSnowing
                 spreadDestinationFn: root.spreadDestination
-                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("kragdur", modelData.id))
+                isUserHidden: root.isVillagerHidden(modelData.id)
+                isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("kragdur", modelData.id))
                 onClicked: function(data, sx, sy) {
                     var fc = root.fireClickLineFor(this);
                     if (fc) {

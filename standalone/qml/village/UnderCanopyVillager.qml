@@ -9,19 +9,44 @@ BaseVillager {
     idleCol: (villagerData && villagerData.id === "vagrant") ? 0 : 1
     actionSpriteSource: (villagerData && villagerData.actionSprite) ? villagerData.actionSprite : ""
 
+    readonly property bool isChild: !!(villagerData && villagerData.isChild)
     readonly property bool isLanternWatch: !!(villagerData && villagerData.isLanternKeeper && (currentHour >= 18 || currentHour < 6))
     readonly property string villagerRace: (villagerData && villagerData.race) ? villagerData.race : "mycelin"
     readonly property bool vagrantNeedsShelter: !!(villagerData && villagerData.id === "vagrant" && villagerData.shelter && !isPossessed && (isRaining || isSnowing || currentHour >= 19 || currentHour < 6))
 
     onVagrantNeedsShelterChanged: {
         if (vagrantNeedsShelter && simRunning && !isDragging && !isPossessed) {
-            var sh = villagerData.shelter;
-            if (Math.hypot(sh.x - currentX, sh.y - currentY) > 10) {
-                targetFacingDir = (sh.dir !== undefined) ? sh.dir : 0;
-                navigateTo(UnderCanopyData.getPath({ x: currentX, y: currentY }, sh));
+            var vShelters = [
+                villagerData.shelter,
+                { x: 764, y: 234, dir: 0 },
+                { x: 824, y: 234, dir: 0 },
+                { x: 850, y: 234, dir: 0 }
+            ];
+            if (!isAtAnySpot(vShelters, 18) || isSpotCrowded(currentX, currentY, 18.0)) {
+                var sh = pickFreeSpot(vShelters, 0, 22.0);
+                if (sh) {
+                    targetFacingDir = (sh.dir !== undefined) ? sh.dir : 0;
+                    navigateTo(UnderCanopyData.getPath({ x: currentX, y: currentY }, sh));
+                }
             }
         }
     }
+
+    function _sendChildHomeIfNeeded() {
+        if (!root.isChild || !root.simRunning || root.isSleeping || root.isPossessed || root.isDragging || root.inDialogue || root.waitingForMeetup || root.busyWithEvent || root.inSmiteTask || root.hasTaskOverride || !root.villagerData || !root.villagerData.home) return false;
+        if (!(root.isRaining || root.isSnowing)) return false;
+        var home = root.villagerData.home;
+        var homeB = UnderCanopyData.getBuilding(home.x, home.y);
+        var curB = UnderCanopyData.getBuilding(root.currentX, root.currentY);
+        var alreadyHome = homeB ? (curB && curB.id === homeB.id) : (Math.hypot(home.x - root.currentX, home.y - root.currentY) <= 18);
+        if (alreadyHome && !root.isSpotCrowded(root.currentX, root.currentY, 18.0)) return true;
+        root.targetFacingDir = 0;
+        root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, home));
+        return true;
+    }
+
+    onIsRainingChanged: { if (isRaining) _sendChildHomeIfNeeded(); }
+    onIsSnowingChanged: { if (isSnowing) _sendChildHomeIfNeeded(); }
 
     isNightWatch: isLanternWatch
     blanketColor: villagerRace === "felyne" ? "#7a3832" : (villagerRace === "goblin" ? "#685234" : "#3a5e44")
@@ -117,10 +142,18 @@ BaseVillager {
             var data = root.villagerData;
 
             if (root.vagrantNeedsShelter) {
-                var vSh = data.shelter;
-                if (Math.hypot(vSh.x - root.currentX, vSh.y - root.currentY) > 10) {
-                    root.targetFacingDir = (vSh.dir !== undefined) ? vSh.dir : 0;
-                    root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, vSh));
+                var vShelters = [
+                    data.shelter,
+                    { x: 764, y: 234, dir: 0 },
+                    { x: 824, y: 234, dir: 0 },
+                    { x: 850, y: 234, dir: 0 }
+                ];
+                if (!root.isAtAnySpot(vShelters, 18) || root.isSpotCrowded(root.currentX, root.currentY, 18.0)) {
+                    var vSh = root.pickFreeSpot(vShelters, 0, 22.0);
+                    if (vSh) {
+                        root.targetFacingDir = (vSh.dir !== undefined) ? vSh.dir : 0;
+                        root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, vSh));
+                    }
                 }
                 return;
             }
@@ -145,6 +178,7 @@ BaseVillager {
                 }
                 return;
             }
+            if (root._sendChildHomeIfNeeded()) return;
             if (root.isNocturnalHarvester && (h >= 23 || h < 3)) {
                 var sporeSpots = [
                     { x: 476, y: 342, dir: 0 }, // Fairy Ring
@@ -181,11 +215,25 @@ BaseVillager {
             }
             if ((root.isRaining || root.isSnowing) && h >= 7 && h < 20) {
                 var shelters = [
-                    { x: 785, y: 234, dir: 0 }, { x: 825, y: 234, dir: 0 },
-                    { x: 1085, y: 242, dir: 3 }, { x: 215, y: 234, dir: 0 }
+                    // Crossroads Pavilion (public)
+                    { x: 764, y: 234, dir: 0 }, { x: 794, y: 234, dir: 0 }, { x: 824, y: 234, dir: 0 }, { x: 850, y: 234, dir: 0 },
+                    // Canteen Hall (public)
+                    { x: 1036, y: 242, dir: 3 }, { x: 1068, y: 242, dir: 3 }, { x: 1100, y: 242, dir: 3 }, { x: 1132, y: 242, dir: 3 },
+                    // Hearth Lodge (public)
+                    { x: 1110, y: 406, dir: 0 }, { x: 1142, y: 406, dir: 0 }, { x: 1170, y: 406, dir: 0 },
+                    // Shiny Bazaar (public)
+                    { x: 168, y: 748, dir: 0 }, { x: 196, y: 748, dir: 0 }, { x: 224, y: 748, dir: 0 },
+                    // SE Berry Greenhouse (public)
+                    { x: 1206, y: 745, dir: 0 }, { x: 1244, y: 745, dir: 0 }
                 ];
-                var sh = shelters[root.villagerIndex % shelters.length];
-                if (Math.hypot(sh.x - root.currentX, sh.y - root.currentY) > 12) {
+                if (data.home && UnderCanopyData.getBuilding(data.home.x, data.home.y)) {
+                    shelters.push({ x: data.home.x, y: data.home.y, dir: 0 });
+                }
+                if (root.isAtAnySpot(shelters, 22) && !root.isSpotCrowded(root.currentX, root.currentY, 18.0)) {
+                    return;
+                }
+                var sh = root.pickClosestFreeSpot(shelters, 22.0);
+                if (sh && Math.hypot(sh.x - root.currentX, sh.y - root.currentY) > 12) {
                     root.targetFacingDir = sh.dir;
                     root.navigateTo(UnderCanopyData.getPath({ x: root.currentX, y: root.currentY }, sh));
                 }

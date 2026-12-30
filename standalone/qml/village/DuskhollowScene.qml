@@ -310,7 +310,8 @@ BaseVillageScene {
                 isRaining: root.isRaining
                 isSnowing: root.isSnowing
                 spreadDestinationFn: root.spreadDestination
-                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("duskhollow", modelData.id))
+                isUserHidden: root.isVillagerHidden(modelData.id)
+                isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("duskhollow", modelData.id))
                 onClicked: function(data, sx, sy) {
                     var fc = root.fireClickLineFor(this);
                     if (fc) {

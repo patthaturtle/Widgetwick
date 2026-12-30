@@ -155,7 +155,7 @@ Item {
                 height: Math.round(30 * root.s)
                 uiScale: root.s
                 iconName: "gift"
-                text: "Free Games Available (" + (root.deals ? root.deals.length : 12) + " Deals · Steam / Epic / GOG)"
+                text: "Free Games Available (" + (root.deals ? root.deals.length : 12) + ((root.deals && root.deals.length === 1) ? " Deal" : " Deals") + " · Steam / Epic / GOG)"
                 onClicked: {
                     if (root.deals && root.deals.length > 0 && root.deals[0].open_giveaway_url) {
                         Qt.openUrlExternally(root.deals[0].open_giveaway_url);

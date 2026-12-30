@@ -20,6 +20,12 @@ Item {
     property bool isPanicking: false
     property bool inEvent: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 88)
+            && root.currentX <= (root.parent.viewRight + 88)
+            && root.currentY >= (root.parent.viewTop - 88)
+            && root.currentY <= (root.parent.viewBottom + 88))
     property real moveSpeed: isPanicking ? 24.0 : (isJuvenile ? 15.0 : 10.2)
     property var patrolNodes: []
     property var meadowPoints: []   // Open-grassland roam points (off roads!)
@@ -200,18 +206,22 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking && !root.inEvent) return;
             if (!root.isMoving) {
                 root._animAccum = 0;
                 return;
             }
-            var stepInterval = root.isJuvenile ? 0.185 : 0.26;
-            root._animAccum += dt;
-            if (root._animAccum >= stepInterval) {
-                root._animAccum -= stepInterval;
-                if (root._animAccum >= stepInterval) root._animAccum = 0;
-                var seq = [1, 0, 2, 0];
-                root.stridePhase = (root.stridePhase + 1) % 4;
-                root.currentFrame = seq[root.stridePhase];
+            if (vis) {
+                var stepInterval = root.isJuvenile ? 0.185 : 0.26;
+                root._animAccum += dt;
+                if (root._animAccum >= stepInterval) {
+                    root._animAccum -= stepInterval;
+                    if (root._animAccum >= stepInterval) root._animAccum = 0;
+                    var seq = [1, 0, 2, 0];
+                    root.stridePhase = (root.stridePhase + 1) % 4;
+                    root.currentFrame = seq[root.stridePhase];
+                }
             }
             if (!root.waypoints || root.waypoints.length === 0) {
                 root.isMoving = false;

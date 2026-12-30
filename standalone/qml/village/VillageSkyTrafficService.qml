@@ -20,10 +20,14 @@ AmbientPollBase {
     property real _lastIssPassMs: 0
     property real _lastAircraftMs: 0
     property int _aircraftBackoffLevel: 0
-    property int _aircraftIntervalMs: 5 * 60 * 1000
+    property int _aircraftRetryMs: 0
+    property string _routeLookupCallsign: ""
+    property var _routeCache: ({})
+    readonly property int _aircraftIntervalMs: Math.min(60 * 60 * 1000, Math.max(root._aircraftRetryMs, (root.ecoActive ? 10 * 60 * 1000 : 5 * 60 * 1000) * Math.pow(2, Math.max(0, _aircraftBackoffLevel - 1))))
 
     signal issPassDetected(var info)
     signal aircraftDetected(var info)
+    signal routeResolved(string callsign, var routeInfo)
 
     function _toRad(deg) { return deg * Math.PI / 180.0; }
 
@@ -74,7 +78,7 @@ AmbientPollBase {
             root.issStatus = "Off";
             root.aircraftStatus = "Off";
             root._aircraftBackoffLevel = 0;
-            root._aircraftIntervalMs = root.ecoActive ? 10 * 60 * 1000 : 5 * 60 * 1000;
+            root._aircraftRetryMs = 0;
         } else {
             if (root.issEnabled) root.issStatus = "Tracking...";
             if (root.aircraftEnabled) {
@@ -88,7 +92,7 @@ AmbientPollBase {
     onAircraftEnabledChanged: {
         if (root.enabled && root.aircraftEnabled) {
             root._aircraftBackoffLevel = 0;
-            root._aircraftIntervalMs = root.ecoActive ? 10 * 60 * 1000 : 5 * 60 * 1000;
+            root._aircraftRetryMs = 0;
             root.aircraftStatus = "Scanning...";
             if (root.simRunning) Qt.callLater(root._pollAircraft);
         } else if (!root.aircraftEnabled) {
@@ -122,6 +126,7 @@ AmbientPollBase {
             if (requestId === "ambient_sky_iss") {
                 if (!ok || !body) {
                     root.issStatus = "Offline";
+                    root.markFailure(statusCode, retryAfterSec, "ISS: Offline");
                     root._updateSummary();
                     return;
                 }
@@ -159,17 +164,15 @@ AmbientPollBase {
             } else if (requestId === "ambient_sky_air") {
                 if (!ok || !body) {
                     root._aircraftBackoffLevel = Math.min(4, root._aircraftBackoffLevel + 1);
-                    var base = root.ecoActive ? 10 * 60 * 1000 : 5 * 60 * 1000;
-                    var expMs = base * Math.pow(2, root._aircraftBackoffLevel - 1);
                     var hdrMs = (retryAfterSec && retryAfterSec > 0) ? (retryAfterSec * 1000) : 0;
-                    root._aircraftIntervalMs = Math.min(60 * 60 * 1000, Math.max(expMs, hdrMs));
+                    root._aircraftRetryMs = Math.min(60 * 60 * 1000, hdrMs);
                     var retryMin = Math.max(1, Math.round(root._aircraftIntervalMs / 60000));
                     root.aircraftStatus = (statusCode === 429) ? ("429 · " + retryMin + "m") : ("Offline · " + retryMin + "m");
                     root._updateSummary();
                     return;
                 }
                 root._aircraftBackoffLevel = 0;
-                root._aircraftIntervalMs = root.ecoActive ? 10 * 60 * 1000 : 5 * 60 * 1000;
+                root._aircraftRetryMs = 0;
                 try {
                     var obj = JSON.parse(body);
                     var states = (obj && Array.isArray(obj.states)) ? obj.states : [];
@@ -186,6 +189,7 @@ AmbientPollBase {
                     if (best) {
                         var cs = String(best[1] || "Skyship").trim();
                         if (cs.length === 0) cs = "Airship";
+                        var originCountry = String(best[2] || "").trim();
                         var track = Number(best[10]) || 90;
                         var dir = (track >= 0 && track <= 180) ? 1 : -1;
                         var altRounded = Math.round(Number(best[7]) || 9000);
@@ -195,6 +199,7 @@ AmbientPollBase {
                             root._lastAircraftMs = nowA;
                             root.aircraftDetected({
                                 callsign: cs,
+                                originCountry: originCountry,
                                 altM: altRounded,
                                 trackDeg: track,
                                 direction: dir,
@@ -210,8 +215,74 @@ AmbientPollBase {
                     root.aircraftStatus = "Parse err";
                     root._updateSummary();
                 }
+            } else if (requestId === "ambient_sky_route") {
+                var key = root._routeLookupCallsign;
+                root._routeLookupCallsign = "";
+                if (!key) return;
+                if (!ok || !body) {
+                    var failInfo = { found: false, error: statusCode === 404 ? "Route unavailable" : "Route lookup offline" };
+                    root._storeRouteCache(key, failInfo);
+                    root.routeResolved(key, failInfo);
+                    return;
+                }
+                try {
+                    var rObj = JSON.parse(body);
+                    var fr = rObj && rObj.response ? rObj.response.flightroute : null;
+                    var orig = fr && fr.origin ? fr.origin : null;
+                    var dest = fr && fr.destination ? fr.destination : null;
+                    if (orig && dest) {
+                        var routeInfo = {
+                            found: true,
+                            callsignIata: String(fr.callsign_iata || "").trim(),
+                            airline: (fr.airline && fr.airline.name) ? String(fr.airline.name).trim() : "",
+                            originCode: String(orig.iata_code || orig.icao_code || "?").trim(),
+                            originCity: String(orig.municipality || orig.name || "").trim(),
+                            originCountry: String(orig.country_iso_name || orig.country_name || "").trim(),
+                            destCode: String(dest.iata_code || dest.icao_code || "?").trim(),
+                            destCity: String(dest.municipality || dest.name || "").trim(),
+                            destCountry: String(dest.country_iso_name || dest.country_name || "").trim()
+                        };
+                        root._storeRouteCache(key, routeInfo);
+                        root.routeResolved(key, routeInfo);
+                    } else {
+                        var emptyInfo = { found: false, error: "Route unavailable" };
+                        root._storeRouteCache(key, emptyInfo);
+                        root.routeResolved(key, emptyInfo);
+                    }
+                } catch (e) {
+                    var parseErr = { found: false, error: "Route unavailable" };
+                    root.routeResolved(key, parseErr);
+                }
             }
         }
+    }
+
+    function _storeRouteCache(key, info) {
+        var next = Object.assign({}, root._routeCache);
+        var keys = Object.keys(next);
+        if (keys.length >= 24) {
+            delete next[keys[0]];
+        }
+        next[key] = info;
+        root._routeCache = next;
+    }
+
+    function lookupRoute(callsign) {
+        var cs = String(callsign || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!cs || cs === "AIRSHIP" || cs === "SKYSHIP") {
+            root.routeResolved(cs, { found: false, error: "No callsign broadcast" });
+            return;
+        }
+        if (root._routeCache && root._routeCache[cs]) {
+            root.routeResolved(cs, root._routeCache[cs]);
+            return;
+        }
+        if (!root.httpClient) {
+            root.routeResolved(cs, { found: false, error: "Route lookup offline" });
+            return;
+        }
+        root._routeLookupCallsign = cs;
+        root.httpClient.get("ambient_sky_route", "https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(cs), {});
     }
 
     function simulateIss() {
@@ -227,10 +298,23 @@ AmbientPollBase {
     function simulateAirship() {
         root.aircraftDetected({
             callsign: "WCK-42",
+            originCountry: "The Realm",
             altM: 9400,
             trackDeg: 85,
             direction: Math.random() < 0.5 ? 1 : -1,
-            label: "Merchant Airship · WCK-42"
+            label: "Merchant Airship · WCK-42",
+            isSimulated: true,
+            route: {
+                found: true,
+                callsignIata: "WCK-42",
+                airline: "Merchant Guild (Sample)",
+                originCode: "HGM",
+                originCity: "Highmere",
+                originCountry: "",
+                destCode: "DSK",
+                destCity: "Duskhollow",
+                destCountry: ""
+            }
         });
     }
 

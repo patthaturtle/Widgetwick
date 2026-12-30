@@ -164,7 +164,7 @@ BaseVillageScene {
         // 1. Live Waterfalls, River Shimmer, Autumn Leaves, Fireflies, Music Notes & Archery Arrows
         ElvenEffects {
             id: elvenEffects
-            anchors.fill: parent
+            x: 0; y: 0; width: Config.WORLD_W; height: Config.WORLD_H
             z: 8
             simRunning: root.simRunning
             isNight: root.currentHour >= 18 || root.currentHour < 6
@@ -249,7 +249,8 @@ BaseVillageScene {
                 required property int index
                 villagerData: modelData
                 villagerIndex: index
-                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("elven", modelData.id))
+                isUserHidden: root.isVillagerHidden(modelData.id)
+                isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("elven", modelData.id))
                 simRunning: root.simRunning && !isAway
                 ecoActive: root.ecoActive
                 currentHour: root.currentHour
@@ -293,6 +294,9 @@ BaseVillageScene {
                     if (sleepingNow) {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
+                    } else if (modelData.isChild && (root.isRaining || root.isSnowing) && modelData.home) {
+                        var safeCh = ElvenData.pushOutsideSolidProps(modelData.home.x, modelData.home.y);
+                        setLocation(safeCh.x, safeCh.y, 0);
                     } else if (modelData.worksLate || (h >= 7 && h < 20)) {
                         var spots0 = modelData.workSpots || [];
                         var wPick = (spots0.length > 0) ? spots0[index % spots0.length] : modelData.work;
@@ -325,13 +329,14 @@ BaseVillageScene {
                         root.bubble.showEmergency(data.name, fc.role, fc.line, sx, sy, 3600);
                         return;
                     }
+                    if (elfItem.isSleeping) { root.bubble.show(data.name, data.role + " · Resting", "Resting quietly until morning.", sx, sy); return; }
                     if (data.id === "caelumir") {
                         root.bubble.show(data.name, data.role + " · Scout Report", "Checking the latest free game dispatches from beyond the valley.", sx, sy);
                         root.scoutClicked(data);
                         return;
                     }
-                    if (elfItem.isSleeping) { root.bubble.show(data.name, data.role + " · Resting", "Resting quietly until morning.", sx, sy); return; }
-                    if ((root.currentHour >= 23 || root.currentHour < 5) && (data.id === "orophin" || data.id === "silmariel" || data.id === "lindirion" || data.id === "idril")) {
+                    if (data.id === "orophin") { root.showCelestialReading(sx, sy); return; }
+                    if ((root.currentHour >= 23 || root.currentHour < 5) && (data.id === "vanya" || data.id === "silmariel" || data.id === "lindirion" || data.id === "idril")) {
                         var nightLines = [
                             "Still awake at this hour?",
                             "Quiet watch along the river tonight.",
@@ -340,7 +345,6 @@ BaseVillageScene {
                         root.bubble.show(data.name, data.role + " · Night Watch", nightLines[Math.floor(Math.random() * nightLines.length)], sx, sy);
                         return;
                     }
-                    if (data.id === "orophin") { root.showCelestialReading(sx, sy); return; }
                     if (data.id === "elanor" || data.id === "silmariel") { root.showWellbeingStatus(data.name, data.role, sx, sy); return; }
                     var thoughts = data.thoughts || ["Mae govannen, traveler."];
                     root.bubble.show(data.name, data.role, thoughts[Math.floor(Math.random() * thoughts.length)], sx, sy);
@@ -384,6 +388,7 @@ BaseVillageScene {
             stallX: 352; stallY: 376
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Shakes his silver mane softly beside the steed pavilion.", sx, sy - 6); }
         },
         VillageHorse {
             horseName: "Rochallor"; horseRole: "Elven Meadow Steed"
@@ -393,6 +398,7 @@ BaseVillageScene {
             stallX: 388; stallY: 376
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Trots calmly along the sunlit paddock fence.", sx, sy - 6); }
         },
         VillageSkiff {
             id: swanSkiff
@@ -550,7 +556,7 @@ BaseVillageScene {
             showRoofs: root.showRoofs
             isCloudy: root.isCloudy
             isSnowing: root.isSnowing
-            moonFactor: (root.weatherService && root.weatherService.moonLightFactor !== undefined) ? root.weatherService.moonLightFactor : 0.5
+            moonFactor: (root.weatherService && root.weatherService.moonFactor !== undefined) ? root.weatherService.moonFactor : 0.5
             currentHour: root.currentHour
             currentMinute: root.currentMinute
             readonly property var watchElf: root.getVillagerItem("vanya")
@@ -601,6 +607,7 @@ BaseVillageScene {
     }
 
     function startVanyaLanternRounds() {
+        if (root.vanyaLighting) return;
         var vanya = root.getVillagerItem("vanya");
         if (!vanya || vanya.isSleeping) return;
         root.vanyaLighting = true; root.vanyaLampIdx = 0; vanya.busyWithEvent = true;
@@ -637,7 +644,13 @@ BaseVillageScene {
             };
             root._vanyaOnReach = onReach;
             vanya.reachedDestination.connect(onReach);
-            vanya.navigateTo(path);
+            if (!vanya.navigateTo(path)) {
+                try { vanya.reachedDestination.disconnect(onReach); } catch (e) {}
+                root._vanyaOnReach = null;
+                lightingOverlay.lightNearestLamp(stop.x, stop.y, 160);
+                root.vanyaLampIdx += 1;
+                vanyaStepTimer.restart();
+            }
         }
     }
 
@@ -794,7 +807,7 @@ BaseVillageScene {
             var h = root.currentHour;
             if ((h === 13 || h === 16) && root.lastSkiffHour !== h && !swanSkiff.onExcursion) { root.lastSkiffHour = h; root.startSwanSkiffExcursion(!root.bubble.active); }
             if ((h === 15 || h === 19) && root.lastConcertHour !== h && !root.concertActive) { root.lastConcertHour = h; root.startHarpConcert(!root.bubble.active); }
-            if ((h === 17 || h === 18) && root.lastLanternHour !== h && !root.vanyaLighting) { root.lastLanternHour = h; root.startVanyaLanternRounds(); }
+            if (h === 17 && root.lastLanternHour !== h && !root.vanyaLighting) { root.lastLanternHour = h; root.startVanyaLanternRounds(); }
             if (h >= 19 && lightingOverlay.progressiveDuskActive) lightingOverlay.lightAllLamps();
         }
     }

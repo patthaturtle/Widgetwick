@@ -649,7 +649,7 @@ var FESTIVAL_STRINGS = [
     { x0: 1258, y0: 472, x1: 1496, y1: 472, sag: 11, count: 7 }
 ];
 
-var MIST_CONFIG = { xMin: 16, xSpan: 610, yBase: 540, yStep: 68, color: "rgba(154, 224, 192, 0.09)" };
+var MIST_CONFIG = { xMin: 16, xSpan: 610, yBase: 540, yStep: 68, color: "154, 224, 192" };
 
 var LAMPLIGHTER_ID = "lumamrgl";
 var LAMPLIGHT_ROUTE = [

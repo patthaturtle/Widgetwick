@@ -67,6 +67,9 @@ AmbientPollBase {
     function _emitIfNew(streamObj) {
         if (!streamObj || !streamObj.id) return;
         if (root._seenLiveIds[streamObj.id]) return;
+        if (Object.keys(root._seenLiveIds).length > 200) {
+            root._seenLiveIds = ({});
+        }
         root._seenLiveIds[streamObj.id] = true;
         root.streamWentLive(streamObj);
     }
@@ -76,6 +79,7 @@ AmbientPollBase {
         if (!root.enabled || !root.httpClient) return;
         var logins = _parseList(root.twitchChannels, /^[a-zA-Z0-9_]{3,25}$/);
         if (logins.length === 0) {
+            root._mergePlatformStreams("Twitch", []);
             root.twitchStatus = "No channels";
             _updateSummary();
             return;
@@ -108,6 +112,7 @@ AmbientPollBase {
         if (!root.enabled || !root.httpClient) return;
         var ids = _parseList(root.youtubeChannelIds, /^UC[a-zA-Z0-9_-]{20,26}$/);
         if (ids.length === 0) {
+            root._mergePlatformStreams("YouTube", []);
             root.youtubeStatus = "No UC... IDs";
             _updateSummary();
             return;
@@ -179,6 +184,7 @@ AmbientPollBase {
             root._twitchTokenPending = false;
             if (!ok || !accessToken) {
                 root.twitchStatus = "Auth failed";
+                root.markFailure(401, 0, "Twitch auth failed");
                 root._updateSummary();
                 return;
             }
@@ -192,6 +198,7 @@ AmbientPollBase {
                 if (statusCode === 401) {
                     root._twitchToken = "";
                     root.twitchStatus = "Token expired";
+                    root.markFailure(401, retryAfterSec, "Twitch token expired");
                     root._updateSummary();
                     return;
                 }

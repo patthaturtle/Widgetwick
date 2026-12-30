@@ -128,7 +128,8 @@ GenericVillageScene {
             isRaining: root.isRaining
             isSnowing: root.isSnowing
             spreadDestinationFn: root.spreadDestination
-            isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
+            isUserHidden: root.isVillagerHidden(modelData.id)
+            isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
 
             onSplashEntered: function(wx, wy) {
                 if (root.featureRef && typeof root.featureRef.spawnSplash === "function") {

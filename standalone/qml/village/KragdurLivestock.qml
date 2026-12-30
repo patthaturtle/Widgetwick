@@ -20,6 +20,12 @@ Item {
     property real maxY: 604
     property int animalIndex: 0
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: 12
     signal animalClicked(string name, string kind, real sx, real sy)
     property bool isRaining: false
@@ -138,6 +144,8 @@ Item {
         property real _animAccum: 0.0
         function onSimTick(dt) {
             if (!(root.simRunning && root.isMoving)) return;
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking && !root.shouldShelter) return;
             var dx = root.targetX - root.currentX;
             var dy = root.targetY - root.currentY;
             var dist = Math.hypot(dx, dy);
@@ -153,15 +161,17 @@ Item {
                 root.currentY += (dy / dist) * spd;
                 if (Math.abs(dx) >= Math.abs(dy)) root.facingDirection = dx > 0 ? 2 : 1;
                 else root.facingDirection = dy > 0 ? 0 : 3;
-                _animAccum += dt;
-                var steps = Math.floor(_animAccum / 0.070);
-                if (steps > 0) {
-                    _animAccum -= steps * 0.070;
-                    root.animStep = (root.animStep + steps) % 12;
-                    if (root.kind === "mule") {
-                        root.currentFrame = [0, 1, 2, 1][Math.floor(root.animStep / 3)];
-                    } else {
-                        root.currentFrame = (Math.floor(root.animStep / 3) % 2 === 0) ? 1 : 2;
+                if (vis) {
+                    _animAccum += dt;
+                    var steps = Math.floor(_animAccum / 0.070);
+                    if (steps > 0) {
+                        _animAccum -= steps * 0.070;
+                        root.animStep = (root.animStep + steps) % 12;
+                        if (root.kind === "mule") {
+                            root.currentFrame = [0, 1, 2, 1][Math.floor(root.animStep / 3)];
+                        } else {
+                            root.currentFrame = (Math.floor(root.animStep / 3) % 2 === 0) ? 1 : 2;
+                        }
                     }
                 }
             }

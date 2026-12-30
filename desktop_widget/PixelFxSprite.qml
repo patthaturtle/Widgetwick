@@ -29,12 +29,19 @@ Item {
     // Internal animation state (coalesced onto shared world simClock when attached)
     property int _timerFrame: 0
     readonly property int currentFrame: (root.simClock && root.simClock.simTime !== undefined)
-        ? ((root.simRunning && root.shouldShow && root.frameCount > 1)
+        ? ((root.shouldShow && root.frameCount > 1)
             ? ((Math.floor(root.simClock.simTime * (root.ecoActive ? Math.max(3, Math.round(root.fps * 0.5)) : Math.max(1, root.fps))) + root.frameOffset) % root.frameCount + root.frameCount) % root.frameCount
             : ((root.frameOffset % Math.max(1, root.frameCount)) + Math.max(1, root.frameCount)) % Math.max(1, root.frameCount))
         : root._timerFrame
 
+    readonly property bool inViewport: !(root.simClock && root.simClock.viewLeft !== undefined)
+        || (root.centerX >= (root.simClock.viewLeft - 96)
+            && root.centerX <= (root.simClock.viewRight + 96)
+            && root.centerY >= (root.simClock.viewTop - 96)
+            && root.centerY <= (root.simClock.viewBottom + 96))
+
     readonly property bool shouldShow: root.fxName !== ""
+        && root.inViewport
         && (!root.nightOnly || root.isNight)
         && (!root.dayOnly || !root.isNight)
         && (!root.rainHidden || !root.isRaining)
@@ -53,7 +60,7 @@ Item {
 
     Timer {
         interval: Math.max(40, Math.round(1000 / Math.max(1, root.fps)))
-        running: !root.simClock && root.simRunning && root.shouldShow && root.frameCount > 1
+        running: !root.simClock && root.simRunning && root.visible && root.shouldShow && root.frameCount > 1
         repeat: true
         onTriggered: {
             root._timerFrame = (root._timerFrame + 1) % root.frameCount;
@@ -61,22 +68,27 @@ Item {
     }
 
     Item {
-        id: clipper
-        width: root.frameWidth
-        height: root.frameHeight
-        scale: root.spriteScale
-        transformOrigin: Item.TopLeft
-        clip: true
+        width: root.width
+        height: root.height
+        transform: Scale {
+            origin.x: root.width / 2
+            xScale: root.mirrorX ? -1 : 1
+        }
 
-        Image {
-            source: root.fxName !== "" ? Config.assetUrl("pixelfx/" + root.fxName + ".png") : ""
-            smooth: false
-            fillMode: Image.Pad
-            x: -root.currentFrame * root.frameWidth
-            y: 0
-            transform: Scale {
-                origin.x: root.frameWidth / 2
-                xScale: root.mirrorX ? -1 : 1
+        Item {
+            id: clipper
+            width: root.frameWidth
+            height: root.frameHeight
+            scale: root.spriteScale
+            transformOrigin: Item.TopLeft
+            clip: true
+
+            Image {
+                source: root.fxName !== "" ? Config.assetUrl("pixelfx/" + root.fxName + ".png") : ""
+                smooth: false
+                fillMode: Image.Pad
+                x: -root.currentFrame * root.frameWidth
+                y: 0
             }
         }
     }

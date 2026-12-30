@@ -634,7 +634,7 @@ var FESTIVAL_STRINGS = [
     { x0: 472, y0: 836, x1: 696, y1: 836, sag: 10, count: 6 }
 ];
 
-var MIST_CONFIG = { xMin: 120, xSpan: 1280, yBase: 510, yStep: 110, color: "rgba(148, 178, 212, 0.06)" };
+var MIST_CONFIG = { xMin: 120, xSpan: 1280, yBase: 510, yStep: 110, color: "148, 178, 212" };
 
 // Declarative chamber bounds so VillageSmiteOverlay fires & craftsman repair loops work in Vilewick
 var BUILDINGS = [

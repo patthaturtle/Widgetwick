@@ -280,8 +280,12 @@ Item {
                                     active: !!(root.auroraSvc && root.auroraSvc.previewMode)
                                     onClicked: {
                                         if (!root.auroraSvc) return;
-                                        if (root.auroraSvc.previewMode) root.auroraSvc.previewMode = false;
-                                        else root.auroraSvc.simulate(6.7);
+                                        if (root.auroraSvc.previewMode) {
+                                            root.auroraSvc.previewMode = false;
+                                            root.auroraSvc.statusText = root.auroraSvc.enabled ? "Monitoring..." : "Off";
+                                        } else {
+                                            root.auroraSvc.simulate(6.7);
+                                        }
                                     }
                                 }
                                 SmallChip { label: "Refresh"; onClicked: if (root.auroraSvc) root.auroraSvc.refreshNow() }
@@ -339,7 +343,7 @@ Item {
                             Text {
                                 width: parent.width
                                 wrapMode: Text.WordWrap
-                                text: "Privacy: Airships send your weather city's approx coords (±11 km) to OpenSky. ISS sends no location."
+                                text: "Privacy: Airships send your weather city's approx coords (±11 km) to OpenSky. Clicking an airship looks up its callsign on adsbdb.com (no location sent). ISS sends no location."
                                 color: CraftTheme.inkMuted
                                 font.family: CraftTheme.bodyFont
                                 font.italic: true
@@ -387,7 +391,7 @@ Item {
                                 width: parent.width
                                 spacing: 4 * root.s
                                 Repeater {
-                                    model: ["USD", "EUR", "GBP", "PLN", "CHF", "JPY", "CAD", "AUD"]
+                                    model: ["USD", "EUR", "GBP", "PLN", "CHF", "JPY", "CAD", "AUD", "SEK", "NOK", "CZK"]
                                     SmallChip {
                                         required property string modelData
                                         label: modelData
@@ -463,11 +467,13 @@ Item {
                                 width: parent.width; height: Math.round(22 * root.s); radius: 3
                                 color: "#f4ead4"; border.width: 1; border.color: CraftTheme.inkRule
                                 TextInput {
+                                    id: twChannelsIn
                                     anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                                     verticalAlignment: TextInput.AlignVCenter
                                     text: root.liveSvc ? root.liveSvc.twitchChannels : ""
                                     color: CraftTheme.inkDark; font.pixelSize: Math.max(8, Math.round(9 * root.s))
                                     clip: true
+                                    onTextEdited: if (root.liveSvc) root.liveSvc.twitchChannels = text
                                     onEditingFinished: if (root.liveSvc) root.liveSvc.twitchChannels = text.trim()
                                 }
                             },
@@ -481,11 +487,13 @@ Item {
                                 width: parent.width; height: Math.round(22 * root.s); radius: 3
                                 color: "#f4ead4"; border.width: 1; border.color: CraftTheme.inkRule
                                 TextInput {
+                                    id: ytChannelsIn
                                     anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                                     verticalAlignment: TextInput.AlignVCenter
                                     text: root.liveSvc ? root.liveSvc.youtubeChannelIds : ""
                                     color: CraftTheme.inkDark; font.pixelSize: Math.max(8, Math.round(9 * root.s))
                                     clip: true
+                                    onTextEdited: if (root.liveSvc) root.liveSvc.youtubeChannelIds = text
                                     onEditingFinished: if (root.liveSvc) root.liveSvc.youtubeChannelIds = text.trim()
                                 }
                             },
@@ -537,7 +545,15 @@ Item {
                             Row {
                                 spacing: 6 * root.s
                                 SmallChip { label: "Test Lantern Messenger"; onClicked: if (root.liveSvc) root.liveSvc.simulateLiveAlert() }
-                                SmallChip { label: "Check Now"; onClicked: if (root.liveSvc) root.liveSvc.refreshNow() }
+                                SmallChip {
+                                    label: "Check Now"
+                                    onClicked: {
+                                        if (!root.liveSvc) return;
+                                        root.liveSvc.twitchChannels = twChannelsIn.text.trim();
+                                        root.liveSvc.youtubeChannelIds = ytChannelsIn.text.trim();
+                                        root.liveSvc.refreshNow();
+                                    }
+                                }
                             }
                         ]
                     }

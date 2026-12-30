@@ -42,8 +42,10 @@ BaseVillageScene {
         var out = [];
         var pets = [
             { item: poogieBacon, r: 4.8 }, { item: poogieTruffle, r: 4.8 },
-            { item: boarBristle, r: 4.8 }, { item: boarSnout, r: 4.8 },
-            { item: snailMossy, r: 3.4 },  { item: snailPebble, r: 3.4 },
+            { item: poogieSnuffle, r: 4.8 }, { item: poogieMaple, r: 4.8 },
+            { item: boarBristle, r: 4.8 }, { item: boarSnout, r: 4.8 }, { item: boarNugget, r: 4.8 },
+            { item: snailMossy, r: 3.4 }, { item: snailDewdrop, r: 3.4 },
+            { item: snailPebble, r: 3.4 }, { item: snailLichen, r: 3.4 },
             { item: cloverHop, r: 3.2 }
         ];
         for (var i = 0; i < pets.length; i++) {
@@ -225,7 +227,8 @@ BaseVillageScene {
                 required property int index
                 villagerData: modelData
                 villagerIndex: index
-                isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("undercanopy", modelData.id))
+                isUserHidden: root.isVillagerHidden(modelData.id)
+                isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway("undercanopy", modelData.id))
                 simRunning: root.simRunning && !isAway
                 ecoActive: root.ecoActive
                 currentHour: root.currentHour
@@ -322,6 +325,9 @@ BaseVillageScene {
                     if (sleepingNow) {
                         var b = modelData.bed || modelData.home;
                         setLocation(b.x, b.y, 0);
+                    } else if (modelData.isChild && (root.isRaining || root.isSnowing) && modelData.home) {
+                        var safeCh = UnderCanopyData.pushOutsideSolidProps ? UnderCanopyData.pushOutsideSolidProps(modelData.home.x, modelData.home.y) : modelData.home;
+                        setLocation(safeCh.x, safeCh.y, 0);
                     } else if (h >= 7 && h < 20) {
                         var spots0 = modelData.workSpots || [];
                         var w0 = (spots0.length > 0) ? spots0[index % spots0.length] : (modelData.work || modelData.home);
@@ -376,45 +382,347 @@ BaseVillageScene {
             }
         },
 
-        // 4. Companion Critters & Carved Leaf-Skiff
+        // 4a. Dedicated Open-Front Pixel-Art Animal Shelters — Floor, Bedding, Back Wall & Posts (0% per-frame CPU)
+        Repeater {
+            model: [
+                { x: 356,  y: 392, w: 80,  h: 32, kind: "snail" },
+                { x: 1168, y: 622, w: 80,  h: 32, kind: "snail" },
+                { x: 916,  y: 476, w: 120, h: 34, kind: "pig"   },
+                { x: 504,  y: 664, w: 92,  h: 34, kind: "boar"  }
+            ]
+            delegate: Canvas {
+                required property var modelData
+                x: modelData.x - 4
+                y: modelData.y - 4
+                width: modelData.w + 8
+                height: modelData.h + 10
+                z: modelData.y + 1
+                antialiasing: false
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    var ox = 4, oy = 4, w = modelData.w, h = modelData.h;
+                    var kind = modelData.kind;
+
+                    // Soft grounded shadow under shelter & eaves
+                    ctx.fillStyle = "rgba(10, 18, 12, 0.34)";
+                    ctx.fillRect(ox - 3, oy + h - 4, w + 6, 8);
+
+                    // Bedding / floor pad (open south front so critters stay visible)
+                    if (kind === "snail") {
+                        ctx.fillStyle = "#2b4228";
+                        ctx.fillRect(ox + 3, oy + 12, w - 6, h - 12);
+                        ctx.fillStyle = "#3f6036";
+                        ctx.fillRect(ox + 5, oy + 14, w - 10, h - 16);
+                        ctx.fillStyle = "#5b8248";
+                        for (var sx = ox + 8; sx < ox + w - 10; sx += 10) {
+                            ctx.fillRect(sx, oy + h - 9, 4, 2);
+                            ctx.fillRect(sx + 5, oy + h - 13, 3, 2);
+                        }
+                    } else if (kind === "pig") {
+                        ctx.fillStyle = "#7a5b28";
+                        ctx.fillRect(ox + 3, oy + 12, w - 6, h - 12);
+                        ctx.fillStyle = "#b88f42";
+                        ctx.fillRect(ox + 5, oy + 14, w - 10, h - 16);
+                        ctx.fillStyle = "#d9b45e";
+                        for (var px = ox + 8; px < ox + w - 12; px += 9) {
+                            ctx.fillRect(px, oy + h - 10, 5, 2);
+                            ctx.fillRect(px + 3, oy + h - 14, 4, 1);
+                        }
+                        // Small water trough inside left edge
+                        ctx.fillStyle = "#4c321d";
+                        ctx.fillRect(ox + 6, oy + 15, 12, 6);
+                        ctx.fillStyle = "#4ea4be";
+                        ctx.fillRect(ox + 8, oy + 17, 8, 2);
+                    } else {
+                        ctx.fillStyle = "#4a3926";
+                        ctx.fillRect(ox + 3, oy + 12, w - 6, h - 12);
+                        ctx.fillStyle = "#6c5234";
+                        ctx.fillRect(ox + 5, oy + 14, w - 10, h - 16);
+                        ctx.fillStyle = "#a38343";
+                        for (var bx = ox + 10; bx < ox + w - 12; bx += 11) {
+                            ctx.fillRect(bx, oy + h - 9, 5, 2);
+                            ctx.fillRect(bx + 4, oy + h - 13, 4, 2);
+                        }
+                    }
+
+                    // Timber back wall & recessed interior shadow
+                    ctx.fillStyle = "#241911";
+                    ctx.fillRect(ox + 2, oy + 6, w - 4, 12);
+                    ctx.fillStyle = kind === "boar" ? "#454a52" : "#543a24";
+                    ctx.fillRect(ox + 4, oy + 8, w - 8, 8);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.30)";
+                    ctx.fillRect(ox + 4, oy + 14, w - 8, 5);
+
+                    // Left & right corner posts (open front!)
+                    ctx.fillStyle = "#3a2718";
+                    ctx.fillRect(ox + 2, oy + 10, 3, h - 10);
+                    ctx.fillRect(ox + w - 5, oy + 10, 3, h - 10);
+                    ctx.fillStyle = "#6a4a30";
+                    ctx.fillRect(ox + 3, oy + 11, 1, h - 12);
+                    ctx.fillRect(ox + w - 4, oy + 11, 1, h - 12);
+                    if (kind === "boar") {
+                        ctx.fillStyle = "#9aa4b0";
+                        ctx.fillRect(ox + 2, oy + h - 4, 3, 2);
+                        ctx.fillRect(ox + w - 5, oy + h - 4, 3, 2);
+                    }
+                }
+                Component.onCompleted: requestPaint()
+            }
+        },
+
+        // 4b. Dedicated Animal Shelters — Full Pitched Pixel-Art Roofs (layered ABOVE stabled critters, fades with showRoofs!)
+        Repeater {
+            model: [
+                { x: 356,  y: 392, w: 80,  h: 32, kind: "snail" },
+                { x: 1168, y: 622, w: 80,  h: 32, kind: "snail" },
+                { x: 916,  y: 476, w: 120, h: 34, kind: "pig"   },
+                { x: 504,  y: 664, w: 92,  h: 34, kind: "boar"  }
+            ]
+            delegate: Canvas {
+                required property var modelData
+                property bool snowy: root.hasGroundSnow
+                onSnowyChanged: requestPaint()
+                x: modelData.x - 6
+                y: modelData.y - 12
+                width: modelData.w + 12
+                height: modelData.h + 8
+                z: modelData.y + modelData.h + 2
+                opacity: root.showRoofs ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                visible: opacity > 0.01
+                antialiasing: false
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    var w = modelData.w;
+                    var rw = w + 12;
+                    var rh = modelData.h + 2; // full pitched canopy from py=1 down to overhanging fascia
+                    var kind = modelData.kind;
+
+                    // Soft drop shadow cast underneath the overhanging front eave onto the open shelter interior
+                    ctx.fillStyle = "rgba(8, 12, 10, 0.34)";
+                    ctx.fillRect(4, rh, rw - 8, 4);
+
+                    if (kind === "snail") {
+                        // Rounded stepped mossy mushroom-cap canopy roof
+                        ctx.fillStyle = "#1e381e";
+                        ctx.fillRect(10, 1, rw - 20, 3);
+                        ctx.fillRect(6, 3, rw - 12, 3);
+                        ctx.fillRect(3, 6, rw - 6, 4);
+                        ctx.fillRect(1, 10, rw - 2, rh - 10);
+
+                        // Deep moss body
+                        ctx.fillStyle = "#335e30";
+                        ctx.fillRect(11, 2, rw - 22, 3);
+                        ctx.fillRect(7, 4, rw - 14, 3);
+                        ctx.fillRect(4, 7, rw - 8, 4);
+                        ctx.fillRect(2, 11, rw - 4, rh - 14);
+
+                        // Layered moss & fern shingle bands
+                        for (var my = 6; my < rh - 6; my += 6) {
+                            var inset = (my < 10) ? 7 : 4;
+                            ctx.fillStyle = "#4b7f3e";
+                            ctx.fillRect(inset, my, rw - inset * 2, 3);
+                            ctx.fillStyle = "#6ca352";
+                            for (var mx = inset + 2; mx < rw - inset - 6; mx += 10) {
+                                ctx.fillRect(mx, my, 5, 2);
+                            }
+                            ctx.fillStyle = "#264724";
+                            ctx.fillRect(inset, my + 4, rw - inset * 2, 1);
+                        }
+                        // Warm cream/amber mushroom-cap speckles
+                        ctx.fillStyle = "#d8d09e";
+                        ctx.fillRect(14, 8, 3, 2);
+                        ctx.fillRect(rw - 22, 10, 4, 2);
+                        ctx.fillRect(Math.floor(rw * 0.42), 14, 3, 2);
+                        ctx.fillRect(Math.floor(rw * 0.68), 18, 3, 2);
+                        ctx.fillRect(18, 22, 3, 2);
+                        ctx.fillRect(rw - 18, 23, 3, 2);
+
+                        // Timber front eave beam
+                        ctx.fillStyle = "#4b331e";
+                        ctx.fillRect(2, rh - 4, rw - 4, 3);
+                        ctx.fillStyle = "#1e381e";
+                        ctx.fillRect(1, rh - 1, rw - 2, 2);
+                    } else if (kind === "pig") {
+                        // Full pitched cedar-shingled gable roof
+                        ctx.fillStyle = "#462214";
+                        ctx.fillRect(2, 1, rw - 4, rh);
+                        ctx.fillStyle = "#84462a";
+                        ctx.fillRect(3, 3, rw - 6, rh - 5);
+
+                        // Warm horizontal ridge beam
+                        ctx.fillStyle = "#d8a066";
+                        ctx.fillRect(3, 2, rw - 6, 3);
+                        ctx.fillStyle = "#64321c";
+                        ctx.fillRect(3, 5, rw - 6, 1);
+
+                        // Alternating cedar shingle rows with vertical tile seams
+                        var rowIdx = 0;
+                        for (var py = 6; py < rh - 5; py += 5) {
+                            var off = (rowIdx % 2 === 0) ? 4 : 8;
+                            ctx.fillStyle = (rowIdx % 2 === 0) ? "#a9603a" : "#965332";
+                            ctx.fillRect(4, py, rw - 8, 3);
+                            ctx.fillStyle = "#c67a4e";
+                            for (var sx = off; sx < rw - 8; sx += 10) {
+                                ctx.fillRect(sx, py, 6, 1);
+                                ctx.fillStyle = "#462214";
+                                ctx.fillRect(sx + 7, py, 1, 4);
+                                ctx.fillStyle = "#c67a4e";
+                            }
+                            ctx.fillStyle = "#592b18";
+                            ctx.fillRect(4, py + 4, rw - 8, 1);
+                            rowIdx++;
+                        }
+
+                        // Front timber fascia & lower edge
+                        ctx.fillStyle = "#7a4a26";
+                        ctx.fillRect(2, rh - 4, rw - 4, 3);
+                        ctx.fillStyle = "#a86d3b";
+                        ctx.fillRect(3, rh - 4, rw - 6, 1);
+                        ctx.fillStyle = "#3a1b0e";
+                        ctx.fillRect(2, rh - 1, rw - 4, 2);
+                    } else {
+                        // Heavy slate & iron-braced goblin pitched roof
+                        ctx.fillStyle = "#222730";
+                        ctx.fillRect(2, 1, rw - 4, rh);
+                        ctx.fillStyle = "#454e5c";
+                        ctx.fillRect(3, 3, rw - 6, rh - 5);
+
+                        // Riveted iron ridge strip
+                        ctx.fillStyle = "#788494";
+                        ctx.fillRect(3, 2, rw - 6, 3);
+                        ctx.fillStyle = "#b0bccb";
+                        for (var ix = 6; ix < rw - 6; ix += 10) {
+                            ctx.fillRect(ix, 3, 2, 1);
+                        }
+
+                        // Slate shingle rows
+                        var sRow = 0;
+                        for (var by = 6; by < rh - 5; by += 5) {
+                            var boff = (sRow % 2 === 0) ? 5 : 10;
+                            ctx.fillStyle = (sRow % 2 === 0) ? "#535f70" : "#495362";
+                            ctx.fillRect(4, by, rw - 8, 3);
+                            ctx.fillStyle = "#6e7c8f";
+                            for (var bx = boff; bx < rw - 10; bx += 11) {
+                                ctx.fillRect(bx, by, 7, 1);
+                                ctx.fillStyle = "#222730";
+                                ctx.fillRect(bx + 8, by, 1, 4);
+                                ctx.fillStyle = "#6e7c8f";
+                            }
+                            ctx.fillStyle = "#2c333f";
+                            ctx.fillRect(4, by + 4, rw - 8, 1);
+                            sRow++;
+                        }
+
+                        // Corner iron brackets & heavy timber front beam
+                        ctx.fillStyle = "#9aa6b4";
+                        ctx.fillRect(2, 1, 4, 3);
+                        ctx.fillRect(rw - 6, 1, 4, 3);
+                        ctx.fillRect(2, rh - 5, 4, 4);
+                        ctx.fillRect(rw - 6, rh - 5, 4, 4);
+                        ctx.fillStyle = "#3c322b";
+                        ctx.fillRect(6, rh - 4, rw - 12, 3);
+                        ctx.fillStyle = "#1c2028";
+                        ctx.fillRect(2, rh - 1, rw - 4, 2);
+                    }
+
+                    // Crisp winter snow cap along ridge & upper shingle ledges
+                    if (snowy) {
+                        var snPad = (kind === "snail") ? 11 : 4;
+                        ctx.fillStyle = "#eef6ff";
+                        ctx.fillRect(snPad, 2, rw - snPad * 2, 4);
+                        ctx.fillRect(snPad - 1, 6, Math.floor((rw - snPad * 2) * 0.6), 2);
+                        ctx.fillRect(Math.floor(rw * 0.56), 6, Math.floor((rw - snPad * 2) * 0.36), 3);
+                        ctx.fillStyle = "#c7ddf2";
+                        ctx.fillRect(snPad, 5, rw - snPad * 2, 1);
+                        for (var wx = 8; wx < rw - 12; wx += 14) {
+                            ctx.fillStyle = "#eef6ff";
+                            ctx.fillRect(wx, 12, 7, 2);
+                            ctx.fillRect(wx + 4, 20, 6, 2);
+                            ctx.fillStyle = "#c7ddf2";
+                            ctx.fillRect(wx, 14, 7, 1);
+                        }
+                    }
+                }
+                Component.onCompleted: requestPaint()
+            }
+        },
+
+        // 5. Companion Critters & Carved Leaf-Skiff
         VillageHorse {
             id: snailMossy
             horseName: "Mossy"; horseRole: "Dappled Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
-            minX: 240; maxX: 460; minY: 286; maxY: 322; currentX: 332; currentY: 304; facingDirection: 2; moveSpeed: 9.0
-            stallX: 256; stallY: 288
+            minX: 332; maxX: 468; minY: 432; maxY: 454; currentX: 366; currentY: 442; facingDirection: 2; moveSpeed: 9.0
+            stallX: 378; stallY: 416; stallEntryX: 378; stallEntryY: 432
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "Hauling dew-berries across the glade.", sx, sy - 6); }
         },
         VillageHorse {
+            id: snailDewdrop
+            horseName: "Dewdrop-Shell"; horseRole: "Spore-Glade Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
+            minX: 332; maxX: 468; minY: 432; maxY: 454; currentX: 426; currentY: 446; facingDirection: 1; moveSpeed: 8.2
+            stallX: 414; stallY: 416; stallEntryX: 414; stallEntryY: 432
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#8af8f8"); root.bubble.show(name, role, "Gliding calmly under the mossy cap shelter.", sx, sy - 6); }
+        },
+        VillageHorse {
             id: snailPebble
             horseName: "Pebble"; horseRole: "Garden Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
-            minX: 1120; maxX: 1320; minY: 642; maxY: 684; currentX: 1210; currentY: 662; facingDirection: 1; moveSpeed: 8.5
-            stallX: 1225; stallY: 740
+            minX: 1135; maxX: 1290; minY: 662; maxY: 684; currentX: 1184; currentY: 672; facingDirection: 1; moveSpeed: 8.5
+            stallX: 1190; stallY: 646; stallEntryX: 1190; stallEntryY: 662
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Creeping along the mossy stones.", sx, sy - 6); }
         },
         VillageHorse {
-            id: poogieBacon; horseName: "Bacon-Puff"; horseRole: "Striped Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
-            minX: 920; maxX: 1180; minY: 296; maxY: 342; currentX: 1052; currentY: 318; facingDirection: 1; moveSpeed: 16.0
-            stallX: 1085; stallY: 252
+            id: snailLichen
+            horseName: "Lichen"; horseRole: "Berry-Glade Moss-Snail"; spriteSource: Config.assetUrl("mycelin_snail.png")
+            minX: 1135; maxX: 1290; minY: 662; maxY: 684; currentX: 1246; currentY: 676; facingDirection: 2; moveSpeed: 8.0
+            stallX: 1226; stallY: 646; stallEntryX: 1226; stallEntryY: 662
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
-            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "Trotting outside the canteen in striped pajamas.", sx, sy - 6); }
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.burstSporePuff(sx, sy - 6, "#9af4c4"); root.bubble.show(name, role, "Nibbling damp ferns beside the berry glade.", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: poogieBacon; horseName: "Bacon-Puff"; horseRole: "Striped Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
+            minX: 896; maxX: 1052; minY: 518; maxY: 556; currentX: 928; currentY: 534; facingDirection: 1; moveSpeed: 16.0
+            stallX: 934; stallY: 502; stallEntryX: 934; stallEntryY: 518
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "Trotting by the piglet lean-to in striped pajamas.", sx, sy - 6); }
         },
         VillageHorse {
             id: poogieTruffle; horseName: "Truffle-Pop"; horseRole: "Plaza Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
-            minX: 878; maxX: 1060; minY: 454; maxY: 492; currentX: 952; currentY: 472; facingDirection: 2; moveSpeed: 15.0
-            stallX: 820; stallY: 242
+            minX: 896; maxX: 1052; minY: 518; maxY: 556; currentX: 964; currentY: 544; facingDirection: 2; moveSpeed: 15.0
+            stallX: 962; stallY: 502; stallEntryX: 962; stallEntryY: 518
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Waiting near the kettle for dropped crumbs.", sx, sy - 6); }
         },
         VillageHorse {
+            id: poogieSnuffle; horseName: "Snuffle-Bun"; horseRole: "Meadow Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
+            minX: 896; maxX: 1052; minY: 518; maxY: 556; currentX: 1002; currentY: 530; facingDirection: 1; moveSpeed: 15.5
+            stallX: 990; stallY: 502; stallEntryX: 990; stallEntryY: 518
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { ucEffects.emitLuteNotes(sx, sy - 8, 2); root.bubble.show(name, role, "Rooting around in the warm golden straw.", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: poogieMaple; horseName: "Maple-Oink"; horseRole: "Cozy Hearth-Piglet"; spriteSource: Config.assetUrl("felyne_poogie.png")
+            minX: 896; maxX: 1052; minY: 518; maxY: 556; currentX: 1034; currentY: 548; facingDirection: 2; moveSpeed: 14.8
+            stallX: 1018; stallY: 502; stallEntryX: 1018; stallEntryY: 518
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Snuggling dry under the cedar roof when it drizzles.", sx, sy - 6); }
+        },
+        VillageHorse {
             id: boarBristle; horseName: "Bristle"; horseRole: "Scruffy Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
-            minX: 256; maxX: 430; minY: 646; maxY: 686; currentX: 348; currentY: 664; facingDirection: 2; moveSpeed: 14.5
-            stallX: 416; stallY: 612
+            minX: 496; maxX: 610; minY: 706; maxY: 752; currentX: 520; currentY: 724; facingDirection: 2; moveSpeed: 14.5
+            stallX: 522; stallY: 690; stallEntryX: 522; stallEntryY: 706
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Saddlebags packed with copper rivets.", sx, sy - 6); }
@@ -422,11 +730,20 @@ BaseVillageScene {
         VillageHorse {
             id: boarSnout
             horseName: "Snout"; horseRole: "Bazaar Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
-            minX: 240; maxX: 376; minY: 792; maxY: 826; currentX: 306; currentY: 806; facingDirection: 1; moveSpeed: 13.5
-            stallX: 256; stallY: 796
+            minX: 496; maxX: 610; minY: 706; maxY: 752; currentX: 556; currentY: 738; facingDirection: 1; moveSpeed: 13.5
+            stallX: 550; stallY: 690; stallEntryX: 550; stallEntryY: 706
             stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
             simRunning: root.simRunning
             onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Standing guard over a crate of brass buttons.", sx, sy - 6); }
+        },
+        VillageHorse {
+            id: boarNugget
+            horseName: "Tusk-Nugget"; horseRole: "Forge Pack-Boar"; spriteSource: Config.assetUrl("goblin_boar.png")
+            minX: 496; maxX: 610; minY: 706; maxY: 752; currentX: 590; currentY: 718; facingDirection: 1; moveSpeed: 14.0
+            stallX: 578; stallY: 690; stallEntryX: 578; stallEntryY: 706
+            stabled: root.isRaining || root.isSnowing || root.currentHour >= 19 || root.currentHour < 6
+            simRunning: root.simRunning
+            onHorseClicked: function(name, role, sx, sy) { root.bubble.show(name, role, "Chomping acorns beneath the iron-braced lean-to.", sx, sy - 6); }
         },
         GenericFauna {
             faunaName: "Hoot-Mail"; faunaRole: "Plump Delivery Owlet"; spriteAsset: "felyne_owlet.png"

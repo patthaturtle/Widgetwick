@@ -17,6 +17,7 @@ BaseVillager {
     property string activeMineLabel: ""
     property bool initialized: false
 
+    readonly property bool isChild: !!(villagerData && villagerData.isChild)
     readonly property string vid: villagerData ? villagerData.id : ""
     readonly property int timeMins: currentHour * 60 + currentMinute
     readonly property bool isLamplighter: (vid === "gob_wick" && (currentHour >= 18 || currentHour < 2))
@@ -103,6 +104,9 @@ BaseVillager {
         pendingMineOnArrival = false;
     }
 
+    onIsRainingChanged: { if (initialized && isChild && isRaining && !isSleeping) chooseNextDestination(); }
+    onIsSnowingChanged: { if (initialized && isChild && isSnowing && !isSleeping) chooseNextDestination(); }
+
     onRoutinePhaseChanged: {
         if (!initialized) return;
         if (isSleeping) { isWorking = false; isInsideMine = false; }
@@ -163,10 +167,6 @@ BaseVillager {
     }
 
     function goToSpot(tx, ty, endDir, startWorkOnArrival, enterMineOnArrival, mineLabel) {
-        if (spreadDestinationFn && !isSleeping && !startWorkOnArrival && !isEveningSocial) {
-            var sp = spreadDestinationFn(villagerData ? villagerData.id : "", tx, ty);
-            if (KragData.isWalkable(sp.x, sp.y)) { tx = sp.x; ty = sp.y; }
-        }
         isWorking = false;
         isInsideMine = false;
         pendingWorkOnArrival = !!startWorkOnArrival;
@@ -193,6 +193,13 @@ BaseVillager {
             var bed = villagerData.bed || villagerData.home;
             if (Math.hypot(bed.x - currentX, bed.y - currentY) > 5) goToSpot(bed.x, bed.y, 0, false, false, "");
             else { setLocation(currentX, currentY, 0); isWorking = false; }
+            return;
+        }
+        if (isChild && (isRaining || isSnowing) && !isUnderMountain && villagerData.home) {
+            var ch = villagerData.home;
+            if (Math.hypot(ch.x - currentX, ch.y - currentY) > 18 || isSpotCrowded(currentX, currentY, 18.0)) {
+                goToSpot(ch.x, ch.y, 0, false, false, "");
+            }
             return;
         }
         if (isNightShiftActive) {
@@ -235,20 +242,20 @@ BaseVillager {
             var keepWork = (jobType === "tavern" || jobType === "music" || jobType === "brew");
             if (jobType === "tavern" || jobType === "brew") {
                 var barSpots = [{ x: 268, y: 516, dir: 0 }, { x: 296, y: 516, dir: 0 }, { x: 324, y: 516, dir: 0 }, { x: 344, y: 516, dir: 0 }];
-                var bs = barSpots[Math.floor(Math.random() * barSpots.length)];
-                goToSpot(bs.x, bs.y, bs.dir, true, false, "");
+                var bs = pickFreeSpot(barSpots, undefined, 20.0);
+                if (bs) goToSpot(bs.x, bs.y, bs.dir, true, false, "");
                 return;
             }
             var inMeadHall = (currentX >= 242 && currentX <= 530 && currentY >= 490 && currentY <= 604);
             if (inMeadHall) {
-                if (Math.random() < 0.62) { isWorking = keepWork; return; }
+                if (!isSpotCrowded(currentX, currentY, 18.0) && Math.random() < 0.62) { isWorking = keepWork; return; }
                 if (Math.random() < 0.45) { goToSpot(hpt.x, hpt.y, hpt.dir !== undefined ? hpt.dir : 3, keepWork, false, ""); return; }
                 var mingle = [
                     { x: 276, y: 534, dir: 3 }, { x: 312, y: 534, dir: 3 }, { x: 402, y: 548, dir: 3 },
                     { x: 460, y: 548, dir: 3 }, { x: 356, y: 574, dir: 3 }, { x: 422, y: 574, dir: 3 }
                 ];
-                var ms = mingle[Math.floor(Math.random() * mingle.length)];
-                goToSpot(ms.x, ms.y, ms.dir, keepWork, false, "");
+                var ms = pickFreeSpot(mingle, undefined, 22.0);
+                if (ms) goToSpot(ms.x, ms.y, ms.dir, keepWork, false, "");
                 return;
             }
             goToSpot(hpt.x, hpt.y, hpt.dir !== undefined ? hpt.dir : 3, keepWork, false, "");

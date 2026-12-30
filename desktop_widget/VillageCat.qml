@@ -17,6 +17,12 @@ Item {
     property real _animAccum: 0
     property bool isMoving: false
     property bool simRunning: true
+    readonly property bool _parentEco: !!(root.parent && root.parent.ecoActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
     property bool isRaining: false
@@ -24,7 +30,7 @@ Item {
     readonly property bool shouldShelter: isRaining || currentHour >= 19 || currentHour < 7
     property var indoorWarmSpots: [
         { x: 156, y: 56 },  // Beside the roaring Tavern hearth
-        { x: 542, y: 174 }  // Beside Astrid's warm Bakery brick oven
+        { x: 390, y: 512 }  // Beside Astrid's warm Bakery brick oven
     ]
     property var chosenWarmSpot: indoorWarmSpots[Math.floor(Math.random() * indoorWarmSpots.length)]
 
@@ -115,11 +121,11 @@ Item {
         }
     }
 
-    // Idle cat behaviors: pawing, head tilt, grooming
+    // Idle cat behaviors: pawing, head tilt, grooming (skipped off-screen and in Eco Mode)
     Timer {
         id: groomTimer
         interval: 3200 + Math.floor(Math.random() * 2000)
-        running: root.simRunning && !root.isMoving && !root.isSleeping
+        running: root.simRunning && root.inViewport && !root._parentEco && !root.isMoving && !root.isSleeping
         repeat: true
         onTriggered: {
             if (root.currentFrame === 0) {
@@ -142,7 +148,9 @@ Item {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
             if (!root.simRunning) return;
-            if (root.isMoving && !root.isSleeping) {
+            var vis = root.inViewport;
+            if (root._parentEco && !vis && !root.isPanicking) return;
+            if (vis && root.isMoving && !root.isSleeping) {
                 root._animAccum += dt;
                 if (root._animAccum >= 0.18) {
                     root._animAccum -= 0.18;
@@ -153,6 +161,12 @@ Item {
                 root._animAccum = 0;
             }
             if (root.pathQueue.length === 0) return;
+            if (root.isSleeping && !root.isPanicking) {
+                root.pathQueue = [];
+                root.isMoving = false;
+                root.currentFrame = 0;
+                return;
+            }
 
             var target = root.pathQueue[0];
             var dx = target.x - root.currentX;
@@ -188,8 +202,8 @@ Item {
 
     function fleeFrom(fx, fy) {
         var safeSpots = [
-            { x: 258, y: 204 }, { x: 96, y: 280 }, { x: 566, y: 224 },
-            { x: 430, y: 224 }, { x: 156, y: 56 }, { x: 542, y: 174 }, { x: 700, y: 222 }
+            { x: 258, y: 204 }, { x: 96, y: 280 }, { x: 390, y: 552 },
+            { x: 430, y: 224 }, { x: 156, y: 56 }, { x: 390, y: 512 }, { x: 700, y: 222 }
         ];
         safeSpots.sort(function(a, b) {
             return Math.hypot(b.x - fx, b.y - fy) - Math.hypot(a.x - fx, a.y - fy);
@@ -237,10 +251,10 @@ Item {
     Timer {
         id: catRoamTimer
         interval: 12000 + Math.floor(Math.random() * 8000)
-        running: root.simRunning && !root.isPanicking
+        running: root.simRunning && !root.isPanicking && (!root._parentEco || root.inViewport)
         repeat: true
         onTriggered: {
-            if (!root.simRunning || root.isMoving) return;
+            if (!root.simRunning || root.isMoving || root.isSleeping) return;
 
             // When raining or dark: curl up indoors beside the tavern hearth or bakery oven
             if (root.shouldShelter) {
@@ -263,7 +277,7 @@ Item {
                 { x: 202, y: 204, dir: 2 }, // Fountain plaza edge (west)
                 { x: 230, y: 142, dir: 0 }, // Tavern doorstep
                 { x: 96,  y: 280, dir: 3 }, // Herbalist porch lavender pots
-                { x: 566, y: 224, dir: 0 }, // Bakery doorstep (smells like warm bread)
+                { x: 390, y: 552, dir: 0 }, // Bakery doorstep (smells like warm bread)
                 { x: 430, y: 224, dir: 0 }  // Center cabin porch
             ];
 
@@ -308,8 +322,12 @@ Item {
         anchors.fill: parent
         anchors.margins: -4
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: Qt.ArrowCursor
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: function(mouse) {
+            mouse.accepted = true;
+            root.catClicked(root.currentX, root.currentY);
+        }
     }
 
     function navigateTo(waypoints) {

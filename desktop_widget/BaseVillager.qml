@@ -34,6 +34,12 @@ Item {
     property bool waitingForMeetup: false
     property bool simRunning: true
     property bool ecoActive: false
+    readonly property bool ultraActive: !!(root.parent && root.parent.ultraActive)
+    readonly property bool inViewport: !(root.parent && root.parent.viewLeft !== undefined)
+        || (root.currentX >= (root.parent.viewLeft - 72)
+            && root.currentX <= (root.parent.viewRight + 72)
+            && root.currentY >= (root.parent.viewTop - 72)
+            && root.currentY <= (root.parent.viewBottom + 72))
     property int villagerIndex: 0
     property int currentHour: (new Date()).getHours()
     property int currentMinute: (new Date()).getMinutes()
@@ -47,7 +53,21 @@ Item {
     property var spreadDestinationFn: null
     property bool useExternalNameTag: false
     property bool isAway: false
+    property bool isUserHidden: false
     property bool isPossessed: false
+
+    onIsUserHiddenChanged: {
+        if (root.isUserHidden) {
+            root.isMoving = false;
+            root.pathQueue = [];
+            root.inDialogue = false;
+            root.isSpeaking = false;
+            root.waitingForMeetup = false;
+            root.activeEmote = "";
+            root.isDragging = false;
+            root.busyWithEvent = false;
+        }
+    }
     property bool isSleeping: false
     property bool isSwimming: false
     property int swimClipRows: 16
@@ -81,7 +101,7 @@ Item {
     property int sleepClipRows: 12
     property int sleepTopCropRows: 0
     property int sleepCuffW: 14
-    readonly property real sleepBreathY: (root.simRunning && root.isTuckedIn && !root.ecoActive && root.parent && root.parent.simTime !== undefined) ? (0.4 - 0.4 * Math.cos(root.parent.simTime * 2.327)) : 0
+    readonly property real sleepBreathY: (root.simRunning && root.isTuckedIn && root.inViewport && !root.ecoActive && root.parent && root.parent.simTime !== undefined) ? (0.4 - 0.4 * Math.cos(root.parent.simTime * 2.327)) : 0
     property string hoverLabel: villagerData
         ? (villagerData.name + (villagerData.role ? (" (" + villagerData.role + ")") : "")
             + (root.isZapped ? " · Zapped"
@@ -129,6 +149,7 @@ Item {
     readonly property real drawH: Math.round(root.frameH * root.spriteScale)
 
     property var pathQueue: []
+    property int _arrivalSpreadTries: 0
 
     // Smite / Fire / Bucket-brigade / Repair state
     property string smiteRole: ""       // "" | "firefighter" | "fleeing" | "repairer" | "evacuating"
@@ -157,6 +178,7 @@ Item {
         root.smiteRole = "";
         root.smiteTargetFireId = -1;
         root.isTrappedByFire = false;
+        root.busyWithEvent = false;
         root.taskOverrideUntilMs = Date.now() + dur + 600;
         root.showEmote("alert", dur);
         zapJitterTimer.remainingMs = dur;
@@ -236,7 +258,20 @@ Item {
     }
 
     property real taskOverrideUntilMs: 0
-    readonly property bool hasTaskOverride: inSmiteTask || (taskOverrideUntilMs > 0 && taskOverrideUntilMs > Date.now())
+    property bool _taskOverrideActive: false
+    readonly property bool hasTaskOverride: inSmiteTask || _taskOverrideActive
+
+    onTaskOverrideUntilMsChanged: {
+        var rem = root.taskOverrideUntilMs - Date.now();
+        if (root.taskOverrideUntilMs > 0 && rem > 0) {
+            root._taskOverrideActive = true;
+            taskOverrideTimer.interval = Math.max(50, Math.round(rem));
+            taskOverrideTimer.restart();
+        } else {
+            taskOverrideTimer.stop();
+            root._taskOverrideActive = false;
+        }
+    }
 
     function setLocation(nx, ny, dir) {
         root.currentX = SimEngine.clamp(nx, 16, Config.WORLD_W - 16);
@@ -250,16 +285,38 @@ Item {
         root.currentFrame = root.idleCol;
     }
 
+    function _villagerRepeater() {
+        return (root.parent && root.parent.villagerRepeaterRef) ? root.parent.villagerRepeaterRef : null;
+    }
+
+    function isSpotCrowded(tx, ty, minDist) {
+        var rep = _villagerRepeater();
+        if (!rep) return false;
+        return SimEngine.isCrowded(rep, root.villagerData ? root.villagerData.id : "", tx, ty, minDist !== undefined ? minDist : 20.0);
+    }
+
+    function pickFreeSpot(candidates, preferredIndex, minDist) {
+        var rep = _villagerRepeater();
+        return SimEngine.pickFreeSpot(rep, root.dataModule, root.villagerData ? root.villagerData.id : "", candidates, root.currentX, root.currentY, minDist !== undefined ? minDist : 20.0, preferredIndex);
+    }
+
+    function pickClosestFreeSpot(candidates, minDist) {
+        var rep = _villagerRepeater();
+        return SimEngine.pickClosestFreeSpot(rep, root.dataModule, root.villagerData ? root.villagerData.id : "", candidates, root.currentX, root.currentY, minDist !== undefined ? minDist : 20.0);
+    }
+
     function navigateTo(targetOrWaypoints, ty, endDir, speedOverride) {
         if (root.isDragging || root.isPossessed) return false;
+        root._arrivalSpreadTries = 0;
         var fireZones = (root.parent && root.parent.activeFireZones) ? root.parent.activeFireZones : [];
         var hasFires = !!(fireZones && fireZones.length > 0);
         var pts = null;
         var goalX = 0;
         var goalY = 0;
         var lastDir = (endDir !== undefined && endDir !== null) ? endDir : root.targetFacingDir;
+        var isArrayInput = Array.isArray(targetOrWaypoints);
 
-        if (Array.isArray(targetOrWaypoints)) {
+        if (isArrayInput) {
             if (targetOrWaypoints.length === 0) return false;
             var q = [];
             for (var i = 0; i < targetOrWaypoints.length; i++) q.push(targetOrWaypoints[i]);
@@ -279,6 +336,26 @@ Item {
                 pts = SimEngine.computeFireSafePath(root.dataModule, root.currentX, root.currentY, goalX, goalY, fireZones, root.smiteTargetFireId);
             } else {
                 pts = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, goalX, goalY);
+            }
+        }
+
+        // Universal anti-overlap: if destination is occupied or claimed by another villager, spread to a nearby free spot
+        if (!root.isSleeping && !root.inDialogue && !root.waitingForMeetup && !root.inSmiteTask) {
+            var rep = _villagerRepeater();
+            var vid = root.villagerData ? root.villagerData.id : "";
+            if (rep && SimEngine.isCrowded(rep, vid, goalX, goalY, 19.0)) {
+                var sp = SimEngine.spreadDestination(rep, root.dataModule, vid, goalX, goalY, 19.0);
+                if (Math.hypot(sp.x - goalX, sp.y - goalY) > 2.0) {
+                    goalX = sp.x;
+                    goalY = sp.y;
+                    if (isArrayInput && pts && pts.length > 0) {
+                        pts.push({ x: sp.x, y: sp.y, dir: lastDir });
+                    } else if (hasFires) {
+                        pts = SimEngine.computeFireSafePath(root.dataModule, root.currentX, root.currentY, goalX, goalY, fireZones, root.smiteTargetFireId);
+                    } else {
+                        pts = SimEngine.computePath(root.dataModule, root.currentX, root.currentY, goalX, goalY);
+                    }
+                }
             }
         }
 
@@ -462,6 +539,52 @@ Item {
                 }
             }
         }
+    }
+
+    // Ultra-only dynamic directional sun shadow (shifts left in morning, right in afternoon/golden hour)
+    Item {
+        id: ultraSunShadow
+        readonly property real totalM: root.currentHour * 60 + root.currentMinute
+        readonly property real sunBias: Math.max(-1.0, Math.min(1.0, ((totalM - 390.0) / 720.0 - 0.5) * 2.0))
+        readonly property int shiftX: Math.round(sunBias * 8)
+        visible: root.ultraActive
+            && !(root.parent && root.parent.isUnderground)
+            && !root.isSleeping && !root.isSwimming && !root.isDragging
+            && root.currentHour >= 7 && root.currentHour < 19
+        x: Math.round((parent.width - width) * 0.5 + shiftX * 0.55)
+        y: Math.round(parent.height - height)
+        width: Math.max(8, footShadow.shadowW + Math.abs(shiftX))
+        height: 4
+        z: -1
+
+        Rectangle { x: 2; y: 0; width: Math.max(4, parent.width - 4); height: 1; color: "#120c1420"; antialiasing: false }
+        Rectangle { x: 1; y: 1; width: Math.max(6, parent.width - 2); height: 2; color: "#180c1420"; antialiasing: false }
+        Rectangle { x: 2; y: 3; width: Math.max(4, parent.width - 4); height: 1; color: "#120c1420"; antialiasing: false }
+    }
+
+    // Crisp 1px Ultra-only rim highlight along sun/fire-facing silhouette edge
+    Item {
+        id: ultraRimLight
+        readonly property real totalM: root.currentHour * 60 + root.currentMinute
+        readonly property bool isGoldenRim: !(root.parent && root.parent.isUnderground) && totalM >= 990 && totalM < 1095
+        readonly property bool isNearFireRim: {
+            var fz = (root.parent && root.parent.activeFireZones) ? root.parent.activeFireZones : [];
+            for (var i = 0; i < fz.length; i++) {
+                if (fz[i] && Math.hypot(fz[i].x - root.currentX, fz[i].y - root.currentY) <= 90) return true;
+            }
+            return false;
+        }
+        visible: root.ultraActive && !root.isSleeping && !root.isDragging && !root.isZapped && (isGoldenRim || isNearFireRim)
+        x: Math.round((parent.width - root.drawW) * 0.5)
+        y: Math.round(parent.height - root.drawH + 3)
+        width: root.drawW
+        height: root.drawH
+        z: 9
+        readonly property color rimColor: isNearFireRim ? "#ffae52" : "#ffe4a4"
+
+        Rectangle { x: 4; y: 3; width: 2; height: 1; color: ultraRimLight.rimColor; opacity: 0.72; antialiasing: false }
+        Rectangle { x: 3; y: 5; width: 1; height: 3; color: ultraRimLight.rimColor; opacity: 0.65; antialiasing: false }
+        Rectangle { x: 3; y: 9; width: 1; height: 4; color: ultraRimLight.rimColor; opacity: 0.52; antialiasing: false }
     }
 
     // Crisp 2-tier stepped pixel-art shadow at feet
@@ -705,7 +828,7 @@ Item {
     Timer {
         id: repairAnimTimer
         interval: 210
-        running: root.simRunning && root.isRepairing && !root.isSleeping && !root.isZapped
+        running: root.simRunning && !root.isAway && root.inViewport && root.isRepairing && !root.isSleeping && !root.isZapped
         repeat: true
         onRunningChanged: {
             if (!running) {
@@ -743,6 +866,15 @@ Item {
         interval: 1800
         repeat: false
         onTriggered: root.isSinged = false
+    }
+
+    Timer {
+        id: taskOverrideTimer
+        repeat: false
+        onTriggered: {
+            root.taskOverrideUntilMs = 0;
+            root._taskOverrideActive = false;
+        }
     }
 
     Timer {
@@ -790,7 +922,7 @@ Item {
         height: 12
         z: 10
 
-        readonly property real floatPhase: (root.simRunning && root.isSleeping && root.parent && root.parent.simTime !== undefined) ? ((root.parent.simTime / 2.6) % 1.0) : 0
+        readonly property real floatPhase: (root.simRunning && root.isSleeping && root.inViewport && !root.ecoActive && root.parent && root.parent.simTime !== undefined) ? ((root.parent.simTime / 2.6) % 1.0) : 0
 
         function glyphOpacity(p) {
             if (p < 0.25) return 0.35 + (p / 0.25) * 0.6;
@@ -871,7 +1003,7 @@ Item {
             smooth: false
             fillMode: Image.Pad
             x: -(root.carriedItemIndex >= 0 ? root.carriedItemIndex : 0) * 16
-            y: (root.simRunning && root.isMoving && root.carriedItemIndex >= 0 && root.parent && root.parent.simTime !== undefined) ? Math.round(-1.0 + Math.cos(root.parent.simTime * 19.63)) : 0
+            y: (root.simRunning && root.inViewport && !root.ecoActive && root.isMoving && root.carriedItemIndex >= 0 && root.parent && root.parent.simTime !== undefined) ? Math.round(-1.0 + Math.cos(root.parent.simTime * 19.63)) : 0
         }
     }
 
@@ -903,11 +1035,12 @@ Item {
     property real _stepAccum: 0
     property real _actionAccum: 0
     property real _actionNextSec: 0.29
+    property real _offscreenMoveAccum: 0
 
-    // Idle Micro-Work Animation Timer
+    // Idle Micro-Work Animation Timer (skipped off-screen in all modes and disabled in Eco Mode)
     Timer {
         interval: 1800 + (root.villagerIndex * 350)
-        running: root.simRunning && !root.isMoving && !root.inDialogue && !root.isSleeping && !root.isActionSpot && !root.isPossessed
+        running: root.simRunning && !root.isAway && root.inViewport && !root.ecoActive && !root.isMoving && !root.inDialogue && !root.isSleeping && !root.isActionSpot && !root.isPossessed
         repeat: true
         onTriggered: {
             if (root.currentFrame === root.idleCol) {
@@ -926,10 +1059,10 @@ Item {
         }
     }
 
-    // Speaking Gesture Timer
+    // Speaking Gesture Timer (only animate when visible on screen)
     Timer {
         interval: 320
-        running: root.simRunning && root.isSpeaking
+        running: root.simRunning && !root.isAway && root.inViewport && root.isSpeaking
         repeat: true
         onTriggered: {
             if (root.currentFrame === root.idleCol) {
@@ -948,55 +1081,75 @@ Item {
     }
 
     // Path Movement + Step/Action Frame Update (driven by shared world clock; 30 FPS normal, ~11.8 FPS eco)
+    // Off-screen: skips purely visual step/action sprite updates in all modes; in Eco Mode, drops off-screen
+    // path stepping to ~1 Hz coarse ticks so deliveries/schedules stay in sync at near-zero CPU cost.
     Connections {
         target: (root.parent && root.parent.simTick !== undefined) ? root.parent : null
         function onSimTick(dt) {
-            if (!root.simRunning) return;
+            if (!root.simRunning || root.isAway) return;
 
-            // Coalesced walk-step frame toggle (~160 ms cadence)
-            if (root.isMoving && !root.isSleeping) {
-                root._stepAccum += dt;
-                if (root._stepAccum >= 0.16) {
-                    root._stepAccum = 0;
-                    var cols = root._stepCols();
-                    root.currentFrame = (root.currentFrame === cols[0]) ? cols[1] : cols[0];
+            var vis = root.inViewport;
+
+            // Eco Mode off-screen coarse tick (~1 Hz) for non-critical villagers
+            if (root.ecoActive && !vis && !root.isPossessed && !root.isDragging && !root.inSmiteTask) {
+                if (root.pathQueue.length === 0) {
+                    root._offscreenMoveAccum = 0;
+                    return;
                 }
-            } else {
-                root._stepAccum = 0;
+                root._offscreenMoveAccum += dt;
+                if (root._offscreenMoveAccum < 1.0) return;
+                dt = root._offscreenMoveAccum;
+                root._offscreenMoveAccum = 0;
+            } else if (root._offscreenMoveAccum > 0) {
+                root._offscreenMoveAccum = 0;
             }
 
-            // Coalesced organic action-sprite animation (same tempo, jitter & breathers)
-            if (root.isActionSpot && root.actionSpriteSource.length > 0 && !root.isMounted) {
-                root._actionAccum += dt;
-                if (root._actionAccum >= root._actionNextSec) {
-                    root._actionAccum = 0;
-                    root.actionJitterMs = Math.floor(Math.random() * 115);
-                    if (root.actionInBreather) {
-                        root.actionInBreather = false;
-                        root.actionFrame = 0;
-                        root.actionSwingCount = 0;
-                        root.actionTempoScale = 0.72 + Math.random() * 0.68;
-                        root.actionMaxSwings = 2 + Math.floor(Math.random() * 4);
-                    } else if (root.actionFrame === 0) {
-                        root.actionFrame = 1;
-                    } else if (root.actionFrame === 1) {
-                        root.actionFrame = 2;
-                        root.actionSwingCount++;
-                        root.actionFrameAdvanced(2, root.actionSwingCount);
-                    } else {
-                        if (root.actionSwingCount >= root.actionMaxSwings) {
-                            root.actionInBreather = true;
-                            root.actionBreatherMs = 1100 + Math.floor(Math.random() * 2900);
-                            root.actionFrame = 0;
-                        } else {
-                            root.actionFrame = 0;
-                        }
+            if (vis) {
+                // Coalesced walk-step frame toggle (~160 ms cadence)
+                if (root.isMoving && !root.isSleeping) {
+                    root._stepAccum += dt;
+                    if (root._stepAccum >= 0.16) {
+                        root._stepAccum = 0;
+                        var cols = root._stepCols();
+                        root.currentFrame = (root.currentFrame === cols[0]) ? cols[1] : cols[0];
                     }
-                    if (root.actionInBreather) {
-                        root._actionNextSec = root.actionBreatherMs / 1000.0;
-                    } else {
-                        var baseMs = (root.actionFrame === 0) ? 290 : ((root.actionFrame === 1) ? 225 : 370);
-                        root._actionNextSec = Math.max(0.12, (Math.round(baseMs * root.actionTempoScale) + root.actionJitterMs) / 1000.0);
+                } else {
+                    root._stepAccum = 0;
+                }
+
+                // Coalesced organic action-sprite animation (same tempo, jitter & breathers)
+                if (root.isActionSpot && root.actionSpriteSource.length > 0 && !root.isMounted) {
+                    root._actionAccum += dt;
+                    if (root._actionAccum >= root._actionNextSec) {
+                        root._actionAccum = 0;
+                        root.actionJitterMs = Math.floor(Math.random() * 115);
+                        if (root.actionInBreather) {
+                            root.actionInBreather = false;
+                            root.actionFrame = 0;
+                            root.actionSwingCount = 0;
+                            root.actionTempoScale = 0.72 + Math.random() * 0.68;
+                            root.actionMaxSwings = 2 + Math.floor(Math.random() * 4);
+                        } else if (root.actionFrame === 0) {
+                            root.actionFrame = 1;
+                        } else if (root.actionFrame === 1) {
+                            root.actionFrame = 2;
+                            root.actionSwingCount++;
+                            root.actionFrameAdvanced(2, root.actionSwingCount);
+                        } else {
+                            if (root.actionSwingCount >= root.actionMaxSwings) {
+                                root.actionInBreather = true;
+                                root.actionBreatherMs = 1100 + Math.floor(Math.random() * 2900);
+                                root.actionFrame = 0;
+                            } else {
+                                root.actionFrame = 0;
+                            }
+                        }
+                        if (root.actionInBreather) {
+                            root._actionNextSec = root.actionBreatherMs / 1000.0;
+                        } else {
+                            var baseMs = (root.actionFrame === 0) ? 290 : ((root.actionFrame === 1) ? 225 : 370);
+                            root._actionNextSec = Math.max(0.12, (Math.round(baseMs * root.actionTempoScale) + root.actionJitterMs) / 1000.0);
+                        }
                     }
                 }
             }
@@ -1012,6 +1165,18 @@ Item {
                 root.currentY = target.y;
                 root.pathQueue.shift();
                 if (root.pathQueue.length === 0) {
+                    if (vis && !root.isSleeping && !root.inDialogue && !root.waitingForMeetup && !root.inSmiteTask && !root.isPossessed && !root.isDragging && root._arrivalSpreadTries < 2) {
+                        if (root.isSpotCrowded(root.currentX, root.currentY, 17.0)) {
+                            var spArr = SimEngine.spreadDestination(_villagerRepeater(), root.dataModule, root.villagerData ? root.villagerData.id : "", root.currentX, root.currentY, 19.0);
+                            if (Math.hypot(spArr.x - root.currentX, spArr.y - root.currentY) > 3.0) {
+                                root._arrivalSpreadTries++;
+                                root.pathQueue = [{ x: spArr.x, y: spArr.y }];
+                                root.isMoving = true;
+                                return;
+                            }
+                        }
+                    }
+                    root._arrivalSpreadTries = 0;
                     root.isMoving = false;
                     root.currentFrame = root.idleCol;
                     root.facingDirection = root.targetFacingDir;
@@ -1102,28 +1267,30 @@ Item {
         hoverEnabled: true
         cursorShape: root.isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
         preventStealing: true
+        property bool _pointerDown: false
 
         onContainsMouseChanged: root.hoveredChanged(root, containsMouse)
 
         onPressed: function(mouse) {
             if (root.isPossessed) return;
             var pt = mapToItem(root.parent, mouse.x, mouse.y);
+            _pointerDown = true;
             root.dragStartX = pt.x;
             root.dragStartY = pt.y;
             root.dragOffsetX = root.currentX - pt.x;
             root.dragOffsetY = root.currentY - pt.y;
             root.dragMoved = false;
-            root.isDragging = true;
-            root.pathQueue = [];
-            root.isMoving = false;
             mouse.accepted = true;
         }
 
         onPositionChanged: function(mouse) {
-            if (!root.isDragging) return;
+            if (!mouseArea._pointerDown) return;
             var pt = mapToItem(root.parent, mouse.x, mouse.y);
             if (!root.dragMoved && Math.hypot(pt.x - root.dragStartX, pt.y - root.dragStartY) > 4) {
                 root.dragMoved = true;
+                root.isDragging = true;
+                root.pathQueue = [];
+                root.isMoving = false;
             }
             if (root.dragMoved) {
                 root.currentX = SimEngine.clamp(pt.x + root.dragOffsetX, 16, Config.WORLD_W - 16);
@@ -1131,7 +1298,14 @@ Item {
             }
         }
 
+        onCanceled: {
+            mouseArea._pointerDown = false;
+            root.isDragging = false;
+            root.dragMoved = false;
+        }
+
         onReleased: function(mouse) {
+            mouseArea._pointerDown = false;
             var wasDragged = root.dragMoved;
             root.isDragging = false;
             root.dragMoved = false;
@@ -1144,6 +1318,11 @@ Item {
                         root.currentY = safe.y;
                     }
                 }
+                if (!root.isSleeping && root.isSpotCrowded(root.currentX, root.currentY, 17.0)) {
+                    var spDrop = SimEngine.spreadDestination(_villagerRepeater(), root.dataModule, root.villagerData ? root.villagerData.id : "", root.currentX, root.currentY, 19.0);
+                    root.currentX = spDrop.x;
+                    root.currentY = spDrop.y;
+                }
                 root.restorePostDialogueState();
                 root.showEmote("dizzy", 2400);
                 root.villagerDropped(root.villagerData, root.currentX, root.currentY);
@@ -1151,11 +1330,6 @@ Item {
                 root.villagerClicked(root.villagerData, root.currentX, root.currentY);
                 root.clicked(root.villagerData, root.currentX, root.currentY);
             }
-        }
-
-        onCanceled: {
-            root.isDragging = false;
-            root.dragMoved = false;
         }
     }
 }

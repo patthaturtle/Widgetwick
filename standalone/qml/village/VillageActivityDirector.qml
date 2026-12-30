@@ -47,7 +47,7 @@ Item {
         var lightToSleepers = {};
         for (var i = 0; i < rep.count; i++) {
             var v = rep.itemAt(i);
-            if (!v || !v.villagerData) continue;
+            if (!v || !v.villagerData || !v.visible || v.isAway) continue;
             var lid = map[v.villagerData.id];
             if (!lid) continue;
             if (!lightToSleepers[lid]) lightToSleepers[lid] = { total: 0, sleeping: 0 };
@@ -113,7 +113,7 @@ Item {
     function startLamplightingRound() {
         if (!root.lamplighterId || !root.lamplightRoute || root.lamplightRoute.length === 0 || !root.sceneRoot || !root.lightingOverlay) return;
         var keeper = root.sceneRoot.getVillagerItem(root.lamplighterId);
-        if (!keeper || keeper.isSleeping || keeper.isPossessed) return;
+        if (!keeper || !keeper.visible || keeper.isAway || keeper.isSleeping || keeper.isPossessed) return;
         root.lightingOverlay.resetDuskLamps();
         root._lampStepIdx = 0;
         keeper.busyWithEvent = true;

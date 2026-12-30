@@ -42,6 +42,7 @@ DuskhollowRam 1.0 DuskhollowRam.qml
 VillageSnowTrails 1.0 VillageSnowTrails.qml
 VillageSandTrails 1.0 VillageSandTrails.qml
 VillageAmbientOverlay 1.0 VillageAmbientOverlay.qml
+UltraAtmosphereOverlay 1.0 UltraAtmosphereOverlay.qml
 PixelFxSprite 1.0 PixelFxSprite.qml
 KragdurScene 1.0 KragdurScene.qml
 KragdurVillager 1.0 KragdurVillager.qml

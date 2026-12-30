@@ -8,6 +8,8 @@ Item {
     property bool open: false
     property string currentRealm: "main"
     property var travelService: null
+    property bool simRunning: true
+    property bool ecoActive: false
     property real s: 1.0
     property real arcPhase: 0.0
 
@@ -44,11 +46,11 @@ Item {
     }
 
     Timer {
-        interval: 90
-        running: root.open && root.activeTrips.length > 0
+        interval: root.ecoActive ? 180 : 90
+        running: root.open && root.simRunning && root.activeTrips.length > 0
         repeat: true
         onTriggered: {
-            root.arcPhase = (root.arcPhase + 0.025) % 1.0;
+            root.arcPhase = (root.arcPhase + (root.ecoActive ? 0.05 : 0.025)) % 1.0;
             tradeArcCanvas.requestPaint();
         }
     }
@@ -215,7 +217,7 @@ Item {
                     id: pinItem
                     required property var modelData
                     readonly property bool isHere: root.currentRealm === modelData.id
-                    readonly property bool showBelow: modelData.ny < 0.25
+                    readonly property bool showBelow: modelData.ny < 0.35
                     readonly property string pinTripText: root._tripSummaryFor(modelData.id)
                     x: Math.round(mapImage.width * modelData.nx - width / 2)
                     y: Math.round(mapImage.height * modelData.ny - height / 2)
@@ -234,7 +236,7 @@ Item {
                         border.width: Math.max(1, Math.round(1.5 * root.uiScale))
                         border.color: "#ccbf3b2b"
                         SequentialAnimation on opacity {
-                            running: root.open && pinItem.isHere
+                            running: root.open && root.simRunning && pinItem.isHere
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.9; to: 0.2; duration: 1100; easing.type: Easing.InOutQuad }
                             NumberAnimation { from: 0.2; to: 0.9; duration: 1100; easing.type: Easing.InOutQuad }
@@ -370,6 +372,7 @@ Item {
             Text {
                 id: statusTxt
                 anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.parent.width - Math.round(56 * root.uiScale))
                 text: {
                     var parts = [];
                     if (root.isLanternFestival) {

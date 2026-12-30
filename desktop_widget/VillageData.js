@@ -1696,14 +1696,14 @@ function isInsideSolidProp(x, y) {
 }
 
 function isWater(x, y) {
-    // Northern Lake (x: 368..786, y: 0..112), excluding Wooden Pier (x: 684..726, y: 48..122)
+    // Northern Lake (x: 368..786, y: 0..112), excluding Wooden Pier (x: 654..726, y: 48..122)
     if (x >= 368 && x <= 786 && y <= 112) {
-        if (x >= 684 && x <= 726 && y >= 48 && y <= 122) return false;
+        if (x >= 654 && x <= 726 && y >= 48 && y <= 122) return false;
         return true;
     }
     // Winding Village Creek (x: 476..506, y: 106..864), excluding 3 arched stone bridges
     if (x >= 476 && x <= 506 && y >= 106) {
-        if ((y >= 202 && y <= 242) || (y >= 412 && y <= 452) || (y >= 612 && y <= 652)) return false;
+        if ((y >= 202 && y <= 242) || (y >= 412 && y <= 452) || (y >= 612 && y <= 668)) return false;
         return true;
     }
     return false;
@@ -2056,7 +2056,7 @@ var PAIRED_DIALOGUES = [
     {
         a: "sigurd", b: "gunnar", context: "any",
         line1: "Gunnar, can you look at the skiff's bow stem? I scraped a hidden boulder near the reeds.",
-        line2: "I'll bring my cedar planks and waterproof pine pitch down to the pier this afternoon, Gunnar."
+        line2: "I'll bring my cedar planks and waterproof pine pitch down to the pier this afternoon, Sigurd."
     },
     {
         a: "thorold", b: "sigurd", context: "tavern",
@@ -2672,7 +2672,7 @@ var DELIVERY_ERRANDS = [
         itemName: "Milled Wheat",
         sourceNode: "barn_doorstep",
         destNode: "bakery_doorstep",
-        destX: 566, destY: 222,
+        destX: 390, destY: 552,
         startMsg: "Hauling threshed wheat flour over to Astrid.",
         completeMsg: "Flour dropped off. Oven smells good today."
     },
@@ -2742,7 +2742,7 @@ var DELIVERY_ERRANDS = [
         itemName: "Orchard Berries",
         sourceNode: "berry_field",
         destNode: "bakery_doorstep",
-        destX: 566, destY: 222,
+        destX: 390, destY: 552,
         startMsg: "Taking berries over to Astrid for the tarts.",
         completeMsg: "Berries are by the pantry door."
     },
@@ -2762,7 +2762,7 @@ var DELIVERY_ERRANDS = [
         itemName: "Stone-Ground Flour",
         sourceNode: "windmill_doorstep",
         destNode: "bakery_doorstep",
-        destX: 566, destY: 222,
+        destX: 390, destY: 552,
         startMsg: "Hauling milled flour from the windmill to the bakery.",
         completeMsg: "Sacks are stacked by the oven."
     }

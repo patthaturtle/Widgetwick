@@ -79,7 +79,8 @@ BaseVillageScene {
             isRaining: root.isRaining
             isSnowing: root.isSnowing
             spreadDestinationFn: root.spreadDestination
-            isAway: !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
+            isUserHidden: root.isVillagerHidden(modelData.id)
+            isAway: isUserHidden || !!(root.travelService && root.travelService.version >= 0 && root.travelService.isVillagerAway(root.biomeId, modelData.id))
             onClicked: function(data, sx, sy) {
                 var fc = root.fireClickLineFor(this);
                 if (fc) {
@@ -163,7 +164,16 @@ BaseVillageScene {
                 onVisitorDeparted: function(trip) { if (root.travelService) root.travelService.completeTrip(trip.origin, trip.id); }
                 onVisitorClicked: function(trip, sx, sy) {
                     var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
-                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine, sx, sy);
+                    var gossip = root.travelService ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : "";
+                    root.bubble.show(trip.name, trip.role + " · Visiting from " + org, trip.tradeLine + (gossip.length > 0 ? ("\n" + gossip) : ""), sx, sy);
+                }
+                onVisitorTradeChatter: function(trip, sx, sy) {
+                    if (!root.bubble.active) {
+                        var org = root.travelService ? root.travelService.realmLabel(trip.origin) : "neighboring valley";
+                        var line = (Math.random() < 0.5 && root.travelService)
+                            ? root.travelService.getRealmGossip(trip.origin, root.weatherService) : trip.tradeLine;
+                        root.bubble.show(trip.name, trip.role + " · Visiting from " + org, line, sx, sy);
+                    }
                 }
             }
         },
@@ -191,6 +201,18 @@ BaseVillageScene {
             fireflySpots: (root.dataModule && root.dataModule.FIREFLY_SPOTS) ? root.dataModule.FIREFLY_SPOTS : []
             festivalStrings: (root.dataModule && root.dataModule.FESTIVAL_STRINGS) ? root.dataModule.FESTIVAL_STRINGS : []
             mistConfig: (root.dataModule && root.dataModule.MIST_CONFIG) ? root.dataModule.MIST_CONFIG : null
+            readonly property var watchItem: {
+                var rep = root.villagerRepeater;
+                if (!rep) return null;
+                for (var i = 0; i < rep.count; i++) {
+                    var it = rep.itemAt(i);
+                    if (it && it.isNightWatch && !it.isSleeping && !it.isAway) return it;
+                }
+                return null;
+            }
+            watchActive: !!(watchItem && watchItem.isNightWatch && !watchItem.isSleeping)
+            watchX: watchItem ? watchItem.currentX : 768
+            watchY: watchItem ? watchItem.currentY : 432
         }
     ]
 }

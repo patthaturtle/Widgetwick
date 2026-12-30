@@ -10,7 +10,7 @@ function clamp(v, lo, hi) {
 function isWeekendLanternFestival(hour) {
     var d = (new Date()).getDay();
     var h = (hour !== undefined && hour !== null) ? hour : (new Date()).getHours();
-    return (d === 5 || d === 6) && (h >= 18 || h < 1);
+    return (d === 5 && h >= 18) || (d === 6 && (h < 1 || h >= 18)) || (d === 0 && h < 1);
 }
 
 function calculateTurnDuration(text) {
@@ -122,7 +122,6 @@ function isPointInFire(x, y, fireZones, margin, excludeFireId) {
     }
     return best;
 }
-
 function segmentHitsFire(x1, y1, x2, y2, fireZones, margin, excludeFireId) {
     if (!fireZones || fireZones.length === 0) return null;
     var m = (margin !== undefined && margin !== null) ? margin : 0;
@@ -395,7 +394,7 @@ function computePath(dataMod, sx, sy, ex, ey, fireZones, excludeFireId) {
     } else if (typeof dataMod.findPath === "function") {
         pts = dataMod.findPath(sx, sy, ex, ey);
     }
-    if (!pts || pts.length === 0) return [{ x: ex, y: ey }];
+    if (!pts || pts.length === 0) return segmentIsWalkable(dataMod, sx, sy, ex, ey) ? [{ x: ex, y: ey }] : [];
     var clean = [];
     for (var i = 0; i < pts.length; i++) {
         var p = pts[i];
@@ -403,37 +402,185 @@ function computePath(dataMod, sx, sy, ex, ey, fireZones, excludeFireId) {
             clean.push(p);
         }
     }
-    return clean.length > 0 ? clean : [{ x: ex, y: ey }];
+    return clean.length > 0 ? clean : (segmentIsWalkable(dataMod, sx, sy, ex, ey) ? [{ x: ex, y: ey }] : []);
 }
 
 function isCrowded(repeater, excludeId, tx, ty, minDist) {
     var rad = (minDist !== undefined) ? minDist : 20.0;
     if (!repeater) return false;
+    var radSq = rad * rad;
     for (var i = 0; i < repeater.count; i++) {
         var v = repeater.itemAt(i);
-        if (!v || !v.villagerData || v.villagerData.id === excludeId) continue;
-        var dx = v.currentX - tx;
-        var dy = v.currentY - ty;
-        if (dx * dx + dy * dy < rad * rad) return true;
+        if (!v || !v.villagerData || v.villagerData.id === excludeId || v.isAway || v.inBoat) continue;
+        var vx = v.currentX;
+        var vy = v.currentY;
+        if (v.isMoving && v.pathQueue && v.pathQueue.length > 0) {
+            var last = v.pathQueue[v.pathQueue.length - 1];
+            if (last && typeof last.x === "number" && typeof last.y === "number") {
+                vx = last.x;
+                vy = last.y;
+            }
+        }
+        var dx = vx - tx;
+        var dy = vy - ty;
+        if (dx * dx + dy * dy < radSq) return true;
     }
     return false;
 }
 
-function spreadDestination(repeater, dataMod, excludeId, tx, ty) {
-    if (!isCrowded(repeater, excludeId, tx, ty, 19.0)) return { x: tx, y: ty };
+function spreadDestination(repeater, dataMod, excludeId, tx, ty, minDist) {
+    var rad = (minDist !== undefined) ? minDist : 19.0;
+    if (!isCrowded(repeater, excludeId, tx, ty, rad)) return { x: tx, y: ty };
+    var origB = (dataMod && typeof dataMod.getBuilding === "function") ? dataMod.getBuilding(tx, ty) : null;
+    var checkRad = Math.max(16.0, rad - 1.0);
     var offsets = [
-        [20, 0], [-20, 0], [0, 18], [0, -18],
-        [16, 14], [-16, 14], [16, -14], [-16, -14],
-        [28, 6], [-28, 6], [6, 26], [-6, -26]
+        [22, 0], [-22, 0], [0, 20], [0, -20],
+        [18, 16], [-18, 16], [18, -16], [-18, -16],
+        [32, 0], [-32, 0], [0, 28], [0, -28],
+        [28, 20], [-28, 20], [28, -20], [-28, -20],
+        [44, 0], [-44, 0], [40, 18], [-40, 18], [40, -18], [-40, -18],
+        [0, 40], [0, -40], [22, 36], [-22, 36], [22, -36], [-22, -36]
     ];
     for (var k = 0; k < offsets.length; k++) {
         var nx = clamp(tx + offsets[k][0], 24, Config.WORLD_W - 24);
         var ny = clamp(ty + offsets[k][1], 24, Config.WORLD_H - 24);
-        if (isWalkablePoint(dataMod, nx, ny) && !isCrowded(repeater, excludeId, nx, ny, 18.0)) {
+        if (!isWalkablePoint(dataMod, nx, ny)) continue;
+        if (!segmentIsWalkable(dataMod, tx, ty, nx, ny)) continue;
+        if (origB) {
+            var candB = dataMod.getBuilding(nx, ny);
+            if (!candB || candB.id !== origB.id) continue;
+        }
+        if (!isCrowded(repeater, excludeId, nx, ny, checkRad)) {
             return { x: nx, y: ny };
         }
     }
     return { x: tx, y: ty };
+}
+
+function pickFreeSpot(repeater, dataMod, excludeId, candidates, curX, curY, minDist, preferredIndex) {
+    if (!candidates || candidates.length === 0) return null;
+    var rad = (minDist !== undefined) ? minDist : 20.0;
+    var n = candidates.length;
+    var startIdx = (preferredIndex !== undefined && preferredIndex !== null)
+        ? (((preferredIndex % n) + n) % n)
+        : Math.floor(Math.random() * n);
+
+    // Pass 1: exact free walkable candidate
+    for (var i = 0; i < n; i++) {
+        var c = candidates[(startIdx + i) % n];
+        if (!c || typeof c.x !== "number" || typeof c.y !== "number") continue;
+        if (isWalkablePoint(dataMod, c.x, c.y) && !isCrowded(repeater, excludeId, c.x, c.y, rad)) {
+            return { x: c.x, y: c.y, dir: (c.dir !== undefined ? c.dir : 0) };
+        }
+    }
+
+    // Pass 2: spread around a candidate (wall-safe & stays indoors when inside a building)
+    var spreadRad = Math.max(16.0, rad - 2.0);
+    for (var j = 0; j < n; j++) {
+        var c2 = candidates[(startIdx + j) % n];
+        if (!c2 || typeof c2.x !== "number" || typeof c2.y !== "number") continue;
+        var sp = spreadDestination(repeater, dataMod, excludeId, c2.x, c2.y, rad);
+        if (!isCrowded(repeater, excludeId, sp.x, sp.y, spreadRad)) {
+            return { x: sp.x, y: sp.y, dir: (c2.dir !== undefined ? c2.dir : 0) };
+        }
+    }
+
+    // Pass 3: least-crowded fallback
+    var best = null;
+    var bestMinD = -1.0;
+    for (var m = 0; m < n; m++) {
+        var c3 = candidates[(startIdx + m) % n];
+        if (!c3 || typeof c3.x !== "number" || typeof c3.y !== "number") continue;
+        var minD = 1e9;
+        if (repeater) {
+            for (var r = 0; r < repeater.count; r++) {
+                var v = repeater.itemAt(r);
+                if (!v || !v.villagerData || v.villagerData.id === excludeId || v.isAway || v.inBoat) continue;
+                var vx = v.currentX;
+                var vy = v.currentY;
+                if (v.isMoving && v.pathQueue && v.pathQueue.length > 0) {
+                    var last = v.pathQueue[v.pathQueue.length - 1];
+                    if (last && typeof last.x === "number" && typeof last.y === "number") {
+                        vx = last.x;
+                        vy = last.y;
+                    }
+                }
+                var d = Math.hypot(vx - c3.x, vy - c3.y);
+                if (d < minD) minD = d;
+            }
+        }
+        if (minD > bestMinD) {
+            bestMinD = minD;
+            best = { x: c3.x, y: c3.y, dir: (c3.dir !== undefined ? c3.dir : 0) };
+        }
+    }
+    return best;
+}
+
+function pickClosestFreeSpot(repeater, dataMod, excludeId, candidates, curX, curY, minDist) {
+    if (!candidates || candidates.length === 0) return null;
+    var rad = (minDist !== undefined) ? minDist : 20.0;
+    var sorted = [];
+    for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if (!c || typeof c.x !== "number" || typeof c.y !== "number") continue;
+        sorted.push({
+            x: c.x,
+            y: c.y,
+            dir: (c.dir !== undefined ? c.dir : 0),
+            dist: Math.hypot(c.x - curX, c.y - curY)
+        });
+    }
+    if (sorted.length === 0) return null;
+    sorted.sort(function(a, b) { return a.dist - b.dist; });
+
+    // Pass 1: closest exact free walkable candidate
+    for (var j = 0; j < sorted.length; j++) {
+        var c1 = sorted[j];
+        if (isWalkablePoint(dataMod, c1.x, c1.y) && !isCrowded(repeater, excludeId, c1.x, c1.y, rad)) {
+            return { x: c1.x, y: c1.y, dir: c1.dir };
+        }
+    }
+
+    // Pass 2: closest candidate with a wall-safe indoor-preserving spread spot
+    var spreadRad = Math.max(16.0, rad - 2.0);
+    for (var k = 0; k < sorted.length; k++) {
+        var c2 = sorted[k];
+        var sp = spreadDestination(repeater, dataMod, excludeId, c2.x, c2.y, rad);
+        if (!isCrowded(repeater, excludeId, sp.x, sp.y, spreadRad)) {
+            return { x: sp.x, y: sp.y, dir: c2.dir };
+        }
+    }
+
+    // Pass 3: least-crowded fallback
+    var best = null;
+    var bestMinD = -1.0;
+    for (var m = 0; m < sorted.length; m++) {
+        var c3 = sorted[m];
+        var minD = 1e9;
+        if (repeater) {
+            for (var r = 0; r < repeater.count; r++) {
+                var v = repeater.itemAt(r);
+                if (!v || !v.villagerData || v.villagerData.id === excludeId || v.isAway || v.inBoat) continue;
+                var vx = v.currentX;
+                var vy = v.currentY;
+                if (v.isMoving && v.pathQueue && v.pathQueue.length > 0) {
+                    var last = v.pathQueue[v.pathQueue.length - 1];
+                    if (last && typeof last.x === "number" && typeof last.y === "number") {
+                        vx = last.x;
+                        vy = last.y;
+                    }
+                }
+                var d = Math.hypot(vx - c3.x, vy - c3.y);
+                if (d < minD) minD = d;
+            }
+        }
+        if (minD > bestMinD) {
+            bestMinD = minD;
+            best = { x: c3.x, y: c3.y, dir: c3.dir };
+        }
+    }
+    return best;
 }
 
 function getVillagerItem(repeater, vid) {
@@ -446,6 +593,15 @@ function getVillagerItem(repeater, vid) {
 }
 
 function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, travelService) {
+    var item = getVillagerItem(repeater, vid);
+    if (item && item.isUserHidden) {
+        return {
+            status: "Hidden",
+            district: "Hidden from village",
+            location: "Hidden",
+            activity: "Hidden"
+        };
+    }
     if (travelService && travelService.version >= 0 && biomeId) {
         var awayTrip = travelService.isVillagerAway(biomeId, vid);
         if (awayTrip) {
@@ -458,7 +614,6 @@ function getVillagerStatus(repeater, vid, currentHour, isRaining, biomeId, trave
         }
     }
     var realm = Config.getRealm(biomeId || "main");
-    var item = getVillagerItem(repeater, vid);
     if (!item || !item.villagerData) {
         return { status: "In " + realm.label, district: realm.label, location: realm.label, activity: "Wandering", x: 768, y: 432 };
     }
@@ -592,7 +747,6 @@ function pickNearestVillager(repeater, px, py, excludeId, maxDist) {
     }
     return best;
 }
-
 function getDialogueForPair(dataMod, vA, vB, context, hour, extra) {
     if (!dataMod || !vA || !vB) return null;
     var idA = (typeof vA === "string") ? vA : vA.id;
