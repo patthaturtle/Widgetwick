@@ -550,7 +550,7 @@ Item {
                 }
                 color: "#b99e76"
                 font.family: CraftTheme.bodyFont
-                font.pixelSize: 7.5
+                font.pixelSize: 8
             }
         }
 
